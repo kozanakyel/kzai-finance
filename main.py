@@ -48,7 +48,7 @@ def main():
         print(f"    {p.date}: ${p.close:,.2f} ({p.price_change_pct:+.2f}%)")
 
     # Step 2: Fetch news from Perplexity
-    print("\n[2/5] Fetching news from Crypto News + Perplexity...")
+    print("\n[2/5] Fetching news from Perplexity...")
     news_agent = NewsAgent()
     news_list = news_agent.fetch_news_range(end_date=end_date, days=args.days, asset=asset)
     print(f"  Got news for {len(news_list)} days")

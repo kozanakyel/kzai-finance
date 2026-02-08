@@ -21,7 +21,6 @@ class Settings(BaseSettings):
     # Data settings
     fetch_days: int = 30
     default_symbol: str = "BTCUSDT"
-    crypto_news_base_url: str = "https://cryptocurrency.cv"
 
     class Config:
         env_file = ".env"
