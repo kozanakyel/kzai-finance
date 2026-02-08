@@ -6,31 +6,51 @@ Usage:
     python main.py
 """
 from datetime import date
+import argparse
 
 from agents.price_agent import PriceAgent
 from agents.news_agent import NewsAgent
 from agents.sentiment_agent import SentimentAgent
+from config.settings import settings
 from ml.feature_engineering import FeatureEngineer
 from ml.trainer import ModelTrainer
+from utils.symbols import normalize_symbol, symbol_to_asset
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the crypto prediction pipeline.")
+    parser.add_argument("--symbol", default=settings.default_symbol,
+                        help="Trading pair symbol (e.g., BTCUSDT, ETHUSDT, BTC).")
+    parser.add_argument("--days", type=int, default=settings.fetch_days,
+                        help="Number of days to fetch for prices/news.")
+    parser.add_argument("--end-date", default=None,
+                        help="End date in YYYY-MM-DD format (defaults to today).")
+    return parser.parse_args()
 
 
 def main():
+    args = parse_args()
+    normalized_symbol = normalize_symbol(args.symbol)
+    asset = symbol_to_asset(normalized_symbol)
+    end_date = date.fromisoformat(args.end_date) if args.end_date else date.today()
+
     print("=" * 60)
-    print("BITCOIN PRICE PREDICTION SYSTEM - PHASE 1")
+    print("CRYPTO PRICE PREDICTION SYSTEM - PHASE 1")
     print("=" * 60)
+    print(f"Symbol: {normalized_symbol} | Days: {args.days} | End date: {end_date}")
 
     # Step 1: Fetch prices from Binance
-    print("\n[1/5] Fetching Bitcoin prices from Binance...")
+    print("\n[1/5] Fetching prices from Binance...")
     price_agent = PriceAgent()
-    prices = price_agent.fetch_and_process(days=7)
+    prices = price_agent.fetch_and_process(days=args.days, symbol=normalized_symbol)
     print(f"  Got {len(prices)} days of price data:")
     for p in prices:
         print(f"    {p.date}: ${p.close:,.2f} ({p.price_change_pct:+.2f}%)")
 
     # Step 2: Fetch news from Perplexity
-    print("\n[2/5] Fetching news from Perplexity...")
+    print("\n[2/5] Fetching news from Crypto News + Perplexity...")
     news_agent = NewsAgent()
-    news_list = news_agent.fetch_weekly_news(end_date=date.today(), days=7)
+    news_list = news_agent.fetch_news_range(end_date=end_date, days=args.days, asset=asset)
     print(f"  Got news for {len(news_list)} days")
 
     # Step 3: Analyze sentiment with OpenAI

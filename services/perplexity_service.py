@@ -12,24 +12,26 @@ class PerplexityService:
         self.client = Perplexity(api_key=settings.perplexity_api_key)
         self.model = settings.perplexity_model
 
-    def fetch_daily_news(self, date: str) -> str:
+    def fetch_daily_news(self, date: str, asset: str = "BTC", context: str | None = None) -> str:
         """
         Fetch news for a specific date using chat completions.
 
         Args:
             date: Date in YYYY-MM-DD format
+            asset: Base asset ticker (BTC, ETH, ...)
+            context: Optional context to include (e.g., headlines)
 
         Returns:
             News content as string
         """
         prompt = f"""Date: {date}
 
-Provide news for this date that could affect Bitcoin price:
+Provide news for this date that could affect {asset} price:
 
 1. **US Politics**: Top political news affecting financial markets
 2. **Federal Reserve**: Fed announcements, rate decisions, member statements
 3. **Crypto Traders**: Major trader opinions (Michael Saylor, etc.)
-4. **Bitcoin News**: BTC-specific news, ETF flows, adoption
+4. **{asset} News**: {asset}-specific news, ETF flows, adoption
 
 For each item provide:
 - Headline
@@ -37,6 +39,9 @@ For each item provide:
 - Market impact: positive/negative/neutral
 
 Be specific and factual. Include any major market-moving events."""
+
+        if context:
+            prompt = f"{prompt}\n\nContext headlines:\n{context}"
 
         response = self.client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],

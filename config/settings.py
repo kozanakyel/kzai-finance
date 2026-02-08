@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
 
     # Data settings
-    fetch_days: int = 7
+    fetch_days: int = 30
+    default_symbol: str = "BTCUSDT"
+    crypto_news_base_url: str = "https://cryptocurrency.cv"
 
     class Config:
         env_file = ".env"

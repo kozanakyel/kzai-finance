@@ -4,6 +4,7 @@ Price Agent - Fetches and processes Bitcoin price data from Binance.
 from datetime import datetime
 from collections import defaultdict
 from services.binance_service import BinanceService
+from utils.symbols import normalize_symbol
 from models.schemas import DailyPrice
 
 
@@ -13,7 +14,7 @@ class PriceAgent:
     def __init__(self):
         self.service = BinanceService()
 
-    def fetch_and_process(self, days: int = 7) -> list[DailyPrice]:
+    def fetch_and_process(self, days: int = 7, symbol: str = "BTCUSDT") -> list[DailyPrice]:
         """
         Fetch hourly data from Binance and aggregate to daily.
 
@@ -31,8 +32,9 @@ class PriceAgent:
         print(f"  Fetching {days * 24} hourly candles...")
 
         # Fetch using official library
+        normalized_symbol = normalize_symbol(symbol)
         raw_klines = self.service.get_klines(
-            symbol="BTCUSDT",
+            symbol=normalized_symbol,
             interval="1h",
             limit=days * 24
         )
