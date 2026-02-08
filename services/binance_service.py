@@ -85,7 +85,13 @@ class BinanceService:
         )
         return klines
 
-    def get_historical_klines(self, symbol: str = "BTCUSDT", interval: str = "1h", start_str: str = "7 days ago UTC") -> list:
+    def get_historical_klines(
+        self,
+        symbol: str = "BTCUSDT",
+        interval: str = "1h",
+        start_str: str = "7 days ago UTC",
+        end_str: Optional[str] = None,
+    ) -> list:
         """
         Fetch historical klines using date string.
 
@@ -100,7 +106,8 @@ class BinanceService:
         klines = self.client.get_historical_klines(
             symbol=symbol,
             interval=interval,
-            start_str=start_str
+            start_str=start_str,
+            end_str=end_str,
         )
         return klines
 

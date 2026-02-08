@@ -19,8 +19,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
 
     # Data settings
-    fetch_days: int = 30
+    fetch_days: int = 7
     default_symbol: str = "BTCUSDT"
+    database_path: str = "data/finance.db"
 
     class Config:
         env_file = ".env"

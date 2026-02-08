@@ -70,7 +70,14 @@ ML Prediction:
             Assistant's response
         """
         context = self._build_context_string()
-        return self.openai.chat(message, context)
+        messages = []
+        if context:
+            messages.append({
+                "role": "system",
+                "content": f"You are a Bitcoin market analyst. Use this context:\n{context}"
+            })
+        messages.append({"role": "user", "content": message})
+        return self.openai.chat(messages, temperature=0.7)
 
     def get_market_summary(self) -> str:
         """Get a summary of current market conditions."""

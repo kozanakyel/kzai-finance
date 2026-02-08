@@ -5,6 +5,7 @@ Runs entire pipeline in memory, outputs prediction.
 Usage:
     python main.py
 """
+import asyncio
 from datetime import date
 import argparse
 
@@ -14,6 +15,7 @@ from agents.sentiment_agent import SentimentAgent
 from config.settings import settings
 from ml.feature_engineering import FeatureEngineer
 from ml.trainer import ModelTrainer
+from storage.store import DataStore
 from utils.symbols import normalize_symbol, symbol_to_asset
 
 
@@ -28,11 +30,13 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main():
+async def main():
     args = parse_args()
     normalized_symbol = normalize_symbol(args.symbol)
     asset = symbol_to_asset(normalized_symbol)
     end_date = date.fromisoformat(args.end_date) if args.end_date else date.today()
+    store = DataStore()
+    await store.initialize()
 
     print("=" * 60)
     print("CRYPTO PRICE PREDICTION SYSTEM - PHASE 1")
@@ -41,22 +45,31 @@ def main():
 
     # Step 1: Fetch prices from Binance
     print("\n[1/5] Fetching prices from Binance...")
-    price_agent = PriceAgent()
-    prices = price_agent.fetch_and_process(days=args.days, symbol=normalized_symbol)
+    price_agent = PriceAgent(store=store)
+    prices = await price_agent.fetch_and_process(
+        days=args.days,
+        symbol=normalized_symbol,
+        end_date=end_date,
+    )
     print(f"  Got {len(prices)} days of price data:")
     for p in prices:
         print(f"    {p.date}: ${p.close:,.2f} ({p.price_change_pct:+.2f}%)")
 
     # Step 2: Fetch news from Perplexity
     print("\n[2/5] Fetching news from Perplexity...")
-    news_agent = NewsAgent()
-    news_list = news_agent.fetch_news_range(end_date=end_date, days=args.days, asset=asset)
+    news_agent = NewsAgent(store=store)
+    news_list = await news_agent.fetch_news_range(
+        end_date=end_date,
+        days=args.days,
+        asset=asset,
+        symbol=normalized_symbol,
+    )
     print(f"  Got news for {len(news_list)} days")
 
     # Step 3: Analyze sentiment with OpenAI
     print("\n[3/5] Analyzing sentiment with OpenAI...")
-    sentiment_agent = SentimentAgent()
-    sentiments = sentiment_agent.analyze_all(news_list)
+    sentiment_agent = SentimentAgent(store=store)
+    sentiments = await sentiment_agent.analyze_all(news_list, symbol=normalized_symbol)
     print("  Sentiment scores:")
     for s in sentiments:
         print(f"    {s.date}: overall={s.overall_sentiment:+.2f}, "
@@ -106,4 +119,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

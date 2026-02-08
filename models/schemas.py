@@ -39,6 +39,7 @@ class DailySentiment(BaseModel):
     bitcoin_sentiment: float = 0.0
     overall_sentiment: float = 0.0
     raw_news: str = ""
+    explanation: str = ""
 
 
 class DailyFeatures(BaseModel):
