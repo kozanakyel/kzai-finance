@@ -1,0 +1,5 @@
+new instructions
+1- always use tvenve for pip install like this within this directory: PS C:\Users\kozan\Desktop\inter\juve> & c:/Users/kozan/Desktop/inter/juve/venv/Scripts/Activate.ps1
+(venv) PS C:\Users\kozan\Desktop\inter\juve> pip install -r .\requirements.txt
+
+2- we neeed

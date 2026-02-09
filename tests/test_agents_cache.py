@@ -2,10 +2,9 @@ from datetime import date, datetime
 
 import pytest
 
-from agents.news_agent import NewsAgent
-from agents.price_agent import PriceAgent
-from agents.sentiment_agent import SentimentAgent
-from storage.store import DataStore
+from ai.agents.news_agent import NewsAgent
+from ai.agents.price_agent import PriceAgent
+from ai.agents.sentiment_agent import SentimentAgent
 
 
 class FakeBinanceService:
@@ -22,7 +21,15 @@ class FakePerplexityService:
     def __init__(self):
         self.calls = 0
 
-    def chat(self, messages, model=None):
+    async def create_chat_completion(
+        self,
+        system_prompt,
+        user_prompt,
+        model=None,
+        max_tokens=4096,
+        response_format=None,
+        temperature=0.2,
+    ):
         self.calls += 1
         return "Perplexity summary"
 
@@ -31,7 +38,15 @@ class FakeOpenAIService:
     def __init__(self):
         self.calls = 0
 
-    def chat(self, messages, response_format=None, temperature=0.7) -> str:
+    async def create_chat_completion(
+        self,
+        system_prompt,
+        user_prompt,
+        model=None,
+        max_tokens=8192,
+        response_format=None,
+        temperature=0.7,
+    ) -> str:
         self.calls += 1
         return """{
             "politics_score": 0.1,
@@ -39,7 +54,7 @@ class FakeOpenAIService:
             "trader_score": 0.2,
             "bitcoin_score": 0.3,
             "overall_score": 0.15,
-            "explanation": "Test explanation",
+            "explanation": "Test explanation"
         }"""
 
 
@@ -49,9 +64,8 @@ def _kline(ts: datetime, open_p: float, high: float, low: float, close: float, v
 
 
 @pytest.mark.asyncio
-async def test_price_agent_uses_cache(tmp_path):
-    db_path = tmp_path / "prices.db"
-    store = DataStore(db_path=str(db_path))
+async def test_price_agent_uses_cache(in_memory_store):
+    store = in_memory_store
     await store.initialize()
 
     end_date = date(2024, 1, 15)
@@ -74,9 +88,8 @@ async def test_price_agent_uses_cache(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_news_and_sentiment_agents_use_cache(tmp_path):
-    db_path = tmp_path / "news_sentiment.db"
-    store = DataStore(db_path=str(db_path))
+async def test_news_and_sentiment_agents_use_cache(in_memory_store):
+    store = in_memory_store
     await store.initialize()
 
     perplexity = FakePerplexityService()

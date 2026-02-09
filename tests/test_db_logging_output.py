@@ -2,10 +2,9 @@ from datetime import date, datetime
 
 import pytest
 
-from agents.news_agent import NewsAgent
-from agents.price_agent import PriceAgent
-from agents.sentiment_agent import SentimentAgent
-from storage.store import DataStore
+from ai.agents.news_agent import NewsAgent
+from ai.agents.price_agent import PriceAgent
+from ai.agents.sentiment_agent import SentimentAgent
 from utils.logger import get_logger
 
 
@@ -18,12 +17,28 @@ class FakeBinanceService:
 
 
 class FakePerplexityService:
-    def chat(self, messages, model=None):
+    async def create_chat_completion(
+        self,
+        system_prompt,
+        user_prompt,
+        model=None,
+        max_tokens=4096,
+        response_format=None,
+        temperature=0.2,
+    ):
         return "Perplexity summary"
 
 
 class FakeOpenAIService:
-    def chat(self, messages, response_format=None, temperature=0.7) -> str:
+    async def create_chat_completion(
+        self,
+        system_prompt,
+        user_prompt,
+        model=None,
+        max_tokens=8192,
+        response_format=None,
+        temperature=0.7,
+    ):
         return """{
             "politics_score": 0.1,
             "fed_score": -0.1,
@@ -40,10 +55,9 @@ def _kline(ts: datetime, open_p: float, high: float, low: float, close: float, v
 
 
 @pytest.mark.asyncio
-async def test_db_logging_and_dump(tmp_path):
+async def test_agent_output_matches_datastore_cache(in_memory_store):
     logger = get_logger("test.dump")
-    db_path = tmp_path / "dump.db"
-    store = DataStore(db_path=str(db_path))
+    store = in_memory_store
     await store.initialize()
 
     klines = [
@@ -67,10 +81,7 @@ async def test_db_logging_and_dump(tmp_path):
     db_news = await store.fetch_news("BTCUSDT", end_date, end_date)
     db_sentiments = await store.fetch_sentiments("BTCUSDT", end_date, end_date)
 
-    logger.info("db_prices=%s", db_prices)
-    logger.info("db_news=%s", db_news)
-    logger.info("db_sentiments=%s", db_sentiments)
-
     assert db_prices == prices
     assert db_news == news
     assert db_sentiments == sentiments
+

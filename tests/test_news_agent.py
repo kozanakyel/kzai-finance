@@ -3,16 +3,24 @@ import re
 
 import pytest
 
-from agents.news_agent import NewsAgent
-from storage.store import DataStore
+from ai.agents.news_agent import NewsAgent
+from core.domain.entities import NewsItem
 
 
 class FakePerplexityService:
     def __init__(self):
         self.calls = []
 
-    def chat(self, messages, model=None):
-        prompt = messages[0]["content"]
+    async def create_chat_completion(
+        self,
+        system_prompt,
+        user_prompt,
+        model=None,
+        max_tokens=4096,
+        response_format=None,
+        temperature=0.2,
+    ):
+        prompt = user_prompt
         date_match = re.search(r"Date:\s*(\d{4}-\d{2}-\d{2})", prompt)
         asset_match = re.search(r"Asset:\s*([A-Z0-9]+)", prompt)
         payload = {
@@ -24,9 +32,8 @@ class FakePerplexityService:
 
 
 @pytest.mark.asyncio
-async def test_news_agent_uses_cache(tmp_path):
-    db_path = tmp_path / "news.db"
-    store = DataStore(db_path=str(db_path))
+async def test_news_agent_uses_cache(in_memory_store):
+    store = in_memory_store
     await store.initialize()
 
     fake_service = FakePerplexityService()
@@ -51,4 +58,6 @@ async def test_news_agent_uses_cache(tmp_path):
     )
 
     assert result_second == result_first
+    assert all(isinstance(item, NewsItem) for item in result_second)
     assert len(fake_service.calls) == 2
+

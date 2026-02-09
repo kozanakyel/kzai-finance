@@ -1,0 +1,47 @@
+"""Application settings shared across layers."""
+from __future__ import annotations
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # API keys
+    openai_api_key: str = ""
+    perplexity_api_key: str = ""
+    binance_api_key: str = ""
+    binance_secret_key: str = ""
+
+    # Model defaults
+    perplexity_model: str = "sonar"
+    openai_model: str = "gpt-4o-mini"
+
+    # Pipeline defaults
+    fetch_days: int = 7
+    default_symbol: str = "BTCUSDT"
+
+    # Database
+    supabase_connection_string: str = Field(
+        default="postgresql://postgres:postgres@localhost:5432/postgres",
+        validation_alias=AliasChoices("SUPABASE_CONNECTION_STRING", "DATABASE_URL"),
+    )
+
+    @property
+    def database_url(self) -> str:
+        if self.supabase_connection_string.startswith("postgresql+asyncpg://"):
+            return self.supabase_connection_string
+        return self.supabase_connection_string.replace(
+            "postgresql://",
+            "postgresql+asyncpg://",
+            1,
+        )
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+
+settings = Settings()

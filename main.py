@@ -9,13 +9,13 @@ import asyncio
 from datetime import date
 import argparse
 
-from agents.price_agent import PriceAgent
-from agents.news_agent import NewsAgent
-from agents.sentiment_agent import SentimentAgent
-from config.settings import settings
-from ml.feature_engineering import FeatureEngineer
-from ml.trainer import ModelTrainer
-from storage.store import DataStore
+from ai.agents.price_agent import PriceAgent
+from ai.agents.news_agent import NewsAgent
+from ai.agents.sentiment_agent import SentimentAgent
+from ai.ml.feature_engineering import FeatureEngineer
+from ai.ml.trainer import ModelTrainer
+from core.config.settings import settings
+from infra.db.store import DataStore
 from utils.symbols import normalize_symbol, symbol_to_asset
 
 

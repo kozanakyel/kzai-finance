@@ -1,7 +1,7 @@
 from datetime import date
 
-from ml.feature_engineering import FeatureEngineer, PriceDirection
-from models.schemas import DailyPrice, DailySentiment
+from ai.ml.feature_engineering import FeatureEngineer
+from core.domain.entities import DailyPrice, DailySentiment, PriceDirection
 
 
 def _price(day: date, close: float) -> DailyPrice:

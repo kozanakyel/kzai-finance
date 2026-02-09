@@ -1,47 +1,39 @@
-import sys
-import os
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-import pytest
-
-from storage.schema import init_db
-from storage.uow import SqliteUnitOfWork
+from infra.db.base import Base
+from infra.db import models  # noqa: F401
 
 
-@pytest.mark.asyncio
-async def test_db_schema_creates_tables(tmp_path):
-    db_path = tmp_path / "schema.db"
-    await init_db(str(db_path))
+def test_schema_has_expected_tables():
+    table_names = set(Base.metadata.tables.keys())
+    assert table_names == {"prices", "news", "sentiments"}
 
-    async with SqliteUnitOfWork(str(db_path)) as uow:
-        cursor = await uow._conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
-        )
-        rows = await cursor.fetchall()
-        await cursor.close()
-        
-    async with SqliteUnitOfWork(str(db_path)) as uow:
-        # read and print all the price news and sentiment records to verify they are empty
-        price_cursor = await uow._conn.execute("SELECT * FROM prices")
-        price_rows = await price_cursor.fetchall()
-        await price_cursor.close()
-        print(f"Prices table rows: {price_rows}")
-        news_cursor = await uow._conn.execute("SELECT * FROM news")
-        news_rows = await news_cursor.fetchall()
-        await news_cursor.close()
-        print(f"News table rows: {news_rows}")
-        sentiment_cursor = await uow._conn.execute("SELECT * FROM sentiments")
-        sentiment_rows = await sentiment_cursor.fetchall()
-        await sentiment_cursor.close()
-        print(f"Sentiments table rows: {sentiment_rows}")
-        
 
-    names = [row["name"] for row in rows]
-    assert "prices" in names
-    assert "news" in names
-    assert "sentiments" in names
+def test_prices_table_columns():
+    prices = Base.metadata.tables["prices"]
+    expected_columns = {
+        "symbol",
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "buy_volume",
+        "sell_volume",
+        "price_change_pct",
+        "volatility",
+        "buy_sell_ratio",
+    }
+    assert set(prices.columns.keys()) == expected_columns
 
-    print(f"Tables in DB: {names}")
-    for row in rows:
-        print(f"  - {dict(row)}")
+
+def test_alembic_initial_migration_exists():
+    migration = Path("alembic/versions/20260209_0001_initial_schema.py")
+    assert migration.exists()
+    content = migration.read_text(encoding="utf-8")
+    assert "op.create_table(" in content
+    assert '"prices"' in content
+    assert '"news"' in content
+    assert '"sentiments"' in content
+

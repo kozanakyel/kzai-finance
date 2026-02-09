@@ -1,8 +1,8 @@
 from datetime import date
 
-from ml.feature_engineering import FeatureEngineer
-from ml.trainer import ModelTrainer
-from models.schemas import DailyPrice, DailySentiment
+from ai.ml.feature_engineering import FeatureEngineer
+from ai.ml.trainer import ModelTrainer
+from core.domain.entities import DailyPrice, DailySentiment
 
 
 def _price(day: date, close: float) -> DailyPrice:

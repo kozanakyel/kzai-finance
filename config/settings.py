@@ -1,31 +1,5 @@
-"""
-Configuration management using pydantic-settings.
-Loads environment variables from .env file.
-"""
-from pydantic_settings import BaseSettings
+"""Compatibility wrapper for settings moved to core layer."""
 
+from core.config.settings import Settings, settings
 
-class Settings(BaseSettings):
-    """Application settings loaded from environment variables."""
-
-    # API Keys (loaded from .env)
-    openai_api_key: str
-    perplexity_api_key: str
-    binance_api_key: str
-    binance_secret_key: str
-
-    # Model settings
-    perplexity_model: str = "sonar"
-    openai_model: str = "gpt-4o-mini"
-
-    # Data settings
-    fetch_days: int = 7
-    default_symbol: str = "BTCUSDT"
-    database_path: str = "data/finance.db"
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-
-
-settings = Settings()
+__all__ = ["Settings", "settings"]
