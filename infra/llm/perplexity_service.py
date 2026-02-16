@@ -23,7 +23,27 @@ class PerplexityService(IChatCompletionModel):
             base_url="https://api.perplexity.ai",
         )
         self.default_model = default_model
-        self._usage: Any | None = None
+        self._usage: dict[str, Any] | None = None
+
+    @staticmethod
+    def _normalize_usage(usage: Any | None) -> dict[str, Any]:
+        if usage is None:
+            return {}
+        if hasattr(usage, "model_dump"):
+            raw = usage.model_dump(exclude_none=True)
+        elif isinstance(usage, dict):
+            raw = usage
+        else:
+            raw = {}
+        return {
+            "input_tokens": raw.get("input_tokens") or raw.get("prompt_tokens"),
+            "output_tokens": raw.get("output_tokens") or raw.get("completion_tokens"),
+            "total_tokens": raw.get("total_tokens"),
+            "raw": raw,
+        }
+
+    def get_last_usage(self) -> dict[str, Any] | None:
+        return self._usage
 
     async def create_chat_completion(
         self,
@@ -44,7 +64,7 @@ class PerplexityService(IChatCompletionModel):
             response_format=response_format if response_format is not None else NOT_GIVEN,
             temperature=temperature,
         )
-        self._usage = response.usage
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
         return (response.choices[0].message.content or "").strip()
 
     async def stream_chat_completion(
@@ -73,4 +93,3 @@ class PerplexityService(IChatCompletionModel):
                 continue
             for line in re.findall(r"[^\n]+|\n", content):
                 yield line
-

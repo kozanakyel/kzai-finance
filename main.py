@@ -7,7 +7,6 @@ Usage:
 """
 import asyncio
 from datetime import date
-import argparse
 
 from ai.agents.price_agent import PriceAgent
 from ai.agents.news_agent import NewsAgent
@@ -19,35 +18,24 @@ from infra.db.store import DataStore
 from utils.symbols import normalize_symbol, symbol_to_asset
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run the crypto prediction pipeline.")
-    parser.add_argument("--symbol", default=settings.default_symbol,
-                        help="Trading pair symbol (e.g., BTCUSDT, ETHUSDT, BTC).")
-    parser.add_argument("--days", type=int, default=settings.fetch_days,
-                        help="Number of days to fetch for prices/news.")
-    parser.add_argument("--end-date", default=None,
-                        help="End date in YYYY-MM-DD format (defaults to today).")
-    return parser.parse_args()
-
-
 async def main():
-    args = parse_args()
-    normalized_symbol = normalize_symbol(args.symbol)
+    normalized_symbol = normalize_symbol(settings.default_symbol)
     asset = symbol_to_asset(normalized_symbol)
-    end_date = date.fromisoformat(args.end_date) if args.end_date else date.today()
+    end_date = date.today()
+    days = settings.fetch_days
     store = DataStore()
     await store.initialize()
 
     print("=" * 60)
     print("CRYPTO PRICE PREDICTION SYSTEM - PHASE 1")
     print("=" * 60)
-    print(f"Symbol: {normalized_symbol} | Days: {args.days} | End date: {end_date}")
+    print(f"Symbol: {normalized_symbol} | Days: {days} | End date: {end_date}")
 
     # Step 1: Fetch prices from Binance
     print("\n[1/5] Fetching prices from Binance...")
     price_agent = PriceAgent(store=store)
     prices = await price_agent.fetch_and_process(
-        days=args.days,
+        days=days,
         symbol=normalized_symbol,
         end_date=end_date,
     )
@@ -60,7 +48,7 @@ async def main():
     news_agent = NewsAgent(store=store)
     news_list = await news_agent.fetch_news_range(
         end_date=end_date,
-        days=args.days,
+        days=days,
         asset=asset,
         symbol=normalized_symbol,
     )

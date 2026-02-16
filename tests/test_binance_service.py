@@ -8,17 +8,10 @@ sys.path.append(str(PROJECT_ROOT))
 from infra.services.binance_service import BinanceService
 
 
-class DummyBinanceClient:
-    def __init__(self, api_key=None, api_secret=None, requests_params=None):
-        self.api_key = api_key
-        self.api_secret = api_secret
-        self.requests_params = requests_params
-
-
 def test_diagnostics_reports_proxy_env(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.example.com:8080")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.com:8443")
-    service = BinanceService(disable_proxy=False, client_factory=DummyBinanceClient)
+    service = BinanceService(disable_proxy=True)
 
     diagnostics = service.get_connection_diagnostics()
 
@@ -36,7 +29,7 @@ def test_disable_proxy_from_env(monkeypatch):
     monkeypatch.delenv("no_proxy", raising=False)
     monkeypatch.setenv("BINANCE_DISABLE_PROXY", "true")
 
-    service = BinanceService(client_factory=DummyBinanceClient)
+    service = BinanceService()
 
     assert service.disable_proxy is True
     assert service.get_connection_diagnostics()["reason"] == "No proxy environment variables detected."

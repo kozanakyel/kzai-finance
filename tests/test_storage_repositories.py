@@ -1,122 +1,93 @@
-from datetime import date
-from unittest.mock import AsyncMock, Mock
+from __future__ import annotations
+
+from datetime import timedelta
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import delete
 
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from core.domain.entities import NewsItem
 from infra.db.models import NewsORM, PriceORM, SentimentORM
-from infra.db.repositories import NewsRepository, PriceRepository, SentimentRepository
 from infra.db.uow import SqlAlchemyUnitOfWork
 
 
-def _sample_price() -> DailyPrice:
-    return DailyPrice(
-        date=date(2024, 1, 15),
-        open=100.0,
-        high=110.0,
-        low=95.0,
-        close=105.0,
-        volume=1000.0,
-        buy_volume=600.0,
-        sell_volume=400.0,
-        price_change_pct=5.0,
-        volatility=10.0,
-        buy_sell_ratio=0.6,
-    )
+@pytest.mark.asyncio
+async def test_repositories_map_rows_and_execute_real_upserts(real_market_snapshot):
+    prices = real_market_snapshot["prices"]
+    news = real_market_snapshot["news"]
+    sentiments = real_market_snapshot["sentiments"]
+    base_date = real_market_snapshot["end_date"]
+    symbol = f"T{uuid4().hex[:10].upper()}USDT"
 
+    selected_price = prices[-1].model_copy()
+    selected_price.date = base_date
+    selected_news = NewsItem(date=base_date, content=news[-1].content)
+    selected_sentiment = sentiments[-1].model_copy()
+    selected_sentiment.date = base_date
 
-def _sample_sentiment() -> DailySentiment:
-    return DailySentiment(
-        date=date(2024, 1, 15),
-        politics_sentiment=0.1,
-        fed_sentiment=-0.2,
-        trader_sentiment=0.3,
-        bitcoin_sentiment=0.4,
-        overall_sentiment=0.2,
-        raw_news="Sample news",
-        explanation="Sample explanation",
-    )
+    try:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.prices is not None
+            assert uow.news is not None
+            assert uow.sentiments is not None
+            await uow.prices.upsert_many(symbol, [selected_price])
+            await uow.news.upsert_many(symbol, [selected_news])
+            await uow.sentiments.upsert_many(symbol, [selected_sentiment])
+
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.prices is not None
+            assert uow.news is not None
+            assert uow.sentiments is not None
+            fetched_prices = await uow.prices.fetch_range(symbol, base_date, base_date)
+            fetched_news = await uow.news.fetch_range(symbol, base_date, base_date)
+            fetched_sentiments = await uow.sentiments.fetch_range(symbol, base_date, base_date)
+
+        assert fetched_prices == [selected_price]
+        assert fetched_news == [selected_news]
+        assert fetched_sentiments == [selected_sentiment]
+    finally:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.session is not None
+            await uow.session.execute(delete(PriceORM).where(PriceORM.symbol == symbol))
+            await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == symbol))
+            await uow.session.execute(delete(SentimentORM).where(SentimentORM.symbol == symbol))
 
 
 @pytest.mark.asyncio
-async def test_repositories_map_rows_and_execute_upserts():
-    session = AsyncMock()
+async def test_uow_commits_on_success_and_rolls_back_on_failure(real_market_snapshot):
+    content = real_market_snapshot["news"][-1].content
+    commit_symbol = f"T{uuid4().hex[:10].upper()}USDT"
+    rollback_symbol = f"T{uuid4().hex[:10].upper()}USDT"
+    commit_date = real_market_snapshot["end_date"] - timedelta(days=1)
+    rollback_date = real_market_snapshot["end_date"]
 
-    price_row = PriceORM(
-        symbol="BTCUSDT",
-        date=date(2024, 1, 15),
-        open=100.0,
-        high=110.0,
-        low=95.0,
-        close=105.0,
-        volume=1000.0,
-        buy_volume=600.0,
-        sell_volume=400.0,
-        price_change_pct=5.0,
-        volatility=10.0,
-        buy_sell_ratio=0.6,
-    )
-    news_row = NewsORM(symbol="BTCUSDT", date=date(2024, 1, 15), content="Daily summary")
-    sentiment_row = SentimentORM(
-        symbol="BTCUSDT",
-        date=date(2024, 1, 15),
-        politics_sentiment=0.1,
-        fed_sentiment=-0.2,
-        trader_sentiment=0.3,
-        bitcoin_sentiment=0.4,
-        overall_sentiment=0.2,
-        raw_news="Sample news",
-        explanation="Sample explanation",
-    )
+    try:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.news is not None
+            await uow.news.upsert_many(
+                commit_symbol,
+                [NewsItem(date=commit_date, content=content)],
+            )
 
-    def _result_for(rows):
-        result = Mock()
-        result.scalars.return_value.all.return_value = rows
-        return result
+        with pytest.raises(RuntimeError):
+            async with SqlAlchemyUnitOfWork() as uow:
+                assert uow.news is not None
+                await uow.news.upsert_many(
+                    rollback_symbol,
+                    [NewsItem(date=rollback_date, content=content)],
+                )
+                raise RuntimeError("forced rollback")
 
-    session.execute.side_effect = [
-        _result_for([price_row]),
-        _result_for([news_row]),
-        _result_for([sentiment_row]),
-        None,
-        None,
-        None,
-    ]
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.news is not None
+            committed = await uow.news.fetch_range(commit_symbol, commit_date, commit_date)
+            rolled_back = await uow.news.fetch_range(rollback_symbol, rollback_date, rollback_date)
 
-    price_repo = PriceRepository(session)
-    news_repo = NewsRepository(session)
-    sentiment_repo = SentimentRepository(session)
-
-    prices = await price_repo.fetch_range("BTCUSDT", date(2024, 1, 15), date(2024, 1, 15))
-    news = await news_repo.fetch_range("BTCUSDT", date(2024, 1, 15), date(2024, 1, 15))
-    sentiments = await sentiment_repo.fetch_range("BTCUSDT", date(2024, 1, 15), date(2024, 1, 15))
-
-    assert prices == [_sample_price()]
-    assert news == [NewsItem(date=date(2024, 1, 15), content="Daily summary")]
-    assert sentiments == [_sample_sentiment()]
-
-    await price_repo.upsert_many("BTCUSDT", [_sample_price()])
-    await news_repo.upsert_many("BTCUSDT", [NewsItem(date=date(2024, 1, 15), content="Daily summary")])
-    await sentiment_repo.upsert_many("BTCUSDT", [_sample_sentiment()])
-    assert session.execute.await_count == 6
-
-
-@pytest.mark.asyncio
-async def test_uow_commits_on_success_and_rolls_back_on_failure():
-    session = AsyncMock()
-    session_factory = Mock(return_value=session)
-
-    async with SqlAlchemyUnitOfWork(session_factory=session_factory):
-        pass
-
-    session.commit.assert_awaited_once()
-    session.close.assert_awaited_once()
-
-    session_error = AsyncMock()
-    session_factory_error = Mock(return_value=session_error)
-    with pytest.raises(RuntimeError):
-        async with SqlAlchemyUnitOfWork(session_factory=session_factory_error):
-            raise RuntimeError("boom")
-
-    session_error.rollback.assert_awaited_once()
-    session_error.close.assert_awaited_once()
+        assert len(committed) == 1
+        assert committed[0].content == content
+        assert rolled_back == []
+    finally:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.session is not None
+            await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == commit_symbol))
+            await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == rollback_symbol))

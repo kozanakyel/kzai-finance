@@ -1,68 +1,95 @@
 from __future__ import annotations
 
-from collections import defaultdict
-from datetime import date
-from typing import Iterable
+import os
+from datetime import date, timedelta
 
 import pytest
+import pytest_asyncio
 
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from ai.agents.news_agent import NewsAgent
+from ai.agents.price_agent import PriceAgent
+from ai.agents.sentiment_agent import SentimentAgent
+from core.config.settings import settings
+from core.llm.enums import OpenAIModelEnums
+from infra.db.store import DataStore
+from infra.llm.openai_service import OpenAIService
+from infra.llm.perplexity_service import PerplexityService
+from infra.services.binance_service import BinanceService
 
 
-class InMemoryDataStore:
-    def __init__(self):
-        self._prices: dict[str, dict[date, DailyPrice]] = defaultdict(dict)
-        self._news: dict[str, dict[date, NewsItem]] = defaultdict(dict)
-        self._sentiments: dict[str, dict[date, DailySentiment]] = defaultdict(dict)
-        self._initialized = False
-
-    async def initialize(self) -> None:
-        self._initialized = True
-
-    async def fetch_prices(self, symbol: str, start_date: date, end_date: date) -> list[DailyPrice]:
-        return [
-            item
-            for dt, item in sorted(self._prices[symbol].items())
-            if start_date <= dt <= end_date
-        ]
-
-    async def upsert_prices(self, symbol: str, prices: Iterable[DailyPrice]) -> None:
-        for price in prices:
-            self._prices[symbol][price.date] = price
-
-    async def fetch_news(self, symbol: str, start_date: date, end_date: date) -> list[NewsItem]:
-        return [
-            item
-            for dt, item in sorted(self._news[symbol].items())
-            if start_date <= dt <= end_date
-        ]
-
-    async def upsert_news(self, symbol: str, items: Iterable[NewsItem]) -> None:
-        for item in items:
-            self._news[symbol][item.date] = item
-
-    async def fetch_sentiments(
-        self,
-        symbol: str,
-        start_date: date,
-        end_date: date,
-    ) -> list[DailySentiment]:
-        return [
-            item
-            for dt, item in sorted(self._sentiments[symbol].items())
-            if start_date <= dt <= end_date
-        ]
-
-    async def upsert_sentiments(
-        self,
-        symbol: str,
-        sentiments: Iterable[DailySentiment],
-    ) -> None:
-        for item in sentiments:
-            self._sentiments[symbol][item.date] = item
+def _require_secret(env_name: str, settings_value: str) -> None:
+    if os.getenv(env_name, "").strip():
+        return
+    if settings_value.strip():
+        return
+    pytest.skip(f"{env_name} is required for real-data integration test.")
 
 
 @pytest.fixture
-def in_memory_store() -> InMemoryDataStore:
-    return InMemoryDataStore()
+def integration_end_date() -> date:
+    return date.today() - timedelta(days=3)
 
+
+@pytest_asyncio.fixture
+async def real_store() -> DataStore:
+    store = DataStore()
+    try:
+        await store.initialize()
+    except Exception as exc:
+        pytest.skip(f"Database unavailable for real-data integration test: {exc}")
+    return store
+
+
+@pytest_asyncio.fixture
+async def real_price_agent(real_store: DataStore) -> PriceAgent:
+    return PriceAgent(service=BinanceService(disable_proxy=True), store=real_store)
+
+
+@pytest_asyncio.fixture
+async def real_llm_agents(real_store: DataStore):
+    _require_secret("OPENAI_API_KEY", settings.openai_api_key)
+    _require_secret("PERPLEXITY_API_KEY", settings.perplexity_api_key)
+
+    openai_service = OpenAIService(default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value)
+    perplexity_service = PerplexityService()
+    news_agent = NewsAgent(perplexity_service=perplexity_service, store=real_store)
+    sentiment_agent = SentimentAgent(service=openai_service, store=real_store)
+    try:
+        yield {
+            "openai_service": openai_service,
+            "perplexity_service": perplexity_service,
+            "news_agent": news_agent,
+            "sentiment_agent": sentiment_agent,
+        }
+    finally:
+        await openai_service.client.close()
+        await perplexity_service.client.close()
+
+
+@pytest_asyncio.fixture
+async def real_market_snapshot(
+    real_price_agent: PriceAgent,
+    real_llm_agents,
+    integration_end_date: date,
+):
+    news_agent: NewsAgent = real_llm_agents["news_agent"]
+    sentiment_agent: SentimentAgent = real_llm_agents["sentiment_agent"]
+
+    prices = await real_price_agent.fetch_and_process(
+        days=4,
+        symbol="BTCUSDT",
+        end_date=integration_end_date,
+    )
+    news = await news_agent.fetch_news_range(
+        end_date=integration_end_date,
+        days=4,
+        asset="BTC",
+        symbol="BTCUSDT",
+    )
+    sentiments = await sentiment_agent.analyze_all(news, symbol="BTCUSDT")
+    return {
+        "prices": prices,
+        "news": news,
+        "sentiments": sentiments,
+        "end_date": integration_end_date,
+    }

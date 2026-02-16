@@ -1,8 +1,10 @@
 """OpenAI implementation of chat completion service interface."""
+
 from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Any
 
 from openai import AsyncOpenAI, NOT_GIVEN
@@ -12,15 +14,72 @@ from core.llm.enums import OpenAIModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
 
+@dataclass(slots=True)
+class OpenAIResponseResult:
+    text: str
+    response_id: str | None
+    model: str | None
+    usage: dict[str, Any]
+    citations: list[dict[str, str]]
+    tool_calls: list[dict[str, Any]]
+    raw_response: Any
+
+
 class OpenAIService(IChatCompletionModel):
     def __init__(
         self,
         client: AsyncOpenAI | None = None,
-        default_model: str = OpenAIModelEnums.GPT_4O_MINI,
+        default_model: str = settings.openai_model or OpenAIModelEnums.GPT_5_MINI_ALIAS.value,
     ):
         self.client = client or AsyncOpenAI(api_key=settings.openai_api_key)
         self.default_model = default_model
-        self._usage: Any | None = None
+        self._usage: dict[str, Any] | None = None
+        self._last_response: OpenAIResponseResult | None = None
+
+    @staticmethod
+    def _is_gpt5_family(model_name: str) -> bool:
+        return model_name.startswith("gpt-5")
+
+    @staticmethod
+    def _resolve_chat_temperature(model_name: str, temperature: float) -> float:
+        if model_name.startswith("gpt-5-mini") or model_name.startswith("gpt-5-nano"):
+            return 1.0
+        return temperature
+
+    @staticmethod
+    def _normalize_usage(usage: Any | None) -> dict[str, Any]:
+        if usage is None:
+            return {}
+        if hasattr(usage, "model_dump"):
+            raw = usage.model_dump(exclude_none=True)
+        elif isinstance(usage, dict):
+            raw = usage
+        else:
+            raw = {}
+        output_details = raw.get("output_tokens_details") or {}
+        return {
+            "input_tokens": raw.get("input_tokens") or raw.get("prompt_tokens"),
+            "output_tokens": raw.get("output_tokens") or raw.get("completion_tokens"),
+            "total_tokens": raw.get("total_tokens"),
+            "reasoning_tokens": output_details.get("reasoning_tokens"),
+            "raw": raw,
+        }
+
+    @staticmethod
+    def _to_plain_dict(value: Any) -> dict[str, Any]:
+        if value is None:
+            return {}
+        if hasattr(value, "model_dump"):
+            return value.model_dump(exclude_none=True)
+        if isinstance(value, dict):
+            return value
+        return {}
+
+    def get_last_usage(self) -> dict[str, Any] | None:
+        return self._usage
+
+    def get_last_response(self) -> OpenAIResponseResult | None:
+        return self._last_response
 
     async def create_chat_completion(
         self,
@@ -31,18 +90,183 @@ class OpenAIService(IChatCompletionModel):
         response_format: Any | None = None,
         temperature: float = 0.7,
     ) -> str:
+        resolved_model = model or self.default_model
+        resolved_temperature = self._resolve_chat_temperature(resolved_model, temperature)
         response = await self.client.chat.completions.create(
-            model=model or self.default_model,
+            model=resolved_model,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            max_tokens=max_tokens,
-            response_format=response_format if response_format is not None else NOT_GIVEN,
-            temperature=temperature,
+            max_completion_tokens=max_tokens,
+            response_format=(
+                response_format if response_format is not None else NOT_GIVEN
+            ),
+            temperature=resolved_temperature,
         )
-        self._usage = response.usage
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
         return (response.choices[0].message.content or "").strip()
+
+    async def create_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_output_tokens: int = 8192,
+        temperature: float = 0.7,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = "auto",
+        include: list[str] | None = None,
+        max_tool_calls: int | None = None,
+        store: bool | None = None,
+        previous_response_id: str | None = None,
+        reasoning_effort: str | None = None,
+    ) -> OpenAIResponseResult:
+        resolved_model = model or self.default_model
+        resolved_temperature = self._resolve_chat_temperature(resolved_model, temperature)
+        temperature_param = (
+            resolved_temperature
+            if not resolved_model.startswith(OpenAIModelEnums.GPT_5_2.value)
+            else NOT_GIVEN
+        )
+
+        response = await self.client.responses.create(
+            model=resolved_model,
+            input=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_output_tokens=max_output_tokens,
+            temperature=temperature_param,
+            tools=tools if tools else NOT_GIVEN,
+            tool_choice=tool_choice if tools and tool_choice is not None else NOT_GIVEN,
+            include=include if include else NOT_GIVEN,
+            max_tool_calls=max_tool_calls if max_tool_calls is not None else NOT_GIVEN,
+            store=store if store is not None else NOT_GIVEN,
+            previous_response_id=(
+                previous_response_id if previous_response_id is not None else NOT_GIVEN
+            ),
+            reasoning=(
+                {"effort": reasoning_effort}
+                if self._is_gpt5_family(resolved_model) and reasoning_effort
+                else NOT_GIVEN
+            ),
+        )
+
+        result = self._to_response_result(response)
+        self._usage = result.usage
+        self._last_response = result
+        return result
+
+    async def create_web_search_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_output_tokens: int = 8192,
+        allowed_domains: list[str] | None = None,
+        user_location: dict[str, Any] | None = None,
+        external_web_access: bool | None = None,
+        include_sources: bool = True,
+        reasoning_effort: str | None = "medium",
+        max_tool_calls: int = 2,
+    ) -> OpenAIResponseResult:
+        web_search_tool: dict[str, Any] = {"type": "web_search"}
+        if allowed_domains:
+            web_search_tool["filters"] = {"allowed_domains": allowed_domains}
+        if user_location:
+            web_search_tool["user_location"] = user_location
+        if external_web_access is not None:
+            web_search_tool["external_web_access"] = external_web_access
+
+        include = ["web_search_call.action.sources"] if include_sources else None
+        return await self.create_response(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            model=model,
+            max_output_tokens=max_output_tokens,
+            tools=[web_search_tool],
+            include=include,
+            reasoning_effort=reasoning_effort,
+            max_tool_calls=max_tool_calls,
+        )
+
+    async def create_file_search_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        vector_store_ids: list[str],
+        model: str | None = None,
+        max_output_tokens: int = 8192,
+        reasoning_effort: str | None = "medium",
+        max_tool_calls: int = 1,
+    ) -> OpenAIResponseResult:
+        return await self.create_response(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            model=model,
+            max_output_tokens=max_output_tokens,
+            tools=[{"type": "file_search", "vector_store_ids": vector_store_ids}],
+            reasoning_effort=reasoning_effort,
+            max_tool_calls=max_tool_calls,
+        )
+
+    def _to_response_result(self, response: Any) -> OpenAIResponseResult:
+        text = (getattr(response, "output_text", None) or "").strip()
+        citations: list[dict[str, str]] = []
+        tool_calls: list[dict[str, Any]] = []
+        output_items = getattr(response, "output", None) or []
+
+        if not text:
+            text_parts: list[str] = []
+            for item in output_items:
+                if getattr(item, "type", None) != "message":
+                    continue
+                for content_part in getattr(item, "content", None) or []:
+                    if getattr(content_part, "type", None) == "output_text":
+                        part_text = getattr(content_part, "text", None) or ""
+                        if part_text:
+                            text_parts.append(part_text)
+            text = "".join(text_parts).strip()
+
+        for item in output_items:
+            item_type = getattr(item, "type", None)
+            if item_type == "message":
+                for content_part in getattr(item, "content", None) or []:
+                    annotations = getattr(content_part, "annotations", None) or []
+                    for annotation in annotations:
+                        annotation_type = getattr(annotation, "type", None)
+                        if annotation_type != "url_citation":
+                            continue
+                        citation = {
+                            "url": getattr(annotation, "url", "") or "",
+                            "title": getattr(annotation, "title", "") or "",
+                        }
+                        if citation["url"]:
+                            citations.append(citation)
+            elif isinstance(item_type, str) and item_type.endswith("_call"):
+                tool_call = {
+                    "id": getattr(item, "id", None),
+                    "type": item_type,
+                    "status": getattr(item, "status", None),
+                }
+                action_payload = self._to_plain_dict(getattr(item, "action", None))
+                if action_payload:
+                    tool_call["action"] = action_payload
+                    if "sources" in action_payload:
+                        tool_call["sources"] = action_payload["sources"]
+                tool_calls.append(tool_call)
+
+        usage = self._normalize_usage(getattr(response, "usage", None))
+        return OpenAIResponseResult(
+            text=text,
+            response_id=getattr(response, "id", None),
+            model=getattr(response, "model", None),
+            usage=usage,
+            citations=citations,
+            tool_calls=tool_calls,
+            raw_response=response,
+        )
 
     async def stream_chat_completion(
         self,
@@ -53,16 +277,20 @@ class OpenAIService(IChatCompletionModel):
         response_format: Any | None = None,
         temperature: float = 0.7,
     ) -> AsyncIterator[str]:
+        resolved_model = model or self.default_model
+        resolved_temperature = self._resolve_chat_temperature(resolved_model, temperature)
         stream = await self.client.chat.completions.create(
-            model=model or self.default_model,
+            model=resolved_model,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
             stream=True,
             max_tokens=max_tokens,
-            response_format=response_format if response_format is not None else NOT_GIVEN,
-            temperature=temperature,
+            response_format=(
+                response_format if response_format is not None else NOT_GIVEN
+            ),
+            temperature=resolved_temperature,
         )
         async for chunk in stream:
             content = chunk.choices[0].delta.content
@@ -71,3 +299,56 @@ class OpenAIService(IChatCompletionModel):
             for line in re.findall(r"[^\n]+|\n", content):
                 yield line
 
+    async def stream_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_output_tokens: int = 8192,
+        temperature: float = 0.7,
+        tools: list[dict[str, Any]] | None = None,
+        include: list[str] | None = None,
+        max_tool_calls: int | None = None,
+        reasoning_effort: str | None = None,
+    ) -> AsyncIterator[str]:
+        resolved_model = model or self.default_model
+        resolved_temperature = self._resolve_chat_temperature(resolved_model, temperature)
+        temperature_param = (
+            resolved_temperature
+            if not resolved_model.startswith(OpenAIModelEnums.GPT_5_2.value)
+            else NOT_GIVEN
+        )
+
+        async with self.client.responses.stream(
+            model=resolved_model,
+            input=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_output_tokens=max_output_tokens,
+            temperature=temperature_param,
+            tools=tools if tools else NOT_GIVEN,
+            include=include if include else NOT_GIVEN,
+            max_tool_calls=max_tool_calls if max_tool_calls is not None else NOT_GIVEN,
+            reasoning=(
+                {"effort": reasoning_effort}
+                if self._is_gpt5_family(resolved_model) and reasoning_effort
+                else NOT_GIVEN
+            ),
+        ) as stream:
+            async for event in stream:
+                if getattr(event, "type", None) == "response.output_text.delta":
+                    delta = getattr(event, "delta", "")
+                    if delta:
+                        yield delta
+            try:
+                final_response = await stream.get_final_response()
+            except RuntimeError:
+                final_response = None
+
+        if final_response is not None:
+            result = self._to_response_result(final_response)
+            self._usage = result.usage
+            self._last_response = result
+        else:
+            self._usage = {}

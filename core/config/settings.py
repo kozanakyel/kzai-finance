@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # Model defaults
     perplexity_model: str = "sonar"
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-5-mini"
 
     # Pipeline defaults
     fetch_days: int = 7
