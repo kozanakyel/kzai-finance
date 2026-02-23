@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     perplexity_api_key: str = ""
     binance_api_key: str = ""
     binance_secret_key: str = ""
+    web_unlocker_brightdata_api_key: str = ""
+    brightdata_zone: str = ""
 
     # Model defaults
     perplexity_model: str = "sonar"
