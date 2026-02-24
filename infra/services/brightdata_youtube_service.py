@@ -1,13 +1,16 @@
 """BrightData YouTube Dataset Scraper service.
 
 Two operations (both async):
-  - get_transcript(url)        – give a YouTube video URL, get transcript back
-  - scrape_profile(channel_url) – give a channel URL, get channel profile back
+  - get_transcript(url)         – give a YouTube video URL, get transcript back
+  - scrape_profile(channel_url) – give a channel URL, get channel profile + top_videos back
 
 Transcript structure:
     The API returns transcript/formatted_transcript as a list of timed segments:
     [{"start_time": 0.0, "end_time": 1.0, "duration": 1.0, "text": "..."}]
     Use YouTubeTranscriptResult.best_transcript_text for a plain joined string.
+
+Profile top_videos structure:
+    Each item: {"Image_url": "...", "title": "...", "video_url": "...", "views": ..., "posted_time": "..."}
 """
 
 from __future__ import annotations
@@ -79,25 +82,14 @@ class YouTubeTranscriptResult:
 
 
 @dataclass(slots=True)
-class YouTubeChannelVideoItem:
-    """One video entry returned by the channel-videos discovery endpoint."""
-
-    url: str
-    video_id: str
-    title: str
-    date_posted: str | None
-    video_length: int | None    # seconds
-    views: int | None
-    likes: int | None
-    num_comments: int | None
-    preview_image: str | None
-    description: str | None
-    raw: dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass(slots=True)
 class YouTubeProfileResult:
-    """Channel profile scraped via BrightData."""
+    """Channel profile scraped via BrightData.
+
+    top_videos:
+        List of the channel's top/featured videos returned directly by the profile API.
+        Each item: {"Image_url": "...", "title": "...", "video_url": "...",
+                    "views": ..., "posted_time": "..."}
+    """
 
     url: str
     handle: str | None
@@ -109,6 +101,7 @@ class YouTubeProfileResult:
     views: int | None
     profile_image: str | None
     banner_img: str | None
+    top_videos: list[dict[str, Any]] = field(default_factory=list)
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -121,9 +114,8 @@ class BrightDataYouTubeService:
     """Async YouTube scraper via BrightData Datasets v3 API.
 
     Methods:
-        get_transcript(url, language="English")                   -> YouTubeTranscriptResult
-        scrape_profile(channel_url)                               -> YouTubeProfileResult
-        get_channel_videos(channel_url, num_of_posts, order_by)   -> list[YouTubeChannelVideoItem]
+        get_transcript(url, language="English")  -> YouTubeTranscriptResult
+        scrape_profile(channel_url)              -> YouTubeProfileResult
     """
 
     BASE_URL = "https://api.brightdata.com/datasets/v3/scrape"
@@ -138,23 +130,19 @@ class BrightDataYouTubeService:
             "Content-Type": "application/json",
         }
 
-    def _endpoint(self, dataset_id: str, discover_by: str | None = None) -> str:
-        url = f"{self.BASE_URL}?dataset_id={dataset_id}&notify=false&include_errors=true"
-        if discover_by:
-            url += f"&discover_by={discover_by}"
-        return url
+    def _endpoint(self, dataset_id: str) -> str:
+        return f"{self.BASE_URL}?dataset_id={dataset_id}&notify=false&include_errors=true"
 
     async def _post(
         self,
         dataset_id: str,
         payload: dict[str, Any],
         poll_timeout: float = 180.0,
-        discover_by: str | None = None,
     ) -> list[dict[str, Any]]:
         """POST to the scrape endpoint. Handles async snapshot responses automatically."""
         async with httpx.AsyncClient(timeout=120.0) as client:
             response = await client.post(
-                self._endpoint(dataset_id, discover_by=discover_by),
+                self._endpoint(dataset_id),
                 json=payload,
                 headers=self._headers(),
             )
@@ -267,63 +255,11 @@ class BrightDataYouTubeService:
             raw=raw,
         )
 
-    async def get_channel_videos(
-        self,
-        channel_url: str,
-        num_of_posts: int | None = None,
-        order_by: str = "date",
-    ) -> list[YouTubeChannelVideoItem]:
-        """Fetch videos from a channel, sorted client-side by date (newest first).
-
-        Uses the Posts API "Discover by Channel URL" endpoint.
-        The API does not support server-side ordering or limiting, so results
-        are sorted by date_posted and optionally sliced here.
-
-        Args:
-            channel_url:  YouTube channel URL (e.g. https://www.youtube.com/@MrBeast)
-            num_of_posts: Max number of videos to return after sorting (None = all).
-            order_by:     Sort field — "date" (newest first) or "views" (most first).
-
-        Returns:
-            List of YouTubeChannelVideoItem sorted as requested.
-        """
-        results = await self._post(
-            _DATASET_VIDEOS, {"input": [{"url": channel_url}]}, discover_by="channel_url"
-        )
-        # Filter out BrightData crawler error items (no video_id means it's an error row)
-        valid = [r for r in results if r.get("video_id") or r.get("url")]
-        errors = len(results) - len(valid)
-        if errors:
-            self._logger.warning(
-                "brightdata_channel_crawl_errors channel=%r errors=%d/%d",
-                channel_url,
-                errors,
-                len(results),
-            )
-
-        videos = [_parse_channel_video(r) for r in valid]
-
-        # Sort client-side (BrightData Discover endpoint does not support server-side ordering)
-        if order_by == "views":
-            videos.sort(key=lambda v: v.views or 0, reverse=True)
-        else:
-            # Default: newest first by date_posted
-            videos.sort(key=lambda v: v.date_posted or "", reverse=True)
-
-        if num_of_posts is not None:
-            videos = videos[:num_of_posts]
-
-        self._logger.info(
-            "youtube_channel_videos channel=%r order_by=%s total=%d returned=%d",
-            channel_url,
-            order_by,
-            len(valid),
-            len(videos),
-        )
-        return videos
-
     async def scrape_profile(self, channel_url: str) -> YouTubeProfileResult:
         """Fetch channel profile for a YouTube channel URL.
+
+        The response includes a top_videos list with the channel's featured/top videos.
+        Each top_video item: {Image_url, title, video_url, views, posted_time}
 
         Uses snapshot polling internally if BrightData needs extra time.
 
@@ -331,45 +267,30 @@ class BrightDataYouTubeService:
             channel_url: YouTube channel URL (e.g. https://www.youtube.com/@MrBeast)
 
         Returns:
-            YouTubeProfileResult with handle, name, subscribers, etc.
+            YouTubeProfileResult with handle, name, subscribers, top_videos, etc.
         """
         results = await self._post(_DATASET_PROFILES, {"input": [{"url": channel_url}]})
         raw = results[0]
         self._logger.info(
-            "youtube_scrape_profile handle=%s subscribers=%s",
+            "youtube_scrape_profile handle=%s subscribers=%s top_videos=%d",
             raw.get("handle"),
             raw.get("subscribers"),
+            len(raw.get("top_videos") or []),
         )
         return YouTubeProfileResult(
             url=raw.get("url", ""),
             handle=raw.get("handle"),
             name=raw.get("name"),
-            description=raw.get("description"),
+            description=raw.get("Description") or raw.get("description"),
             created_date=raw.get("created_date"),
             subscribers=raw.get("subscribers"),
             videos_count=raw.get("videos_count"),
             views=raw.get("views"),
             profile_image=raw.get("profile_image"),
             banner_img=raw.get("banner_img"),
+            top_videos=raw.get("top_videos") or [],
             raw=raw,
         )
-
-
-def _parse_channel_video(raw: dict[str, Any]) -> YouTubeChannelVideoItem:
-    return YouTubeChannelVideoItem(
-        url=raw.get("url", ""),
-        video_id=raw.get("video_id", ""),
-        title=raw.get("title", ""),
-        date_posted=raw.get("date_posted"),
-        video_length=raw.get("video_length"),
-        views=raw.get("views"),
-        likes=raw.get("likes"),
-        num_comments=raw.get("num_comments"),
-        preview_image=raw.get("preview_image"),
-        description=raw.get("description"),
-        raw=raw,
-    )
-
 
 # Module-level singleton
 BRIGHTDATA_YOUTUBE_SERVICE = BrightDataYouTubeService()

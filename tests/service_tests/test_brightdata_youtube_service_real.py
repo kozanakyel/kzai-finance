@@ -1,18 +1,22 @@
 """Real-data tests for BrightDataYouTubeService — no mocks.
 
-Two tests against the live BrightData API:
-  1. get_transcript(url)        – video URL in, transcript out
-  2. scrape_profile(channel_url) – channel URL in, profile out
+Two public methods tested against the live BrightData API:
+  1. get_transcript(url)         – video URL in, transcript out
+  2. scrape_profile(channel_url) – channel URL in, profile + top_videos out
 
-Test video : MrBeast "Train Vs Giant Pit"
-             https://www.youtube.com/watch?v=fuhE6PYnRMc
-Test channel: https://www.youtube.com/@MrBeast
+Test video : davincij15 channel video
+             https://www.youtube.com/watch?v=IhDdN7kTnVE
+Test channel: https://www.youtube.com/@davincij15
 
 Real transcript API schema (confirmed):
   transcript / formatted_transcript:
       list of timed segment dicts
       [{"start_time": float, "end_time": float, "duration": float, "text": str}]
   transcript_language: list of {"language": str, "auto_translate": bool}
+
+Profile top_videos schema (confirmed):
+  list of dicts: {"Image_url": str, "title": str, "video_url": str,
+                  "views": int|str, "posted_time": str}
 """
 
 from __future__ import annotations
@@ -27,7 +31,6 @@ from core.config.settings import settings
 from infra.services.brightdata_youtube_service import (
     BRIGHTDATA_YOUTUBE_SERVICE,
     BrightDataYouTubeService,
-    YouTubeChannelVideoItem,
     YouTubeProfileResult,
     YouTubeTranscriptResult,
 )
@@ -160,7 +163,7 @@ async def test_get_transcript_from_video_url(yt: BrightDataYouTubeService):
     assert result.video_id == "IhDdN7kTnVE"
     assert result.title
     assert result.youtuber
-    assert result.duration_seconds == 636
+    assert result.duration_seconds == 1045
 
     # transcript is a plain string
     if result.transcript is not None:
@@ -212,13 +215,13 @@ async def test_transcript_best_transcript_text_is_joined_plain_text(yt: BrightDa
 
 
 # ---------------------------------------------------------------------------
-# TEST 2 — Channel URL -> Profile
+# TEST 2 — Channel URL -> Profile (includes top_videos)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
 async def test_scrape_channel_profile(yt: BrightDataYouTubeService):
-    """Give a YouTube channel URL, get a YouTubeProfileResult back."""
+    """Give a YouTube channel URL, get a YouTubeProfileResult with top_videos."""
     profile = await yt.scrape_profile(TEST_CHANNEL_URL)
 
     # Show full raw API schema
@@ -238,53 +241,26 @@ async def test_scrape_channel_profile(yt: BrightDataYouTubeService):
     if profile.description:
         print(f"  description   : {_safe(profile.description, 200)}")
 
+    # Show top_videos
+    print(f"\n[top_videos] count={len(profile.top_videos)}")
+    for i, v in enumerate(profile.top_videos[:5]):
+        title = _safe(v.get("title") or "", 80)
+        video_url = _safe(v.get("video_url") or "", 60)
+        views = v.get("views", "")
+        posted = v.get("posted_time", "")
+        print(f"  [{i}] title={title!r}  views={views}  posted={posted!r}  url={video_url}")
+
     assert isinstance(profile, YouTubeProfileResult)
     assert profile.url
     assert profile.raw
 
-
-# ---------------------------------------------------------------------------
-# TEST 3 — Channel URL -> Videos ordered by date (newest first)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_get_channel_videos_ordered_by_date(yt: BrightDataYouTubeService):
-    """get_channel_videos returns videos sorted newest-first (client-side by date_posted).
-
-    BrightData Discover-by-Channel-URL does not support server-side ordering or
-    num_of_posts limiting, so both are applied client-side after fetching.
-    """
-    videos = await yt.get_channel_videos(TEST_CHANNEL_URL, num_of_posts=5, order_by="date")
-
-    print(f"\n[get_channel_videos] count={len(videos)}  order_by=date (client-side)")
-
-    if videos:
-        _print_raw("get_channel_videos[0] RAW SCHEMA", videos[0].raw)
-
-    print(f"\n[YouTubeChannelVideoItem list]")
-    for i, v in enumerate(videos):
-        print(f"  [{i}] video_id={v.video_id!r}  date={v.date_posted!r}"
-              f"  views={v.views}  title={_safe(v.title, 60)}")
-
-    assert isinstance(videos, list)
-
-    if not videos:
-        print("\n  [note] BrightData crawler returned no valid videos (crawl_error on channel).")
-        print("  This is a transient BrightData scraper issue, not a code error.")
-        return  # skip further assertions — service handled it gracefully
-
-    v0 = videos[0]
-    assert isinstance(v0, YouTubeChannelVideoItem)
-    assert v0.url
-    assert v0.title
-    assert v0.video_id
-
-    # Verify date ordering: each date_posted should be >= the next one (client-side sort)
-    dates = [v.date_posted for v in videos if v.date_posted]
-    if len(dates) >= 2:
-        for i in range(len(dates) - 1):
-            assert dates[i] >= dates[i + 1], (
-                f"Videos not ordered by date: [{i}]={dates[i]} > [{i+1}]={dates[i+1]}"
-            )
-        print(f"\n  [date order verified] newest={dates[0]}  oldest={dates[-1]}")
+    # top_videos assertions
+    assert isinstance(profile.top_videos, list)
+    if profile.top_videos:
+        v0 = profile.top_videos[0]
+        assert isinstance(v0, dict)
+        assert "title" in v0 or "video_url" in v0, (
+            f"Expected 'title' or 'video_url' in top_video item, got keys: {list(v0.keys())}"
+        )
+        print(f"\n  [top_videos[0] keys] {list(v0.keys())}")
+        
