@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     binance_secret_key: str = ""
     web_unlocker_brightdata_api_key: str = ""
     brightdata_zone: str = ""
+    brightdata_serp_zone: str = ""
+    tavily_api_key: str = ""
 
     # Model defaults
     perplexity_model: str = "sonar"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 
@@ -71,3 +72,51 @@ class BrightDataWebUnlockerClient:
 
 
 BRIGHTDATA_WEB_UNLOCKER_CLIENT = BrightDataWebUnlockerClient()
+
+
+class BrightDataSerpClient:
+    """Async client for BrightData's SERP API zone.
+
+    Constructs a Google search URL from a keyword and fetches raw HTML
+    results via the dedicated SERP zone.
+    """
+
+    BASE_URL = "https://api.brightdata.com/request"
+    GOOGLE_SEARCH_URL = "https://www.google.com/search"
+
+    def __init__(self, country: str = "us"):
+        self.api_key = settings.web_unlocker_brightdata_api_key
+        self.zone = settings.brightdata_serp_zone
+        self.country = country
+
+    async def search(self, keyword: str, country: str | None = None) -> dict[str, Any]:
+        """Search Google for *keyword* and return a JSON response.
+
+        Args:
+            keyword: Search query string.
+            country: Two-letter country code (defaults to instance country, "us").
+
+        Returns:
+            dict with SERP results from BrightData.
+        """
+        country = country or self.country
+        url = f"{self.GOOGLE_SEARCH_URL}?{urlencode({'q': keyword, 'gl': country, 'hl': 'en'})}"
+
+        payload = {
+            "zone": self.zone,
+            "url": url,
+            "format": "json",
+            "method": "GET",
+            "country": country,
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
+        async with httpx.AsyncClient(timeout=50.0) as client:
+            response = await client.post(self.BASE_URL, json=payload, headers=headers)
+            response.raise_for_status()
+            return response.json()
+
+
+BRIGHTDATA_SERP_CLIENT = BrightDataSerpClient()

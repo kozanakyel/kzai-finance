@@ -3,6 +3,7 @@
 All network tests hit the live BrightData Web Unlocker API.
 Results are printed so you can inspect the full response structure.
 """
+
 from __future__ import annotations
 
 import os
@@ -13,7 +14,11 @@ import pytest
 import pytest_asyncio
 
 from core.config.settings import settings
-from infra.services.brightdata_service import BRIGHTDATA_WEB_UNLOCKER_CLIENT, BrightDataWebUnlockerClient
+from infra.services.brightdata_service import (
+    BRIGHTDATA_WEB_UNLOCKER_CLIENT,
+    BrightDataSerpClient,
+    BrightDataWebUnlockerClient,
+)
 
 
 def _require_env(name: str, settings_value: str | None = None) -> str:
@@ -39,7 +44,9 @@ def _print_response(label: str, result: dict[str, Any]) -> None:
 
 @pytest_asyncio.fixture
 async def bd_client() -> BrightDataWebUnlockerClient:
-    _require_env("WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key)
+    _require_env(
+        "WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key
+    )
     _require_env("BRIGHTDATA_ZONE", settings.brightdata_zone)
     return BrightDataWebUnlockerClient()
 
@@ -51,12 +58,16 @@ async def bd_client() -> BrightDataWebUnlockerClient:
 
 def test_client_loads_credentials_from_settings():
     """Verify client reads api_key, zone, and country from settings."""
-    _require_env("WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key)
+    _require_env(
+        "WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key
+    )
     _require_env("BRIGHTDATA_ZONE", settings.brightdata_zone)
 
     client = BrightDataWebUnlockerClient()
 
-    print(f"\n[config] api_key={client.api_key!r}  zone={client.zone!r}  country={client.country!r}")
+    print(
+        f"\n[config] api_key={client.api_key!r}  zone={client.zone!r}  country={client.country!r}"
+    )
 
     assert client.api_key, "api_key must not be empty"
     assert client.zone, "zone must not be empty"
@@ -67,7 +78,9 @@ def test_client_loads_credentials_from_settings():
 
 def test_custom_zone_overrides_default():
     """Verify zone parameter overrides the default from settings."""
-    _require_env("WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key)
+    _require_env(
+        "WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key
+    )
 
     client = BrightDataWebUnlockerClient(zone="custom_test_zone")
 
@@ -78,7 +91,9 @@ def test_custom_zone_overrides_default():
 
 def test_singleton_client_is_configured():
     """Verify the module-level singleton is properly instantiated and configured."""
-    _require_env("WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key)
+    _require_env(
+        "WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key
+    )
     _require_env("BRIGHTDATA_ZONE", settings.brightdata_zone)
 
     print(
@@ -90,7 +105,9 @@ def test_singleton_client_is_configured():
     assert BRIGHTDATA_WEB_UNLOCKER_CLIENT is not None
     assert BRIGHTDATA_WEB_UNLOCKER_CLIENT.api_key
     assert BRIGHTDATA_WEB_UNLOCKER_CLIENT.zone
-    assert BRIGHTDATA_WEB_UNLOCKER_CLIENT.BASE_URL == "https://api.brightdata.com/request"
+    assert (
+        BRIGHTDATA_WEB_UNLOCKER_CLIENT.BASE_URL == "https://api.brightdata.com/request"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +132,9 @@ async def test_fetch_response_contains_body(bd_client: BrightDataWebUnlockerClie
 
     _print_response("test_fetch_response_contains_body", result)
 
-    assert "body" in result, f"Expected 'body' key in response, got keys: {list(result.keys())}"
+    assert (
+        "body" in result
+    ), f"Expected 'body' key in response, got keys: {list(result.keys())}"
     assert isinstance(result["body"], str)
     assert len(result["body"]) > 0, "body must not be empty"
 
@@ -154,7 +173,9 @@ async def test_fetch_multiple_urls_sequentially(bd_client: BrightDataWebUnlocker
     ]
     for url in urls:
         result = await bd_client.fetch(url)
-        print(f"\n[multi-fetch] url={url!r}  keys={list(result.keys())}  body_len={len(result.get('body', ''))}")
+        print(
+            f"\n[multi-fetch] url={url!r}  keys={list(result.keys())}  body_len={len(result.get('body', ''))}"
+        )
         assert isinstance(result, dict), f"Expected dict for {url}"
         assert "body" in result
 
@@ -167,7 +188,9 @@ TARGET_URL = "https://www.marketwatch.com/"
 
 
 @pytest.mark.asyncio
-async def test_compare_raw_vs_json_markdown_marketwatch(bd_client: BrightDataWebUnlockerClient):
+async def test_compare_raw_vs_json_markdown_marketwatch(
+    bd_client: BrightDataWebUnlockerClient,
+):
     """Fetch MarketWatch with both format=raw and format=json+data_format=markdown.
 
     Prints a side-by-side comparison so you can decide which is better for LLM use.
@@ -188,8 +211,12 @@ async def test_compare_raw_vs_json_markdown_marketwatch(bd_client: BrightDataWeb
     print(f"\n{'─' * 70}")
     print("  [RAW HTML]")
     print(f"  total chars : {raw_size:,}")
-    print(f"  contains <script> tags: {'yes' if '<script' in raw_html.lower() else 'no'}")
-    print(f"  contains <style> tags : {'yes' if '<style' in raw_html.lower() else 'no'}")
+    print(
+        f"  contains <script> tags: {'yes' if '<script' in raw_html.lower() else 'no'}"
+    )
+    print(
+        f"  contains <style> tags : {'yes' if '<style' in raw_html.lower() else 'no'}"
+    )
     print(f"\n  --- first 800 chars ---\n{raw_html[:800]}")
 
     print(f"\n{'─' * 70}")
@@ -197,8 +224,12 @@ async def test_compare_raw_vs_json_markdown_marketwatch(bd_client: BrightDataWeb
     print(f"  status_code : {json_result.get('status_code')}")
     print(f"  total chars : {md_size:,}")
     print(f"  size reduction vs raw: {reduction_pct}%")
-    print(f"  contains <script> tags: {'yes' if '<script' in markdown_body.lower() else 'no'}")
-    print(f"  contains <html> tags  : {'yes' if '<html' in markdown_body.lower() else 'no'}")
+    print(
+        f"  contains <script> tags: {'yes' if '<script' in markdown_body.lower() else 'no'}"
+    )
+    print(
+        f"  contains <html> tags  : {'yes' if '<html' in markdown_body.lower() else 'no'}"
+    )
     print(f"\n  --- first 800 chars ---\n{markdown_body[:800]}")
 
     print(f"\n{'─' * 70}")
@@ -206,15 +237,19 @@ async def test_compare_raw_vs_json_markdown_marketwatch(bd_client: BrightDataWeb
     print(f"  Raw HTML size    : {raw_size:>10,} chars")
     print(f"  Markdown size    : {md_size:>10,} chars")
     print(f"  Token savings ~  : {reduction_pct}% fewer chars → fewer tokens")
-    print(f"  Markdown is clean: {'yes — no HTML noise' if '<html' not in markdown_body.lower() else 'no'}")
+    print(
+        f"  Markdown is clean: {'yes — no HTML noise' if '<html' not in markdown_body.lower() else 'no'}"
+    )
     print("=" * 70 + "\n")
 
     # basic correctness assertions
     assert raw_size > 0, "raw HTML must not be empty"
     assert md_size > 0, "markdown body must not be empty"
-    assert "<html" not in markdown_body.lower(), "markdown body should not contain raw HTML tags"
+    assert (
+        "<html" not in markdown_body.lower()
+    ), "markdown body should not contain raw HTML tags"
     assert json_result.get("status_code") == 200
-    
+
     print(f"all raw results: {json_result}... [truncated]")
 
 
@@ -228,9 +263,36 @@ async def test_fetch_raises_on_invalid_api_key():
     bad_client.zone = settings.brightdata_zone
     bad_client.country = "us"
 
-    print("\n[error test] Sending request with invalid API key — expect HTTPStatusError")
+    print(
+        "\n[error test] Sending request with invalid API key — expect HTTPStatusError"
+    )
 
     with pytest.raises(httpx.HTTPStatusError) as exc_info:
         await bad_client.fetch("https://www.example.com")
 
     print(f"[error test] Got expected error: {exc_info.value}")
+
+
+# ---------------------------------------------------------------------------
+# SERP API tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_serp_search_returns_results():
+    """Search for a keyword via SERP zone and verify raw HTML response."""
+    _require_env(
+        "WEB_UNLOCKER_BRIGHTDATA_API_KEY", settings.web_unlocker_brightdata_api_key
+    )
+    _require_env("BRIGHTDATA_SERP_ZONE", settings.brightdata_serp_zone)
+
+    client = BrightDataSerpClient()
+    result = await client.search("youtube url for weekly bitcoin analysis")
+
+    print(
+        f"\n[serp] type={type(result).__name__}  keys={list(result.keys()) if isinstance(result, dict) else 'n/a'}"
+    )
+    print(f"[serp] preview={str(result)!r}")
+
+    assert isinstance(result, dict), "Response must be a dict"
+    assert len(result) > 0, "response must not be empty"
