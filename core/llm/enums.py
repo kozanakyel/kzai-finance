@@ -23,3 +23,19 @@ class PerplexityModelEnums(StrEnum):
 class ClaudeModelEnums(StrEnum):
     SONNET = "claude-3-5-sonnet-latest"
     OPUS = "claude-3-opus-latest"
+
+
+class GroqModelEnums(StrEnum):
+    # Production text models
+    LLAMA_3_1_8B = "llama-3.1-8b-instant"
+    LLAMA_3_3_70B = "llama-3.3-70b-versatile"
+    # OpenAI OSS on Groq
+    GPT_OSS_20B = "openai/gpt-oss-20b"
+    GPT_OSS_120B = "openai/gpt-oss-120b"
+    # Production systems
+    COMPOUND = "groq/compound"
+    COMPOUND_MINI = "groq/compound-mini"
+    # Vision (preview)
+    LLAMA_4_SCOUT = "meta-llama/llama-4-scout-17b-16e-instruct"
+    # Reasoning
+    QWEN3_32B = "qwen/qwen3-32b"

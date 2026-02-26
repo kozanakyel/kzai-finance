@@ -1,0 +1,96 @@
+"""Groq implementation of chat completion service interface."""
+from __future__ import annotations
+
+import re
+from collections.abc import AsyncIterator
+from typing import Any
+
+from groq import AsyncGroq
+
+from core.config.settings import settings
+from core.llm.enums import GroqModelEnums
+from core.llm.interfaces import IChatCompletionModel
+
+
+class GroqService(IChatCompletionModel):
+    def __init__(
+        self,
+        client: AsyncGroq | None = None,
+        default_model: str = settings.groq_model or GroqModelEnums.LLAMA_3_3_70B,
+    ):
+        self.client = client or AsyncGroq(api_key=settings.groq_api_key)
+        self.default_model = default_model
+        self._usage: dict[str, Any] | None = None
+
+    @staticmethod
+    def _normalize_usage(usage: Any | None) -> dict[str, Any]:
+        if usage is None:
+            return {}
+        if hasattr(usage, "model_dump"):
+            raw = usage.model_dump(exclude_none=True)
+        elif isinstance(usage, dict):
+            raw = usage
+        else:
+            raw = {}
+        return {
+            "input_tokens": raw.get("prompt_tokens"),
+            "output_tokens": raw.get("completion_tokens"),
+            "total_tokens": raw.get("total_tokens"),
+            "raw": raw,
+        }
+
+    def get_last_usage(self) -> dict[str, Any] | None:
+        return self._usage
+
+    async def create_chat_completion(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_tokens: int = 4096,
+        response_format: Any | None = None,
+        temperature: float = 0.7,
+    ) -> str:
+        kwargs: dict[str, Any] = dict(
+            model=model or self.default_model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_completion_tokens=max_tokens,
+            temperature=temperature,
+        )
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        response = await self.client.chat.completions.create(**kwargs)
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
+        return (response.choices[0].message.content or "").strip()
+
+    async def stream_chat_completion(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_tokens: int = 4096,
+        response_format: Any | None = None,
+        temperature: float = 0.7,
+    ) -> AsyncIterator[str]:
+        kwargs: dict[str, Any] = dict(
+            model=model or self.default_model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_completion_tokens=max_tokens,
+            temperature=temperature,
+            stream=True,
+        )
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        stream = await self.client.chat.completions.create(**kwargs)
+        async for chunk in stream:
+            content = chunk.choices[0].delta.content
+            if not content:
+                continue
+            for line in re.findall(r"[^\n]+|\n", content):
+                yield line

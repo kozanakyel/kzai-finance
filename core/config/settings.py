@@ -15,10 +15,12 @@ class Settings(BaseSettings):
     brightdata_zone: str = ""
     brightdata_serp_zone: str = ""
     tavily_api_key: str = ""
+    groq_api_key: str = ""
 
     # Model defaults
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"
+    groq_model: str = "llama-3.3-70b-versatile"
 
     # Pipeline defaults
     fetch_days: int = 7

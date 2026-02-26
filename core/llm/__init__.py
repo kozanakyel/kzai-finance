@@ -1,4 +1,4 @@
-from .enums import ClaudeModelEnums, OpenAIModelEnums, PerplexityModelEnums
+from .enums import ClaudeModelEnums, GroqModelEnums, OpenAIModelEnums, PerplexityModelEnums
 from .interfaces import IChatCompletionModel
 
 __all__ = [
@@ -6,5 +6,6 @@ __all__ = [
     "OpenAIModelEnums",
     "PerplexityModelEnums",
     "ClaudeModelEnums",
+    "GroqModelEnums",
 ]
 
