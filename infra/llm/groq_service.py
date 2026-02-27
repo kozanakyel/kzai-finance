@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
 from typing import Any
 
 from groq import AsyncGroq
@@ -10,6 +11,13 @@ from groq import AsyncGroq
 from core.config.settings import settings
 from core.llm.enums import GroqModelEnums
 from core.llm.interfaces import IChatCompletionModel
+
+
+@dataclass
+class GroqCompoundResult:
+    content: str
+    reasoning: str | None = None
+    executed_tools: list[dict] = field(default_factory=list)
 
 
 class GroqService(IChatCompletionModel):
@@ -21,6 +29,16 @@ class GroqService(IChatCompletionModel):
         self.client = client or AsyncGroq(api_key=settings.groq_api_key)
         self.default_model = default_model
         self._usage: dict[str, Any] | None = None
+        self._compound_client_instance: AsyncGroq | None = None
+
+    @property
+    def _compound_client(self) -> AsyncGroq:
+        if self._compound_client_instance is None:
+            self._compound_client_instance = AsyncGroq(
+                api_key=settings.groq_api_key,
+                default_headers={"Groq-Model-Version": "latest"},
+            )
+        return self._compound_client_instance
 
     @staticmethod
     def _normalize_usage(usage: Any | None) -> dict[str, Any]:
@@ -94,3 +112,43 @@ class GroqService(IChatCompletionModel):
                 continue
             for line in re.findall(r"[^\n]+|\n", content):
                 yield line
+
+    async def create_compound_completion(
+        self,
+        user_prompt: str,
+        model: str = GroqModelEnums.COMPOUND,
+        search_settings: dict[str, Any] | None = None,
+    ) -> GroqCompoundResult:
+        """Call a Groq Compound model with built-in web search and website visit.
+
+        The Compound models autonomously decide when to search the web or visit
+        a URL included in the prompt. Pass search_settings to filter domains or
+        boost a country's results.
+        """
+        kwargs: dict[str, Any] = dict(
+            model=model,
+            messages=[{"role": "user", "content": user_prompt}],
+        )
+        if search_settings is not None:
+            kwargs["search_settings"] = search_settings
+
+        response = await self._compound_client.chat.completions.create(**kwargs)
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
+
+        message = response.choices[0].message
+        raw_tools = getattr(message, "executed_tools", None) or []
+
+        tools: list[dict] = []
+        for t in raw_tools:
+            if hasattr(t, "model_dump"):
+                tools.append(t.model_dump(exclude_none=True))
+            elif isinstance(t, dict):
+                tools.append(t)
+            else:
+                tools.append({"type": getattr(t, "type", None), "output": str(t)})
+
+        return GroqCompoundResult(
+            content=(message.content or "").strip(),
+            reasoning=getattr(message, "reasoning", None),
+            executed_tools=tools,
+        )

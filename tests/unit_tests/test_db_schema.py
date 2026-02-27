@@ -6,7 +6,7 @@ from infra.db import models  # noqa: F401
 
 def test_schema_has_expected_tables():
     table_names = set(Base.metadata.tables.keys())
-    assert table_names == {"prices", "news", "sentiments"}
+    assert table_names == {"prices", "news", "sentiments", "vector_databases"}
 
 
 def test_prices_table_columns():

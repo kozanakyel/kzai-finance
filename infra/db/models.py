@@ -1,9 +1,13 @@
 """ORM models for PostgreSQL persistence."""
 from __future__ import annotations
 
+import uuid as _uuid
 from datetime import date
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Date, Float, Index, String, Text
+from sqlalchemy import UUID as SAUUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from infra.db.base import Base
@@ -52,4 +56,15 @@ class SentimentORM(Base):
     explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     __table_args__ = (Index("ix_sentiments_symbol_date", "symbol", "date"),)
+
+
+class VectorORM(Base):
+    __tablename__ = "vector_databases"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding = mapped_column(Vector(1536), nullable=True)
+    metadata_field = mapped_column("metadata", JSONB, nullable=True)
 
