@@ -8,6 +8,8 @@ from datetime import date, timedelta
 
 import pytest
 import pytest_asyncio
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from ai.agents.news_agent import NewsAgent
 from ai.agents.price_agent import PriceAgent
@@ -32,6 +34,57 @@ def _require_secret(env_name: str, settings_value: str) -> None:
 def integration_end_date() -> date:
     return date.today() - timedelta(days=3)
 
+
+# ---------------------------------------------------------------------------
+# Per-test NullPool session and per-repo fixtures (example pattern)
+# ---------------------------------------------------------------------------
+
+@pytest_asyncio.fixture
+async def db_session():
+    """Per-test async session with NullPool (no asyncpg event-loop reuse).
+
+    Rolls back after each test so data is never persisted.
+    Skips gracefully when the database is not reachable.
+    """
+    try:
+        engine = create_async_engine(
+            settings.database_url, poolclass=NullPool, echo=False
+        )
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            yield session
+            await session.rollback()
+        await engine.dispose()
+    except Exception as exc:
+        pytest.skip(f"Database unavailable for session fixture: {exc}")
+
+
+@pytest_asyncio.fixture
+async def price_repo(db_session: AsyncSession):
+    from infra.db.repositories import PriceRepository
+    return PriceRepository(db_session)
+
+
+@pytest_asyncio.fixture
+async def news_repo(db_session: AsyncSession):
+    from infra.db.repositories import NewsRepository
+    return NewsRepository(db_session)
+
+
+@pytest_asyncio.fixture
+async def sentiment_repo(db_session: AsyncSession):
+    from infra.db.repositories import SentimentRepository
+    return SentimentRepository(db_session)
+
+
+@pytest_asyncio.fixture
+async def vector_repo(db_session: AsyncSession):
+    from infra.db.vector_repository import VectorStoreRepository
+    return VectorStoreRepository(db_session)
+
+
+# ---------------------------------------------------------------------------
+# Legacy DataStore-based fixtures (kept for backward compat)
+# ---------------------------------------------------------------------------
 
 @pytest_asyncio.fixture
 async def real_store() -> DataStore:

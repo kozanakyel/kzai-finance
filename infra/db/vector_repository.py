@@ -11,10 +11,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.domain.vector_record import QueryVectorRecord, VectorRecord
+from core.interfaces.vector_repository import IVectorRepository
 from infra.db.models import VectorORM
 
 
-class VectorStoreRepository:
+class VectorStoreRepository(IVectorRepository):
     """Repository for the vector_databases table.
 
     Supports upsert, cosine similarity search with metadata filters,

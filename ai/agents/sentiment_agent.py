@@ -1,25 +1,41 @@
-"""Sentiment agent powered by OpenAI chat completion."""
+"""Sentiment agent — analyzes crypto news sentiment via SentimentLLMService."""
 from __future__ import annotations
 
-import json
 from datetime import date
 
+from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
-from infra.llm.openai_service import OpenAIService
-from utils.logger import get_logger
+from infra.libs.logger import get_logger
+
+logger = get_logger("ai.agents.sentiment")
 
 
 class SentimentAgent:
     def __init__(
         self,
-        service: OpenAIService | None = None,
+        sentiment_llm_service: SentimentLLMService | None = None,
         store: IDataStore | None = None,
+        # Backward-compat: raw service kwarg wires into SentimentLLMService
+        service=None,
     ):
-        self.service = service or OpenAIService()
+        if service is not None and sentiment_llm_service is None:
+            # Create fresh config so we don't mutate the AI_SETTINGS singleton
+            from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+            cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
+            self.sentiment_llm_service = SentimentLLMService(
+                config=LLMModelServiceConfig(
+                    service=service,
+                    system_prompt=cfg.system_prompt,
+                    model=cfg.model,
+                    max_tokens=cfg.max_tokens,
+                    response_format=cfg.response_format,
+                )
+            )
+        else:
+            self.sentiment_llm_service = sentiment_llm_service or SentimentLLMService()
         self.store = store or DataStore()
-        self._logger = get_logger("ai.agents.sentiment")
 
     async def analyze_all(
         self,
@@ -37,42 +53,24 @@ class SentimentAgent:
         missing_items = [item for item in news_list if item.date not in cached_by_date]
 
         if missing_items:
-            self._logger.info(
-                "cache_miss sentiments symbol=%s start=%s end=%s cached=%d missing=%d",
-                symbol,
-                start_date,
-                end_date,
-                len(cached),
-                len(missing_items),
-            )
+            logger.info({
+                "message": "cache_miss sentiments",
+                "symbol": symbol,
+                "cached": len(cached),
+                "missing": len(missing_items),
+            })
             computed = [await self._analyze_one(item) for item in missing_items]
             await self.store.upsert_sentiments(symbol, computed)
             for sentiment in computed:
                 cached_by_date[sentiment.date] = sentiment
         else:
-            self._logger.info(
-                "cache_hit sentiments symbol=%s start=%s end=%s count=%d",
-                symbol,
-                start_date,
-                end_date,
-                len(cached),
-            )
+            logger.info({
+                "message": "cache_hit sentiments",
+                "symbol": symbol,
+                "count": len(cached),
+            })
 
         return [cached_by_date[dt] for dt in sorted(cached_by_date)]
-
-    @staticmethod
-    def _build_system_prompt() -> str:
-        return """You are a financial sentiment analyst specializing in cryptocurrency markets.
-
-Return strict JSON with scores between -1 and 1:
-{
-  "politics_score": float,
-  "fed_score": float,
-  "trader_score": float,
-  "bitcoin_score": float,
-  "overall_score": float,
-  "explanation": "short explanation"
-}"""
 
     async def _analyze_one(self, item: NewsItem) -> DailySentiment:
         target_date: date = item.date
@@ -81,25 +79,17 @@ Return strict JSON with scores between -1 and 1:
             return DailySentiment(date=target_date, raw_news=news_text)
 
         try:
-            self._logger.info("llm_call openai date=%s", target_date)
-            response = await self.service.create_chat_completion(
-                system_prompt=self._build_system_prompt(),
-                user_prompt=news_text,
-                response_format={"type": "json_object"},
-                temperature=0.3,
-            )
-            parsed = json.loads(response)
+            response = await self.sentiment_llm_service.analyze(news_text)
             return DailySentiment(
                 date=target_date,
-                politics_sentiment=parsed.get("politics_score", 0.0),
-                fed_sentiment=parsed.get("fed_score", 0.0),
-                trader_sentiment=parsed.get("trader_score", 0.0),
-                bitcoin_sentiment=parsed.get("bitcoin_score", 0.0),
-                overall_sentiment=parsed.get("overall_score", 0.0),
+                politics_sentiment=response.politics_score,
+                fed_sentiment=response.fed_score,
+                trader_sentiment=response.trader_score,
+                bitcoin_sentiment=response.bitcoin_score,
+                overall_sentiment=response.overall_score,
                 raw_news=news_text,
-                explanation=parsed.get("explanation", ""),
+                explanation=response.explanation,
             )
         except Exception as exc:
-            self._logger.warning("llm_error openai date=%s error=%s", target_date, exc)
+            logger.warning({"message": "llm_error sentiment", "date": str(target_date), "error": str(exc)})
             return DailySentiment(date=target_date, raw_news=news_text)
-

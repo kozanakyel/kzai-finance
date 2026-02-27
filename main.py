@@ -1,109 +1,93 @@
 """
-Bitcoin Price Prediction System - Phase 1
-Runs entire pipeline in memory, outputs prediction.
+Bitcoin Price Prediction -- 30-Day BTCUSDT Real Run
+Phase 1+2 Architecture: chain -> agents -> LLM services -> Supabase
 
 Usage:
     python main.py
 """
 import asyncio
+import time
 from datetime import date
 
-from ai.agents.price_agent import PriceAgent
-from ai.agents.news_agent import NewsAgent
-from ai.agents.sentiment_agent import SentimentAgent
-from ai.ml.feature_engineering import FeatureEngineer
-from ai.ml.trainer import ModelTrainer
-from core.config.settings import settings
+from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from infra.db.store import DataStore
-from utils.symbols import normalize_symbol, symbol_to_asset
+
+SYMBOL = "BTCUSDT"
+DAYS   = 30
 
 
-async def main():
-    normalized_symbol = normalize_symbol(settings.default_symbol)
-    asset = symbol_to_asset(normalized_symbol)
+def _sep(char="=", width=68):
+    print(char * width)
+
+
+async def main() -> None:
+    start_ts = time.time()
     end_date = date.today()
-    days = settings.fetch_days
+
+    _sep()
+    print("  BTCUSDT 30-DAY PREDICTION  |  Phase 1+2  |  Real Data")
+    _sep()
+    print(f"  Symbol : {SYMBOL}")
+    print(f"  Days   : {DAYS}")
+    print(f"  To     : {end_date}")
+    _sep("-")
+    print("  Initialising database...")
+
     store = DataStore()
     await store.initialize()
 
-    print("=" * 60)
-    print("CRYPTO PRICE PREDICTION SYSTEM - PHASE 1")
-    print("=" * 60)
-    print(f"Symbol: {normalized_symbol} | Days: {days} | End date: {end_date}")
-
-    # Step 1: Fetch prices from Binance
-    print("\n[1/5] Fetching prices from Binance...")
-    price_agent = PriceAgent(store=store)
-    prices = await price_agent.fetch_and_process(
-        days=days,
-        symbol=normalized_symbol,
+    print("  Running analysis chain (prices -> news -> sentiment -> ML)...")
+    result = await run_crypto_analysis_chain(
+        symbol=SYMBOL,
+        days=DAYS,
         end_date=end_date,
+        store=store,
     )
-    print(f"  Got {len(prices)} days of price data:")
+
+    prices     = result["prices"]
+    sentiments = result["sentiments"]
+    features   = result["features"]
+    prediction = result["prediction"]
+
+    # ── 1. Price table ──────────────────────────────────────────────────────
+    print(f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'B/S':>6} {'High':>12} {'Low':>12}")
+    _sep("-")
     for p in prices:
-        print(f"    {p.date}: ${p.close:,.2f} ({p.price_change_pct:+.2f}%)")
+        sign = "+" if p.price_change_pct >= 0 else ""
+        print(f"{str(p.date):<12} {p.close:>12,.2f} {sign}{p.price_change_pct:>6.2f}% "
+              f"{p.volume/1e6:>10,.1f} {p.buy_sell_ratio:>6.3f} "
+              f"{p.high:>12,.2f} {p.low:>12,.2f}")
 
-    # Step 2: Fetch news from Perplexity
-    print("\n[2/5] Fetching news from Perplexity...")
-    news_agent = NewsAgent(store=store)
-    news_list = await news_agent.fetch_news_range(
-        end_date=end_date,
-        days=days,
-        asset=asset,
-        symbol=normalized_symbol,
-    )
-    print(f"  Got news for {len(news_list)} days")
-
-    # Step 3: Analyze sentiment with OpenAI
-    print("\n[3/5] Analyzing sentiment with OpenAI...")
-    sentiment_agent = SentimentAgent(store=store)
-    sentiments = await sentiment_agent.analyze_all(news_list, symbol=normalized_symbol)
-    print("  Sentiment scores:")
-    for s in sentiments:
-        print(f"    {s.date}: overall={s.overall_sentiment:+.2f}, "
-              f"fed={s.fed_sentiment:+.2f}, btc={s.bitcoin_sentiment:+.2f}")
-
-    # Step 4: Build feature matrix
-    print("\n[4/5] Building feature matrix...")
-    engineer = FeatureEngineer()
-    features = engineer.build_feature_matrix(prices, sentiments)
-    X, y, dates = engineer.to_numpy(features)
-    print(f"  Feature matrix: {X.shape[0]} samples x {X.shape[1]} features")
-
-    # Step 5: Train model and predict
-    print("\n[5/5] Training model and predicting...")
-    trainer = ModelTrainer()
-    latest_features = features[-1]  # Most recent day
-    result = trainer.train_and_predict(X, y, latest_features)
-
-    # Output results
-    print("\n" + "=" * 60)
-    print("PREDICTION RESULT")
-    print("=" * 60)
-    print(f"Date: {result.prediction_date}")
-    print(f"Prediction: Bitcoin will go {result.predicted_direction.value} tomorrow")
-    print(f"Confidence: {result.confidence:.1%}")
-    print(f"Explanation: {result.explanation}")
-
-    print("\nTop Feature Importance:")
-    for name, imp in sorted(result.feature_importance.items(),
-                           key=lambda x: x[1], reverse=True)[:5]:
-        print(f"  {name}: {imp:.3f}")
-
-    print("\n" + "=" * 60)
-    print("SENTIMENT MATRIX")
-    print("=" * 60)
-    print(f"{'Date':<12} {'Close':>10} {'Vol(M)':>10} {'B/S':>6} "
-          f"{'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'Dir':<8}")
-    print("-" * 80)
+    # ── 2. Sentiment matrix ─────────────────────────────────────────────────
+    print(f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6} {'Dir':<8}")
+    _sep("-")
     for f in features:
         direction = f.next_day_direction.value if f.next_day_direction else "PREDICT"
-        print(f"{str(f.date):<12} {f.close:>10,.0f} {f.volume/1e6:>10,.1f} "
-              f"{f.buy_sell_ratio:>6.2f} {f.politics_sentiment:>+6.2f} "
-              f"{f.fed_sentiment:>+6.2f} {f.trader_sentiment:>+6.2f} "
-              f"{f.bitcoin_sentiment:>+6.2f} {direction:<8}")
+        print(f"{str(f.date):<12} {f.politics_sentiment:>+6.2f} {f.fed_sentiment:>+6.2f} "
+              f"{f.trader_sentiment:>+6.2f} {f.bitcoin_sentiment:>+6.2f} "
+              f"{f.overall_sentiment:>+6.2f} {direction:<8}")
 
-    print("=" * 60)
+    # ── 3. Prediction ───────────────────────────────────────────────────────
+    _sep()
+    print("  PREDICTION RESULT")
+    _sep()
+    print(f"  Date       : {prediction.prediction_date}")
+    print(f"  Direction  : {prediction.predicted_direction.value}")
+    print(f"  Confidence : {prediction.confidence:.1%}")
+    print(f"  Explanation: {prediction.explanation}")
+
+    # ── 4. Feature importances with ASCII bar ───────────────────────────────
+    print("\n  Top 10 Feature Importances:")
+    top10 = sorted(prediction.feature_importance.items(), key=lambda x: x[1], reverse=True)[:10]
+    for i, (name, imp) in enumerate(top10, 1):
+        bar = "#" * int(imp * 40)
+        print(f"  {i:2}. {name:<30} {imp:.4f}  {bar}")
+
+    # ── 5. Summary footer ───────────────────────────────────────────────────
+    elapsed = time.time() - start_ts
+    _sep()
+    print(f"  Done in {elapsed:.1f}s  |  {len(prices)} price days  |  {len(sentiments)} sentiment days")
+    _sep()
 
 
 if __name__ == "__main__":

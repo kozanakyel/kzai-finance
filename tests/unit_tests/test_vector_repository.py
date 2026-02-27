@@ -16,7 +16,9 @@ from sqlalchemy.pool import NullPool
 
 from core.config.settings import settings
 from core.domain.vector_record import VectorRecord
+from core.interfaces.vector_repository import IVectorRepository
 from infra.db.vector_repository import VectorStoreRepository
+from infra.services.vector_db_service import VectorDBService
 
 
 # ---------------------------------------------------------------------------
@@ -220,3 +222,33 @@ async def test_delete(db_session: AsyncSession, run_id: str) -> None:
 
     results = await repo.fetch_all(metadata_filter={"run": run_id})
     assert results == []
+
+
+@pytest.mark.asyncio
+async def test_vector_db_service_wraps_repository(db_session: AsyncSession, run_id: str) -> None:
+    """VectorDBService delegates correctly to IVectorRepository."""
+    repo = VectorStoreRepository(db_session)
+    assert isinstance(repo, IVectorRepository)
+
+    svc = VectorDBService(repository=repo)
+    rec = _record("service test doc", {"run": run_id}, seed=1.0)
+
+    try:
+        ids = await svc.upsert([rec])
+        await db_session.commit()
+        assert rec.id in ids
+
+        results = await svc.fetch_all(metadata_filter={"run": run_id})
+        assert len(results) == 1
+        assert results[0].content == "service test doc"
+
+        query_results = await svc.search(
+            embedding=_make_embedding(seed=1.0),
+            top_k=5,
+            metadata_filter={"run": run_id},
+        )
+        assert len(query_results) >= 1
+        assert query_results[0].id == rec.id
+    finally:
+        await svc.delete([rec.id])
+        await db_session.commit()

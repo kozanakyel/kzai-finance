@@ -3,21 +3,20 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
 from typing import Any
 
 from groq import AsyncGroq
+from pydantic import BaseModel, Field
 
 from core.config.settings import settings
 from core.llm.enums import GroqModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
 
-@dataclass
-class GroqCompoundResult:
+class GroqCompoundResult(BaseModel):
     content: str
     reasoning: str | None = None
-    executed_tools: list[dict] = field(default_factory=list)
+    executed_tools: list[dict] = Field(default_factory=list)
 
 
 class GroqService(IChatCompletionModel):

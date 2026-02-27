@@ -1,25 +1,42 @@
-"""News agent for day-by-day market-impact summaries."""
+"""News agent — fetches day-by-day market-impact summaries via NewsLLMService."""
 from __future__ import annotations
 
 import asyncio
 from datetime import date, timedelta
 
+from ai.services.crypto.news_llm_service import NewsLLMService
 from core.domain.entities import NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
-from infra.llm.perplexity_service import PerplexityService
-from utils.logger import get_logger
+from infra.libs.logger import get_logger
+
+logger = get_logger("ai.agents.news")
 
 
 class NewsAgent:
     def __init__(
         self,
-        perplexity_service: PerplexityService | None = None,
+        news_llm_service: NewsLLMService | None = None,
         store: IDataStore | None = None,
+        # Backward-compat: perplexity_service kwarg wires raw service into NewsLLMService
+        perplexity_service=None,
     ):
-        self.perplexity_service = perplexity_service or PerplexityService()
+        if perplexity_service is not None and news_llm_service is None:
+            # Create fresh config so we don't mutate the AI_SETTINGS singleton
+            from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+            cfg = AI_SETTINGS.NEWS_SERVICE_CONFIG
+            self.news_llm_service = NewsLLMService(
+                config=LLMModelServiceConfig(
+                    service=perplexity_service,
+                    system_prompt=cfg.system_prompt,
+                    model=cfg.model,
+                    max_tokens=cfg.max_tokens,
+                    response_format=cfg.response_format,
+                )
+            )
+        else:
+            self.news_llm_service = news_llm_service or NewsLLMService()
         self.store = store or DataStore()
-        self._logger = get_logger("ai.agents.news")
 
     async def fetch_news_range(
         self,
@@ -39,23 +56,21 @@ class NewsAgent:
         ]
 
         if not missing_dates:
-            self._logger.info(
-                "cache_hit news symbol=%s start=%s end=%s count=%d",
-                symbol,
-                start_date,
-                end_date,
-                len(cached),
-            )
+            logger.info({
+                "message": "cache_hit news",
+                "symbol": symbol,
+                "start": str(start_date),
+                "end": str(end_date),
+                "count": len(cached),
+            })
             return [cached_by_date[dt] for dt in sorted(cached_by_date)]
 
-        self._logger.info(
-            "cache_miss news symbol=%s start=%s end=%s cached=%d missing=%d",
-            symbol,
-            start_date,
-            end_date,
-            len(cached),
-            len(missing_dates),
-        )
+        logger.info({
+            "message": "cache_miss news",
+            "symbol": symbol,
+            "cached": len(cached),
+            "missing": len(missing_dates),
+        })
         fetched_items = await asyncio.gather(
             *[self._fetch_one(target_date, asset) for target_date in missing_dates]
         )
@@ -64,28 +79,10 @@ class NewsAgent:
             cached_by_date[item.date] = item
         return [cached_by_date[dt] for dt in sorted(cached_by_date)]
 
-    @staticmethod
-    def _build_prompt(target_date: date, asset: str) -> str:
-        return f"""Date: {target_date.isoformat()}
-Asset: {asset}
-
-Provide concise daily news that could affect {asset} price:
-1. US politics and macro policy updates
-2. Federal Reserve decisions or commentary
-3. Influential trader/institution positioning
-4. {asset}-specific adoption/regulatory/market updates
-
-For each item include headline, short summary, and expected market impact."""
-
     async def _fetch_one(self, target_date: date, asset: str) -> NewsItem:
-        prompt = self._build_prompt(target_date, asset)
         try:
-            self._logger.info("llm_call perplexity date=%s asset=%s", target_date, asset)
-            summary = await self.perplexity_service.create_chat_completion(
-                system_prompt="You are a factual crypto market research assistant.",
-                user_prompt=prompt,
-            )
+            summary = await self.news_llm_service.fetch_for_date(target_date, asset)
             return NewsItem(date=target_date, content=summary)
         except Exception as exc:
-            self._logger.warning("llm_error perplexity date=%s error=%s", target_date, exc)
+            logger.warning({"message": "llm_error news", "date": str(target_date), "error": str(exc)})
             return NewsItem(date=target_date, content=f"No news available for {target_date}")

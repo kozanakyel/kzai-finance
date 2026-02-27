@@ -319,6 +319,9 @@ class OpenAIService(IChatCompletionModel):
             else NOT_GIVEN
         )
 
+        text_emitted = False
+        final_response = None
+
         async with self.client.responses.stream(
             model=resolved_model,
             input=[
@@ -340,11 +343,19 @@ class OpenAIService(IChatCompletionModel):
                 if getattr(event, "type", None) == "response.output_text.delta":
                     delta = getattr(event, "delta", "")
                     if delta:
+                        text_emitted = True
                         yield delta
             try:
                 final_response = await stream.get_final_response()
             except RuntimeError:
                 final_response = None
+
+            # Fallback: reasoning models may not emit text delta events;
+            # extract text from the final response if nothing was streamed.
+            if not text_emitted and final_response is not None:
+                fallback_text = self._to_response_result(final_response).text
+                if fallback_text:
+                    yield fallback_text
 
         if final_response is not None:
             result = self._to_response_result(final_response)

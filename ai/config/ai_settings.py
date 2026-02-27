@@ -1,0 +1,75 @@
+"""Central AI configuration hub — single source of truth for all LLM service configs.
+
+Import AI_SETTINGS everywhere instead of hardcoding models/prompts in services.
+
+Usage:
+    from ai.config.ai_settings import AI_SETTINGS
+    config = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
+from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
+from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
+from core.llm.interfaces import IChatCompletionModel
+
+
+class LLMModelServiceConfig(BaseModel):
+    """Configuration for a single LLM-backed service."""
+
+    service: IChatCompletionModel
+    system_prompt: str
+    model: str
+    max_tokens: int
+    response_format: Any = None
+
+    model_config = {"arbitrary_types_allowed": True}
+
+
+class AISettings(BaseModel):
+    """Singleton config loaded once at import time."""
+
+    # Global limits
+    LLM_CONCURRENCY_LIMIT: int = 10
+
+    NEWS_SERVICE_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_perplexity(),
+            system_prompt=NEWS_SYSTEM_PROMPT,
+            model=PerplexityModelEnums.SONAR,
+            max_tokens=4096,
+            response_format=None,
+        )
+    )
+
+    SENTIMENT_SERVICE_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=SENTIMENT_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=1024,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    model_config = {"arbitrary_types_allowed": True}
+
+
+# ── Factory helpers (lazy imports to avoid circular deps) ────────────────────
+
+def _make_perplexity():
+    from infra.llm.perplexity_service import PerplexityService
+    return PerplexityService()
+
+
+def _make_openai():
+    from infra.llm.openai_service import OpenAIService
+    return OpenAIService()
+
+
+# Instantiate once — import this everywhere
+AI_SETTINGS = AISettings()

@@ -22,6 +22,22 @@ class IPriceRepository(ABC):
     async def upsert_many(self, symbol: str, prices: Iterable[DailyPrice]) -> None:
         raise NotImplementedError
 
+    @abstractmethod
+    async def fetch_by_date(self, symbol: str, target_date: date) -> DailyPrice | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest(self, symbol: str) -> DailyPrice | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all(self, symbol: str) -> list[DailyPrice]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
+        raise NotImplementedError
+
 
 class INewsRepository(ABC):
     @abstractmethod
@@ -35,6 +51,22 @@ class INewsRepository(ABC):
 
     @abstractmethod
     async def upsert_many(self, symbol: str, news_items: Iterable[NewsItem]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_by_date(self, symbol: str, target_date: date) -> NewsItem | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest(self, symbol: str) -> NewsItem | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all(self, symbol: str) -> list[NewsItem]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
         raise NotImplementedError
 
 
@@ -54,6 +86,22 @@ class ISentimentRepository(ABC):
         symbol: str,
         sentiments: Iterable[DailySentiment],
     ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_by_date(self, symbol: str, target_date: date) -> DailySentiment | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest(self, symbol: str) -> DailySentiment | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all(self, symbol: str) -> list[DailySentiment]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
         raise NotImplementedError
 
 
@@ -104,4 +152,3 @@ class IDataStore(ABC):
         sentiments: Iterable[DailySentiment],
     ) -> None:
         raise NotImplementedError
-

@@ -13,6 +13,11 @@ import httpx
 import pytest
 import pytest_asyncio
 
+
+def _safe(text: str) -> str:
+    """Strip non-ASCII characters so print() works on Windows cp1252 consoles."""
+    return text.encode("ascii", errors="ignore").decode("ascii")
+
 from core.config.settings import settings
 from infra.services.brightdata_service import (
     BRIGHTDATA_WEB_UNLOCKER_CLIENT,
@@ -146,7 +151,7 @@ async def test_fetch_body_is_markdown(bd_client: BrightDataWebUnlockerClient):
 
     body: str = result.get("body", "")
 
-    print(f"\n[markdown body preview]\n{body[:800]}")
+    print(f"\n[markdown body preview]\n{_safe(body[:800])}")
 
     assert "<html" not in body.lower(), "body should be Markdown, not raw HTML"
     assert len(body) > 0
@@ -208,7 +213,7 @@ async def test_compare_raw_vs_json_markdown_marketwatch(
     print("  FORMAT COMPARISON: MarketWatch")
     print("=" * 70)
 
-    print(f"\n{'─' * 70}")
+    print(f"\n{'-' * 70}")
     print("  [RAW HTML]")
     print(f"  total chars : {raw_size:,}")
     print(
@@ -217,9 +222,9 @@ async def test_compare_raw_vs_json_markdown_marketwatch(
     print(
         f"  contains <style> tags : {'yes' if '<style' in raw_html.lower() else 'no'}"
     )
-    print(f"\n  --- first 800 chars ---\n{raw_html[:800]}")
+    print(f"\n  --- first 800 chars ---\n{_safe(raw_html[:800])}")
 
-    print(f"\n{'─' * 70}")
+    print(f"\n{'-' * 70}")
     print("  [JSON + MARKDOWN]")
     print(f"  status_code : {json_result.get('status_code')}")
     print(f"  total chars : {md_size:,}")
@@ -230,15 +235,15 @@ async def test_compare_raw_vs_json_markdown_marketwatch(
     print(
         f"  contains <html> tags  : {'yes' if '<html' in markdown_body.lower() else 'no'}"
     )
-    print(f"\n  --- first 800 chars ---\n{markdown_body[:800]}")
+    print(f"\n  --- first 800 chars ---\n{_safe(markdown_body[:800])}")
 
-    print(f"\n{'─' * 70}")
+    print(f"\n{'-' * 70}")
     print("  VERDICT METRICS (for LLM use)")
     print(f"  Raw HTML size    : {raw_size:>10,} chars")
     print(f"  Markdown size    : {md_size:>10,} chars")
-    print(f"  Token savings ~  : {reduction_pct}% fewer chars → fewer tokens")
+    print(f"  Token savings ~  : {reduction_pct}% fewer chars - fewer tokens")
     print(
-        f"  Markdown is clean: {'yes — no HTML noise' if '<html' not in markdown_body.lower() else 'no'}"
+        f"  Markdown is clean: {'yes - no HTML noise' if '<html' not in markdown_body.lower() else 'no'}"
     )
     print("=" * 70 + "\n")
 
@@ -250,7 +255,7 @@ async def test_compare_raw_vs_json_markdown_marketwatch(
     ), "markdown body should not contain raw HTML tags"
     assert json_result.get("status_code") == 200
 
-    print(f"all raw results: {json_result}... [truncated]")
+    print(f"all raw results: {_safe(str(json_result)[:300])}... [truncated]")
 
 
 @pytest.mark.asyncio
@@ -264,7 +269,7 @@ async def test_fetch_raises_on_invalid_api_key():
     bad_client.country = "us"
 
     print(
-        "\n[error test] Sending request with invalid API key — expect HTTPStatusError"
+        "\n[error test] Sending request with invalid API key - expect HTTPStatusError"
     )
 
     with pytest.raises(httpx.HTTPStatusError) as exc_info:
