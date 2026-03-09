@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Pipeline defaults
     fetch_days: int = 7
     default_symbol: str = "BTCUSDT"
+    report_output_dir: str = "outputs/reports"
+    report_default_lookback_days: int = 30
+    report_max_sources: int = 8
 
     # Database
     supabase_connection_string: str = Field(

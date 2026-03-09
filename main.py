@@ -1,73 +1,110 @@
 """
-Bitcoin Price Prediction -- 30-Day BTCUSDT Real Run
-Phase 1+2 Architecture: chain -> agents -> LLM services -> Supabase
+CLI entrypoint for analysis and report generation.
 
 Usage:
     python main.py
+    python main.py analysis --symbol BTCUSDT --days 30
+    python main.py report --date 2026-03-09 --lookback-days 30 --formats md,pdf
 """
+from __future__ import annotations
+
+import argparse
 import asyncio
 import time
-from datetime import date
+from datetime import date, datetime
+from typing import Sequence
 
+from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
+from ai.chains.daily_report_chain import run_daily_report_chain
+from core.config.settings import settings
+from core.domain.reporting import DailyReportRequest
 from infra.db.store import DataStore
 
-SYMBOL = "BTCUSDT"
-DAYS   = 30
 
-
-def _sep(char="=", width=68):
+def _sep(char: str = "=", width: int = 68) -> None:
     print(char * width)
 
 
-async def main() -> None:
+def _parse_date(value: str) -> date:
+    return datetime.strptime(value, "%Y-%m-%d").date()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Run the crypto analysis pipeline or generate a daily report.")
+    subparsers = parser.add_subparsers(dest="command")
+
+    analysis_parser = subparsers.add_parser("analysis", help="Run the existing market analysis pipeline.")
+    analysis_parser.add_argument("--symbol", default=settings.default_symbol)
+    analysis_parser.add_argument("--days", type=int, default=settings.fetch_days)
+    analysis_parser.add_argument("--date", type=_parse_date, default=date.today())
+
+    report_parser = subparsers.add_parser("report", help="Generate a daily Markdown/PDF financial report.")
+    report_parser.add_argument("--symbol", default="BTCUSDT")
+    report_parser.add_argument("--date", type=_parse_date, default=date.today())
+    report_parser.add_argument("--lookback-days", type=int, default=settings.report_default_lookback_days)
+    report_parser.add_argument("--formats", default="md,pdf")
+    report_parser.add_argument("--output-dir", default=settings.report_output_dir)
+    report_parser.add_argument("--max-sources", type=int, default=settings.report_max_sources)
+    return parser
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    args_list = list(argv) if argv is not None else None
+    if args_list is None:
+        import sys
+
+        args_list = sys.argv[1:]
+    if not args_list or args_list[0] not in {"analysis", "report"}:
+        args_list = ["analysis", *args_list]
+    return build_parser().parse_args(args_list)
+
+
+async def handle_analysis_command(args: argparse.Namespace, store: DataStore | None = None, analysis_runner=run_crypto_analysis_chain) -> dict:
     start_ts = time.time()
-    end_date = date.today()
-
-    _sep()
-    print("  BTCUSDT 30-DAY PREDICTION  |  Phase 1+2  |  Real Data")
-    _sep()
-    print(f"  Symbol : {SYMBOL}")
-    print(f"  Days   : {DAYS}")
-    print(f"  To     : {end_date}")
-    _sep("-")
-    print("  Initialising database...")
-
-    store = DataStore()
+    store = store or DataStore()
     await store.initialize()
 
-    print("  Running analysis chain (prices -> news -> sentiment -> ML)...")
-    result = await run_crypto_analysis_chain(
-        symbol=SYMBOL,
-        days=DAYS,
-        end_date=end_date,
+    result = await analysis_runner(
+        symbol=args.symbol,
+        days=args.days,
+        end_date=args.date,
         store=store,
     )
-
-    prices     = result["prices"]
+    prices = result["prices"]
     sentiments = result["sentiments"]
-    features   = result["features"]
+    features = result["features"]
     prediction = result["prediction"]
+    warnings = result.get("warnings", [])
 
-    # ── 1. Price table ──────────────────────────────────────────────────────
+    _sep()
+    print("  MARKET ANALYSIS")
+    _sep()
+    print(f"  Symbol : {args.symbol}")
+    print(f"  Days   : {args.days}")
+    print(f"  To     : {args.date}")
+    _sep("-")
+
     print(f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'B/S':>6} {'High':>12} {'Low':>12}")
     _sep("-")
-    for p in prices:
-        sign = "+" if p.price_change_pct >= 0 else ""
-        print(f"{str(p.date):<12} {p.close:>12,.2f} {sign}{p.price_change_pct:>6.2f}% "
-              f"{p.volume/1e6:>10,.1f} {p.buy_sell_ratio:>6.3f} "
-              f"{p.high:>12,.2f} {p.low:>12,.2f}")
+    for price in prices:
+        sign = "+" if price.price_change_pct >= 0 else ""
+        print(
+            f"{str(price.date):<12} {price.close:>12,.2f} {sign}{price.price_change_pct:>6.2f}% "
+            f"{price.volume / 1e6:>10,.1f} {price.buy_sell_ratio:>6.3f} "
+            f"{price.high:>12,.2f} {price.low:>12,.2f}"
+        )
 
-    # ── 2. Sentiment matrix ─────────────────────────────────────────────────
     print(f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6} {'Dir':<8}")
     _sep("-")
-    for f in features:
-        direction = f.next_day_direction.value if f.next_day_direction else "PREDICT"
-        print(f"{str(f.date):<12} {f.politics_sentiment:>+6.2f} {f.fed_sentiment:>+6.2f} "
-              f"{f.trader_sentiment:>+6.2f} {f.bitcoin_sentiment:>+6.2f} "
-              f"{f.overall_sentiment:>+6.2f} {direction:<8}")
+    for feature in features:
+        direction = feature.next_day_direction.value if feature.next_day_direction else "PREDICT"
+        print(
+            f"{str(feature.date):<12} {feature.politics_sentiment:>+6.2f} {feature.fed_sentiment:>+6.2f} "
+            f"{feature.trader_sentiment:>+6.2f} {feature.bitcoin_sentiment:>+6.2f} "
+            f"{feature.overall_sentiment:>+6.2f} {direction:<8}"
+        )
 
-    # ── 3. Prediction ───────────────────────────────────────────────────────
     _sep()
     print("  PREDICTION RESULT")
     _sep()
@@ -76,19 +113,75 @@ async def main() -> None:
     print(f"  Confidence : {prediction.confidence:.1%}")
     print(f"  Explanation: {prediction.explanation}")
 
-    # ── 4. Feature importances with ASCII bar ───────────────────────────────
     print("\n  Top 10 Feature Importances:")
-    top10 = sorted(prediction.feature_importance.items(), key=lambda x: x[1], reverse=True)[:10]
-    for i, (name, imp) in enumerate(top10, 1):
-        bar = "#" * int(imp * 40)
-        print(f"  {i:2}. {name:<30} {imp:.4f}  {bar}")
+    top10 = sorted(prediction.feature_importance.items(), key=lambda item: item[1], reverse=True)[:10]
+    for index, (name, importance) in enumerate(top10, start=1):
+        bar = "#" * int(importance * 40)
+        print(f"  {index:2}. {name:<30} {importance:.4f}  {bar}")
 
-    # ── 5. Summary footer ───────────────────────────────────────────────────
+    if warnings:
+        print("\n  Warnings:")
+        for warning in warnings:
+            print(f"  - {warning}")
+
     elapsed = time.time() - start_ts
     _sep()
     print(f"  Done in {elapsed:.1f}s  |  {len(prices)} price days  |  {len(sentiments)} sentiment days")
     _sep()
+    return result
+
+
+async def handle_report_command(
+    args: argparse.Namespace,
+    store: DataStore | None = None,
+    report_agent: ReportAgent | None = None,
+    analysis_runner=run_crypto_analysis_chain,
+):
+    if args.symbol.strip().upper() != "BTCUSDT":
+        raise ValueError("Report v1 currently supports only BTCUSDT.")
+
+    request = DailyReportRequest(
+        symbol=args.symbol,
+        report_date=args.date,
+        lookback_days=args.lookback_days,
+        formats=[item.strip() for item in args.formats.split(",") if item.strip()],
+        output_dir=args.output_dir,
+        max_sources=args.max_sources,
+    )
+
+    store = store or DataStore()
+    await store.initialize()
+    report = await run_daily_report_chain(
+        request=request,
+        store=store,
+        report_agent=report_agent,
+        analysis_runner=analysis_runner,
+    )
+
+    _sep()
+    print("  DAILY REPORT GENERATED")
+    _sep()
+    print(f"  Symbol       : {report.request.symbol}")
+    print(f"  Report date  : {report.request.report_date}")
+    print(f"  Markdown     : {report.markdown_path or 'not requested'}")
+    print(f"  PDF          : {report.pdf_path or 'not requested'}")
+    print(f"  Manifest     : {report.manifest_path}")
+    print(f"  Citations    : {len(report.citations)}")
+    print(f"  Charts       : {len(report.charts)}")
+    if report.warnings:
+        print("  Warnings:")
+        for warning in report.warnings:
+            print(f"  - {warning}")
+    _sep()
+    return report
+
+
+async def main_async(argv: Sequence[str] | None = None):
+    args = parse_args(argv)
+    if args.command == "report":
+        return await handle_report_command(args)
+    return await handle_analysis_command(args)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main_async())

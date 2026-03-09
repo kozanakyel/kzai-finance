@@ -13,7 +13,7 @@ from ai.agents.price_agent import PriceAgent
 from ai.agents.sentiment_agent import SentimentAgent
 from ai.ml.feature_engineering import FeatureEngineer
 from ai.ml.trainer import ModelTrainer
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem, PredictionResult
+from core.domain.entities import DailyPrice, DailySentiment, NewsItem, PredictionResult, PriceDirection
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
 
@@ -32,6 +32,7 @@ async def run_crypto_analysis_chain(
         dict with keys: prices, news, sentiments, features, prediction
     """
     logger.info({"message": "chain_start", "symbol": symbol, "days": days, "end_date": str(end_date)})
+    warnings: list[str] = []
 
     # 1. Fetch prices (Binance, cached in DB)
     price_agent = PriceAgent(store=store)
@@ -59,16 +60,33 @@ async def run_crypto_analysis_chain(
     # 4. Build feature matrix + train model (in-memory, no DB)
     engineer = FeatureEngineer()
     features = engineer.build_feature_matrix(prices, sentiments)
-    X, y, dates = engineer.to_numpy(features)
-
+    latest_features = features[-1] if features else None
     trainer = ModelTrainer()
-    latest_features = features[-1]
-    prediction: PredictionResult = trainer.train_and_predict(X, y, latest_features)
-    logger.info({
-        "message": "prediction_done",
-        "direction": prediction.predicted_direction.value,
-        "confidence": round(prediction.confidence, 4),
-    })
+    try:
+        if latest_features is None:
+            raise ValueError("insufficient overlapping price and sentiment history")
+        X, y, _ = engineer.to_numpy(features)
+        if X.size == 0:
+            raise ValueError("not enough labeled rows to train the prediction model")
+        if len(set(y.tolist())) < 2:
+            raise ValueError("insufficient class diversity for reliable training")
+        prediction = trainer.train_and_predict(X, y, latest_features)
+        logger.info({
+            "message": "prediction_done",
+            "direction": prediction.predicted_direction.value,
+            "confidence": round(prediction.confidence, 4),
+        })
+    except Exception as exc:
+        warning = f"Prediction unavailable or low-confidence: {exc}"
+        warnings.append(warning)
+        logger.warning({"message": "prediction_fallback", "symbol": symbol, "error": str(exc)})
+        prediction = PredictionResult(
+            prediction_date=latest_features.date if latest_features else end_date,
+            predicted_direction=PriceDirection.NEUTRAL,
+            confidence=0.0,
+            feature_importance={name: 0.0 for name in trainer.FEATURE_NAMES},
+            explanation=warning,
+        )
 
     return {
         "prices": prices,
@@ -76,4 +94,5 @@ async def run_crypto_analysis_chain(
         "sentiments": sentiments,
         "features": features,
         "prediction": prediction,
+        "warnings": warnings,
     }

@@ -11,13 +11,13 @@ from infra.services.binance_service import BinanceService
 def test_diagnostics_reports_proxy_env(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.example.com:8080")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.com:8443")
-    service = BinanceService(disable_proxy=True)
+    service = BinanceService()
 
     diagnostics = service.get_connection_diagnostics()
 
     assert diagnostics["proxy_environment"]["HTTP_PROXY"] == "http://proxy.example.com:8080"
     assert diagnostics["proxy_environment"]["HTTPS_PROXY"] == "http://proxy.example.com:8443"
-    assert "Proxy environment variables are set" in diagnostics["reason"]
+    assert diagnostics["reason"] == "BinanceService uses a direct requests session and ignores proxy environment variables."
 
 
 def test_disable_proxy_from_env(monkeypatch):
@@ -27,10 +27,10 @@ def test_disable_proxy_from_env(monkeypatch):
     monkeypatch.delenv("https_proxy", raising=False)
     monkeypatch.delenv("NO_PROXY", raising=False)
     monkeypatch.delenv("no_proxy", raising=False)
-    monkeypatch.setenv("BINANCE_DISABLE_PROXY", "true")
 
     service = BinanceService()
 
-    assert service.disable_proxy is True
-    assert service.get_connection_diagnostics()["reason"] == "No proxy environment variables detected."
-    assert service._build_requests_params() == {"proxies": {"http": None, "https": None}}
+    assert service.disable_proxy is False
+    assert service.get_connection_diagnostics()["reason"] == "BinanceService uses a direct requests session and ignores proxy environment variables."
+    assert service.client.session.trust_env is False
+    assert service.client.session.proxies == {}

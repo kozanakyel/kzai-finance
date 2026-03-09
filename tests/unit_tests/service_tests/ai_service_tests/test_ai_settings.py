@@ -30,6 +30,15 @@ def test_sentiment_service_config_has_json_format():
     assert cfg.model
 
 
+def test_report_writer_config_has_json_format():
+    from ai.config.ai_settings import AI_SETTINGS
+
+    cfg = AI_SETTINGS.REPORT_WRITER_CONFIG
+    assert cfg.response_format == {"type": "json_object"}
+    assert cfg.system_prompt
+    assert cfg.model
+
+
 def test_concurrency_limit_default():
     from ai.config.ai_settings import AI_SETTINGS
     assert AI_SETTINGS.LLM_CONCURRENCY_LIMIT == 10

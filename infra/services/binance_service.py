@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from typing import Any, Optional, Type
 
 from binance import Client
@@ -15,23 +16,18 @@ class BinanceService:
         disable_proxy: Optional[bool] = None,
         client_factory: Optional[Type[Client]] = None,
     ):
-        self.disable_proxy = self._resolve_disable_proxy(disable_proxy)
+        _ = disable_proxy  # Backward-compat only; this project now ignores proxy env for Binance entirely.
+        self.disable_proxy = False
         client_factory = client_factory or Client
-        self.client = client_factory(
-            api_key=settings.binance_api_key,
-            api_secret=settings.binance_secret_key,
-            requests_params=self._build_requests_params(),
-        )
-
-    def _resolve_disable_proxy(self, disable_proxy: Optional[bool]) -> bool:
-        if disable_proxy is not None:
-            return disable_proxy
-        return os.getenv("BINANCE_DISABLE_PROXY", "").lower() in {"1", "true", "yes"}
-
-    def _build_requests_params(self) -> Optional[dict[str, Any]]:
-        if not self.disable_proxy:
-            return None
-        return {"proxies": {"http": None, "https": None}}
+        with _without_proxy_env():
+            self.client = client_factory(
+                api_key=settings.binance_api_key,
+                api_secret=settings.binance_secret_key,
+            )
+        if hasattr(self.client, "session"):
+            # Local project runs should talk to Binance directly; ignore host-level proxy env.
+            self.client.session.trust_env = False
+            self.client.session.proxies.clear()
 
     def get_connection_diagnostics(self) -> dict[str, Any]:
         proxy_vars = {
@@ -46,13 +42,7 @@ class BinanceService:
         return {
             "disable_proxy": self.disable_proxy,
             "proxy_environment": active_proxy_vars,
-            "reason": (
-                "Proxy environment variables are set. "
-                "The Binance client uses requests, which honors these proxies and can "
-                "receive a 403 from the proxy instead of Binance."
-                if active_proxy_vars
-                else "No proxy environment variables detected."
-            ),
+            "reason": "BinanceService uses a direct requests session and ignores proxy environment variables.",
         }
 
     def get_historical_klines(
@@ -69,3 +59,31 @@ class BinanceService:
             end_str=end_str,
         )
 
+
+@contextmanager
+def _without_proxy_env():
+    proxy_keys = [
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy",
+        "GIT_HTTP_PROXY",
+        "GIT_HTTPS_PROXY",
+        "git_http_proxy",
+        "git_https_proxy",
+    ]
+    original = {key: os.environ.get(key) for key in proxy_keys}
+    try:
+        for key in proxy_keys:
+            os.environ.pop(key, None)
+        yield
+    finally:
+        for key, value in original.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value

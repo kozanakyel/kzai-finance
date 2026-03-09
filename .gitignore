@@ -61,3 +61,7 @@ Thumbs.db
 data/
 *.db
 finance.db
+
+# log files
+logs/
+*.log
