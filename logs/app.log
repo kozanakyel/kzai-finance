@@ -261,3 +261,22 @@
 2026-03-10 00:29:01,726 [INFO] juve.infra.services.tavily: tavily_extract_done ok=7 failed=1
 2026-03-10 00:29:05,212 [INFO] juve.ai.services.reporting.writer: {'message': 'llm_call report_writer', 'symbol': 'BTCUSDT', 'report_date': '2026-03-09', 'evidence_count': 8}
 2026-03-10 00:29:53,414 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_done', 'symbol': 'BTCUSDT', 'markdown': 'outputs\\reports\\BTCUSDT\\2026-03-09\\report.md', 'pdf': 'outputs\\reports\\BTCUSDT\\2026-03-09\\report.pdf'}
+2026-03-11 23:56:07,078 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-11 23:56:07,090 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_start', 'symbol': 'BTCUSDT', 'report_date': '2026-03-11', 'lookback_days': 30}
+2026-03-11 23:56:07,090 [INFO] juve.ai.chains.crypto_analysis: {'message': 'chain_start', 'symbol': 'BTCUSDT', 'days': 30, 'end_date': '2026-03-11'}
+2026-03-11 23:56:08,607 [INFO] juve.ai.agents.price: cache_miss prices symbol=BTCUSDT start=2026-02-10 end=2026-03-11 cached=29
+2026-03-11 23:56:11,380 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prices_fetched', 'count': 30}
+2026-03-11 23:56:12,909 [INFO] juve.ai.agents.news: {'message': 'cache_miss news', 'symbol': 'BTCUSDT', 'cached': 29, 'missing': 1}
+2026-03-11 23:56:12,910 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-11', 'asset': 'BTC'}
+2026-03-11 23:56:18,123 [INFO] juve.ai.chains.crypto_analysis: {'message': 'news_fetched', 'count': 30}
+2026-03-11 23:56:20,175 [INFO] juve.ai.agents.sentiment: {'message': 'cache_miss sentiments', 'symbol': 'BTCUSDT', 'cached': 29, 'missing': 1}
+2026-03-11 23:56:20,175 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 653}
+2026-03-11 23:56:32,566 [INFO] juve.ai.chains.crypto_analysis: {'message': 'sentiments_analyzed', 'count': 30}
+2026-03-11 23:56:32,797 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prediction_done', 'direction': 'DOWN', 'confidence': 0.6878}
+2026-03-11 23:56:48,708 [INFO] juve.infra.services.tavily: tavily_search query='BTC (BTCUSDT) market drivers, macro catalysts, regulatory updates, ETF flows, and risk headlines for 2026-03-11. Latest close: 70555.16.' depth=advanced topic=finance
+2026-03-11 23:56:49,969 [INFO] juve.infra.services.tavily: tavily_search_done results=0 response_time=0.62s
+2026-03-11 23:56:49,970 [INFO] juve.infra.services.tavily: tavily_extract urls=8
+2026-03-11 23:56:54,947 [INFO] juve.infra.services.tavily: tavily_extract_done ok=8 failed=0
+2026-03-11 23:56:54,947 [INFO] juve.ai.services.reporting.writer: {'message': 'llm_call report_writer', 'symbol': 'BTCUSDT', 'report_date': '2026-03-11', 'evidence_count': 8}
+2026-03-11 23:57:50,297 [WARNING] juve.ai.agents.report: {'message': 'report_writer_fallback', 'error': "Report writer LLM call failed: 1 validation error for DailyReportResponse\n  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/json_invalid"}
+2026-03-11 23:57:53,117 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_done', 'symbol': 'BTCUSDT', 'markdown': 'outputs\\reports\\BTCUSDT\\2026-03-11\\report.md', 'pdf': 'outputs\\reports\\BTCUSDT\\2026-03-11\\report.pdf'}
