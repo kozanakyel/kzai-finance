@@ -105,7 +105,14 @@ class OpenAIService(IChatCompletionModel):
             temperature=resolved_temperature,
         )
         self._usage = self._normalize_usage(getattr(response, "usage", None))
-        return (response.choices[0].message.content or "").strip()
+        finish_reason = response.choices[0].finish_reason if response.choices else "no_choices"
+        content = (response.choices[0].message.content or "").strip() if response.choices else ""
+        import logging
+        logging.getLogger("infra.llm.openai").debug(
+            "OpenAI chat finish_reason=%s content_len=%d reasoning_tokens=%s",
+            finish_reason, len(content), self._usage.get("reasoning_tokens"),
+        )
+        return content
 
     async def create_response(
         self,

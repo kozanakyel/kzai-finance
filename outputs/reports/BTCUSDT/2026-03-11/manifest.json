@@ -1,7 +1,7 @@
 {
   "symbol": "BTCUSDT",
   "report_date": "2026-03-11",
-  "generated_at": "2026-03-11T20:57:50.298094Z",
+  "generated_at": "2026-03-11T21:49:08.777432Z",
   "formats": [
     "md",
     "pdf"
@@ -17,8 +17,6 @@
       "charts/scenario_outlook.png"
     ]
   },
-  "warnings": [
-    "Report narration fell back to deterministic summaries: Report writer LLM call failed: 1 validation error for DailyReportResponse\n  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/json_invalid"
-  ],
-  "citation_count": 5
+  "warnings": [],
+  "citation_count": 3
 }

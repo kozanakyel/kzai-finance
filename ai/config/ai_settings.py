@@ -42,7 +42,7 @@ class AISettings(BaseModel):
             service=_make_perplexity(),
             system_prompt=NEWS_SYSTEM_PROMPT,
             model=PerplexityModelEnums.SONAR,
-            max_tokens=4096,
+            max_tokens=32000,
             response_format=None,
         )
     )
@@ -52,7 +52,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=SENTIMENT_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=1024,
+            max_tokens=32000,
             response_format={"type": "json_object"},
         )
     )
@@ -62,7 +62,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=REPORT_WRITER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=4096,
+            max_tokens=32000,
             response_format={"type": "json_object"},
         )
     )

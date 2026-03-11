@@ -1,9 +1,59 @@
 """PDF renderer for daily financial reports — professional institutional style."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from core.domain.reporting import DailyFinancialReport
+
+# ── Unicode TrueType font registration (required for non-Latin characters e.g. Turkish) ──
+
+_FONT_CACHE: tuple[str, str] | None = None
+
+
+def _get_unicode_fonts() -> tuple[str, str]:
+    """Register a TrueType Unicode font and return (regular_name, bold_name).
+
+    Falls back to ("Helvetica", "Helvetica-Bold") if no TTF is found.
+    Arial is preferred — available on all Windows machines.
+    """
+    global _FONT_CACHE
+    if _FONT_CACHE is not None:
+        return _FONT_CACHE
+
+    import os
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    candidates = [
+        ("UniArial", "C:/Windows/Fonts/arial.ttf", "UniArial-Bold", "C:/Windows/Fonts/arialbd.ttf"),
+        ("UniArial", "C:\\Windows\\Fonts\\arial.ttf", "UniArial-Bold", "C:\\Windows\\Fonts\\arialbd.ttf"),
+        ("UniSans", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+         "UniSans-Bold", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+        ("UniSans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+         "UniSans-Bold", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    ]
+
+    for reg, reg_path, bold, bold_path in candidates:
+        if not os.path.exists(reg_path):
+            continue
+        try:
+            pdfmetrics.registerFont(TTFont(reg, reg_path))
+            has_bold = False
+            if os.path.exists(bold_path):
+                try:
+                    pdfmetrics.registerFont(TTFont(bold, bold_path))
+                    has_bold = True
+                except Exception:
+                    pass
+            _FONT_CACHE = (reg, bold if has_bold else reg)
+            return _FONT_CACHE
+        except Exception:
+            continue
+
+    _FONT_CACHE = ("Helvetica", "Helvetica-Bold")
+    return _FONT_CACHE
+
 
 # ── Column widths per table type (points, must sum to ~500 for A4 with 54pt margins) ──
 _COL_WIDTHS = {
@@ -38,9 +88,9 @@ _IMAGE_SIZES = {
 class PdfRenderer:
     """Render the structured report to PDF using reportlab with professional styling."""
 
-    def write(self, report: DailyFinancialReport, output_dir: Path) -> Path:
+    def write(self, report: DailyFinancialReport, output_dir: Path, filename: str = "report.pdf") -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
-        path = output_dir / "report.pdf"
+        path = output_dir / filename
 
         doc = self._bootstrap_document(
             path,
@@ -70,7 +120,10 @@ class PdfRenderer:
             section = report.sections.get(key)
             if section:
                 elements.append(self._section_heading(styles, section.title))
-                elements.append(self._para(styles["BodyText"], section.content))
+                if key == "feature_drivers":
+                    elements.extend(self._feature_drivers_list(styles, section.content))
+                else:
+                    elements.append(self._para(styles["BodyText"], section.content))
                 elements.append(self._spacer(10))
 
         # ── Market Metrics table ───────────────────────────────────────────────
@@ -176,20 +229,21 @@ class PdfRenderer:
 
         def _header_footer(canvas, doc):
             from reportlab.lib.pagesizes import A4
+            _body, _bold = _get_unicode_fonts()
             canvas.saveState()
             # Header bar
             canvas.setFillColorRGB(0.04, 0.14, 0.26)  # #0A2342
             canvas.rect(0, A4[1] - 42, A4[0], 42, fill=1, stroke=0)
-            canvas.setFont("Helvetica-Bold", 9)
+            canvas.setFont(_bold, 9)
             canvas.setFillColorRGB(1, 1, 1)
             canvas.drawString(left, A4[1] - 27, f"{symbol} Daily Financial Report  —  {report_date}")
-            canvas.setFont("Helvetica", 8)
+            canvas.setFont(_body, 8)
             canvas.drawRightString(A4[0] - right, A4[1] - 27, f"Page {doc.page}")
             # Footer line
             canvas.setStrokeColorRGB(0.75, 0.75, 0.75)
             canvas.setLineWidth(0.5)
             canvas.line(left, 36, A4[0] - right, 36)
-            canvas.setFont("Helvetica", 7)
+            canvas.setFont(_body, 7)
             canvas.setFillColorRGB(0.5, 0.5, 0.5)
             canvas.drawString(left, 24, "For informational purposes only. Not financial advice.")
             canvas.restoreState()
@@ -205,11 +259,13 @@ class PdfRenderer:
         from reportlab.lib.enums import TA_CENTER, TA_LEFT
         from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 
+        body_font, bold_font = _get_unicode_fonts()
         base = getSampleStyleSheet()
         return {
             "ReportTitle": ParagraphStyle(
                 "ReportTitle",
                 parent=base["Title"],
+                fontName=bold_font,
                 fontSize=20,
                 leading=26,
                 textColor=colors.HexColor("#0A2342"),
@@ -218,6 +274,7 @@ class PdfRenderer:
             "SectionHeading": ParagraphStyle(
                 "SectionHeading",
                 parent=base["Heading2"],
+                fontName=bold_font,
                 fontSize=12,
                 leading=17,
                 textColor=colors.HexColor("#1B4F72"),
@@ -228,6 +285,7 @@ class PdfRenderer:
             "BodyText": ParagraphStyle(
                 "BodyText",
                 parent=base["BodyText"],
+                fontName=body_font,
                 fontSize=9.5,
                 leading=15,
                 textColor=colors.HexColor("#1A1A2E"),
@@ -236,15 +294,16 @@ class PdfRenderer:
             "Caption": ParagraphStyle(
                 "Caption",
                 parent=base["BodyText"],
+                fontName=body_font,
                 fontSize=8.5,
                 leading=13,
                 textColor=colors.HexColor("#555555"),
-                fontName="Helvetica-Oblique",
                 spaceAfter=4,
             ),
             "ChartTitle": ParagraphStyle(
                 "ChartTitle",
                 parent=base["Heading3"],
+                fontName=bold_font,
                 fontSize=10.5,
                 leading=15,
                 textColor=colors.HexColor("#1B4F72"),
@@ -254,6 +313,7 @@ class PdfRenderer:
             "MetaText": ParagraphStyle(
                 "MetaText",
                 parent=base["BodyText"],
+                fontName=body_font,
                 fontSize=8.5,
                 leading=12,
                 textColor=colors.HexColor("#666666"),
@@ -262,6 +322,7 @@ class PdfRenderer:
             "Warning": ParagraphStyle(
                 "Warning",
                 parent=base["BodyText"],
+                fontName=body_font,
                 fontSize=8.5,
                 leading=13,
                 textColor=colors.HexColor("#7D3C00"),
@@ -270,14 +331,15 @@ class PdfRenderer:
             "TableHeader": ParagraphStyle(
                 "TableHeader",
                 parent=base["BodyText"],
+                fontName=bold_font,
                 fontSize=8.5,
                 leading=12,
                 textColor=colors.white,
-                fontName="Helvetica-Bold",
             ),
             "TableCell": ParagraphStyle(
                 "TableCell",
                 parent=base["BodyText"],
+                fontName=body_font,
                 fontSize=8.5,
                 leading=12,
                 textColor=colors.HexColor("#1A1A2E"),
@@ -383,6 +445,21 @@ class PdfRenderer:
         )
         return table
 
+    # ── Feature drivers list ──────────────────────────────────────────────────
+
+    def _feature_drivers_list(self, styles: dict, text: str) -> list:
+        """Render (N) prefix lines as a ReportLab numbered ListFlowable."""
+        from reportlab.platypus import ListFlowable, ListItem
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        items = []
+        for line in lines:
+            m = re.match(r"^\((\d+)\)\s+", line)
+            body = line[m.end():] if m else line
+            items.append(ListItem(self._para(styles["BodyText"], body), value=len(items) + 1, leftIndent=20))
+        if not items:
+            return [self._para(styles["BodyText"], text)]
+        return [ListFlowable(items, bulletType="1", leftIndent=12, bulletFontSize=9.5, start=1)]
+
     # ── Element helpers ───────────────────────────────────────────────────────
 
     def _section_heading(self, styles: dict, text: str):
@@ -440,7 +517,8 @@ class PdfRenderer:
 def ParagraphStyle_from_existing(base_style, hex_color: str, bold: bool = False):
     from reportlab.lib import colors
     from reportlab.lib.styles import ParagraphStyle
-    font = "Helvetica-Bold" if bold else base_style.fontName
+    _, bold_font = _get_unicode_fonts()
+    font = bold_font if bold else base_style.fontName
     return ParagraphStyle(
         f"_dynamic_{hex_color}",
         parent=base_style,

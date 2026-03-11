@@ -17,9 +17,12 @@ from typing import Sequence
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from ai.chains.daily_report_chain import run_daily_report_chain
+from ai.services.reporting.report_translation_service import ReportTranslationService
 from core.config.settings import settings
 from core.domain.reporting import DailyReportRequest
 from infra.db.store import DataStore
+from infra.reporting.markdown_renderer import MarkdownRenderer
+from infra.reporting.pdf_renderer import PdfRenderer
 
 
 def _sep(char: str = "=", width: int = 68) -> None:
@@ -46,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_parser.add_argument("--formats", default="md,pdf")
     report_parser.add_argument("--output-dir", default=settings.report_output_dir)
     report_parser.add_argument("--max-sources", type=int, default=settings.report_max_sources)
+    report_parser.add_argument("--language", default="en", help="Report language code (e.g. en, tr, de). English is always generated; non-en adds a translated version.")
     return parser
 
 
@@ -157,6 +161,23 @@ async def handle_report_command(
         report_agent=report_agent,
         analysis_runner=analysis_runner,
     )
+
+    # ── Optional translation pass ──────────────────────────────────────────────
+    lang = getattr(args, "language", "en").strip().lower()
+    if lang and lang != "en":
+        output_dir_path = report.markdown_path.parent if report.markdown_path else None
+        if output_dir_path is None and report.pdf_path:
+            output_dir_path = report.pdf_path.parent
+        if output_dir_path is not None:
+            translation_svc = ReportTranslationService()
+            translated = await translation_svc.translate(report, lang)
+            formats = [item.strip() for item in args.formats.split(",") if item.strip()]
+            if "md" in formats:
+                MarkdownRenderer().write(translated, output_dir_path, filename=f"report_{lang}.md")
+                print(f"  Translated MD : {output_dir_path / f'report_{lang}.md'}")
+            if "pdf" in formats:
+                PdfRenderer().write(translated, output_dir_path, filename=f"report_{lang}.pdf")
+                print(f"  Translated PDF: {output_dir_path / f'report_{lang}.pdf'}")
 
     _sep()
     print("  DAILY REPORT GENERATED")

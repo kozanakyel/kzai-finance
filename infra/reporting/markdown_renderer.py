@@ -1,6 +1,7 @@
 """Markdown renderer for daily financial reports."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from core.domain.reporting import DailyFinancialReport
@@ -92,7 +93,7 @@ class MarkdownRenderer:
                 "",
                 "## Feature Drivers",
                 "",
-                report.sections["feature_drivers"].content,
+                self._format_feature_drivers(report.sections["feature_drivers"].content),
                 "",
                 "---",
                 "",
@@ -154,13 +155,27 @@ class MarkdownRenderer:
 
         return "\n".join(lines).strip() + "\n"
 
-    def write(self, report: DailyFinancialReport, output_dir: Path) -> Path:
+    def write(self, report: DailyFinancialReport, output_dir: Path, filename: str = "report.md") -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
-        path = output_dir / "report.md"
+        path = output_dir / filename
         path.write_text(self.render(report, output_dir=output_dir), encoding="utf-8")
         return path
 
     # ── Helpers ───────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _format_feature_drivers(text: str) -> str:
+        """Convert (N) prefix lines to a proper markdown numbered list."""
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        out = []
+        for line in lines:
+            m = re.match(r"^\((\d+)\)\s+", line)
+            if m:
+                body = line[m.end():]
+                out.append(f"{m.group(1)}. {body}")
+            else:
+                out.append(line)
+        return "\n".join(out)
 
     @staticmethod
     def _chart_rel_path(chart_path: Path, output_dir: Path | None) -> str:
