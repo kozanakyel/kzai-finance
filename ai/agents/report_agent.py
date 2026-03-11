@@ -255,10 +255,10 @@ class ReportAgent:
         if prediction is not None:
             top_features = sorted(prediction.feature_importance.items(), key=lambda item: item[1], reverse=True)[:3]
         evidence_titles = ", ".join(item.title for item in evidence.items[:3]) or "No cited headlines were available."
-        executive = "BTCUSDT daily report generated from the internal pipeline with fallback deterministic narration."
+        executive = f"{snapshot.symbol} daily report generated from the internal pipeline with fallback deterministic narration."
         if latest_price is not None:
             executive = (
-                f"BTCUSDT closed at {latest_price.close:,.2f} on {snapshot.report_date.isoformat()} "
+                f"{snapshot.symbol} closed at {latest_price.close:,.2f} on {snapshot.report_date.isoformat()} "
                 f"with daily change of {latest_price.price_change_pct:+.2f}%."
             )
         market = "Market overview is limited because price history is incomplete." if latest_price is None else (
@@ -267,7 +267,7 @@ class ReportAgent:
         )
         sentiment = "Sentiment data was unavailable." if latest_sentiment is None else (
             f"Latest overall sentiment was {latest_sentiment.overall_sentiment:+.2f}, "
-            f"with Bitcoin-specific sentiment at {latest_sentiment.bitcoin_sentiment:+.2f} "
+            f"with {snapshot.asset}-specific sentiment at {latest_sentiment.bitcoin_sentiment:+.2f} "
             f"and Fed sentiment at {latest_sentiment.fed_sentiment:+.2f}."
         )
         prediction_text = "Prediction output was unavailable." if prediction is None else (

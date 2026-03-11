@@ -141,9 +141,6 @@ async def handle_report_command(
     report_agent: ReportAgent | None = None,
     analysis_runner=run_crypto_analysis_chain,
 ):
-    if args.symbol.strip().upper() != "BTCUSDT":
-        raise ValueError("Report v1 currently supports only BTCUSDT.")
-
     request = DailyReportRequest(
         symbol=args.symbol,
         report_date=args.date,

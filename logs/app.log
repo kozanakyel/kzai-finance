@@ -350,3 +350,81 @@
 2026-03-12 01:04:09,245 [INFO] juve.infra.services.tavily: tavily_extract_done ok=7 failed=1
 2026-03-12 01:04:11,990 [INFO] juve.ai.services.reporting.writer: {'message': 'llm_call report_writer', 'symbol': 'BTCUSDT', 'report_date': '2026-03-12', 'evidence_count': 9}
 2026-03-12 01:05:01,858 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_done', 'symbol': 'BTCUSDT', 'markdown': 'outputs\\reports\\BTCUSDT\\2026-03-12\\report.md', 'pdf': 'outputs\\reports\\BTCUSDT\\2026-03-12\\report.pdf'}
+2026-03-12 01:13:16,936 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-12 01:13:16,936 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_start', 'symbol': 'PAXGUSDT', 'report_date': '2026-03-12', 'lookback_days': 30}
+2026-03-12 01:13:16,936 [INFO] juve.ai.chains.crypto_analysis: {'message': 'chain_start', 'symbol': 'PAXGUSDT', 'days': 30, 'end_date': '2026-03-12'}
+2026-03-12 01:13:18,572 [INFO] juve.ai.agents.price: cache_miss prices symbol=PAXGUSDT start=2026-02-11 end=2026-03-12 cached=0
+2026-03-12 01:13:20,827 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prices_fetched', 'count': 30}
+2026-03-12 01:13:21,647 [INFO] juve.ai.agents.news: {'message': 'cache_miss news', 'symbol': 'PAXGUSDT', 'cached': 0, 'missing': 30}
+2026-03-12 01:13:21,647 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-11', 'asset': 'PAXG'}
+2026-03-12 01:13:22,017 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-12', 'asset': 'PAXG'}
+2026-03-12 01:13:22,017 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-13', 'asset': 'PAXG'}
+2026-03-12 01:13:22,022 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-14', 'asset': 'PAXG'}
+2026-03-12 01:13:22,022 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-15', 'asset': 'PAXG'}
+2026-03-12 01:13:22,026 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-16', 'asset': 'PAXG'}
+2026-03-12 01:13:22,029 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-17', 'asset': 'PAXG'}
+2026-03-12 01:13:22,032 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-18', 'asset': 'PAXG'}
+2026-03-12 01:13:22,035 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-19', 'asset': 'PAXG'}
+2026-03-12 01:13:22,037 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-20', 'asset': 'PAXG'}
+2026-03-12 01:13:22,039 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-21', 'asset': 'PAXG'}
+2026-03-12 01:13:22,041 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-22', 'asset': 'PAXG'}
+2026-03-12 01:13:22,042 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-23', 'asset': 'PAXG'}
+2026-03-12 01:13:22,044 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-24', 'asset': 'PAXG'}
+2026-03-12 01:13:22,045 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-25', 'asset': 'PAXG'}
+2026-03-12 01:13:22,046 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-26', 'asset': 'PAXG'}
+2026-03-12 01:13:22,048 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-27', 'asset': 'PAXG'}
+2026-03-12 01:13:22,049 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-02-28', 'asset': 'PAXG'}
+2026-03-12 01:13:22,050 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-01', 'asset': 'PAXG'}
+2026-03-12 01:13:22,052 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-02', 'asset': 'PAXG'}
+2026-03-12 01:13:22,054 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-03', 'asset': 'PAXG'}
+2026-03-12 01:13:22,055 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-04', 'asset': 'PAXG'}
+2026-03-12 01:13:22,055 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-05', 'asset': 'PAXG'}
+2026-03-12 01:13:22,055 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-06', 'asset': 'PAXG'}
+2026-03-12 01:13:22,055 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-07', 'asset': 'PAXG'}
+2026-03-12 01:13:22,060 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-08', 'asset': 'PAXG'}
+2026-03-12 01:13:22,060 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-09', 'asset': 'PAXG'}
+2026-03-12 01:13:22,061 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-10', 'asset': 'PAXG'}
+2026-03-12 01:13:22,062 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-11', 'asset': 'PAXG'}
+2026-03-12 01:13:22,063 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-12', 'asset': 'PAXG'}
+2026-03-12 01:13:24,618 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-02-25', 'error': "News LLM call failed for 2026-02-25: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:24,631 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-04', 'error': "News LLM call failed for 2026-03-04: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:24,721 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-12', 'error': "News LLM call failed for 2026-03-12: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:24,723 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-08', 'error': "News LLM call failed for 2026-03-08: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:24,729 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-11', 'error': "News LLM call failed for 2026-03-11: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:24,819 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-10', 'error': "News LLM call failed for 2026-03-10: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:25,026 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-02-21', 'error': "News LLM call failed for 2026-02-21: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:25,031 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-07', 'error': "News LLM call failed for 2026-03-07: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:25,063 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-03-09', 'error': "News LLM call failed for 2026-03-09: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:25,161 [WARNING] juve.ai.agents.news: {'message': 'llm_error news', 'date': '2026-02-16', 'error': "News LLM call failed for 2026-02-16: Error code: 429 - {'error': {'message': 'Request rate limit exceeded, please try again later.', 'type': 'request_rate_limit_exceeded', 'code': 429}}"}
+2026-03-12 01:13:31,262 [INFO] juve.ai.chains.crypto_analysis: {'message': 'news_fetched', 'count': 30}
+2026-03-12 01:13:32,089 [INFO] juve.ai.agents.sentiment: {'message': 'cache_miss sentiments', 'symbol': 'PAXGUSDT', 'cached': 0, 'missing': 30}
+2026-03-12 01:13:32,089 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1464}
+2026-03-12 01:13:40,131 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1732}
+2026-03-12 01:13:53,597 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1421}
+2026-03-12 01:14:04,553 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1399}
+2026-03-12 01:14:15,098 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 561}
+2026-03-12 01:14:26,058 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 595}
+2026-03-12 01:14:34,137 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1331}
+2026-03-12 01:14:47,811 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 581}
+2026-03-12 01:14:53,202 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 580}
+2026-03-12 01:15:03,447 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 605}
+2026-03-12 01:15:14,186 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1850}
+2026-03-12 01:15:26,499 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 1881}
+2026-03-12 01:15:38,045 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 677}
+2026-03-12 01:15:46,851 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 568}
+2026-03-12 01:15:56,668 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 608}
+2026-03-12 01:16:03,888 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 704}
+2026-03-12 01:16:14,295 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 651}
+2026-03-12 01:16:21,248 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 618}
+2026-03-12 01:16:31,091 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 673}
+2026-03-12 01:16:38,075 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 629}
+2026-03-12 01:16:42,762 [INFO] juve.ai.chains.crypto_analysis: {'message': 'sentiments_analyzed', 'count': 30}
+2026-03-12 01:16:42,901 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prediction_done', 'direction': 'NEUTRAL', 'confidence': 0.9644}
+2026-03-12 01:16:43,792 [INFO] juve.infra.services.tavily: tavily_search query='PAXG (PAXGUSDT) market drivers, macro catalysts, regulatory updates, ETF flows, and risk headlines for 2026-03-12. Latest close: 5174.76.' depth=advanced topic=finance
+2026-03-12 01:16:45,020 [INFO] juve.infra.services.tavily: tavily_search_done results=0 response_time=0.62s
+2026-03-12 01:16:45,020 [INFO] juve.infra.services.tavily: tavily_search query='PAXG (PAXGUSDT) market drivers, macro catalysts, regulatory updates, ETF flows, and risk headlines for 2026-03-12. Latest close: 5174.76.' depth=advanced topic=finance
+2026-03-12 01:16:45,965 [INFO] juve.infra.services.tavily: tavily_search_done results=0 response_time=0.79s
+2026-03-12 01:16:59,351 [INFO] juve.infra.services.tavily: tavily_extract urls=8
+2026-03-12 01:17:01,295 [INFO] juve.infra.services.tavily: tavily_extract_done ok=7 failed=1
+2026-03-12 01:17:03,575 [INFO] juve.ai.services.reporting.writer: {'message': 'llm_call report_writer', 'symbol': 'PAXGUSDT', 'report_date': '2026-03-12', 'evidence_count': 9}
+2026-03-12 01:17:59,511 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_done', 'symbol': 'PAXGUSDT', 'markdown': 'outputs\\reports\\PAXGUSDT\\2026-03-12\\report.md', 'pdf': 'outputs\\reports\\PAXGUSDT\\2026-03-12\\report.pdf'}
