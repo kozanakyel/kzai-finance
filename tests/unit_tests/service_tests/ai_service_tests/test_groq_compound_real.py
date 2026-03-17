@@ -58,8 +58,9 @@ async def test_groq_compound_web_search_bluetooth_speaker(groq_compound_service:
     """Compound model uses web search to find the best Bluetooth speakers in 2026."""
     result = await groq_compound_service.create_compound_completion(
         user_prompt=(
-            "What is the best Bluetooth speaker to buy right now in 2026? "
-            "List the top 3 options with pros and cons for each."
+            # "What is the best Bluetooth speaker to buy right now in 2026? "
+            # "List the top 3 options with pros and cons for each."
+            "Find the news about PAXGUSDT token only for date of the 12 february 2026"
         ),
         model=GroqModelEnums.COMPOUND,
     )
@@ -83,6 +84,7 @@ async def test_groq_compound_web_search_bluetooth_speaker(groq_compound_service:
     print(f"Search results count: {len(raw_results)}")
     if raw_results:
         print(f"First result URL: {_safe(raw_results[0].get('url', ''))}")
+    print(f"EXECUTED TOOLS:\n{json.dumps(result.executed_tools, indent=2, ensure_ascii=False)[:2000]}")  # Print first 2000 chars of tools for inspection
     print(f"Usage: {usage}")
 
 

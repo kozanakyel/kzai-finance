@@ -3,9 +3,10 @@ CLI entrypoint for analysis and report generation.
 
 Usage:
     python main.py
-    python main.py analysis --symbol BTCUSDT --days 30
+    python main.py analysis --symbol BTCUSDT --days 7
     python main.py report --date 2026-03-09 --lookback-days 30 --formats md,pdf
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,22 +35,36 @@ def _parse_date(value: str) -> date:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the crypto analysis pipeline or generate a daily report.")
+    parser = argparse.ArgumentParser(
+        description="Run the crypto analysis pipeline or generate a daily report."
+    )
     subparsers = parser.add_subparsers(dest="command")
 
-    analysis_parser = subparsers.add_parser("analysis", help="Run the existing market analysis pipeline.")
+    analysis_parser = subparsers.add_parser(
+        "analysis", help="Run the existing market analysis pipeline."
+    )
     analysis_parser.add_argument("--symbol", default=settings.default_symbol)
     analysis_parser.add_argument("--days", type=int, default=settings.fetch_days)
     analysis_parser.add_argument("--date", type=_parse_date, default=date.today())
 
-    report_parser = subparsers.add_parser("report", help="Generate a daily Markdown/PDF financial report.")
+    report_parser = subparsers.add_parser(
+        "report", help="Generate a daily Markdown/PDF financial report."
+    )
     report_parser.add_argument("--symbol", default="BTCUSDT")
     report_parser.add_argument("--date", type=_parse_date, default=date.today())
-    report_parser.add_argument("--lookback-days", type=int, default=settings.report_default_lookback_days)
+    report_parser.add_argument(
+        "--lookback-days", type=int, default=settings.report_default_lookback_days
+    )
     report_parser.add_argument("--formats", default="md,pdf")
     report_parser.add_argument("--output-dir", default=settings.report_output_dir)
-    report_parser.add_argument("--max-sources", type=int, default=settings.report_max_sources)
-    report_parser.add_argument("--language", default="en", help="Report language code (e.g. en, tr, de). English is always generated; non-en adds a translated version.")
+    report_parser.add_argument(
+        "--max-sources", type=int, default=settings.report_max_sources
+    )
+    report_parser.add_argument(
+        "--language",
+        default="en",
+        help="Report language code (e.g. en, tr, de). English is always generated; non-en adds a translated version.",
+    )
     return parser
 
 
@@ -64,7 +79,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return build_parser().parse_args(args_list)
 
 
-async def handle_analysis_command(args: argparse.Namespace, store: DataStore | None = None, analysis_runner=run_crypto_analysis_chain) -> dict:
+async def handle_analysis_command(
+    args: argparse.Namespace,
+    store: DataStore | None = None,
+    analysis_runner=run_crypto_analysis_chain,
+) -> dict:
     start_ts = time.time()
     store = store or DataStore()
     await store.initialize()
@@ -89,7 +108,9 @@ async def handle_analysis_command(args: argparse.Namespace, store: DataStore | N
     print(f"  To     : {args.date}")
     _sep("-")
 
-    print(f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'B/S':>6} {'High':>12} {'Low':>12}")
+    print(
+        f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'B/S':>6} {'High':>12} {'Low':>12}"
+    )
     _sep("-")
     for price in prices:
         sign = "+" if price.price_change_pct >= 0 else ""
@@ -99,10 +120,16 @@ async def handle_analysis_command(args: argparse.Namespace, store: DataStore | N
             f"{price.high:>12,.2f} {price.low:>12,.2f}"
         )
 
-    print(f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6} {'Dir':<8}")
+    print(
+        f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6} {'Dir':<8}"
+    )
     _sep("-")
     for feature in features:
-        direction = feature.next_day_direction.value if feature.next_day_direction else "PREDICT"
+        direction = (
+            feature.next_day_direction.value
+            if feature.next_day_direction
+            else "PREDICT"
+        )
         print(
             f"{str(feature.date):<12} {feature.politics_sentiment:>+6.2f} {feature.fed_sentiment:>+6.2f} "
             f"{feature.trader_sentiment:>+6.2f} {feature.bitcoin_sentiment:>+6.2f} "
@@ -118,7 +145,9 @@ async def handle_analysis_command(args: argparse.Namespace, store: DataStore | N
     print(f"  Explanation: {prediction.explanation}")
 
     print("\n  Top 10 Feature Importances:")
-    top10 = sorted(prediction.feature_importance.items(), key=lambda item: item[1], reverse=True)[:10]
+    top10 = sorted(
+        prediction.feature_importance.items(), key=lambda item: item[1], reverse=True
+    )[:10]
     for index, (name, importance) in enumerate(top10, start=1):
         bar = "#" * int(importance * 40)
         print(f"  {index:2}. {name:<30} {importance:.4f}  {bar}")
@@ -130,7 +159,9 @@ async def handle_analysis_command(args: argparse.Namespace, store: DataStore | N
 
     elapsed = time.time() - start_ts
     _sep()
-    print(f"  Done in {elapsed:.1f}s  |  {len(prices)} price days  |  {len(sentiments)} sentiment days")
+    print(
+        f"  Done in {elapsed:.1f}s  |  {len(prices)} price days  |  {len(sentiments)} sentiment days"
+    )
     _sep()
     return result
 
@@ -170,10 +201,14 @@ async def handle_report_command(
             translated = await translation_svc.translate(report, lang)
             formats = [item.strip() for item in args.formats.split(",") if item.strip()]
             if "md" in formats:
-                MarkdownRenderer().write(translated, output_dir_path, filename=f"report_{lang}.md")
+                MarkdownRenderer().write(
+                    translated, output_dir_path, filename=f"report_{lang}.md"
+                )
                 print(f"  Translated MD : {output_dir_path / f'report_{lang}.md'}")
             if "pdf" in formats:
-                PdfRenderer().write(translated, output_dir_path, filename=f"report_{lang}.pdf")
+                PdfRenderer().write(
+                    translated, output_dir_path, filename=f"report_{lang}.pdf"
+                )
                 print(f"  Translated PDF: {output_dir_path / f'report_{lang}.pdf'}")
 
     _sep()

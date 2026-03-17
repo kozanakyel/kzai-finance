@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 from pathlib import Path
 import sys
 
@@ -149,3 +150,47 @@ async def real_market_snapshot(
         "sentiments": sentiments,
         "end_date": integration_end_date,
     }
+    
+@pytest.fixture(autouse=True, scope="session")
+def _silence_juve_stdout_handler():
+    """Remove the juve logger's stdout handler so it doesn't corrupt
+    pytest / VS Code test-adapter output parsing.  Log records still
+    propagate to pytest's built-in log capture (log_cli / caplog)."""
+    juve_logger = logging.getLogger("juve")
+    stdout_handlers = [
+        h for h in juve_logger.handlers
+        if isinstance(h, logging.StreamHandler) and h.stream is sys.stdout
+    ]
+    for h in stdout_handlers:
+        juve_logger.removeHandler(h)
+    juve_logger.propagate = True
+    yield
+    # restore after session if needed
+    for h in stdout_handlers:
+        juve_logger.addHandler(h)
+    juve_logger.propagate = False
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _dispose_global_engine():
+    """Dispose the global asyncpg connection pool after each test,
+    while the function-scoped event loop is still alive."""
+    yield
+    from infra.db.session import engine as global_engine
+    await global_engine.dispose()
+    
+    
+@pytest_asyncio.fixture(autouse=True)
+async def _close_ai_settings_clients():
+    """Close any AsyncOpenAI httpx clients held by AI_SETTINGS,
+    preventing segfault on Windows process exit."""
+    yield
+    from ai.config.ai_settings import AI_SETTINGS
+
+    for config_attr in ("NEWS_SERVICE_CONFIG", "SENTIMENT_SERVICE_CONFIG", "REPORT_WRITER_CONFIG"):
+        config = getattr(AI_SETTINGS, config_attr, None)
+        if config and hasattr(config.service, "client"):
+            try:
+                await config.service.client.close()
+            except Exception:
+                pass

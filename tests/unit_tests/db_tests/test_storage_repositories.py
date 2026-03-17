@@ -16,6 +16,7 @@ from infra.db.uow import SqlAlchemyUnitOfWork
 # Legacy UoW tests (require real_market_snapshot — skips if LLM keys absent)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_repositories_map_rows_and_execute_real_upserts(real_market_snapshot):
     prices = real_market_snapshot["prices"]
@@ -46,7 +47,9 @@ async def test_repositories_map_rows_and_execute_real_upserts(real_market_snapsh
             assert uow.sentiments is not None
             fetched_prices = await uow.prices.fetch_range(symbol, base_date, base_date)
             fetched_news = await uow.news.fetch_range(symbol, base_date, base_date)
-            fetched_sentiments = await uow.sentiments.fetch_range(symbol, base_date, base_date)
+            fetched_sentiments = await uow.sentiments.fetch_range(
+                symbol, base_date, base_date
+            )
 
         assert fetched_prices == [selected_price]
         assert fetched_news == [selected_news]
@@ -56,7 +59,9 @@ async def test_repositories_map_rows_and_execute_real_upserts(real_market_snapsh
             assert uow.session is not None
             await uow.session.execute(delete(PriceORM).where(PriceORM.symbol == symbol))
             await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == symbol))
-            await uow.session.execute(delete(SentimentORM).where(SentimentORM.symbol == symbol))
+            await uow.session.execute(
+                delete(SentimentORM).where(SentimentORM.symbol == symbol)
+            )
 
 
 @pytest.mark.asyncio
@@ -86,8 +91,12 @@ async def test_uow_commits_on_success_and_rolls_back_on_failure(real_market_snap
 
         async with SqlAlchemyUnitOfWork() as uow:
             assert uow.news is not None
-            committed = await uow.news.fetch_range(commit_symbol, commit_date, commit_date)
-            rolled_back = await uow.news.fetch_range(rollback_symbol, rollback_date, rollback_date)
+            committed = await uow.news.fetch_range(
+                commit_symbol, commit_date, commit_date
+            )
+            rolled_back = await uow.news.fetch_range(
+                rollback_symbol, rollback_date, rollback_date
+            )
 
         assert len(committed) == 1
         assert committed[0].content == content
@@ -95,18 +104,24 @@ async def test_uow_commits_on_success_and_rolls_back_on_failure(real_market_snap
     finally:
         async with SqlAlchemyUnitOfWork() as uow:
             assert uow.session is not None
-            await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == commit_symbol))
-            await uow.session.execute(delete(NewsORM).where(NewsORM.symbol == rollback_symbol))
+            await uow.session.execute(
+                delete(NewsORM).where(NewsORM.symbol == commit_symbol)
+            )
+            await uow.session.execute(
+                delete(NewsORM).where(NewsORM.symbol == rollback_symbol)
+            )
 
 
 # ---------------------------------------------------------------------------
 # New per-repo fixture tests (use db_session — skips gracefully if DB absent)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_uow_has_vectors_attribute():
     """Verify UoW exposes vectors repository after __aenter__."""
     from infra.db.vector_repository import VectorStoreRepository
+
     async with SqlAlchemyUnitOfWork() as uow:
         assert uow.vectors is not None
         assert isinstance(uow.vectors, VectorStoreRepository)

@@ -1,4 +1,5 @@
 """XGBoost model training and prediction."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -23,15 +24,34 @@ class ModelTrainer:
             eval_metric="mlogloss",
         )
 
+    # Canonical label mapping: PriceDirection enum ordinal → int
+    _DIRECTION_TO_INT = {
+        PriceDirection.DOWN: 0,
+        PriceDirection.NEUTRAL: 1,
+        PriceDirection.UP: 2,
+    }
+    _INT_TO_DIRECTION = {v: k for k, v in _DIRECTION_TO_INT.items()}
+
     def train_and_predict(
         self,
         X: np.ndarray,
         y: np.ndarray,
         latest_features: DailyFeatures,
     ) -> PredictionResult:
-        self.model.fit(X, y)
+        # XGBoost requires 0-based contiguous labels.
+        # With small samples not all 3 classes may be present.
+        unique_classes = np.unique(y)
+        if len(unique_classes) < 2:
+            raise ValueError("Need at least 2 distinct classes to train.")
+
+        label_map = {old: new for new, old in enumerate(unique_classes)}
+        reverse_map = {new: old for old, new in label_map.items()}
+        y_remapped = np.array([label_map[v] for v in y])
+
+        self.model.set_params(num_class=len(unique_classes))
+        self.model.fit(X, y_remapped)
         y_pred = self.model.predict(X)
-        accuracy = accuracy_score(y, y_pred)
+        accuracy = accuracy_score(y_remapped, y_pred)
         print(f"  Training accuracy: {accuracy:.2%}")
 
         X_latest = np.array(
@@ -50,19 +70,17 @@ class ModelTrainer:
                 ]
             ]
         )
-        pred_class = int(self.model.predict(X_latest)[0])
+        pred_remapped = int(self.model.predict(X_latest)[0])
         pred_proba = self.model.predict_proba(X_latest)[0]
 
-        direction_map = {
-            0: PriceDirection.DOWN,
-            1: PriceDirection.NEUTRAL,
-            2: PriceDirection.UP,
-        }
-        direction = direction_map[pred_class]
-        confidence = float(pred_proba[pred_class])
+        pred_original = reverse_map[pred_remapped]
+        direction = self._INT_TO_DIRECTION[pred_original]
+        confidence = float(pred_proba[pred_remapped])
 
         importance = dict(zip(self.FEATURE_NAMES, self.model.feature_importances_))
-        top_features = sorted(importance.items(), key=lambda item: item[1], reverse=True)[:3]
+        top_features = sorted(
+            importance.items(), key=lambda item: item[1], reverse=True
+        )[:3]
         return PredictionResult(
             prediction_date=latest_features.date,
             predicted_direction=direction,
@@ -70,4 +88,3 @@ class ModelTrainer:
             feature_importance=importance,
             explanation=f"Key factors: {', '.join([name for name, _ in top_features])}",
         )
-

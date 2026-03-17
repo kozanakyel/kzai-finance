@@ -17,6 +17,14 @@ class GroqCompoundResult(BaseModel):
     content: str
     reasoning: str | None = None
     executed_tools: list[dict] = Field(default_factory=list)
+    """
+    example output of the executed tools:
+    "arguments": "{\"query\": \"PAXGUSDT news February 12, 2026\"}",
+    "index": 0,
+    "type": "search",
+    "output": "Title: 2 Cryptocurrency Investments to Buy Hand Over Fist in February\nURL: https://finance.yahoo.com/news/2-cryptocurrency-investments-buy-hand-105300908.html\nContent: February 12, 2026 4 min read. In this article: 
+    ==> i think we need to fecth urls with an extra llm or process then fetch the scraper then evaluate the news with this groqcompound process.
+    """
 
 
 class GroqService(IChatCompletionModel):

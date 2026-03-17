@@ -428,3 +428,89 @@
 2026-03-12 01:17:01,295 [INFO] juve.infra.services.tavily: tavily_extract_done ok=7 failed=1
 2026-03-12 01:17:03,575 [INFO] juve.ai.services.reporting.writer: {'message': 'llm_call report_writer', 'symbol': 'PAXGUSDT', 'report_date': '2026-03-12', 'evidence_count': 9}
 2026-03-12 01:17:59,511 [INFO] juve.ai.chains.daily_report: {'message': 'daily_report_chain_done', 'symbol': 'PAXGUSDT', 'markdown': 'outputs\\reports\\PAXGUSDT\\2026-03-12\\report.md', 'pdf': 'outputs\\reports\\PAXGUSDT\\2026-03-12\\report.pdf'}
+2026-03-17 21:53:33,556 [INFO] juve.test.db_schema: Prices table columns: {'close', 'buy_volume', 'price_change_pct', 'high', 'open', 'sell_volume', 'date', 'volume', 'volatility', 'buy_sell_ratio', 'low', 'symbol'}
+2026-03-17 21:55:36,507 [INFO] juve.test.db_schema: Prices table columns: {'buy_volume', 'date', 'high', 'open', 'price_change_pct', 'volatility', 'sell_volume', 'close', 'symbol', 'volume', 'buy_sell_ratio', 'low'}
+2026-03-17 21:56:25,575 [INFO] juve.test.db_schema: Prices table columns: {'high', 'buy_volume', 'sell_volume', 'symbol', 'close', 'date', 'low', 'open', 'volatility', 'volume', 'price_change_pct', 'buy_sell_ratio'}
+2026-03-17 21:56:28,575 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 21:56:31,332 [INFO] juve.ai.agents.price: cache_miss prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 cached=2
+2026-03-17 21:56:35,126 [INFO] juve.ai.agents.news: {'message': 'cache_miss news', 'symbol': 'BTCUSDT', 'cached': 2, 'missing': 2}
+2026-03-17 21:56:35,126 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-13', 'asset': 'BTC'}
+2026-03-17 21:56:35,620 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-14', 'asset': 'BTC'}
+2026-03-17 21:56:40,459 [INFO] juve.ai.agents.sentiment: {'message': 'cache_miss sentiments', 'symbol': 'BTCUSDT', 'cached': 0, 'missing': 4}
+2026-03-17 21:56:40,459 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 699}
+2026-03-17 21:56:43,762 [INFO] juve.test.db_schema: Prices table columns: {'date', 'low', 'symbol', 'high', 'close', 'open', 'volume', 'buy_volume', 'volatility', 'buy_sell_ratio', 'price_change_pct', 'sell_volume'}
+2026-03-17 21:56:50,542 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 771}
+2026-03-17 21:57:02,003 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 637}
+2026-03-17 21:57:11,820 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 941}
+2026-03-17 21:57:49,161 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 21:57:51,312 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 21:57:52,135 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 21:57:52,954 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 21:59:02,680 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 21:59:04,845 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 21:59:05,655 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 21:59:06,389 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:03:15,266 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:03:17,459 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:03:18,172 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:03:18,786 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:06:06,421 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:06:08,576 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:06:09,386 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:06:10,103 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:08:34,502 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:08:36,541 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:08:37,158 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:08:37,984 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:09:04,351 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:09:06,549 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:09:07,363 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:09:08,083 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:09:12,952 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:09:15,205 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:09:15,973 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:09:16,793 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:14:27,168 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:14:29,311 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:14:30,033 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:14:30,955 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:14:59,640 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:15:02,687 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:15:03,313 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:15:04,235 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:19:29,350 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:19:31,501 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:19:32,326 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:19:33,136 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:19:55,260 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:19:57,613 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:19:58,438 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:19:59,248 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:21:37,353 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:21:39,508 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:21:40,328 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:21:41,146 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:21:45,080 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 22:21:47,438 [INFO] juve.ai.agents.price: cache_hit prices symbol=BTCUSDT start=2026-03-11 end=2026-03-14 count=4
+2026-03-17 22:21:48,203 [INFO] juve.ai.agents.news: {'message': 'cache_hit news', 'symbol': 'BTCUSDT', 'start': '2026-03-11', 'end': '2026-03-14', 'count': 4}
+2026-03-17 22:21:49,041 [INFO] juve.ai.agents.sentiment: {'message': 'cache_hit sentiments', 'symbol': 'BTCUSDT', 'count': 4}
+2026-03-17 22:42:33,121 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2025-01-15', 'asset': 'BTC'}
+2026-03-17 22:42:59,491 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 153}
+2026-03-17 22:43:21,224 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2025-01-15', 'asset': 'BTC'}
+2026-03-17 22:45:54,281 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2025-01-15', 'asset': 'BTC'}
+2026-03-17 22:46:27,661 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 153}
+2026-03-17 23:14:30,653 [INFO] juve.infra.db.store: db_init backend=postgresql url=postgresql+asyncpg://postgres.gumcnueyyxpmruwymehz:***@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
+2026-03-17 23:14:30,653 [INFO] juve.ai.chains.crypto_analysis: {'message': 'chain_start', 'symbol': 'BTCUSDT', 'days': 7, 'end_date': '2026-03-17'}
+2026-03-17 23:14:32,081 [INFO] juve.ai.agents.price: cache_miss prices symbol=BTCUSDT start=2026-03-11 end=2026-03-17 cached=4
+2026-03-17 23:14:34,342 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prices_fetched', 'count': 7}
+2026-03-17 23:14:35,152 [INFO] juve.ai.agents.news: {'message': 'cache_miss news', 'symbol': 'BTCUSDT', 'cached': 4, 'missing': 3}
+2026-03-17 23:14:35,152 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-15', 'asset': 'BTC'}
+2026-03-17 23:14:35,479 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-16', 'asset': 'BTC'}
+2026-03-17 23:14:35,479 [INFO] juve.ai.services.crypto.news: {'message': 'llm_call news', 'date': '2026-03-17', 'asset': 'BTC'}
+2026-03-17 23:14:38,955 [INFO] juve.ai.chains.crypto_analysis: {'message': 'news_fetched', 'count': 7}
+2026-03-17 23:14:39,774 [INFO] juve.ai.agents.sentiment: {'message': 'cache_miss sentiments', 'symbol': 'BTCUSDT', 'cached': 4, 'missing': 3}
+2026-03-17 23:14:39,774 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 651}
+2026-03-17 23:14:53,899 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 672}
+2026-03-17 23:15:03,134 [INFO] juve.ai.services.crypto.sentiment: {'message': 'llm_call sentiment', 'chars': 619}
+2026-03-17 23:15:13,557 [INFO] juve.ai.chains.crypto_analysis: {'message': 'sentiments_analyzed', 'count': 7}
+2026-03-17 23:15:13,678 [INFO] juve.ai.chains.crypto_analysis: {'message': 'prediction_done', 'direction': 'NEUTRAL', 'confidence': 0.7987}

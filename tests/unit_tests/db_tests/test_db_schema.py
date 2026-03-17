@@ -1,7 +1,10 @@
 from pathlib import Path
 
 from infra.db.base import Base
-from infra.db import models  # noqa: F401
+from infra.db import models
+from infra.libs.logger import get_logger  # noqa: F401
+
+logger = get_logger("test.db_schema")
 
 
 def test_schema_has_expected_tables():
@@ -26,6 +29,7 @@ def test_prices_table_columns():
         "buy_sell_ratio",
     }
     assert set(prices.columns.keys()) == expected_columns
+    logger.info("Prices table columns: %s", set(prices.columns.keys()))
 
 
 def test_alembic_initial_migration_exists():
@@ -36,4 +40,3 @@ def test_alembic_initial_migration_exists():
     assert '"prices"' in content
     assert '"news"' in content
     assert '"sentiments"' in content
-

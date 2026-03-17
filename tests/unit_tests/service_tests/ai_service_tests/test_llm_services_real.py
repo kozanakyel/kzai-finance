@@ -80,6 +80,7 @@ async def test_openai_responses_api_real_models_and_usage(
     assert result.text.strip()
     assert result.usage is not None
     assert isinstance(openai_service.get_last_usage(), dict)
+    print(f"Result: {result}")
 
 
 @pytest.mark.asyncio
@@ -111,6 +112,7 @@ async def test_openai_web_search_tool_real(openai_service: OpenAIService):
     assert result.text.strip()
     assert any(call.get("type") == "web_search_call" for call in result.tool_calls)
     assert result.citations or any("sources" in call for call in result.tool_calls)
+    print(f"Result: {result}")
 
 
 @pytest.mark.asyncio
@@ -137,6 +139,8 @@ async def test_openai_stream_response_real(openai_service: OpenAIService):
     usage = openai_service.get_last_usage()
     assert usage is not None
     assert isinstance(usage, dict)
+    print(f"Streamed Result: {streamed_text}")
+    print(f"Usage: {usage}")
 
 
 @pytest.mark.asyncio
@@ -268,3 +272,8 @@ async def test_compare_openai_web_search_and_perplexity_real(
 
     assert openai_result.text.strip()
     assert perplexity_result.strip()
+    
+    print(f"OpenAI Result: {openai_result}")
+    print(f"Perplexity Result: {perplexity_result}")
+    # for perplexity results we have also need to go to urls including which have and urls classsified for but website and youtube urls 
+    # we need url extractor agent from all news data api.
