@@ -21,7 +21,7 @@ from infra.db.store import DataStore
 from infra.llm.openai_service import OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.services.binance_service import BinanceService
-
+ 
 
 def _require_secret(env_name: str, settings_value: str) -> None:
     if os.getenv(env_name, "").strip():
@@ -99,7 +99,7 @@ async def real_store() -> DataStore:
 
 @pytest_asyncio.fixture
 async def real_price_agent(real_store: DataStore) -> PriceAgent:
-    return PriceAgent(service=BinanceService(disable_proxy=True), store=real_store)
+    return PriceAgent(service=BinanceService(), store=real_store)
 
 
 @pytest_asyncio.fixture

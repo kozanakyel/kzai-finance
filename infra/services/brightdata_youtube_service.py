@@ -56,7 +56,7 @@ class YouTubeTranscriptResult:
     youtuber: str
     date_posted: str | None
     duration_seconds: int | None
-    transcript: str | None                         # raw plain-text transcript
+    transcript: str | None  # raw plain-text transcript
     formatted_transcript: list[dict[str, Any]] | None  # timed segment dicts
     transcription_language: str | None
     available_languages: list[str]
@@ -131,13 +131,15 @@ class BrightDataYouTubeService:
         }
 
     def _endpoint(self, dataset_id: str) -> str:
-        return f"{self.BASE_URL}?dataset_id={dataset_id}&notify=false&include_errors=true"
+        return (
+            f"{self.BASE_URL}?dataset_id={dataset_id}&notify=false&include_errors=true"
+        )
 
     async def _post(
         self,
         dataset_id: str,
         payload: dict[str, Any],
-        poll_timeout: float = 180.0,
+        poll_timeout: float = 600.0,
     ) -> list[dict[str, Any]]:
         """POST to the scrape endpoint. Handles async snapshot responses automatically."""
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -168,13 +170,13 @@ class BrightDataYouTubeService:
         return await self._poll_snapshot(snapshot_id, poll_timeout)
 
     async def _poll_snapshot(
-        self, snapshot_id: str, timeout: float = 180.0, interval: float = 5.0
+        self, snapshot_id: str, timeout: float = 600.0, interval: float = 5.0
     ) -> list[dict[str, Any]]:
         """Poll the BrightData snapshot endpoint until results are ready."""
         snapshot_url = (
             f"https://api.brightdata.com/datasets/v3/snapshot/{snapshot_id}?format=json"
         )
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
 
         async with httpx.AsyncClient(timeout=60.0) as client:
@@ -234,7 +236,9 @@ class BrightDataYouTubeService:
         results = await self._post(_DATASET_VIDEOS, payload)
         raw = results[0]
         lang_list = raw.get("transcript_language") or []
-        available = [entry.get("language", "") for entry in lang_list if entry.get("language")]
+        available = [
+            entry.get("language", "") for entry in lang_list if entry.get("language")
+        ]
         self._logger.info(
             "youtube_transcript video_id=%s has_transcript=%s language=%s",
             raw.get("video_id"),
@@ -291,6 +295,7 @@ class BrightDataYouTubeService:
             top_videos=raw.get("top_videos") or [],
             raw=raw,
         )
+
 
 # Module-level singleton
 BRIGHTDATA_YOUTUBE_SERVICE = BrightDataYouTubeService()
