@@ -8,4 +8,5 @@ from core.llm.enums import (  # noqa: F401
     GroqModelEnums,
     OpenAIModelEnums,
     PerplexityModelEnums,
+    XAIModelEnums,
 )

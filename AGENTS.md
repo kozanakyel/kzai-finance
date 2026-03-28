@@ -1,28 +1,28 @@
 # Repo Guide
 
 ## Purpose
-- `core/` — domain models, interfaces, enums, exceptions, settings. No external deps.
-- `infra/` — DB persistence, LLM adapters, external APIs (Binance/Tavily/BrightData), report renderers.
-- `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts.
-- `tests/` — async pytest coverage with real data.
-- `plan/` — implementation plans and architecture notes.
+- `core/` - domain models, interfaces, enums, exceptions, settings. No external deps.
+- `infra/` - DB persistence, LLM adapters, external APIs (Binance/Tavily/BrightData), report renderers.
+- `ai/` - agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts.
+- `tests/` - async pytest coverage with real data.
+- `plan/` - implementation plans and architecture notes.
 
 ## Layer Dependency Direction
-```
-ai/  →  core/ + infra/
-infra/  →  core/ only
-core/  →  nothing (no cross-layer imports)
+```text
+ai/  ->  core/ + infra/
+infra/  ->  core/ only
+core/  ->  nothing (no cross-layer imports)
 ```
 
 ## Full Pipeline
-```
-Binance → PriceAgent → DB cache
-Perplexity → NewsAgent → DB cache
-OpenAI JSON → SentimentAgent → DB cache
-FeatureEngineer (10 features) → XGBoost → PredictionResult
-OpenAI/Tavily/BrightData/Perplexity → ReportResearchService → EvidenceBundle
-OpenAI JSON → ReportWriterLLMService → DailyReportResponse
-ChartBuilder + MarkdownRenderer + PdfRenderer → outputs/reports/{SYMBOL}/{DATE}/
+```text
+Binance -> PriceAgent -> DB cache
+Perplexity -> NewsAgent -> DB cache
+OpenAI JSON -> SentimentAgent -> DB cache
+FeatureEngineer (10 features) -> XGBoost -> PredictionResult
+OpenAI/Tavily/BrightData/Perplexity -> ReportResearchService -> EvidenceBundle
+OpenAI JSON -> ReportWriterLLMService -> DailyReportResponse
+ChartBuilder + MarkdownRenderer + PdfRenderer -> outputs/reports/{SYMBOL}/{DATE}/
 ```
 
 ## Run Commands
@@ -38,9 +38,10 @@ venv/Scripts/python.exe main.py report --symbol BTCUSDT --language tr
 1. **Never hold a DB session open during an LLM call.** Close UoW context first, then call LLM.
 2. **Binance is sync.** Always wrap `BinanceService` calls in `asyncio.to_thread()`.
 3. **Cache-first.** Agents check DB before calling external APIs. Missing dates only trigger fetches.
-4. **`AI_SETTINGS` singleton.** Never hardcode model names — use `AI_SETTINGS.*_CONFIG` in services.
+4. **`AI_SETTINGS` singleton.** Never hardcode model names - use `AI_SETTINGS.*_CONFIG` in services.
 5. **Upsert only.** All DB writes use `ON CONFLICT DO UPDATE`; never plain `INSERT`.
 6. **Agents never raise.** Catch all exceptions, log warnings, return fallback values.
+7. **Use Pydantic for schemas.** Response models, DTOs, and structured payload contracts must be `BaseModel` classes, not dataclasses.
 
 ## Process
 - For new report features: define domain model in `core/domain/` first, then wire services in `ai/`, render in `infra/reporting/`.

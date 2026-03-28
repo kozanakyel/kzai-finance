@@ -236,6 +236,14 @@ The test should **fail because the bug prevents correct behavior**, not pass bec
 
 ## Code Quality Standards
 
+### Pydantic for Schemas
+
+All application schemas and structured response models must use Pydantic `BaseModel`.
+
+- Use `BaseModel` for DTOs, provider response wrappers, and typed payload contracts
+- Do not introduce dataclasses for schema/response objects
+- If a structured payload has nested parts, prefer nested Pydantic models over raw dicts when the shape is known
+
 ### Testing Strategy: Real Services Over Mocks
 
 **Prefer real services. Use mocks only as a last resort.**

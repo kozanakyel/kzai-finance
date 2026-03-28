@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     # API keys
     openai_api_key: str = ""
     perplexity_api_key: str = ""
+    xai_api_key: str = ""
     binance_api_key: str = ""
     binance_secret_key: str = ""
     web_unlocker_brightdata_api_key: str = ""
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     # Model defaults
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"
+    xai_model: str = "grok-4.20-reasoning"
     groq_model: str = "llama-3.3-70b-versatile"
 
     # Pipeline defaults

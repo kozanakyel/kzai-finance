@@ -20,6 +20,18 @@ class PerplexityModelEnums(StrEnum):
     SONAR_PRO = "sonar-pro"
 
 
+class XAIModelEnums(StrEnum):
+    GROK_4 = "grok-4"
+    GROK_4_20_REASONING = "grok-4.20-reasoning"
+    GROK_4_20_REASONING_0309 = "grok-4.20-0309-reasoning"
+    GROK_4_20_NON_REASONING = "grok-4.20-non-reasoning"
+    GROK_4_20_NON_REASONING_0309 = "grok-4.20-0309-non-reasoning"
+    GROK_4_1_FAST_REASONING = "grok-4-1-fast-reasoning"
+    GROK_4_1_FAST_NON_REASONING = "grok-4-1-fast-non-reasoning"
+    GROK_4_20_MULTI_AGENT = "grok-4.20-multi-agent"
+    GROK_4_20_MULTI_AGENT_0309 = "grok-4.20-multi-agent-0309"
+
+
 class ClaudeModelEnums(StrEnum):
     SONNET = "claude-3-5-sonnet-latest"
     OPUS = "claude-3-opus-latest"
