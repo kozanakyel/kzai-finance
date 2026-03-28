@@ -219,6 +219,7 @@ classDiagram
 | LLM — Fast Inference | Groq llama-3.3-70b | Low-latency LLM fallback option | `infra/llm/groq_service.py` |
 | Vector Search | pgvector (Supabase) | Semantic document/news retrieval | `infra/db/vector_repository.py` |
 | ML Prediction | XGBoost | Next-day BTC direction classification (UP/DOWN/NEUTRAL) | `ai/ml/trainer.py` |
+| Multi-Source News | NewspaperAgent | 6 parallel search tools for cross-source reliability | `ai/agents/newspaper_agent.py` |
 
 ---
 
@@ -231,7 +232,8 @@ juve/
 │   │   ├── price_agent.py          # Binance OHLCV fetch + cache
 │   │   ├── news_agent.py           # Perplexity news fetch + cache
 │   │   ├── sentiment_agent.py      # OpenAI sentiment scoring
-│   │   └── report_agent.py         # Report orchestrator
+│   │   ├── report_agent.py         # Report orchestrator
+│   │   └── newspaper_agent.py      # Multi-source parallel search (6 tools)
 │   ├── chains/
 │   │   ├── crypto_analysis_chain.py  # prices → news → sentiment → ML
 │   │   └── daily_report_chain.py     # analysis + report generation
@@ -376,6 +378,189 @@ Each daily report contains:
 
 ---
 
+## NewspaperAgent — Multi-Source Search Reliability Engine
+
+### Why This Agent Exists
+
+No single search provider tells the full story. Each API has blind spots, biases, and coverage gaps:
+
+| Source | Strength | Weakness |
+| :--- | :--- | :--- |
+| **Tavily** | Deep article extraction with raw markdown content | Limited to indexed news sites; misses social media |
+| **Groq Compound** | Autonomous multi-step web research | Smaller model; can hallucinate on niche topics |
+| **OpenAI Web Search** | Strong reasoning over search results | Conservative; may omit speculative or breaking info |
+| **Perplexity Sonar** | Real-time web-grounded answers with citations | Summarizes aggressively; loses granular detail |
+| **xAI Web Search** | Fast, broad web coverage | Newer service; citation quality varies |
+| **xAI X Search** | Direct access to X/Twitter posts and sentiment | Noisy; popularity ≠ accuracy |
+
+By querying **all 6 sources for the same asset on the same date**, the NewspaperAgent enables **cross-source reliability evaluation**: if 4 out of 6 sources report the same event with consistent figures, confidence is high. If only one source mentions something, it's flagged as unverified. This triangulation approach turns raw search results into a reliability-scored evidence base.
+
+### Architecture
+
+The agent follows a 3-step pipeline: **Generate → Search → Aggregate**.
+
+An LLM generates 6 domain-specific queries, each tailored to a dedicated search tool's strengths. All 6 searches execute in parallel via `asyncio.gather()`, and results are unified into a single `NewspaperResult` with full untruncated content.
+
+```mermaid
+classDiagram
+    class NewspaperAgent {
+        -query_service: NewspaperQueryService
+        -tavily_service: TavilyService
+        -groq_service: GroqService
+        -openai_service: OpenAIService
+        -perplexity_service: PerplexityService
+        -xai_service: XAIService
+        +run(symbol, report_date?) NewspaperResult
+        -_generate_queries(asset, symbol, report_date) NewspaperQueries
+        -_execute_all_searches(queries, asset, report_date) tuple
+        -_search_tavily(query, category) SourceResult
+        -_search_groq_compound(query, category) SourceResult
+        -_search_openai_web(query, category) SourceResult
+        -_search_perplexity_sonar(query, category) SourceResult
+        -_search_xai_web(query, category) SourceResult
+        -_search_xai_x(query, category, asset, report_date) SourceResult
+        -_aggregate_results(...) NewspaperResult
+    }
+
+    class NewspaperQueryService {
+        -config: LLMModelServiceConfig
+        +generate_queries(asset, symbol, report_date) NewspaperQueries
+    }
+
+    class NewspaperQueries {
+        +macro_economic: str?
+        +regulatory_political: str?
+        +market_analysis: str?
+        +geopolitical_global: str?
+        +technical_trading: str?
+        +social_pulse: str?
+    }
+
+    class SourceResult {
+        +source_name: str?
+        +query_category: str?
+        +query: str?
+        +content: str?
+        +raw_data: Any?
+    }
+
+    class NewspaperResult {
+        +symbol: str?
+        +asset: str?
+        +report_date: date?
+        +generated_at: datetime
+        +queries: NewspaperQueries?
+        +source_results: list~SourceResult~
+        +warnings: list~str~
+        +to_plain_text() str
+        +to_news_items() list~NewsItem~
+    }
+
+    NewspaperAgent --> NewspaperQueryService : generates queries
+    NewspaperAgent --> TavilyService : macro_economic
+    NewspaperAgent --> GroqService : regulatory_political
+    NewspaperAgent --> OpenAIService : market_analysis
+    NewspaperAgent --> PerplexityService : geopolitical_global
+    NewspaperAgent --> XAIService : technical_trading + social_pulse
+    NewspaperAgent ..> NewspaperResult : produces
+    NewspaperResult --> NewspaperQueries
+    NewspaperResult --> SourceResult
+
+    class TavilyService {
+        +search(query, ...) TavilySearchResult
+    }
+    class GroqService {
+        +create_compound_completion(...) GroqCompoundResult
+    }
+    class OpenAIService {
+        +create_web_search_response(...) WebSearchResult
+    }
+    class PerplexityService {
+        +create_chat_completion(...) str
+    }
+    class XAIService {
+        +create_web_search_response(...) WebSearchResult
+        +create_x_search_response(...) XSearchResult
+    }
+```
+
+### Query-to-Tool Mapping (1:1)
+
+```mermaid
+flowchart LR
+    LLM["GPT-5-mini<br/>(JSON mode)"] --> Q1["macro_economic"]
+    LLM --> Q2["regulatory_political"]
+    LLM --> Q3["market_analysis"]
+    LLM --> Q4["geopolitical_global"]
+    LLM --> Q5["technical_trading"]
+    LLM --> Q6["social_pulse"]
+
+    Q1 -->|parallel| T1["🔍 Tavily<br/>Deep news extraction"]
+    Q2 -->|parallel| T2["🔍 Groq Compound<br/>Autonomous web research"]
+    Q3 -->|parallel| T3["🔍 OpenAI Web Search<br/>Reasoned search"]
+    Q4 -->|parallel| T4["🔍 Perplexity Sonar<br/>Real-time web answers"]
+    Q5 -->|parallel| T5["🔍 xAI Web Search<br/>Broad web coverage"]
+    Q6 -->|parallel| T6["🐦 xAI X Search<br/>Twitter/X posts"]
+
+    T1 --> AGG["NewspaperResult<br/>6 SourceResults<br/>Full untruncated content"]
+    T2 --> AGG
+    T3 --> AGG
+    T4 --> AGG
+    T5 --> AGG
+    T6 --> AGG
+```
+
+### Cross-Source Reliability Evaluation
+
+The key value of querying 6 independent sources is **triangulation**:
+
+```
+Source A (Tavily):     "Fed held rates at 4.25% — market rallied"     ✓
+Source B (Groq):       "Federal Reserve unchanged at 4.25%"            ✓
+Source C (OpenAI):     "FOMC decision: rates steady at 4.25-4.50%"    ✓
+Source D (Perplexity): "Fed paused rate hikes, 4.25% maintained"      ✓
+Source E (xAI Web):    "Rate decision today: no change"               ✓
+Source F (xAI X):      "BTC pumping on Fed news 🚀" (10K likes)      ~ (sentiment only)
+
+→ 5/6 sources confirm the same fact with consistent figures = HIGH CONFIDENCE
+→ Social source adds sentiment layer without contradicting facts
+```
+
+When sources **disagree**, that's equally valuable — it highlights uncertainty, misinformation, or rapidly evolving situations that need human attention.
+
+### Usage
+
+```python
+from ai.agents.newspaper_agent import NewspaperAgent
+
+agent = NewspaperAgent()
+
+# Today's newspaper
+result = await agent.run("BTCUSDT")
+
+# Specific date
+result = await agent.run("BTCUSDT", report_date="2026-03-28")
+
+# Full text output (no truncation)
+print(result.to_plain_text())
+
+# Convert to NewsItem[] for downstream pipelines
+news_items = result.to_news_items()
+```
+
+### File Locations
+
+| File | Purpose |
+| :--- | :--- |
+| `ai/agents/newspaper_agent.py` | Main agent — orchestrates queries + 6 parallel searches |
+| `ai/services/crypto/newspaper_query_service.py` | LLM wrapper for query generation (JSON mode) |
+| `ai/prompts/crypto/newspaper_query_prompt.py` | System prompt with 3 few-shot examples |
+| `ai/schemas/crypto/newspaper_response.py` | Pydantic models: `NewspaperQueries`, `SourceResult`, `NewspaperResult` |
+| `ai/config/ai_settings.py` | `NEWSPAPER_QUERY_CONFIG` (GPT-5-mini, 2000 tokens) |
+| `tests/agent_tests/test_newspaper_agent.py` | Integration test — live API calls, writes results to file |
+
+---
+
 ## Testing
 
 All tests use real data — no mocks:
@@ -401,6 +586,8 @@ Test infrastructure:
 | Report writing | `gpt-5-mini` | OpenAI |
 | Evidence research | `gpt-5` (web search) | OpenAI |
 | Fast inference | `llama-3.3-70b-versatile` | Groq |
+| Newspaper queries | `gpt-5-mini` (JSON mode) | OpenAI |
+| Newspaper search | `compound-mini` / `sonar` / `grok-4-1-fast` | Groq / Perplexity / xAI |
 | Direction prediction | XGBoost classifier | Local |
 
 ---

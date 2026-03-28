@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
+from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
@@ -63,6 +64,16 @@ class AISettings(BaseModel):
             system_prompt=REPORT_WRITER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=24000,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    NEWSPAPER_QUERY_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=NEWSPAPER_QUERY_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=2000,
             response_format={"type": "json_object"},
         )
     )
