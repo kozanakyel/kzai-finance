@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from langsmith import traceable
 from tavily import AsyncTavilyClient
 
 from core.config.settings import settings
@@ -104,6 +105,12 @@ class TavilyService:
         self._client = AsyncTavilyClient(api_key=self._api_key)
         self._logger = get_logger("infra.services.tavily")
 
+    @traceable(
+        run_type="tool",
+        name="tavily_search",
+        tags=["tavily_search"],
+        metadata={"version": "1.0"},
+    )
     async def search(
         self,
         query: str,

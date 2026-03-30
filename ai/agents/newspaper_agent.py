@@ -18,6 +18,8 @@ from __future__ import annotations
 import asyncio
 import json
 
+from langsmith import traceable
+
 from ai.schemas.crypto.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
@@ -83,6 +85,12 @@ class NewspaperAgent:
     # Public entry point
     # ------------------------------------------------------------------
 
+    @traceable(
+        run_type="chain",
+        name="newspaper_agent",
+        tags=["newspaper_agent_runner"],
+        metadata={"version": "1.0"},
+    )
     async def run(self, symbol: str, report_date: str | None = None) -> NewspaperResult:
         """Execute the full newspaper pipeline for *symbol*.
 
@@ -238,6 +246,12 @@ class NewspaperAgent:
                 content=f"[ERROR] tavily: {exc}",
             )
 
+    @traceable(
+        run_type="tool",
+        name="groq_compound",
+        tags=["groq_compound_search"],
+        metadata={"version": "1.0"},
+    )
     async def _search_groq_compound(self, query: str, category: str) -> SourceResult:
         """Groq Compound Mini — autonomous web search + site visit."""
         try:
@@ -281,6 +295,12 @@ class NewspaperAgent:
                 content=f"[ERROR] groq_compound: {exc}",
             )
 
+    @traceable(
+        run_type="tool",
+        name="openai_web",
+        tags=["openai_web_search"],
+        metadata={"version": "1.0"},
+    )
     async def _search_openai_web(self, query: str, category: str) -> SourceResult:
         """OpenAI Web Search — GPT-5-mini with web_search tool."""
         try:
@@ -346,6 +366,12 @@ class NewspaperAgent:
                 content=f"[ERROR] openai_web: {exc}",
             )
 
+    @traceable(
+        run_type="tool",
+        name="perplexity_sonar",
+        tags=["perplexity_sonar_search"],
+        metadata={"version": "1.0"},
+    )
     async def _search_perplexity_sonar(self, query: str, category: str) -> SourceResult:
         """Perplexity Sonar — built-in web search via chat completion."""
         try:
@@ -383,6 +409,12 @@ class NewspaperAgent:
                 content=f"[ERROR] perplexity_sonar: {exc}",
             )
 
+    @traceable(
+        run_type="tool",
+        name="xai_web",
+        tags=["xai_web_search"],
+        metadata={"version": "1.0"},
+    )
     async def _search_xai_web(self, query: str, category: str) -> SourceResult:
         """xAI Web Search — Grok 4-1-fast with web_search tool."""
         try:
@@ -427,6 +459,12 @@ class NewspaperAgent:
                 content=f"[ERROR] xai_web: {exc}",
             )
 
+    @traceable(
+        run_type="tool",
+        name="xai_x",
+        tags=["xai_x_search"],
+        metadata={"version": "1.0"},
+    )
     async def _search_xai_x(
         self, query: str, category: str, asset: str, report_date: str
     ) -> SourceResult:

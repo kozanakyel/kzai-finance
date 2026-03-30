@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.crypto.newspaper_query_prompt import build_newspaper_query_prompt
 from ai.schemas.crypto.newspaper_response import NewspaperQueries
@@ -22,6 +24,12 @@ class NewspaperQueryService:
     ) -> None:
         self.config = config
 
+    @traceable(
+        run_type="llm",
+        name="newspaper_query_generation",
+        tags=["newspaper_query_generation"],
+        metadata={"version": "1.0"},
+    )
     async def generate_queries(
         self, asset: str, symbol: str, report_date: str
     ) -> NewspaperQueries:

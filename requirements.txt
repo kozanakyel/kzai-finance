@@ -27,3 +27,5 @@ pytest-asyncio>=0.23.0
 tavily-python
 groq
 pgvector
+
+langsmith
