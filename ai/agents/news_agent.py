@@ -1,9 +1,12 @@
 """News agent — fetches day-by-day market-impact summaries via NewsLLMService."""
+
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import date, timedelta
 
+from ai.prompts.crypto.news_prompt import build_news_user_prompt
 from ai.services.crypto.news_llm_service import NewsLLMService
 from core.domain.entities import NewsItem
 from core.domain.repositories import IDataStore
@@ -24,6 +27,7 @@ class NewsAgent:
         if perplexity_service is not None and news_llm_service is None:
             # Create fresh config so we don't mutate the AI_SETTINGS singleton
             from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+
             cfg = AI_SETTINGS.NEWS_SERVICE_CONFIG
             self.news_llm_service = NewsLLMService(
                 config=LLMModelServiceConfig(
@@ -56,21 +60,25 @@ class NewsAgent:
         ]
 
         if not missing_dates:
-            logger.info({
-                "message": "cache_hit news",
-                "symbol": symbol,
-                "start": str(start_date),
-                "end": str(end_date),
-                "count": len(cached),
-            })
+            logger.info(
+                {
+                    "message": "cache_hit news",
+                    "symbol": symbol,
+                    "start": str(start_date),
+                    "end": str(end_date),
+                    "count": len(cached),
+                }
+            )
             return [cached_by_date[dt] for dt in sorted(cached_by_date)]
 
-        logger.info({
-            "message": "cache_miss news",
-            "symbol": symbol,
-            "cached": len(cached),
-            "missing": len(missing_dates),
-        })
+        logger.info(
+            {
+                "message": "cache_miss news",
+                "symbol": symbol,
+                "cached": len(cached),
+                "missing": len(missing_dates),
+            }
+        )
         fetched_items = await asyncio.gather(
             *[self._fetch_one(target_date, asset) for target_date in missing_dates]
         )
@@ -81,8 +89,17 @@ class NewsAgent:
 
     async def _fetch_one(self, target_date: date, asset: str) -> NewsItem:
         try:
-            summary = await self.news_llm_service.fetch_for_date(target_date, asset)
+            prompt = build_news_user_prompt(target_date.isoformat(), asset)
+            summary = await self.news_llm_service.execute(prompt=prompt)
             return NewsItem(date=target_date, content=summary)
         except Exception as exc:
-            logger.warning({"message": "llm_error news", "date": str(target_date), "error": str(exc)})
-            return NewsItem(date=target_date, content=f"No news available for {target_date}")
+            logger.warning(
+                {
+                    "message": "llm_error news",
+                    "date": str(target_date),
+                    "error": str(exc),
+                }
+            )
+            return NewsItem(
+                date=target_date, content=f"No news available for {target_date}"
+            )

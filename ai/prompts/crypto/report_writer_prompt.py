@@ -1,4 +1,5 @@
 """Prompt templates for daily BTC report generation."""
+
 from __future__ import annotations
 
 import json
@@ -66,7 +67,17 @@ EXPECTED OUTPUT:
   ]
 }
 
-Return ONLY the JSON object. No preamble, no explanation, no markdown fences."""
+Return ONLY the JSON object. No preamble, no explanation, no markdown fences.
+
+JSON INPUT SCHEMA (user prompt):
+The user prompt is a JSON string with the following structure:
+{"symbol": str, "snapshot": {<market snapshot>}, "evidence": [{<evidence items>}]}
+
+Use the snapshot and evidence data to write the report.
+Write for a professional institutional audience.
+Every section must be actionable, evidence-anchored, and risk-aware.
+Reference specific prices, percentages, and data points from the snapshot.
+Cite evidence items by their title when making factual claims."""
 
 
 FEATURE_LABELS = {
@@ -83,7 +94,9 @@ FEATURE_LABELS = {
 }
 
 
-def build_report_writer_prompt(snapshot: MarketSnapshot, evidence: EvidenceBundle) -> str:
+def build_report_writer_prompt(
+    snapshot: MarketSnapshot, evidence: EvidenceBundle
+) -> str:
     latest_price = snapshot.latest_price
     latest_sentiment = snapshot.latest_sentiment
     prediction = snapshot.prediction
@@ -102,7 +115,9 @@ def build_report_writer_prompt(snapshot: MarketSnapshot, evidence: EvidenceBundl
         "lookback_days": snapshot.lookback_days,
         "latest_price": latest_price.model_dump(mode="json") if latest_price else None,
         "previous_close_change_pct": snapshot.price_change_from_previous_close,
-        "latest_sentiment": latest_sentiment.model_dump(mode="json") if latest_sentiment else None,
+        "latest_sentiment": (
+            latest_sentiment.model_dump(mode="json") if latest_sentiment else None
+        ),
         "prediction": prediction.model_dump(mode="json") if prediction else None,
         "top_feature_labels": [
             {
@@ -125,12 +140,12 @@ def build_report_writer_prompt(snapshot: MarketSnapshot, evidence: EvidenceBundl
         for item in evidence.items
     ]
 
-    return (
-        f"Prepare the daily {snapshot.symbol} financial report using the supplied snapshot and evidence.\n\n"
-        f"Snapshot JSON:\n{json.dumps(compact_snapshot, ensure_ascii=True, indent=2)}\n\n"
-        f"Evidence JSON:\n{json.dumps(compact_evidence, ensure_ascii=True, indent=2)}\n\n"
-        "Write for a professional institutional audience. "
-        "Every section must be actionable, evidence-anchored, and risk-aware. "
-        "Reference specific prices, percentages, and data points from the snapshot. "
-        "Cite evidence items by their title when making factual claims."
+    return json.dumps(
+        {
+            "symbol": snapshot.symbol,
+            "snapshot": compact_snapshot,
+            "evidence": compact_evidence,
+        },
+        ensure_ascii=False,
+        indent=2,
     )

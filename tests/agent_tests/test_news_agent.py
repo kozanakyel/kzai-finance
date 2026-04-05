@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 from datetime import date, timedelta
 
 import pytest
 
+from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.agents.news_agent import NewsAgent
 from ai.services.crypto.news_llm_service import NewsLLMService
 from core.domain.entities import NewsItem
@@ -61,14 +63,27 @@ async def test_news_agent_fetches_and_reuses_real_data(
 
 
 @pytest.mark.asyncio
-async def test_news_llm_service_direct_btc(integration_end_date: date):
-    """Call NewsLLMService.fetch_for_date directly and print the raw LLM output."""
+async def test_news_llm_service_direct_btc(real_llm_agents, integration_end_date: date):
+    """Call NewsLLMService.execute directly and print the raw LLM output."""
     _require_perplexity()
 
-    svc = NewsLLMService()
+    live_perplexity = real_llm_agents["perplexity_service"]
+    cfg = AI_SETTINGS.NEWS_SERVICE_CONFIG
+    svc = NewsLLMService(
+        config=LLMModelServiceConfig(
+            service=live_perplexity,
+            system_prompt=cfg.system_prompt,
+            model=cfg.model,
+            max_tokens=cfg.max_tokens,
+            response_format=cfg.response_format,
+        )
+    )
     target_date = integration_end_date - timedelta(days=1)
 
-    result = await svc.fetch_for_date(target_date, "BTC")
+    prompt = json.dumps(
+        {"target_date": target_date.isoformat(), "asset": "BTC"}, ensure_ascii=False
+    )
+    result = await svc.execute(prompt=prompt)
 
     assert isinstance(result, str)
     assert result.strip(), "Expected non-empty news summary from LLM"
@@ -85,14 +100,27 @@ async def test_news_llm_service_direct_btc(integration_end_date: date):
 
 
 @pytest.mark.asyncio
-async def test_news_llm_service_direct_eth(integration_end_date: date):
+async def test_news_llm_service_direct_eth(real_llm_agents, integration_end_date: date):
     """Fetch ETH news directly from the LLM to see cross-asset coverage."""
     _require_perplexity()
 
-    svc = NewsLLMService()
+    live_perplexity = real_llm_agents["perplexity_service"]
+    cfg = AI_SETTINGS.NEWS_SERVICE_CONFIG
+    svc = NewsLLMService(
+        config=LLMModelServiceConfig(
+            service=live_perplexity,
+            system_prompt=cfg.system_prompt,
+            model=cfg.model,
+            max_tokens=cfg.max_tokens,
+            response_format=cfg.response_format,
+        )
+    )
     target_date = integration_end_date - timedelta(days=1)
 
-    result = await svc.fetch_for_date(target_date, "ETH")
+    prompt = json.dumps(
+        {"target_date": target_date.isoformat(), "asset": "ETH"}, ensure_ascii=False
+    )
+    result = await svc.execute(prompt=prompt)
 
     assert isinstance(result, str)
     assert result.strip(), "Expected non-empty ETH news summary from LLM"

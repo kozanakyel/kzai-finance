@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import time
 from datetime import date, datetime
 from typing import Sequence
@@ -198,7 +199,12 @@ async def handle_report_command(
             output_dir_path = report.pdf_path.parent
         if output_dir_path is not None:
             translation_svc = ReportTranslationService()
-            translated = await translation_svc.translate(report, lang)
+            translated = await translation_svc.execute(
+                prompt=json.dumps(
+                    {"report": report.model_dump(mode="json"), "target_language": lang},
+                    ensure_ascii=False,
+                )
+            )
             formats = [item.strip() for item in args.formats.split(",") if item.strip()]
             if "md" in formats:
                 MarkdownRenderer().write(

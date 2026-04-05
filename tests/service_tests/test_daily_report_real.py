@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from datetime import date
 
@@ -8,6 +9,8 @@ from openai import BadRequestError, NotFoundError, PermissionDeniedError
 
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
+from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+from ai.prompts.crypto.report_writer_prompt import build_report_writer_prompt
 from ai.services.reporting.report_research_service import ReportResearchService
 from ai.services.reporting.report_writer_llm_service import ReportWriterLLMService
 from core.config.settings import settings
@@ -67,11 +70,15 @@ async def test_report_research_service_collects_real_evidence(
     _require_secret("OPENAI_API_KEY", settings.openai_api_key)
 
     service = ReportResearchService(max_sources=3)
-    bundle = await service.research(
-        symbol="BTCUSDT",
-        asset="BTC",
-        report_date=integration_end_date,
+    prompt = json.dumps(
+        {
+            "symbol": "BTCUSDT",
+            "asset": "BTC",
+            "report_date": integration_end_date.isoformat(),
+        },
+        ensure_ascii=False,
     )
+    bundle = await service.execute(prompt=prompt)
 
     assert bundle.query
     assert bundle.summary or bundle.items or bundle.warnings
@@ -82,6 +89,7 @@ async def test_report_research_service_collects_real_evidence(
 @pytest.mark.asyncio
 async def test_report_writer_service_generates_real_sections(
     real_store,
+    real_llm_agents,
     integration_end_date: date,
 ):
     _require_secret("OPENAI_API_KEY", settings.openai_api_key)
@@ -100,15 +108,34 @@ async def test_report_writer_service_generates_real_sections(
         formats=["md"],
     )
     snapshot = ReportAgent.build_market_snapshot(request, result)
-    evidence = await ReportResearchService(max_sources=3).research(
-        symbol="BTCUSDT",
-        asset="BTC",
-        report_date=integration_end_date,
-        latest_close=snapshot.latest_price.close if snapshot.latest_price else None,
+    research_prompt = json.dumps(
+        {
+            "symbol": "BTCUSDT",
+            "asset": "BTC",
+            "report_date": integration_end_date.isoformat(),
+            "latest_close": (
+                snapshot.latest_price.close if snapshot.latest_price else None
+            ),
+        },
+        ensure_ascii=False,
+    )
+    evidence = await ReportResearchService(max_sources=3).execute(
+        prompt=research_prompt
     )
 
+    live_openai = real_llm_agents["openai_service"]
+    cfg = AI_SETTINGS.REPORT_WRITER_CONFIG
+    writer = ReportWriterLLMService(
+        config=LLMModelServiceConfig(
+            service=live_openai,
+            system_prompt=cfg.system_prompt,
+            model=cfg.model,
+            max_tokens=cfg.max_tokens,
+            response_format=cfg.response_format,
+        )
+    )
     response = await _run_or_skip_model_access(
-        ReportWriterLLMService().generate(snapshot, evidence)
+        writer.execute(prompt=build_report_writer_prompt(snapshot, evidence))
     )
 
     assert response.executive_summary
@@ -147,5 +174,7 @@ async def test_report_command_generates_real_artifacts(
     assert report.markdown_path is not None and report.markdown_path.exists()
     assert report.pdf_path is not None and report.pdf_path.exists()
     assert report.manifest_path is not None and report.manifest_path.exists()
-    assert report.markdown_path.read_text(encoding="utf-8").startswith("# BTCUSDT Daily Financial Report")
+    assert report.markdown_path.read_text(encoding="utf-8").startswith(
+        "# BTCUSDT Daily Financial Report"
+    )
     assert report.pdf_path.stat().st_size > 0

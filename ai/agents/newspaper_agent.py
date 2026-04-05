@@ -25,6 +25,12 @@ from ai.schemas.crypto.newspaper_response import (
     NewspaperResult,
     SourceResult,
 )
+from ai.prompts.crypto.newspaper_query_prompt import build_newspaper_query_prompt
+from ai.prompts.crypto.newspaper_search_prompt import (
+    NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+    NEWSPAPER_X_SEARCH_SYSTEM_PROMPT,
+    build_newspaper_x_search_prompt,
+)
 from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.llm.enums import (
     GroqModelEnums,
@@ -41,21 +47,6 @@ from infra.services.tavily_service import TavilyService
 from utils.symbols import symbol_to_asset
 
 logger = get_logger("ai.agents.newspaper")
-
-# ── Shared system prompts for search tools ───────────────────────────────────
-
-_RESEARCH_SYSTEM_PROMPT = (
-    "You are a senior financial research analyst. "
-    "Provide comprehensive, factual, data-rich answers with precise figures. "
-    "Include all relevant details — do not summarize or truncate."
-)
-
-_X_SEARCH_SYSTEM_PROMPT = (
-    "You are a social media analyst monitoring crypto/finance X (Twitter). "
-    "Find the most popular and engaging posts. For each tweet list: "
-    "full text content, author handle (@username), and engagement context. "
-    "Return ALL tweets — do not summarize or omit any."
-)
 
 
 class NewspaperAgent:
@@ -157,7 +148,9 @@ class NewspaperAgent:
                 "report_date": report_date,
             }
         )
-        return await self.query_service.generate_queries(asset, symbol, report_date)
+        return await self.query_service.execute(
+            prompt=build_newspaper_query_prompt(asset, symbol, report_date)
+        )
 
     # ------------------------------------------------------------------
     # Step 2 — Parallel search execution
@@ -312,7 +305,7 @@ class NewspaperAgent:
                 }
             )
             result = await self.openai_service.create_web_search_response(
-                system_prompt=_RESEARCH_SYSTEM_PROMPT,
+                system_prompt=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
                 user_prompt=query,
                 model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
                 max_output_tokens=8192,
@@ -383,7 +376,7 @@ class NewspaperAgent:
                 }
             )
             text = await self.perplexity_service.create_chat_completion(
-                system_prompt=_RESEARCH_SYSTEM_PROMPT,
+                system_prompt=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
                 user_prompt=query,
                 model=PerplexityModelEnums.SONAR,
                 max_tokens=4096,
@@ -422,7 +415,7 @@ class NewspaperAgent:
                 {"message": "newspaper_search", "tool": "xai_web", "category": category}
             )
             result = await self.xai_service.create_web_search_response(
-                system_prompt=_RESEARCH_SYSTEM_PROMPT,
+                system_prompt=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
                 user_prompt=query,
                 model=XAIModelEnums.GROK_4_1_FAST_NON_REASONING,
                 max_output_tokens=8192,
@@ -473,17 +466,9 @@ class NewspaperAgent:
             logger.info(
                 {"message": "newspaper_search", "tool": "xai_x", "category": category}
             )
-            user_prompt = (
-                f"Find the top 20 most popular and engaging tweets about {asset} and crypto "
-                f"posted on {report_date}. For EACH tweet provide:\n"
-                f"1. Full tweet text (complete, not truncated)\n"
-                f"2. Author handle (@username)\n"
-                f"3. Engagement context (likes, retweets, replies if available)\n\n"
-                f"List all 20 tweets. Do not summarize — include the full content of every tweet.\n\n"
-                f"Search context: {query}"
-            )
+            user_prompt = build_newspaper_x_search_prompt(asset, report_date, query)
             result = await self.xai_service.create_x_search_response(
-                system_prompt=_X_SEARCH_SYSTEM_PROMPT,
+                system_prompt=NEWSPAPER_X_SEARCH_SYSTEM_PROMPT,
                 user_prompt=user_prompt,
                 model=XAIModelEnums.GROK_4_1_FAST_NON_REASONING,
                 max_output_tokens=12000,

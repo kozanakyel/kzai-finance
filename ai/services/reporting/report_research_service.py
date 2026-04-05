@@ -1,19 +1,26 @@
 """Research service that gathers source-backed evidence for the report."""
+
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from collections import OrderedDict
 from datetime import date
 from urllib.parse import urlparse
 
+from ai.prompts.reporting.research_prompt import REPORT_RESEARCH_SYSTEM_PROMPT
 from core.config.settings import settings
 from core.domain.reporting import EvidenceBundle, EvidenceItem
 from infra.libs.logger import get_logger
 from infra.llm.openai_service import OpenAIResponseResult, OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.services.brightdata_service import BrightDataWebUnlockerClient
-from infra.services.tavily_service import TavilyExtractResult, TavilySearchResult, TavilyService
+from infra.services.tavily_service import (
+    TavilyExtractResult,
+    TavilySearchResult,
+    TavilyService,
+)
 
 logger = get_logger("ai.services.reporting.research")
 
@@ -35,16 +42,30 @@ class ReportResearchService:
         self.perplexity_service = perplexity_service or PerplexityService()
         self.max_sources = max_sources or settings.report_max_sources
 
-    async def research(
+    async def execute(
         self,
-        symbol: str,
-        asset: str,
-        report_date: date,
-        latest_close: float | None = None,
-        max_sources: int | None = None,
+        prompt: str,
     ) -> EvidenceBundle:
+        """Collect and normalize web evidence for daily reports.
+
+        Args:
+            prompt: ``json.dumps({"symbol": str, "asset": str, "report_date": str,
+                    "latest_close": float|null, "max_sources": int|null}, ensure_ascii=False)``
+        """
+        params = json.loads(prompt)
+        symbol = params["symbol"]
+        asset = params["asset"]
+        report_date = date.fromisoformat(params["report_date"])
+        latest_close = params.get("latest_close")
+        max_sources = params.get("max_sources")
+
         source_limit = max_sources or self.max_sources
-        query = self._build_query(asset=asset, symbol=symbol, report_date=report_date, latest_close=latest_close)
+        query = self._build_query(
+            asset=asset,
+            symbol=symbol,
+            report_date=report_date,
+            latest_close=latest_close,
+        )
         warnings: list[str] = []
 
         openai_result, tavily_result, macro_items = await asyncio.gather(
@@ -76,8 +97,14 @@ class ReportResearchService:
                 existing["raw_content"] = item.get("raw_content") or ""
 
         if not combined:
-            warnings.append("No external evidence sources were collected for the report.")
-            return EvidenceBundle(query=query, summary=openai_result.text if openai_result else "", warnings=warnings)
+            warnings.append(
+                "No external evidence sources were collected for the report."
+            )
+            return EvidenceBundle(
+                query=query,
+                summary=openai_result.text if openai_result else "",
+                warnings=warnings,
+            )
 
         chosen_urls = list(combined.keys())[:source_limit]
         extracted = await self._safe_extract(chosen_urls)
@@ -87,11 +114,17 @@ class ReportResearchService:
         for rank, url in enumerate(chosen_urls, start=1):
             base = combined[url]
             extracted_item = extracted_by_url.get(url, {})
-            raw_content = base.get("raw_content") or extracted_item.get("raw_content") or ""
+            raw_content = (
+                base.get("raw_content") or extracted_item.get("raw_content") or ""
+            )
             if not raw_content:
                 raw_content = await self._safe_brightdata_fetch(url, warnings)
-            raw_snippet = base.get("summary") or extracted_item.get("raw_content", "")[:500]
-            clean_summary = self._clean_text(base.get("summary") or raw_snippet, max_chars=1200)
+            raw_snippet = (
+                base.get("summary") or extracted_item.get("raw_content", "")[:500]
+            )
+            clean_summary = self._clean_text(
+                base.get("summary") or raw_snippet, max_chars=1200
+            )
             clean_snippet = self._clean_text(raw_snippet, max_chars=500)
             evidence_items.append(
                 EvidenceItem(
@@ -107,7 +140,9 @@ class ReportResearchService:
             )
 
         if extracted.failed_results:
-            warnings.append(f"Extraction failed for {len(extracted.failed_results)} source(s); partial summaries were used.")
+            warnings.append(
+                f"Extraction failed for {len(extracted.failed_results)} source(s); partial summaries were used."
+            )
 
         return EvidenceBundle(
             query=query,
@@ -116,8 +151,12 @@ class ReportResearchService:
             warnings=warnings,
         )
 
-    def _build_query(self, asset: str, symbol: str, report_date: date, latest_close: float | None) -> str:
-        price_context = f" Latest close: {latest_close:.2f}." if latest_close is not None else ""
+    def _build_query(
+        self, asset: str, symbol: str, report_date: date, latest_close: float | None
+    ) -> str:
+        price_context = (
+            f" Latest close: {latest_close:.2f}." if latest_close is not None else ""
+        )
         return (
             f"{asset} ({symbol}) market drivers, macro catalysts, regulatory updates, ETF flows, "
             f"and risk headlines for {report_date.isoformat()}.{price_context}"
@@ -126,7 +165,7 @@ class ReportResearchService:
     async def _safe_openai_search(self, query: str) -> OpenAIResponseResult | None:
         try:
             return await self.openai_service.create_web_search_response(
-                system_prompt="You are a factual crypto market researcher. Gather concise evidence with sources only.",
+                system_prompt=REPORT_RESEARCH_SYSTEM_PROMPT,
                 user_prompt=query,
                 max_output_tokens=1200,
                 reasoning_effort="low",
@@ -134,11 +173,17 @@ class ReportResearchService:
                 include_sources=True,
             )
         except Exception as exc:
-            logger.warning({"message": "report_openai_search_failed", "error": str(exc)})
+            logger.warning(
+                {"message": "report_openai_search_failed", "error": str(exc)}
+            )
             return None
 
-    async def _safe_tavily_search(self, query: str, max_results: int) -> TavilySearchResult:
-        empty = TavilySearchResult(query=query, results=[], images=[], response_time=0.0, answer=None, raw={})
+    async def _safe_tavily_search(
+        self, query: str, max_results: int
+    ) -> TavilySearchResult:
+        empty = TavilySearchResult(
+            query=query, results=[], images=[], response_time=0.0, answer=None, raw={}
+        )
         for time_range in ("day", "week"):
             try:
                 result = await self.tavily_service.search(
@@ -152,9 +197,18 @@ class ReportResearchService:
                 )
                 if result.results:
                     return result
-                logger.debug("Tavily time_range=%s returned 0 results, retrying with next range", time_range)
+                logger.debug(
+                    "Tavily time_range=%s returned 0 results, retrying with next range",
+                    time_range,
+                )
             except Exception as exc:
-                logger.warning({"message": "report_tavily_search_failed", "time_range": time_range, "error": str(exc)})
+                logger.warning(
+                    {
+                        "message": "report_tavily_search_failed",
+                        "time_range": time_range,
+                        "error": str(exc),
+                    }
+                )
         return empty
 
     async def _safe_extract(self, urls: list[str]) -> TavilyExtractResult:
@@ -163,8 +217,12 @@ class ReportResearchService:
         try:
             return await self.tavily_service.extract(urls)
         except Exception as exc:
-            logger.warning({"message": "report_tavily_extract_failed", "error": str(exc)})
-            return TavilyExtractResult(results=[], failed_results=[{"url": url} for url in urls], raw={})
+            logger.warning(
+                {"message": "report_tavily_extract_failed", "error": str(exc)}
+            )
+            return TavilyExtractResult(
+                results=[], failed_results=[{"url": url} for url in urls], raw={}
+            )
 
     async def _safe_brightdata_fetch(self, url: str, warnings: list[str]) -> str:
         try:
@@ -172,7 +230,13 @@ class ReportResearchService:
             return str(payload.get("body", ""))[:4000]
         except Exception as exc:
             warnings.append(f"Unable to fetch full text for source: {url}")
-            logger.warning({"message": "report_brightdata_fetch_failed", "url": url, "error": str(exc)})
+            logger.warning(
+                {
+                    "message": "report_brightdata_fetch_failed",
+                    "url": url,
+                    "error": str(exc),
+                }
+            )
             return ""
 
     def _iter_openai_sources(self, result: OpenAIResponseResult | None):
@@ -202,20 +266,24 @@ class ReportResearchService:
                         "url": url,
                         "title": source.get("title") or url,
                         "source": source.get("domain") or self._domain_from_url(url),
-                        "summary": source.get("snippet", "") or source.get("content", ""),
+                        "summary": source.get("snippet", "")
+                        or source.get("content", ""),
                         "published_at": source.get("published_at"),
                         "raw_content": "",
                     }
                 )
         return sources
 
-    async def _safe_macro_search(self, report_date_iso: str, symbol: str) -> list[EvidenceItem]:
+    async def _safe_macro_search(
+        self, report_date_iso: str, symbol: str
+    ) -> list[EvidenceItem]:
         """Fetch global macro context via Perplexity Sonar."""
         try:
             from ai.prompts.reporting.macro_research_prompt import (
                 MACRO_RESEARCH_SYSTEM_PROMPT,
                 build_macro_research_prompt,
             )
+
             response = await self.perplexity_service.create_chat_completion(
                 system_prompt=MACRO_RESEARCH_SYSTEM_PROMPT,
                 user_prompt=build_macro_research_prompt(report_date_iso, symbol),

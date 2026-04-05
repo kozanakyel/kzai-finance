@@ -1,4 +1,5 @@
 """Post-processing translation service for daily financial reports."""
+
 from __future__ import annotations
 
 import json
@@ -22,12 +23,25 @@ class ReportTranslationService:
     def __init__(self, openai_service: OpenAIService | None = None) -> None:
         self.openai_service = openai_service or OpenAIService()
 
-    async def translate(self, report: DailyFinancialReport, target_language: str) -> DailyFinancialReport:
-        """Return a new DailyFinancialReport with all narrative text translated."""
+    async def execute(self, prompt: str) -> DailyFinancialReport:
+        """Translate a DailyFinancialReport's narrative text into a target language.
+
+        Args:
+            prompt: ``json.dumps({"report": <DailyFinancialReport dict>,
+                    "target_language": str}, ensure_ascii=False)``
+
+        The ``report`` value must contain keys: sections, risk_matrix,
+        scenarios, citations, plus all other DailyFinancialReport fields
+        so that the original report can be reconstructed.
+        """
         from ai.prompts.reporting.translation_prompt import (
             TRANSLATION_SYSTEM_PROMPT,
             build_translation_prompt,
         )
+
+        params = json.loads(prompt)
+        report = DailyFinancialReport(**params["report"])
+        target_language = params["target_language"]
 
         payload = {
             "sections": {
@@ -38,14 +52,8 @@ class ReportTranslationService:
                 {"risk": r.risk, "monitoring_signal": r.monitoring_signal}
                 for r in report.risk_matrix
             ],
-            "scenarios": [
-                {"narrative": s.narrative}
-                for s in report.scenarios
-            ],
-            "citations": [
-                {"title": c.title, "note": c.note}
-                for c in report.citations
-            ],
+            "scenarios": [{"narrative": s.narrative} for s in report.scenarios],
+            "citations": [{"title": c.title, "note": c.note} for c in report.citations],
         }
 
         try:
@@ -60,7 +68,13 @@ class ReportTranslationService:
             )
             translated = json.loads(raw)
         except Exception as exc:
-            logger.warning({"message": "report_translation_failed", "language": target_language, "error": str(exc)})
+            logger.warning(
+                {
+                    "message": "report_translation_failed",
+                    "language": target_language,
+                    "error": str(exc),
+                }
+            )
             return report
 
         # Rebuild sections
@@ -76,36 +90,46 @@ class ReportTranslationService:
         # Rebuild risk matrix
         new_risk = []
         for orig, t in zip(report.risk_matrix, translated.get("risk_matrix", [])):
-            new_risk.append(RiskMatrixItem(
-                risk=t.get("risk", orig.risk),
-                likelihood=orig.likelihood,
-                impact=orig.impact,
-                monitoring_signal=t.get("monitoring_signal", orig.monitoring_signal),
-            ))
+            new_risk.append(
+                RiskMatrixItem(
+                    risk=t.get("risk", orig.risk),
+                    likelihood=orig.likelihood,
+                    impact=orig.impact,
+                    monitoring_signal=t.get(
+                        "monitoring_signal", orig.monitoring_signal
+                    ),
+                )
+            )
 
         # Rebuild scenarios
         new_scenarios = []
         for orig, t in zip(report.scenarios, translated.get("scenarios", [])):
-            new_scenarios.append(ScenarioItem(
-                name=orig.name,
-                price_target=orig.price_target,
-                probability=orig.probability,
-                narrative=t.get("narrative", orig.narrative),
-            ))
+            new_scenarios.append(
+                ScenarioItem(
+                    name=orig.name,
+                    price_target=orig.price_target,
+                    probability=orig.probability,
+                    narrative=t.get("narrative", orig.narrative),
+                )
+            )
 
         # Rebuild citations
         new_citations = []
         for orig, t in zip(report.citations, translated.get("citations", [])):
-            new_citations.append(CitationEntry(
-                url=orig.url,
-                title=t.get("title", orig.title),
-                note=t.get("note", orig.note),
-                source=orig.source,
-            ))
+            new_citations.append(
+                CitationEntry(
+                    url=orig.url,
+                    title=t.get("title", orig.title),
+                    note=t.get("note", orig.note),
+                    source=orig.source,
+                )
+            )
 
-        return report.model_copy(update={
-            "sections": new_sections,
-            "risk_matrix": new_risk,
-            "scenarios": new_scenarios,
-            "citations": new_citations,
-        })
+        return report.model_copy(
+            update={
+                "sections": new_sections,
+                "risk_matrix": new_risk,
+                "scenarios": new_scenarios,
+                "citations": new_citations,
+            }
+        )

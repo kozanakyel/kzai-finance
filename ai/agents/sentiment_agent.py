@@ -1,6 +1,8 @@
 """Sentiment agent — analyzes crypto news sentiment via SentimentLLMService."""
+
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from ai.services.crypto.sentiment_llm_service import SentimentLLMService
@@ -23,6 +25,7 @@ class SentimentAgent:
         if service is not None and sentiment_llm_service is None:
             # Create fresh config so we don't mutate the AI_SETTINGS singleton
             from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+
             cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
             self.sentiment_llm_service = SentimentLLMService(
                 config=LLMModelServiceConfig(
@@ -53,22 +56,26 @@ class SentimentAgent:
         missing_items = [item for item in news_list if item.date not in cached_by_date]
 
         if missing_items:
-            logger.info({
-                "message": "cache_miss sentiments",
-                "symbol": symbol,
-                "cached": len(cached),
-                "missing": len(missing_items),
-            })
+            logger.info(
+                {
+                    "message": "cache_miss sentiments",
+                    "symbol": symbol,
+                    "cached": len(cached),
+                    "missing": len(missing_items),
+                }
+            )
             computed = [await self._analyze_one(item) for item in missing_items]
             await self.store.upsert_sentiments(symbol, computed)
             for sentiment in computed:
                 cached_by_date[sentiment.date] = sentiment
         else:
-            logger.info({
-                "message": "cache_hit sentiments",
-                "symbol": symbol,
-                "count": len(cached),
-            })
+            logger.info(
+                {
+                    "message": "cache_hit sentiments",
+                    "symbol": symbol,
+                    "count": len(cached),
+                }
+            )
 
         return [cached_by_date[dt] for dt in sorted(cached_by_date)]
 
@@ -79,7 +86,8 @@ class SentimentAgent:
             return DailySentiment(date=target_date, raw_news=news_text)
 
         try:
-            response = await self.sentiment_llm_service.analyze(news_text)
+            prompt = json.dumps({"news_text": news_text}, ensure_ascii=False)
+            response = await self.sentiment_llm_service.execute(prompt=prompt)
             return DailySentiment(
                 date=target_date,
                 politics_sentiment=response.politics_score,
@@ -91,5 +99,11 @@ class SentimentAgent:
                 explanation=response.explanation,
             )
         except Exception as exc:
-            logger.warning({"message": "llm_error sentiment", "date": str(target_date), "error": str(exc)})
+            logger.warning(
+                {
+                    "message": "llm_error sentiment",
+                    "date": str(target_date),
+                    "error": str(exc),
+                }
+            )
             return DailySentiment(date=target_date, raw_news=news_text)

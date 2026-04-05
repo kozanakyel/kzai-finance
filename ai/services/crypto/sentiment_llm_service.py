@@ -1,4 +1,5 @@
 """AI service for analyzing sentiment from daily crypto news text."""
+
 from __future__ import annotations
 
 import json
@@ -20,13 +21,17 @@ class SentimentLLMService:
     ) -> None:
         self.config = config
 
-    async def analyze(self, news_text: str) -> SentimentResponse:
-        """Return a structured :class:`SentimentResponse` for *news_text*."""
+    async def execute(self, prompt: str) -> SentimentResponse:
+        """Return a structured :class:`SentimentResponse`.
+
+        Args:
+            prompt: ``json.dumps({"news_text": str}, ensure_ascii=False)``
+        """
         try:
-            logger.info({"message": "llm_call sentiment", "chars": len(news_text)})
+            logger.info({"message": "llm_call sentiment", "prompt_len": len(prompt)})
             raw = await self.config.service.create_chat_completion(
                 system_prompt=self.config.system_prompt,
-                user_prompt=news_text,
+                user_prompt=prompt,
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,

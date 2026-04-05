@@ -1,9 +1,15 @@
 """Real integration test for SentimentLLMService (OpenAI API)."""
+
+import json
 import os
 
 import pytest
+import pytest_asyncio
 
+from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.config.settings import settings
+from infra.llm.openai_service import OpenAIService
 
 
 def _require_openai():
@@ -11,19 +17,40 @@ def _require_openai():
         pytest.skip("OPENAI_API_KEY required for real SentimentLLMService test.")
 
 
-@pytest.mark.asyncio
-async def test_sentiment_llm_service_returns_sentiment_response():
+@pytest_asyncio.fixture
+async def live_sentiment_llm_service():
     _require_openai()
+    openai_service = OpenAIService()
+    cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
+    service = SentimentLLMService(
+        config=LLMModelServiceConfig(
+            service=openai_service,
+            system_prompt=cfg.system_prompt,
+            model=cfg.model,
+            max_tokens=cfg.max_tokens,
+            response_format=cfg.response_format,
+        )
+    )
+    try:
+        yield service
+    finally:
+        await openai_service.client.close()
+
+
+@pytest.mark.asyncio
+async def test_sentiment_llm_service_returns_sentiment_response(
+    live_sentiment_llm_service: SentimentLLMService,
+):
     from ai.schemas.crypto.sentiment_response import SentimentResponse
-    from ai.services.crypto.sentiment_llm_service import SentimentLLMService
     from pydantic import BaseModel
 
-    svc = SentimentLLMService()
+    svc = live_sentiment_llm_service
     news_text = (
         "Bitcoin surged 5% after the Federal Reserve signaled a pause in rate hikes. "
         "Institutional investors increased BTC positions. Macro sentiment is positive."
     )
-    result = await svc.analyze(news_text)
+    prompt = json.dumps({"news_text": news_text}, ensure_ascii=False)
+    result = await svc.execute(prompt=prompt)
     assert isinstance(result, SentimentResponse)
     assert isinstance(result, BaseModel)
     assert -1.0 <= result.overall_score <= 1.0
@@ -34,4 +61,5 @@ async def test_sentiment_llm_service_returns_sentiment_response():
 async def test_sentiment_llm_service_uses_prompt_constants():
     from ai.config.ai_settings import AI_SETTINGS
     from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
+
     assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == SENTIMENT_SYSTEM_PROMPT

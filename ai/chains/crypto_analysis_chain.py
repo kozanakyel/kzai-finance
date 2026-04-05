@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from langsmith import traceable
+
 from ai.agents.news_agent import NewsAgent
 from ai.agents.price_agent import PriceAgent
 from ai.agents.sentiment_agent import SentimentAgent
@@ -150,6 +152,12 @@ class CryptoAnalysisChain:
     # Full orchestration
     # ------------------------------------------------------------------
 
+    @traceable(
+        run_type="chain",
+        name="crypto_analysis_chain",
+        tags=["crypto_analysis_chain_runner"],
+        metadata={"version": "1.0"},
+    )
     async def run(self) -> dict:
         """Execute the full pipeline and return the aggregated result dict."""
         logger.info(

@@ -1,10 +1,12 @@
 """Agent that turns analysis outputs into filesystem report artifacts."""
+
 from __future__ import annotations
 
 import json
 from collections import OrderedDict
 from pathlib import Path
 
+from ai.prompts.crypto.report_writer_prompt import build_report_writer_prompt
 from ai.schemas.reporting.daily_report_response import DailyReportResponse
 from ai.services.reporting.report_research_service import ReportResearchService
 from ai.services.reporting.report_writer_llm_service import ReportWriterLLMService
@@ -39,31 +41,46 @@ class ReportAgent:
         markdown_renderer: MarkdownRenderer | None = None,
         pdf_renderer: PdfRenderer | None = None,
     ) -> None:
-        self.report_research_service = report_research_service or ReportResearchService()
+        self.report_research_service = (
+            report_research_service or ReportResearchService()
+        )
         self.report_writer_service = report_writer_service or ReportWriterLLMService()
         self.chart_builder = chart_builder or ChartBuilder()
         self.markdown_renderer = markdown_renderer or MarkdownRenderer()
         self.pdf_renderer = pdf_renderer or PdfRenderer()
 
-    async def create_report(self, request: DailyReportRequest, analysis_result: dict) -> DailyFinancialReport:
+    async def create_report(
+        self, request: DailyReportRequest, analysis_result: dict
+    ) -> DailyFinancialReport:
         snapshot = self.build_market_snapshot(request, analysis_result)
         output_dir = self._resolve_output_dir(request)
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        evidence = await self.report_research_service.research(
-            symbol=snapshot.symbol,
-            asset=snapshot.asset,
-            report_date=snapshot.report_date,
-            latest_close=snapshot.latest_price.close if snapshot.latest_price else None,
-            max_sources=request.max_sources,
+        evidence = await self.report_research_service.execute(
+            prompt=json.dumps(
+                {
+                    "symbol": snapshot.symbol,
+                    "asset": snapshot.asset,
+                    "report_date": snapshot.report_date.isoformat(),
+                    "latest_close": (
+                        snapshot.latest_price.close if snapshot.latest_price else None
+                    ),
+                    "max_sources": request.max_sources,
+                },
+                ensure_ascii=False,
+            )
         )
 
         warnings = self._dedupe_warnings(snapshot.warnings + evidence.warnings)
         llm_response: DailyReportResponse | None = None
         try:
-            llm_response = await self.report_writer_service.generate(snapshot, evidence)
+            llm_response = await self.report_writer_service.execute(
+                prompt=build_report_writer_prompt(snapshot, evidence)
+            )
         except Exception as exc:
-            warnings.append(f"Report narration fell back to deterministic summaries: {exc}")
+            warnings.append(
+                f"Report narration fell back to deterministic summaries: {exc}"
+            )
             logger.warning({"message": "report_writer_fallback", "error": str(exc)})
 
         sections = self._build_sections(snapshot, evidence, llm_response)
@@ -91,7 +108,9 @@ class ReportAgent:
         return report
 
     @staticmethod
-    def build_market_snapshot(request: DailyReportRequest, analysis_result: dict) -> MarketSnapshot:
+    def build_market_snapshot(
+        request: DailyReportRequest, analysis_result: dict
+    ) -> MarketSnapshot:
         prices = analysis_result.get("prices", []) or []
         news = analysis_result.get("news", []) or []
         sentiments = analysis_result.get("sentiments", []) or []
@@ -100,13 +119,21 @@ class ReportAgent:
 
         warnings = list(analysis_result.get("warnings", []) or [])
         if len(prices) < request.lookback_days:
-            warnings.append(f"Price history is incomplete: expected {request.lookback_days} rows, got {len(prices)}.")
+            warnings.append(
+                f"Price history is incomplete: expected {request.lookback_days} rows, got {len(prices)}."
+            )
         if not news:
-            warnings.append("No news items were available for the requested report window.")
+            warnings.append(
+                "No news items were available for the requested report window."
+            )
         if not sentiments:
-            warnings.append("No sentiment rows were available for the requested report window.")
+            warnings.append(
+                "No sentiment rows were available for the requested report window."
+            )
         elif len(sentiments) < min(7, request.lookback_days):
-            warnings.append("Sentiment history is shorter than the intended 7-day analysis window.")
+            warnings.append(
+                "Sentiment history is shorter than the intended 7-day analysis window."
+            )
         if prediction is not None and prediction.confidence <= 0:
             warnings.append(prediction.explanation)
 
@@ -140,12 +167,36 @@ class ReportAgent:
         if llm_response is None:
             return self._fallback_sections(snapshot, evidence)
         return {
-            "executive_summary": ReportSection(key="executive_summary", title="Executive Summary", content=llm_response.executive_summary),
-            "market_overview": ReportSection(key="market_overview", title="Market Overview", content=llm_response.market_overview),
-            "sentiment_summary": ReportSection(key="sentiment_summary", title="Sentiment Analysis", content=llm_response.sentiment_summary),
-            "news_and_macro": ReportSection(key="news_and_macro", title="News and Macro", content=llm_response.news_and_macro),
-            "prediction_outlook": ReportSection(key="prediction_outlook", title="Prediction Outlook", content=llm_response.prediction_outlook),
-            "feature_drivers": ReportSection(key="feature_drivers", title="Feature Drivers", content=llm_response.feature_drivers),
+            "executive_summary": ReportSection(
+                key="executive_summary",
+                title="Executive Summary",
+                content=llm_response.executive_summary,
+            ),
+            "market_overview": ReportSection(
+                key="market_overview",
+                title="Market Overview",
+                content=llm_response.market_overview,
+            ),
+            "sentiment_summary": ReportSection(
+                key="sentiment_summary",
+                title="Sentiment Analysis",
+                content=llm_response.sentiment_summary,
+            ),
+            "news_and_macro": ReportSection(
+                key="news_and_macro",
+                title="News and Macro",
+                content=llm_response.news_and_macro,
+            ),
+            "prediction_outlook": ReportSection(
+                key="prediction_outlook",
+                title="Prediction Outlook",
+                content=llm_response.prediction_outlook,
+            ),
+            "feature_drivers": ReportSection(
+                key="feature_drivers",
+                title="Feature Drivers",
+                content=llm_response.feature_drivers,
+            ),
         }
 
     def _build_risk_matrix(
@@ -178,7 +229,11 @@ class ReportAgent:
             ),
             RiskMatrixItem(
                 risk="Model reliability deterioration",
-                likelihood="High" if snapshot.prediction and snapshot.prediction.confidence <= 0 else "Medium",
+                likelihood=(
+                    "High"
+                    if snapshot.prediction and snapshot.prediction.confidence <= 0
+                    else "Medium"
+                ),
                 impact="Medium",
                 monitoring_signal="Low confidence, sparse labels, or short sentiment history.",
             ),
@@ -204,13 +259,32 @@ class ReportAgent:
         volatility = snapshot.latest_price.volatility if snapshot.latest_price else 0.0
         if latest_price is None:
             return [
-                ScenarioItem(name="Base", narrative="Price scenario unavailable because no latest close was produced.", probability="N/A"),
+                ScenarioItem(
+                    name="Base",
+                    narrative="Price scenario unavailable because no latest close was produced.",
+                    probability="N/A",
+                ),
             ]
         move = latest_price * max(volatility, 1.0) / 100
         return [
-            ScenarioItem(name="Bull", price_target=latest_price + move, probability="30%", narrative="Continuation higher if risk sentiment improves and flow stays constructive."),
-            ScenarioItem(name="Base", price_target=latest_price, probability="45%", narrative="Range-bound trade while macro catalysts stay mixed."),
-            ScenarioItem(name="Bear", price_target=max(latest_price - move, 0.0), probability="25%", narrative="Downside move if macro pressure or negative crypto headlines dominate."),
+            ScenarioItem(
+                name="Bull",
+                price_target=latest_price + move,
+                probability="30%",
+                narrative="Continuation higher if risk sentiment improves and flow stays constructive.",
+            ),
+            ScenarioItem(
+                name="Base",
+                price_target=latest_price,
+                probability="45%",
+                narrative="Range-bound trade while macro catalysts stay mixed.",
+            ),
+            ScenarioItem(
+                name="Bear",
+                price_target=max(latest_price - move, 0.0),
+                probability="25%",
+                narrative="Downside move if macro pressure or negative crypto headlines dominate.",
+            ),
         ]
 
     def _build_citations(
@@ -247,45 +321,88 @@ class ReportAgent:
             deduped.setdefault(item.url, item)
         return list(deduped.values())
 
-    def _fallback_sections(self, snapshot: MarketSnapshot, evidence: EvidenceBundle) -> dict[str, ReportSection]:
+    def _fallback_sections(
+        self, snapshot: MarketSnapshot, evidence: EvidenceBundle
+    ) -> dict[str, ReportSection]:
         latest_price = snapshot.latest_price
         latest_sentiment = snapshot.latest_sentiment
         prediction = snapshot.prediction
         top_features = []
         if prediction is not None:
-            top_features = sorted(prediction.feature_importance.items(), key=lambda item: item[1], reverse=True)[:3]
-        evidence_titles = ", ".join(item.title for item in evidence.items[:3]) or "No cited headlines were available."
+            top_features = sorted(
+                prediction.feature_importance.items(),
+                key=lambda item: item[1],
+                reverse=True,
+            )[:3]
+        evidence_titles = (
+            ", ".join(item.title for item in evidence.items[:3])
+            or "No cited headlines were available."
+        )
         executive = f"{snapshot.symbol} daily report generated from the internal pipeline with fallback deterministic narration."
         if latest_price is not None:
             executive = (
                 f"{snapshot.symbol} closed at {latest_price.close:,.2f} on {snapshot.report_date.isoformat()} "
                 f"with daily change of {latest_price.price_change_pct:+.2f}%."
             )
-        market = "Market overview is limited because price history is incomplete." if latest_price is None else (
-            f"Observed market state reflects {snapshot.lookback_days}-day price history, "
-            f"latest volume of {latest_price.volume:,.0f}, and volatility of {latest_price.volatility:.2f}%."
+        market = (
+            "Market overview is limited because price history is incomplete."
+            if latest_price is None
+            else (
+                f"Observed market state reflects {snapshot.lookback_days}-day price history, "
+                f"latest volume of {latest_price.volume:,.0f}, and volatility of {latest_price.volatility:.2f}%."
+            )
         )
-        sentiment = "Sentiment data was unavailable." if latest_sentiment is None else (
-            f"Latest overall sentiment was {latest_sentiment.overall_sentiment:+.2f}, "
-            f"with {snapshot.asset}-specific sentiment at {latest_sentiment.bitcoin_sentiment:+.2f} "
-            f"and Fed sentiment at {latest_sentiment.fed_sentiment:+.2f}."
+        sentiment = (
+            "Sentiment data was unavailable."
+            if latest_sentiment is None
+            else (
+                f"Latest overall sentiment was {latest_sentiment.overall_sentiment:+.2f}, "
+                f"with {snapshot.asset}-specific sentiment at {latest_sentiment.bitcoin_sentiment:+.2f} "
+                f"and Fed sentiment at {latest_sentiment.fed_sentiment:+.2f}."
+            )
         )
-        prediction_text = "Prediction output was unavailable." if prediction is None else (
-            f"Model outlook: {prediction.predicted_direction.value} with confidence {prediction.confidence:.1%}. "
-            f"{prediction.explanation}"
+        prediction_text = (
+            "Prediction output was unavailable."
+            if prediction is None
+            else (
+                f"Model outlook: {prediction.predicted_direction.value} with confidence {prediction.confidence:.1%}. "
+                f"{prediction.explanation}"
+            )
         )
-        feature_text = "Feature importance was unavailable." if not top_features else (
-            "Most important model inputs were "
-            + ", ".join(f"{name} ({importance:.3f})" for name, importance in top_features)
-            + "."
+        feature_text = (
+            "Feature importance was unavailable."
+            if not top_features
+            else (
+                "Most important model inputs were "
+                + ", ".join(
+                    f"{name} ({importance:.3f})" for name, importance in top_features
+                )
+                + "."
+            )
         )
         return {
-            "executive_summary": ReportSection(key="executive_summary", title="Executive Summary", content=executive),
-            "market_overview": ReportSection(key="market_overview", title="Market Overview", content=market),
-            "sentiment_summary": ReportSection(key="sentiment_summary", title="Sentiment Analysis", content=sentiment),
-            "news_and_macro": ReportSection(key="news_and_macro", title="News and Macro", content=f"Lead evidence observed: {evidence_titles}"),
-            "prediction_outlook": ReportSection(key="prediction_outlook", title="Prediction Outlook", content=prediction_text),
-            "feature_drivers": ReportSection(key="feature_drivers", title="Feature Drivers", content=feature_text),
+            "executive_summary": ReportSection(
+                key="executive_summary", title="Executive Summary", content=executive
+            ),
+            "market_overview": ReportSection(
+                key="market_overview", title="Market Overview", content=market
+            ),
+            "sentiment_summary": ReportSection(
+                key="sentiment_summary", title="Sentiment Analysis", content=sentiment
+            ),
+            "news_and_macro": ReportSection(
+                key="news_and_macro",
+                title="News and Macro",
+                content=f"Lead evidence observed: {evidence_titles}",
+            ),
+            "prediction_outlook": ReportSection(
+                key="prediction_outlook",
+                title="Prediction Outlook",
+                content=prediction_text,
+            ),
+            "feature_drivers": ReportSection(
+                key="feature_drivers", title="Feature Drivers", content=feature_text
+            ),
         }
 
     def _write_manifest(self, report: DailyFinancialReport, output_dir: Path) -> Path:
@@ -303,7 +420,9 @@ class ReportAgent:
             "warnings": report.warnings,
             "citation_count": len(report.citations),
         }
-        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        path.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         return path
 
     @staticmethod

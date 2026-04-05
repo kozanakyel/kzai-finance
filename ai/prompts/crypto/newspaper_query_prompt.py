@@ -5,6 +5,10 @@ Each key maps 1:1 to a dedicated search tool in the agent pipeline.
 All queries are for a specific date — the newspaper is a daily publication.
 """
 
+from __future__ import annotations
+
+import json
+
 NEWSPAPER_QUERY_SYSTEM_PROMPT: str = """\
 You are the head of a financial research desk at a top-tier institutional trading firm.
 Your task: generate exactly 6 English-language search queries optimized for web search engines.
@@ -38,6 +42,13 @@ RULES:
 4. Include the asset ticker, full name, and trading pair where relevant.
 5. Include the EXACT date (e.g. "March 28 2026" or "28 March 2026") in every query.
 6. The social_pulse query should be short and conversational — it searches X/Twitter posts directly.
+
+JSON INPUT SCHEMA (user prompt):
+The user prompt is a JSON string with the following structure:
+{"asset": "BTC", "symbol": "BTCUSDT", "report_date": "YYYY-MM-DD"}
+
+Use the asset, symbol, and report_date from the JSON to generate the 6 search queries.
+All queries must target news and events from the given report_date.
 
 FEW-SHOT EXAMPLES:
 
@@ -75,16 +86,11 @@ EXAMPLE 3 — PAXG (PAXGUSDT) on February 12, 2026 (commodity-backed token, gold
 def build_newspaper_query_prompt(asset: str, symbol: str, report_date: str) -> str:
     """Build the user prompt for query generation.
 
-    Args:
-        asset: Base asset ticker (e.g. BTC, ETH, PAXG).
-        symbol: Trading pair (e.g. BTCUSDT).
-        report_date: Target date in ISO format (YYYY-MM-DD).
+    Returns ``json.dumps({...}, ensure_ascii=False)`` with schema::
+
+        {"asset": str, "symbol": str, "report_date": str}
     """
-    return (
-        f"Generate exactly 6 search queries for {asset} ({symbol}) "
-        f"for the daily newspaper edition dated {report_date}.\n"
-        f"All queries must target news and events from {report_date}.\n"
-        f"Return ONLY the JSON object with exactly these 6 keys: "
-        f"macro_economic, regulatory_political, market_analysis, "
-        f"geopolitical_global, technical_trading, social_pulse."
+    return json.dumps(
+        {"asset": asset, "symbol": symbol, "report_date": report_date},
+        ensure_ascii=False,
     )

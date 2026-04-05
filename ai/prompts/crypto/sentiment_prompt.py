@@ -1,5 +1,9 @@
 """System prompt for the sentiment-analysis LLM service."""
 
+from __future__ import annotations
+
+import json
+
 SENTIMENT_SYSTEM_PROMPT: str = """You are a senior financial sentiment analyst specializing in digital asset markets.
 Score sentiment at institutional-grade calibration — not social media tone.
 
@@ -57,4 +61,10 @@ Output:
   "explanation": "Event-risk paralysis ahead of CPI data dominates positioning. On-chain whale accumulation is mildly constructive but rising exchange balances offset the signal — distribution risk non-trivial. Flat ETF flows reflect wait-and-see posture from institutional desks. Geopolitical tension (VIX 18.4, oil elevated) adds tail-risk premium without a directional lean."
 }
 
-Return ONLY the JSON object. No markdown fences, no commentary outside the object. Scores must be floats between -1.0 and +1.0."""
+Return ONLY the JSON object. No markdown fences, no commentary outside the object. Scores must be floats between -1.0 and +1.0.
+
+JSON INPUT SCHEMA (user prompt):
+The user prompt is a JSON string with the following structure:
+{"news_text": "<full daily news text>"}
+
+Analyze the news_text field and return the sentiment scores as described above."""

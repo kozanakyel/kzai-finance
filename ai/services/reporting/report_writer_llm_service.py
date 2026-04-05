@@ -1,10 +1,9 @@
 """LLM-backed writer for structured daily financial reports."""
+
 from __future__ import annotations
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from ai.prompts.crypto.report_writer_prompt import build_report_writer_prompt
 from ai.schemas.reporting.daily_report_response import DailyReportResponse
-from core.domain.reporting import EvidenceBundle, MarketSnapshot
 from core.exceptions.errors import ExternalAPIError
 from infra.libs.logger import get_logger
 
@@ -20,15 +19,17 @@ class ReportWriterLLMService:
     ) -> None:
         self.config = config
 
-    async def generate(self, snapshot: MarketSnapshot, evidence: EvidenceBundle) -> DailyReportResponse:
-        prompt = build_report_writer_prompt(snapshot, evidence)
+    async def execute(self, prompt: str) -> DailyReportResponse:
+        """Generate a structured daily report from a JSON prompt.
+
+        Args:
+            prompt: ``json.dumps({"symbol": str, "snapshot": dict, "evidence": list}, ensure_ascii=False)``
+        """
         try:
             logger.info(
                 {
                     "message": "llm_call report_writer",
-                    "symbol": snapshot.symbol,
-                    "report_date": str(snapshot.report_date),
-                    "evidence_count": len(evidence.items),
+                    "prompt_len": len(prompt),
                 }
             )
             raw = await self.config.service.create_chat_completion(

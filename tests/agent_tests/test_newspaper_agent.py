@@ -10,13 +10,11 @@ Run:
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from ai.agents.newspaper_agent import NewspaperAgent
 from ai.schemas.crypto.newspaper_response import NewspaperResult, SourceResult
 
 logger = logging.getLogger(__name__)
@@ -25,35 +23,27 @@ OUTPUT_DIR = Path(__file__).parent
 OUTPUT_FILE = OUTPUT_DIR / "newspaper_btcusdt_result_daily.txt"
 
 
-def _require_api_keys():
-    """Skip if essential API keys are missing."""
-    from core.config.settings import settings
-
-    missing: list[str] = []
-    if not (os.getenv("OPENAI_API_KEY", "").strip() or settings.openai_api_key.strip()):
-        missing.append("OPENAI_API_KEY")
-    if not (os.getenv("TAVILY_API_KEY", "").strip() or settings.tavily_api_key.strip()):
-        missing.append("TAVILY_API_KEY")
-    if missing:
-        pytest.skip(f"Required API keys missing: {', '.join(missing)}")
-
-
 @pytest.mark.asyncio
-async def test_newspaper_agent_btcusdt_real():
+async def test_newspaper_agent_btcusdt_real(
+    real_newspaper_agent,
+    btcusdt_test_values: dict[str, object],
+):
     """Run NewspaperAgent for BTCUSDT and write full results to a text file."""
-    _require_api_keys()
+    symbol = str(btcusdt_test_values["symbol"])
+    asset = str(btcusdt_test_values["asset"])
+    report_date = str(btcusdt_test_values["report_date"])
+    expected_sources = set(btcusdt_test_values["expected_sources"])
+    expected_categories = set(btcusdt_test_values["expected_categories"])
 
-    from datetime import date
-
-    report_date = date.today().isoformat()
-
-    agent = NewspaperAgent()
-    result: NewspaperResult = await agent.run("BTCUSDT", report_date="2026-03-25")
+    result: NewspaperResult = await real_newspaper_agent.run(
+        symbol,
+        report_date=report_date,
+    )
 
     # ── Basic assertions ──────────────────────────────────────────────
     assert isinstance(result, NewspaperResult)
-    assert result.symbol == "BTCUSDT"
-    assert result.asset == "BTC"
+    assert result.symbol == symbol
+    assert result.asset == asset
     assert result.queries is not None
     assert (
         len(result.source_results) == 6
@@ -61,28 +51,12 @@ async def test_newspaper_agent_btcusdt_real():
 
     # ── Check each source is present ──────────────────────────────────
     source_names = {sr.source_name for sr in result.source_results}
-    expected_sources = {
-        "tavily",
-        "groq_compound",
-        "openai_web",
-        "perplexity_sonar",
-        "xai_web",
-        "xai_x",
-    }
     assert (
         source_names == expected_sources
     ), f"Missing sources: {expected_sources - source_names}"
 
     # ── Check categories ──────────────────────────────────────────────
     categories = {sr.query_category for sr in result.source_results}
-    expected_categories = {
-        "macro_economic",
-        "regulatory_political",
-        "market_analysis",
-        "geopolitical_global",
-        "technical_trading",
-        "social_pulse",
-    }
     assert (
         categories == expected_categories
     ), f"Missing categories: {expected_categories - categories}"
