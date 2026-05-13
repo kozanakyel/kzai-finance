@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.schemas.simulation.market_maker import MarketMakerDecision
 from core.exceptions.errors import ExternalAPIError
@@ -24,6 +26,12 @@ class MarketMakerService:
     def __init__(self, config: LLMModelServiceConfig) -> None:
         self.config = config
 
+    @traceable(
+        run_type="llm",
+        name="market_maker_service",
+        tags=["market_maker"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> MarketMakerDecision:
         try:
             raw = await self.config.service.create_chat_completion(
@@ -33,8 +41,8 @@ class MarketMakerService:
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "MarketMakerService"})
             parsed = json.loads(raw)
-            # Enforce disclaimer is always present
             if "disclaimer" not in parsed or not parsed["disclaimer"]:
                 parsed["disclaimer"] = MarketMakerDecision.__fields__["disclaimer"].default
             return MarketMakerDecision(**parsed)

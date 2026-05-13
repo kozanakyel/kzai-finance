@@ -109,11 +109,11 @@ class FinancialSimulationChain:
         # Step 2: Run all 6 personality agents in parallel
         market_pressure = await self._population_agent.run(context)
 
-        # Steps 3 + 4: Market maker and game theorist run in parallel
-        market_maker, game_theory = await asyncio.gather(
-            self._market_maker.run(context, market_pressure),
-            self._game_theorist.run(context, market_pressure, None),  # type: ignore[arg-type]
-        )
+        # Step 3: Market maker first (game theorist depends on its output)
+        market_maker = await self._market_maker.run(context, market_pressure)
+
+        # Step 4: Game theorist uses market maker result
+        game_theory = await self._game_theorist.run(context, market_pressure, market_maker)
 
         # Step 5: Compile final result
         result = await self._report_agent.run(

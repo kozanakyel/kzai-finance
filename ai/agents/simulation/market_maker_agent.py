@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.market_maker_prompt import build_market_maker_prompt
 from ai.schemas.simulation.market_maker import MarketMakerDecision
@@ -31,6 +33,12 @@ class MarketMakerAgent:
         self._config = config or AI_SETTINGS.MARKET_MAKER_CONFIG
         self._service = MarketMakerService(self._config)
 
+    @traceable(
+        run_type="chain",
+        name="market_maker_agent",
+        tags=["market_maker_agent"],
+        metadata={"version": "1.0"},
+    )
     async def run(
         self,
         context: SimulationContext,
@@ -51,8 +59,11 @@ class MarketMakerAgent:
             )
             result = await self._service.execute(prompt)
             logger.info(
-                "market_maker_done symbol=%s short_bias=%s utility=%.2f",
-                context.symbol, result.short_term_bias, result.utility_score,
+                {
+                    "message": "run_done",
+                    "response": f"short_bias={result.short_term_bias} crowded={result.crowded_side} utility={result.utility_score:.2f}",
+                    "ai_service": "MarketMakerAgent",
+                }
             )
             return result
         except Exception as exc:

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.schemas.simulation.scenario import OracleScenarioSet, ScenarioType, FutureScenario
 from core.exceptions.errors import ExternalAPIError
@@ -21,6 +23,12 @@ class ScenarioGeneratorService:
     def __init__(self, config: LLMModelServiceConfig) -> None:
         self.config = config
 
+    @traceable(
+        run_type="llm",
+        name="scenario_generator_service",
+        tags=["scenario_generator"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> OracleScenarioSet:
         try:
             raw = await self.config.service.create_chat_completion(
@@ -30,6 +38,7 @@ class ScenarioGeneratorService:
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "ScenarioGeneratorService"})
             parsed = json.loads(raw)
             scenarios = [FutureScenario(**s) for s in parsed.get("scenarios", [])]
             dominant = ScenarioType(parsed.get("dominant_scenario", ScenarioType.BASE.value))

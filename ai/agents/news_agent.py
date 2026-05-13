@@ -6,6 +6,8 @@ import asyncio
 import json
 from datetime import date, timedelta
 
+from langsmith import traceable
+
 from ai.prompts.crypto.news_prompt import build_news_user_prompt
 from ai.services.crypto.news_llm_service import NewsLLMService
 from core.domain.entities import NewsItem
@@ -42,6 +44,12 @@ class NewsAgent:
             self.news_llm_service = news_llm_service or NewsLLMService()
         self.store = store or DataStore()
 
+    @traceable(
+        run_type="chain",
+        name="news_agent",
+        tags=["news_agent"],
+        metadata={"version": "1.0"},
+    )
     async def fetch_news_range(
         self,
         end_date: date,
@@ -69,7 +77,9 @@ class NewsAgent:
                     "count": len(cached),
                 }
             )
-            return [cached_by_date[dt] for dt in sorted(cached_by_date)]
+            result = [cached_by_date[dt] for dt in sorted(cached_by_date)]
+            logger.info({"message": "fetch_news_range_done", "response": f"items={len(result)}", "ai_service": "NewsAgent"})
+            return result
 
         logger.info(
             {
@@ -85,7 +95,9 @@ class NewsAgent:
         await self.store.upsert_news(symbol, fetched_items)
         for item in fetched_items:
             cached_by_date[item.date] = item
-        return [cached_by_date[dt] for dt in sorted(cached_by_date)]
+        result = [cached_by_date[dt] for dt in sorted(cached_by_date)]
+        logger.info({"message": "fetch_news_range_done", "response": f"items={len(result)}", "ai_service": "NewsAgent"})
+        return result
 
     async def _fetch_one(self, target_date: date, asset: str) -> NewsItem:
         try:

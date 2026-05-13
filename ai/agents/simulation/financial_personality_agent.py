@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.personality_prompts import (
     PERSONALITY_SYSTEM_PROMPTS,
@@ -52,6 +54,12 @@ class FinancialPersonalityAgent:
             personality_type=profile.type,
         )
 
+    @traceable(
+        run_type="chain",
+        name="financial_personality_agent",
+        tags=["financial_personality"],
+        metadata={"version": "1.0"},
+    )
     async def run(self, context: SimulationContext) -> PersonalityDecision:
         """Return a trading decision for this personality type given the market context."""
         try:
@@ -74,11 +82,11 @@ class FinancialPersonalityAgent:
                 * decision.confidence
             )
             logger.info(
-                "personality_decision type=%s action=%s confidence=%.2f impact=%.5f",
-                self.profile.type.value,
-                decision.action.value,
-                decision.confidence,
-                decision.market_impact,
+                {
+                    "message": "run_done",
+                    "response": f"action={decision.action.value} confidence={decision.confidence:.2f} impact={decision.market_impact:.5f}",
+                    "ai_service": "FinancialPersonalityAgent",
+                }
             )
             return decision
         except Exception as exc:

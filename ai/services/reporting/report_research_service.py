@@ -9,6 +9,8 @@ from collections import OrderedDict
 from datetime import date
 from urllib.parse import urlparse
 
+from langsmith import traceable
+
 from ai.prompts.reporting.research_prompt import REPORT_RESEARCH_SYSTEM_PROMPT
 from core.config.settings import settings
 from core.domain.reporting import EvidenceBundle, EvidenceItem
@@ -42,6 +44,12 @@ class ReportResearchService:
         self.perplexity_service = perplexity_service or PerplexityService()
         self.max_sources = max_sources or settings.report_max_sources
 
+    @traceable(
+        run_type="llm",
+        name="report_research_service",
+        tags=["report_research"],
+        metadata={"version": "1.0"},
+    )
     async def execute(
         self,
         prompt: str,
@@ -100,11 +108,13 @@ class ReportResearchService:
             warnings.append(
                 "No external evidence sources were collected for the report."
             )
-            return EvidenceBundle(
+            result = EvidenceBundle(
                 query=query,
                 summary=openai_result.text if openai_result else "",
                 warnings=warnings,
             )
+            logger.info({"message": "execute_done", "response": str(result.summary)[:500], "ai_service": "ReportResearchService"})
+            return result
 
         chosen_urls = list(combined.keys())[:source_limit]
         extracted = await self._safe_extract(chosen_urls)
@@ -144,12 +154,14 @@ class ReportResearchService:
                 f"Extraction failed for {len(extracted.failed_results)} source(s); partial summaries were used."
             )
 
-        return EvidenceBundle(
+        result = EvidenceBundle(
             query=query,
             summary=openai_result.text if openai_result else tavily_result.answer or "",
             items=evidence_items,
             warnings=warnings,
         )
+        logger.info({"message": "execute_done", "response": str(result.summary)[:500], "ai_service": "ReportResearchService"})
+        return result
 
     def _build_query(
         self, asset: str, symbol: str, report_date: date, latest_close: float | None

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.schemas.simulation.personality import FinancialPersonalityType, MarketAction, PersonalityDecision
 from core.exceptions.errors import ExternalAPIError
@@ -39,6 +41,12 @@ class PersonalityDecisionService:
         self.config = config
         self.personality_type = personality_type
 
+    @traceable(
+        run_type="llm",
+        name="personality_decision_service",
+        tags=["personality_decision"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> PersonalityDecision:
         try:
             raw = await self.config.service.create_chat_completion(
@@ -48,8 +56,8 @@ class PersonalityDecisionService:
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "PersonalityDecisionService"})
             parsed = json.loads(raw)
-            # Ensure personality_type is set correctly (override LLM output to be safe)
             parsed["personality_type"] = self.personality_type.value
             return PersonalityDecision(**parsed)
         except Exception as exc:

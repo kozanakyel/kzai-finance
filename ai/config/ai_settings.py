@@ -97,7 +97,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=SCENARIO_GENERATOR_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=2000,
+            max_tokens=8000,
             response_format={"type": "json_object"},
         )
     )
@@ -107,7 +107,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=MARKET_MAKER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=1500,
+            max_tokens=8000,
             response_format={"type": "json_object"},
         )
     )
@@ -117,7 +117,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=GAME_THEORY_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=1500,
+            max_tokens=8000,
             response_format={"type": "json_object"},
         )
     )

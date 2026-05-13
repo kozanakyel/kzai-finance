@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
+from langsmith import traceable
+
 from ai.agents.simulation.financial_personality_agent import FinancialPersonalityAgent
 from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
 from ai.schemas.simulation.personality import (
@@ -33,6 +35,12 @@ class PopulationSimulationAgent:
             FinancialPersonalityAgent(profile) for profile in self._profiles
         ]
 
+    @traceable(
+        run_type="chain",
+        name="population_simulation_agent",
+        tags=["population_simulation"],
+        metadata={"version": "1.0"},
+    )
     async def run(self, context: SimulationContext) -> MarketPressureResult:
         logger.info(
             "population_simulation_start symbol=%s agents=%d",
@@ -47,8 +55,11 @@ class PopulationSimulationAgent:
 
         result = self._compute_aggregates(decisions)
         logger.info(
-            "population_simulation_done symbol=%s bias=%s strength=%.2f flow=%.3f",
-            context.symbol, result.net_market_bias, result.bias_strength, result.weighted_capital_flow,
+            {
+                "message": "run_done",
+                "response": f"bias={result.net_market_bias} strength={result.bias_strength:.2f} flow={result.weighted_capital_flow:.3f}",
+                "ai_service": "PopulationSimulationAgent",
+            }
         )
         return result
 

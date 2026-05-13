@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.game_theory_prompt import build_game_theory_prompt
 from ai.schemas.simulation.game_theory import GameTheoryEvaluation, TrapType
@@ -32,6 +34,12 @@ class GameTheoristAgent:
         self._config = config or AI_SETTINGS.GAME_THEORY_CONFIG
         self._service = GameTheoryService(self._config)
 
+    @traceable(
+        run_type="chain",
+        name="game_theorist_agent",
+        tags=["game_theorist_agent"],
+        metadata={"version": "1.0"},
+    )
     async def run(
         self,
         context: SimulationContext,
@@ -60,8 +68,11 @@ class GameTheoristAgent:
             )
             result = await self._service.execute(prompt)
             logger.info(
-                "game_theorist_done symbol=%s trap=%s bias=%s",
-                context.symbol, result.trap_type.value, result.short_term_bias,
+                {
+                    "message": "run_done",
+                    "response": f"trap={result.trap_type.value} prob={result.trap_probability:.2f} bias={result.short_term_bias}",
+                    "ai_service": "GameTheoristAgent",
+                }
             )
             return result
         except Exception as exc:

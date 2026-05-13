@@ -1,10 +1,54 @@
 """
-CLI entrypoint for analysis and report generation.
+CLI entrypoint for analysis, report generation, and market simulation.
 
-Usage:
-    python main.py
-    python main.py analysis --symbol BTCUSDT --days 7
-    python main.py report --date 2026-03-09 --lookback-days 30 --formats md,pdf
+Commands
+--------
+analysis
+    Price data → sentiment → XGBoost prediction printed to terminal.
+
+    python main.py analysis --symbol ETHUSDT --days 7
+    python main.py analysis --symbol BTCUSDT --days 30 --date 2026-05-10
+
+report
+    Full Bloomberg-style Markdown + PDF report (Phase 1 pipeline).
+
+    python main.py report --symbol ETHUSDT --lookback-days 7 --formats md,pdf
+    python main.py report --symbol BTCUSDT --lookback-days 30 --formats md
+    python main.py report --symbol ETHUSDT --lookback-days 7 --formats md,pdf --date 2026-05-10
+
+report --simulate
+    Same as report but also runs the Phase 2 simulation (personality agents,
+    game theory, market maker) and appends the result to the terminal output.
+
+    python main.py report --symbol ETHUSDT --lookback-days 7 --formats md,pdf --simulate
+
+simulation
+    Phase 2 simulation only — no report files written, result printed to terminal.
+
+    python main.py simulation --symbol ETHUSDT --lookback-days 7
+    python main.py simulation --symbol BTCUSDT --lookback-days 30 --date 2026-05-10
+
+Optional flags (all commands)
+-----------------------------
+  --symbol SYMBOL          Trading pair, e.g. BTCUSDT, ETHUSDT  (default: settings.default_symbol)
+  --date YYYY-MM-DD        Target date instead of today          (default: today)
+
+report / simulation only:
+  --lookback-days N        How many days of history to include   (default: settings.report_default_lookback_days)
+
+report only:
+  --formats md,pdf         Output formats, comma-separated       (default: md,pdf)
+  --language CODE          Add a translated report, e.g. tr, de  (English always generated)
+  --output-dir PATH        Override output directory             (default: settings.report_output_dir)
+  --max-sources N          Max citation sources                  (default: settings.report_max_sources)
+  --simulate               Also run the Phase 2 market simulation
+
+Output artifacts (report command)
+----------------------------------
+  outputs/reports/{SYMBOL}/{DATE}/report.md
+  outputs/reports/{SYMBOL}/{DATE}/report.pdf
+  outputs/reports/{SYMBOL}/{DATE}/manifest.json
+  outputs/reports/{SYMBOL}/{DATE}/charts/*.png
 """
 
 from __future__ import annotations
@@ -91,7 +135,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         import sys
 
         args_list = sys.argv[1:]
-    if not args_list or args_list[0] not in {"analysis", "report"}:
+    if not args_list or args_list[0] not in {"analysis", "report", "simulation"}:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
 
@@ -312,7 +356,7 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     print(f"    Trap type      : {sim.game_theory.trap_type.value}")
     print(f"    Trap prob      : {sim.game_theory.trap_probability:.1%}")
     print(f"    Short bias     : {sim.game_theory.short_term_bias}")
-    print(f"    Interpretation : {sim.game_theory.strategic_interpretation[:100]}")
+    print(f"    Interpretation : {sim.game_theory.strategic_interpretation}")
     _sep("-")
     print("  Market Maker")
     print(f"    Short bias     : {sim.market_maker.short_term_bias}")
@@ -321,7 +365,7 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     _sep("-")
     print("  Scenarios")
     for s in sim.scenarios.scenarios:
-        print(f"    [{s.scenario_type.value.upper():10}] p={s.probability:.0%}  target={s.price_target_pct:+.1f}%  {s.key_catalyst[:50]}")
+        print(f"    [{s.scenario_type.value.upper():10}] p={s.probability:.0%}  target={s.price_target_pct:+.1f}%  {s.key_catalyst}")
     _sep("-")
     print(f"  Risk warning     : {sim.risk_warning}")
     if sim.warnings:
@@ -332,6 +376,19 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
 
 
 async def main_async(argv: Sequence[str] | None = None):
+    import os
+    from dotenv import load_dotenv
+    from langsmith import traceable, Client
+
+    load_dotenv(override=True)
+
+    client = Client()
+
+    print("Project:", os.getenv("LANGSMITH_PROJECT"))
+    print("Tracing:", os.getenv("LANGSMITH_TRACING"))
+    print("Endpoint:", os.getenv("LANGSMITH_ENDPOINT"))
+    print("API key exists:", bool(os.getenv("LANGSMITH_API_KEY")))
+    
     args = parse_args(argv)
     if args.command == "report":
         return await handle_report_command(args)

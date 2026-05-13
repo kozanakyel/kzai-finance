@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.scenario_prompt import build_scenario_prompt
 from ai.schemas.simulation.scenario import FutureScenario, OracleScenarioSet, ScenarioType
@@ -45,6 +47,12 @@ class ScenarioGeneratorAgent:
         self._config = config or AI_SETTINGS.SCENARIO_GENERATOR_CONFIG
         self._service = ScenarioGeneratorService(self._config)
 
+    @traceable(
+        run_type="chain",
+        name="scenario_generator_agent",
+        tags=["scenario_generator_agent"],
+        metadata={"version": "1.0"},
+    )
     async def run(self, context: SimulationContext) -> OracleScenarioSet:
         try:
             prompt = build_scenario_prompt(
@@ -52,8 +60,11 @@ class ScenarioGeneratorAgent:
             )
             result = await self._service.execute(prompt)
             logger.info(
-                "scenario_generator done symbol=%s dominant=%s scenarios=%d",
-                context.symbol, result.dominant_scenario, len(result.scenarios),
+                {
+                    "message": "run_done",
+                    "response": f"dominant={result.dominant_scenario} scenarios={len(result.scenarios)} confidence={result.overall_confidence:.2f}",
+                    "ai_service": "ScenarioGeneratorAgent",
+                }
             )
             return result
         except Exception as exc:

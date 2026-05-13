@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from langsmith import traceable
+
 from ai.schemas.simulation.game_theory import GameTheoryEvaluation
 from ai.schemas.simulation.market_maker import MarketMakerDecision
 from ai.schemas.simulation.population import MarketPressureResult
@@ -24,6 +26,12 @@ class SimulationReportAgent:
     - market_maker.short_term_bias (weight 0.25)
     """
 
+    @traceable(
+        run_type="chain",
+        name="simulation_report_agent",
+        tags=["simulation_report"],
+        metadata={"version": "1.0"},
+    )
     async def run(
         self,
         context: SimulationContext,
@@ -72,8 +80,11 @@ class SimulationReportAgent:
             warnings=warnings or [],
         )
         logger.info(
-            "simulation_report_done symbol=%s short=%s medium=%s confidence=%.2f",
-            context.symbol, final_short_term, final_medium_term, final_confidence,
+            {
+                "message": "run_done",
+                "response": f"short={final_short_term} medium={final_medium_term} confidence={final_confidence:.2f}",
+                "ai_service": "SimulationReportAgent",
+            }
         )
         return result
 
