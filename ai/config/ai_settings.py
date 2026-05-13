@@ -16,6 +16,9 @@ from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
+from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROMPT
+from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
+from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
@@ -74,6 +77,47 @@ class AISettings(BaseModel):
             system_prompt=NEWSPAPER_QUERY_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=2000,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    # ── Simulation layer configs ─────────────────────────────────────────────
+    PERSONALITY_AGENT_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt="",  # overridden per personality type in FinancialPersonalityAgent
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=1000,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    SCENARIO_GENERATOR_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=SCENARIO_GENERATOR_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=2000,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    MARKET_MAKER_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=MARKET_MAKER_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=1500,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    GAME_THEORY_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=GAME_THEORY_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=1500,
             response_format={"type": "json_object"},
         )
     )

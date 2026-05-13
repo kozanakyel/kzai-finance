@@ -1,0 +1,95 @@
+"""Default financial personality profiles for the simulation layer.
+
+These profiles define the market population distribution used when no
+custom profiles are provided to FinancialSimulationChain.
+
+population_share values sum to 1.0.
+capital_share values sum to 1.0.
+"""
+from __future__ import annotations
+
+from ai.schemas.simulation.personality import (
+    FinancialPersonalityProfile,
+    FinancialPersonalityType,
+)
+
+DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.FOMO_TRADER,
+        population_share=0.25,
+        capital_share=0.10,
+        risk_tolerance=0.85,
+        news_sensitivity=0.95,
+        technical_sensitivity=0.30,
+        sentiment_sensitivity=0.90,
+        description=(
+            "Reacts to social media hype and short-term price spikes. "
+            "Enters positions late, prone to buying tops. High emotional volatility."
+        ),
+    ),
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.METHODICAL_INVESTOR,
+        population_share=0.20,
+        capital_share=0.30,
+        risk_tolerance=0.30,
+        news_sensitivity=0.50,
+        technical_sensitivity=0.80,
+        sentiment_sensitivity=0.40,
+        description=(
+            "Research-driven, long time horizon, strict risk limits. "
+            "Slow to act but steady. Rarely panic-sells."
+        ),
+    ),
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.WHALE_ACCUMULATOR,
+        population_share=0.03,
+        capital_share=0.35,
+        risk_tolerance=0.40,
+        news_sensitivity=0.70,
+        technical_sensitivity=0.90,
+        sentiment_sensitivity=0.50,
+        description=(
+            "Large capital, strategic entries and exits. Moves markets. "
+            "Often acts contrarian to retail crowd. Patient accumulation style."
+        ),
+    ),
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.CAUTIOUS_INVESTOR,
+        population_share=0.30,
+        capital_share=0.15,
+        risk_tolerance=0.15,
+        news_sensitivity=0.60,
+        technical_sensitivity=0.50,
+        sentiment_sensitivity=0.50,
+        description=(
+            "Defensive posture. Prioritizes capital preservation. "
+            "Holds cash in uncertainty. Responds slowly to positive news."
+        ),
+    ),
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.SPECULATOR,
+        population_share=0.15,
+        capital_share=0.07,
+        risk_tolerance=0.90,
+        news_sensitivity=0.40,
+        technical_sensitivity=0.95,
+        sentiment_sensitivity=0.60,
+        description=(
+            "Short-term, chart-driven, high leverage. Trades breakouts and momentum. "
+            "High turnover, willing to take large losses for large gains."
+        ),
+    ),
+    FinancialPersonalityProfile(
+        type=FinancialPersonalityType.PANIC_SELLER,
+        population_share=0.07,
+        capital_share=0.03,
+        risk_tolerance=0.95,
+        news_sensitivity=0.90,
+        technical_sensitivity=0.20,
+        sentiment_sensitivity=0.95,
+        description=(
+            "Sells quickly on any negative signal. Amplifies downward moves. "
+            "Re-enters at higher prices after panic subsides."
+        ),
+    ),
+]

@@ -66,6 +66,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="en",
         help="Report language code (e.g. en, tr, de). English is always generated; non-en adds a translated version.",
     )
+    report_parser.add_argument(
+        "--simulate",
+        action="store_true",
+        default=False,
+        help="Run financial market simulation (personality agents, game theory, market maker).",
+    )
+
+    simulation_parser = subparsers.add_parser(
+        "simulation", help="Run financial market simulation only (no full report)."
+    )
+    simulation_parser.add_argument("--symbol", default=settings.default_symbol)
+    simulation_parser.add_argument("--date", type=_parse_date, default=date.today())
+    simulation_parser.add_argument(
+        "--lookback-days", type=int, default=settings.report_default_lookback_days
+    )
+
     return parser
 
 
@@ -184,11 +200,13 @@ async def handle_report_command(
 
     store = store or DataStore()
     await store.initialize()
+    simulate = getattr(args, "simulate", False)
     report = await run_daily_report_chain(
         request=request,
         store=store,
         report_agent=report_agent,
         analysis_runner=analysis_runner,
+        simulate=simulate,
     )
 
     # ── Optional translation pass ──────────────────────────────────────────────
@@ -227,6 +245,23 @@ async def handle_report_command(
     print(f"  Manifest     : {report.manifest_path}")
     print(f"  Citations    : {len(report.citations)}")
     print(f"  Charts       : {len(report.charts)}")
+    if report.simulation_result:
+        sim = report.simulation_result
+        _sep("-")
+        print("  SIMULATION RESULT")
+        _sep("-")
+        print(f"  Short-term bias  : {sim.final_short_term_bias}")
+        print(f"  Medium-term bias : {sim.final_medium_term_bias}")
+        print(f"  Confidence       : {sim.final_confidence:.1%}")
+        print(f"  Dominant emotion : {sim.market_pressure.dominant_emotion}")
+        print(f"  Buy pressure     : {sim.market_pressure.total_buy_pressure:.1%}")
+        print(f"  Sell pressure    : {sim.market_pressure.total_sell_pressure:.1%}")
+        print(f"  Capital flow     : {sim.market_pressure.weighted_capital_flow:+.3f}")
+        print(f"  Trap type        : {sim.game_theory.trap_type.value}")
+        print(f"  MM short bias    : {sim.market_maker.short_term_bias}")
+        print(f"  Risk warning     : {sim.risk_warning}")
+        if sim.invalidation_condition:
+            print(f"  Invalidation     : {sim.invalidation_condition}")
     if report.warnings:
         print("  Warnings:")
         for warning in report.warnings:
@@ -235,10 +270,73 @@ async def handle_report_command(
     return report
 
 
+async def handle_simulation_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
+    """Run the financial simulation chain standalone (no full report)."""
+    store = store or DataStore()
+    await store.initialize()
+
+    result_dict = await run_crypto_analysis_chain(
+        symbol=args.symbol,
+        days=args.lookback_days,
+        end_date=args.date,
+        store=store,
+    )
+    from ai.agents.report_agent import ReportAgent as _RA
+    from ai.chains.financial_simulation_chain import FinancialSimulationChain
+    from core.domain.reporting import DailyReportRequest
+
+    request = DailyReportRequest(
+        symbol=args.symbol,
+        report_date=args.date,
+        lookback_days=args.lookback_days,
+    )
+    snapshot = _RA.build_market_snapshot(request, result_dict)
+    sim_chain = FinancialSimulationChain()
+    sim = await sim_chain.run(snapshot)
+
+    _sep()
+    print("  SIMULATION RESULT")
+    _sep()
+    print(f"  Symbol           : {sim.symbol}")
+    print(f"  Date             : {sim.simulation_date}")
+    print(f"  Short-term bias  : {sim.final_short_term_bias}")
+    print(f"  Medium-term bias : {sim.final_medium_term_bias}")
+    print(f"  Confidence       : {sim.final_confidence:.1%}")
+    print(f"  Dominant emotion : {sim.market_pressure.dominant_emotion}")
+    print(f"  Buy pressure     : {sim.market_pressure.total_buy_pressure:.1%}")
+    print(f"  Sell pressure    : {sim.market_pressure.total_sell_pressure:.1%}")
+    print(f"  Capital flow     : {sim.market_pressure.weighted_capital_flow:+.3f}")
+    print(f"  Net bias         : {sim.market_pressure.net_market_bias}")
+    _sep("-")
+    print("  Game Theory")
+    print(f"    Trap type      : {sim.game_theory.trap_type.value}")
+    print(f"    Trap prob      : {sim.game_theory.trap_probability:.1%}")
+    print(f"    Short bias     : {sim.game_theory.short_term_bias}")
+    print(f"    Interpretation : {sim.game_theory.strategic_interpretation[:100]}")
+    _sep("-")
+    print("  Market Maker")
+    print(f"    Short bias     : {sim.market_maker.short_term_bias}")
+    print(f"    Crowded side   : {sim.market_maker.crowded_side}")
+    print(f"    Strategy       : {sim.market_maker.preferred_strategy[:80]}")
+    _sep("-")
+    print("  Scenarios")
+    for s in sim.scenarios.scenarios:
+        print(f"    [{s.scenario_type.value.upper():10}] p={s.probability:.0%}  target={s.price_target_pct:+.1f}%  {s.key_catalyst[:50]}")
+    _sep("-")
+    print(f"  Risk warning     : {sim.risk_warning}")
+    if sim.warnings:
+        print("  Warnings:")
+        for w in sim.warnings:
+            print(f"  - {w}")
+    _sep()
+
+
 async def main_async(argv: Sequence[str] | None = None):
     args = parse_args(argv)
     if args.command == "report":
         return await handle_report_command(args)
+    if args.command == "simulation":
+        return await handle_simulation_command(args)
     return await handle_analysis_command(args)
 
 

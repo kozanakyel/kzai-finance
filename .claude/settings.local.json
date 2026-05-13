@@ -4,7 +4,9 @@
       "Bash(dir:*)",
       "Bash(.venvScriptspip install python-binance perplexityai openai xgboost scikit-learn numpy pydantic pydantic-settings python-dotenv)",
       "Bash(c:/Users/kozan/Desktop/inter/juve/venv/Scripts/pip.exe install:*)",
-      "Bash(./venv/Scripts/python.exe:*)"
+      "Bash(./venv/Scripts/python.exe:*)",
+      "Bash(New-Item -ItemType File -Force -Path \"c:\\\\Users\\\\kozan\\\\Desktop\\\\inter\\\\juve\\\\infra\\\\services\\\\providers\\\\__init__.py\")",
+      "Bash(Out-Null)"
     ]
   }
 }
