@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from core.exceptions.errors import ExternalAPIError
 from infra.libs.logger import get_logger
@@ -18,6 +20,12 @@ class NewsLLMService:
     ) -> None:
         self.config = config
 
+    @traceable(
+        run_type="llm",
+        name="news_llm_service",
+        tags=["news_llm"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> str:
         """Return a news summary string.
 
@@ -25,12 +33,13 @@ class NewsLLMService:
             prompt: ``json.dumps({"target_date": "YYYY-MM-DD", "asset": str}, ensure_ascii=False)``
         """
         try:
-            logger.info({"message": "llm_call news", "prompt_len": len(prompt)})
-            return await self.config.service.create_chat_completion(
+            result = await self.config.service.create_chat_completion(
                 system_prompt=self.config.system_prompt,
                 user_prompt=prompt,
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
             )
+            logger.info({"message": "execute_done", "response": result[:500], "ai_service": "NewsLLMService"})
+            return result
         except Exception as exc:
             raise ExternalAPIError(f"News LLM call failed: {exc}") from exc

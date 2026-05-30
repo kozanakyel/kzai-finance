@@ -1,0 +1,153 @@
+# KZAI Finance — Claude Code Project Instructions
+
+This file is automatically loaded by Claude Code at session start. It contains project-specific
+rules, architecture context, and patterns that override default Claude Code behavior.
+
+---
+
+## Project Overview
+
+KZAI Finance is a two-phase institutional crypto intelligence platform:
+
+- **Phase 1**: Bloomberg-style daily financial report pipeline (price data → news → sentiment → XGBoost → PDF/MD)
+- **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
+
+The full architecture and pipeline are documented in:
+- `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)
+- `README.md` — product overview, Mermaid diagrams, Mermaid flow charts
+- `ai/agents/simulation/AGENTS.md` — simulation agent details and impact formula
+- `ai/schemas/simulation/AGENTS.md` — simulation schema hierarchy
+- `ai/prompts/simulation/AGENTS.md` — prompt design rules
+- `ai/services/simulation/AGENTS.md` — service interface rules
+- `infra/services/providers/AGENTS.md` — price provider abstraction
+
+---
+
+## Before Making Any Changes
+
+1. Read `AGENTS.md` for cross-cutting rules (11 rules that apply everywhere)
+2. Check the relevant sub-module `AGENTS.md` for the area you're modifying
+3. Run existing tests to confirm baseline: `venv/Scripts/python.exe -m pytest tests/unit_tests/ -s`
+
+---
+
+## Architecture Rules (Non-Negotiable)
+
+- `core/` has **no external dependencies**. Never add `import` from `infra/` or `ai/` inside `core/`.
+- **Prompts live only in `ai/prompts/`**. Never write LLM prompt strings inline in agents or services.
+- **Services expose `execute(prompt: str)`**. No other public methods except `__init__`.
+- **`AI_SETTINGS` for model names**. Never hardcode `"gpt-5-mini"` or any model name in agents/services — use `AI_SETTINGS.*_CONFIG`.
+- **`ensure_ascii=False`** on all `json.dumps()` calls.
+- **Agents catch all exceptions** and return fallback Pydantic models. Never let an agent raise to the caller.
+- **`PopulationSimulationAgent` and `SimulationReportAgent` have zero LLM calls** — do not add any.
+
+---
+
+## Code Style Expectations
+
+- Pydantic `BaseModel` for all DTOs, responses, and schemas — never `dataclasses` or plain dicts
+- `asyncio.to_thread()` for all sync client calls (Binance, CCXT, yfinance)
+- Async functions for all agent `run()` and service `execute()` methods
+- Type hints everywhere — `list[T]` not `List[T]`, `X | None` not `Optional[X]`
+- `from __future__ import annotations` at the top of every new file
+- No `print()` in library code — use `get_logger()` from `infra/libs/logger.py`
+
+---
+
+## Test Infrastructure
+
+- `tests/unit_tests/` — unit tests with mocked LLM (use `unittest.mock.AsyncMock`)
+- `tests/integration_tests/` — integration tests (mocked LLM services, real schemas)
+- `tests/agent_tests/` — live API call tests (Binance, OpenAI, etc.)
+- `pytest.ini`: `asyncio_mode = auto` — all async tests work without `@pytest.mark.asyncio` decorator
+- **No test mocks for DB by default** — tests use real Supabase (see conftest.py fixtures)
+- When writing unit tests for simulation agents, mock at the **service level** (e.g., `PersonalityDecisionService.execute`), not at the HTTP level
+
+---
+
+## Price Data Provider
+
+All price data flows through `IFinancialDataProvider`. Do NOT import `BinanceService` directly in new code.
+
+```python
+# Wrong (old pattern)
+from infra.services.binance_service import BinanceService
+
+# Correct
+from infra.services.providers.factory import create_price_provider
+provider = create_price_provider()
+bars: list[OHLCVBar] = await provider.get_ohlcv("BTCUSDT", "1d", start, end)
+```
+
+Default provider order: `Binance → yfinance → CCXT` (configured via `settings.price_provider_order`).
+
+---
+
+## Adding a New Simulation Agent
+
+Follow this order:
+1. Define schema in `ai/schemas/simulation/` (new `.py` file or extend existing)
+2. Write prompt in `ai/prompts/simulation/` (system prompt + `build_*_prompt()` function)
+3. Write service in `ai/services/simulation/` (`execute(prompt: str) -> Schema`)
+4. Write agent in `ai/agents/simulation/` (`run(context: SimulationContext) -> Schema`)
+5. Write unit test (mock `execute()` at the service class level)
+6. Update `FinancialSimulationChain` if the agent needs to be wired into the pipeline
+7. Update `ai/agents/simulation/AGENTS.md` with the new agent
+
+---
+
+## Common Patterns
+
+### Calling an LLM service from an agent
+```python
+async def run(self, context: SimulationContext) -> MySchema:
+    prompt = build_my_prompt(context.model_dump_json())
+    try:
+        raw = await self._service.execute(prompt)
+        return MySchema.model_validate_json(raw)
+    except Exception as exc:
+        logger.warning("my_agent failed: %r — returning fallback", exc)
+        return MySchema(...)  # fallback
+```
+
+### Building a SimulationContext from a MarketSnapshot
+```python
+from ai.chains.financial_simulation_chain import build_simulation_context
+context = build_simulation_context(snapshot)
+```
+
+### Running the full simulation
+```python
+from ai.chains.financial_simulation_chain import FinancialSimulationChain
+chain = FinancialSimulationChain()
+result: SimulationResult = await chain.run(snapshot)
+```
+
+---
+
+## Environment Variables (key ones)
+
+| Variable | Purpose |
+| :--- | :--- |
+| `OPENAI_API_KEY` | OpenAI LLM + web search |
+| `PERPLEXITY_API_KEY` | News research |
+| `BINANCE_API_KEY` / `BINANCE_SECRET_KEY` | Price data (primary provider) |
+| `TAVILY_API_KEY` | Web evidence fallback |
+| `WEB_UNLOCKER_BRIGHTDATA_API_KEY` | Paywalled content scraping |
+| `GROQ_API_KEY` | Fast LLM fallback |
+| `SUPABASE_CONNECTION_STRING` | PostgreSQL (Supabase pooler) |
+| `PRICE_PROVIDER_ORDER` | Override provider chain (e.g. `yfinance,ccxt` for sandboxes) |
+
+---
+
+## Output Artifacts
+
+Reports are written to `outputs/reports/{SYMBOL}/{DATE}/`:
+- `report.md` — Markdown
+- `report.pdf` — PDF (navy theme, page headers)
+- `manifest.json` — artifact paths + metadata
+- `charts/*.png` — 5 matplotlib charts
+
+---
+
+*For informational purposes only. Not financial advice.*

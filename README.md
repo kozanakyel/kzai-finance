@@ -1,7 +1,18 @@
 # KZAI Finance — Institutional Crypto Intelligence Platform
 
-> AI-powered daily financial reporting for digital asset markets.
-> Combines real-time market data, LLM-driven research, XGBoost prediction, and professional report generation in a single automated pipeline.
+> AI-powered daily financial reporting and multi-agent market simulation for digital asset markets.
+> Combines real-time market data, LLM-driven research, XGBoost prediction, professional report generation,
+> and a full behavioral-finance simulation engine — all in a single automated pipeline.
+
+---
+
+## Vision: AI Agents That Think Like Market Participants
+
+Traditional quant models ask *what will happen* based on price patterns. KZAI Finance adds a fundamentally different question: **who is in the market, how much capital do they control, and what will they do next?**
+
+Phase 2 introduces a **Financial Market Simulation Engine** — a multi-agent system that models six distinct behavioral archetypes of market participants, each with calibrated population shares and capital weights. These agents reason independently about the same market conditions and their aggregated decisions produce a measurable **Market Pressure Index** — a quantitative signal of buy/sell/hold intent weighted by economic influence.
+
+This is not a sentiment score from social media. It is a structured simulation of **economic behavior under uncertainty**, grounded in behavioral finance and game theory. The result is a richer, more defensible market view: not just what the indicators say, but what rational and irrational actors are likely to do — and why.
 
 ---
 
@@ -9,31 +20,40 @@
 
 KZAI Finance is a modular, production-grade system that produces Bloomberg-style daily financial reports for cryptocurrency assets. For each report, the system:
 
-1. Fetches OHLCV price data and computes technical features
+1. Fetches OHLCV price data via a multi-provider abstraction (Binance → yfinance → CCXT fallback)
 2. Gathers breaking news via Perplexity Sonar (real-time web)
 3. Scores sentiment across 5 buckets using a calibrated LLM
 4. Trains an XGBoost classifier to predict next-day price direction
 5. Researches live web evidence via OpenAI search + Tavily + BrightData
 6. Generates institutional-quality narrative sections via gpt-5-mini
 7. Renders professional PDF and Markdown reports with 5 charts
+8. *(Optional)* Runs a behavioral-finance simulation: 6 personality agents + game theory + market maker → `SimulationResult`
 
 ---
 
 ## Architecture
 
-Three-layer modular architecture with strict separation of concerns:
+Three-layer modular architecture with strict separation of concerns — extended in Phase 2 with the simulation sub-system:
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │  core/   — Domain models, interfaces, settings                   │
+│           IFinancialDataProvider (ABC) · OHLCVBar (normalized)   │
 │           No external dependencies. All contracts defined here.  │
 ├──────────────────────────────────────────────────────────────────┤
 │  infra/  — External service adapters                             │
-│           Binance · OpenAI · Perplexity · Tavily · BrightData    │
+│           BinanceProvider · YFinanceProvider · CCXTProvider      │
+│           FallbackDataProvider (auto-chaining)                   │
+│           OpenAI · Perplexity · Tavily · BrightData              │
 │           PostgreSQL (SQLAlchemy async) · pgvector               │
 ├──────────────────────────────────────────────────────────────────┤
 │  ai/     — Orchestration agents · ML pipeline · Report engine    │
-│           Agents · Chains · LLM services · Report rendering      │
+│           Phase 1: PriceAgent · NewsAgent · SentimentAgent       │
+│           Phase 2: 6× FinancialPersonalityAgent                  │
+│                    PopulationSimulationAgent (no LLM, pure math) │
+│                    ScenarioGeneratorAgent · GameTheoristAgent     │
+│                    MarketMakerAgent · SimulationReportAgent       │
+│           Chains · LLM services · Report rendering               │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -134,6 +154,166 @@ sequenceDiagram
 
 ---
 
+## Phase 2: Financial Market Simulation Engine
+
+### The Core Idea
+
+Markets are not driven by price alone — they are driven by **people with different beliefs, risk appetites, and capital**. KZAI Finance models six behavioral archetypes drawn from behavioral finance research, each with a calibrated population share and capital weight. Their simulated decisions are aggregated into a quantitative **Market Pressure Result**.
+
+```
+Market Pressure = Σ (population_share × capital_share × confidence) per action
+```
+
+This formula ensures that a Whale (3% of traders, 35% of capital) outweighs 10× as many FOMO Traders (25% of traders, 10% of capital) when confidence levels are equal.
+
+### Personality Profiles
+
+| Type | Population | Capital | Risk | Behavior |
+| :--- | :---: | :---: | :---: | :--- |
+| FOMO Trader | 25% | 10% | Very High | Chases momentum; highly sensitive to news and social sentiment |
+| Methodical Investor | 20% | 30% | Low | Technical analysis; ignores noise; patient accumulation |
+| Whale / Accumulator | 3% | 35% | Medium | Contrarian entries; moves markets; patient |
+| Cautious Investor | 30% | 15% | Very Low | Defensive; waits for confirmation; reduces risk on volatility |
+| Speculator | 15% | 7% | Very High | Short-term trades; technically driven; leveraged positions |
+| Panic Seller | 7% | 3% | Extreme | Sells on negative news; amplifies downward pressure |
+
+Population shares sum to 100%. Capital shares sum to 100%.
+
+### Simulation Pipeline
+
+```mermaid
+flowchart TD
+    SNAP["MarketSnapshot\n(prices, sentiment, prediction, news)"]
+    CTX["SimulationContext\n(immutable shared bundle)"]
+    SGA["ScenarioGeneratorAgent\nOracleScenarioSet\n3-5 probability-weighted scenarios"]
+    P1["FOMO Trader"]
+    P2["Methodical Investor"]
+    P3["Whale Accumulator"]
+    P4["Cautious Investor"]
+    P5["Speculator"]
+    P6["Panic Seller"]
+    POP["PopulationSimulationAgent\n(no LLM — pure math)\nMarketPressureResult"]
+    MM["MarketMakerAgent\nMarketMakerDecision\n(liquidity incentives)"]
+    GT["GameTheoristAgent\nGameTheoryEvaluation\n(trap detection, payoff matrix)"]
+    SRA["SimulationReportAgent\n(no LLM — weighted vote)\nSimulationResult"]
+
+    SNAP --> CTX
+    CTX --> SGA
+    SGA --> CTX
+    CTX --> P1 & P2 & P3 & P4 & P5 & P6
+    P1 & P2 & P3 & P4 & P5 & P6 -->|asyncio.gather| POP
+    POP --> MM & GT
+    MM & GT -->|asyncio.gather| SRA
+    POP --> SRA
+    SGA --> SRA
+    SRA --> RESULT["SimulationResult\nfinal_short_term_bias\nfinal_medium_term_bias\nfinal_confidence\nrisk_warning\ninvalidation_condition"]
+```
+
+### Final Bias Vote (SimulationReportAgent)
+
+The `SimulationReportAgent` synthesizes three independent signals into a final bias verdict — **no LLM call**, pure math:
+
+| Signal | Weight | Source |
+| :--- | :---: | :--- |
+| Population pressure (buy vs sell) | 40% | `PopulationSimulationAgent` |
+| Game theory strategic bias | 35% | `GameTheoristAgent` |
+| Market maker short-term view | 25% | `MarketMakerAgent` |
+
+### Simulation Data Flow
+
+```mermaid
+sequenceDiagram
+    participant CLI as main.py
+    participant FSC as FinancialSimulationChain
+    participant SGA as ScenarioGeneratorAgent
+    participant PA6 as 6x PersonalityAgent (parallel)
+    participant PSA as PopulationSimulationAgent
+    participant MMA as MarketMakerAgent
+    participant GTA as GameTheoristAgent
+    participant SRA as SimulationReportAgent
+
+    CLI->>FSC: run(snapshot)
+    FSC->>SGA: run(context)
+    SGA-->>FSC: OracleScenarioSet
+    FSC->>PA6: run(context) [asyncio.gather x6]
+    PA6-->>FSC: PersonalityDecision[6]
+    FSC->>PSA: run(context, decisions)
+    PSA-->>FSC: MarketPressureResult (pure math)
+    par market maker and game theorist in parallel
+        FSC->>MMA: run(context, market_pressure)
+        MMA-->>FSC: MarketMakerDecision
+    and
+        FSC->>GTA: run(context, market_pressure)
+        GTA-->>FSC: GameTheoryEvaluation
+    end
+    FSC->>SRA: run(context, pressure, scenarios, game_theory, market_maker)
+    SRA-->>FSC: SimulationResult
+    FSC-->>CLI: SimulationResult
+```
+
+### SimulationResult Schema
+
+```python
+SimulationResult(
+    symbol="BTCUSDT",
+    simulation_date=date(2026, 1, 15),
+    final_short_term_bias="bullish",   # weighted vote of 3 agents
+    final_medium_term_bias="neutral",
+    final_confidence=0.71,
+    invalidation_condition="Close below 90k for 3 consecutive days",
+    risk_warning="High volatility — leverage exposure elevated",
+    market_pressure=MarketPressureResult(
+        total_buy_pressure=0.62,
+        total_sell_pressure=0.18,
+        total_hold_percentage=0.20,
+        weighted_capital_flow=0.44,
+        dominant_emotion="greed",
+        net_market_bias="bullish",
+        bias_strength=0.72,
+    ),
+    scenarios=OracleScenarioSet(
+        scenarios=[...],              # 3-5 FutureScenario with probability weights
+        dominant_scenario="bull",
+        overall_confidence=0.70,
+    ),
+    game_theory=GameTheoryEvaluation(
+        trap_type="none",             # "bull_trap" | "bear_trap" | "none"
+        trap_probability=0.15,
+        short_term_bias="bullish",
+        disclaimer="Simulated analysis only...",
+    ),
+    market_maker=MarketMakerDecision(
+        short_term_bias="bullish",
+        liquidity_hunt_zone="88000-90000",
+        disclaimer="Simulated market maker incentive analysis...",
+    ),
+)
+```
+
+### Price Data Abstraction Layer
+
+All price data flows through the `IFinancialDataProvider` interface, enabling automatic fallback from Binance (blocked in sandboxes) to yfinance to CCXT:
+
+```mermaid
+flowchart LR
+    PA["PriceAgent\nfetch_and_process()"]
+    FP["FallbackDataProvider\ntries providers in order"]
+    BIN["BinanceProvider\nbuy/sell split available"]
+    YF["YFinanceProvider\nworks in all envs\nbuy/sell = None"]
+    CCXT["CCXTProvider\n100+ exchanges"]
+    OUT["list[OHLCVBar]\nnormalized output"]
+
+    PA --> FP
+    FP -->|1st try| BIN
+    FP -->|fallback| YF
+    FP -->|last resort| CCXT
+    BIN & YF & CCXT --> OUT
+```
+
+Symbol mapping is automatic: `BTCUSDT` → `BTC-USD` (Yahoo) or `BTC/USDT` (CCXT). When buy/sell split is unavailable, `buy_sell_ratio` defaults to `1.0` (neutral).
+
+---
+
 ## Domain Model
 
 ```mermaid
@@ -208,7 +388,10 @@ classDiagram
 
 | Tool | Provider | Purpose | Location |
 | :--- | :--- | :--- | :--- |
-| Price Data | Binance REST API | Historical OHLCV klines (hourly → daily aggregation) | `infra/services/binance_service.py` |
+| Price Data (primary) | Binance REST API | Historical OHLCV klines (hourly → daily aggregation) | `infra/services/providers/binance_provider.py` |
+| Price Data (fallback 1) | yfinance | Works in all environments; no API key needed | `infra/services/providers/yfinance_provider.py` |
+| Price Data (fallback 2) | CCXT | 100+ exchanges via public endpoints | `infra/services/providers/ccxt_provider.py` |
+| Price Fallback Chain | FallbackDataProvider | Auto-chains providers; raises only when all fail | `infra/services/providers/fallback_provider.py` |
 | News Research | Perplexity Sonar | Real-time structured news brief (5 categories) | `infra/llm/perplexity_service.py` |
 | Web Search | OpenAI `web_search` tool | Live evidence gathering with source citations | `infra/llm/openai_service.py` |
 | Web Search (fallback) | Tavily API | Financial content search + full-page extraction | `infra/services/tavily_service.py` |
@@ -216,10 +399,12 @@ classDiagram
 | YouTube Transcripts | BrightData YouTube API | Crypto analyst video transcript extraction | `infra/services/brightdata_youtube_service.py` |
 | LLM — Report Writing | OpenAI gpt-5-mini | Sentiment scoring + institutional report generation | `infra/llm/openai_service.py` |
 | LLM — News | Perplexity sonar | Real-time web-grounded news summarization | `infra/llm/perplexity_service.py` |
+| LLM — Simulation | OpenAI gpt-5-mini | Personality decisions, scenario generation, strategic analysis | `ai/services/simulation/` |
 | LLM — Fast Inference | Groq llama-3.3-70b | Low-latency LLM fallback option | `infra/llm/groq_service.py` |
 | Vector Search | pgvector (Supabase) | Semantic document/news retrieval | `infra/db/vector_repository.py` |
 | ML Prediction | XGBoost | Next-day BTC direction classification (UP/DOWN/NEUTRAL) | `ai/ml/trainer.py` |
 | Multi-Source News | NewspaperAgent | 6 parallel search tools for cross-source reliability | `ai/agents/newspaper_agent.py` |
+| Market Simulation | FinancialSimulationChain | 6-agent behavioral sim + game theory + market maker | `ai/chains/financial_simulation_chain.py` |
 
 ---
 
@@ -229,46 +414,81 @@ classDiagram
 juve/
 ├── ai/
 │   ├── agents/
-│   │   ├── price_agent.py          # Binance OHLCV fetch + cache
-│   │   ├── news_agent.py           # Perplexity news fetch + cache
-│   │   ├── sentiment_agent.py      # OpenAI sentiment scoring
-│   │   ├── report_agent.py         # Report orchestrator
-│   │   └── newspaper_agent.py      # Multi-source parallel search (6 tools)
+│   │   ├── price_agent.py              # IFinancialDataProvider → DailyPrice[]
+│   │   ├── news_agent.py               # Perplexity news fetch + cache
+│   │   ├── sentiment_agent.py          # OpenAI sentiment scoring
+│   │   ├── report_agent.py             # Report orchestrator
+│   │   ├── newspaper_agent.py          # Multi-source parallel search (6 tools)
+│   │   └── simulation/
+│   │       ├── financial_personality_agent.py   # 1 LLM call per type → PersonalityDecision
+│   │       ├── population_simulation_agent.py   # 6x parallel, pure math aggregation
+│   │       ├── scenario_generator_agent.py      # → OracleScenarioSet (3-5 scenarios)
+│   │       ├── game_theorist_agent.py           # → GameTheoryEvaluation (trap detection)
+│   │       ├── market_maker_agent.py            # → MarketMakerDecision
+│   │       └── simulation_report_agent.py       # Weighted vote → SimulationResult
 │   ├── chains/
-│   │   ├── crypto_analysis_chain.py  # prices → news → sentiment → ML
-│   │   └── daily_report_chain.py     # analysis + report generation
+│   │   ├── crypto_analysis_chain.py      # prices → news → sentiment → ML
+│   │   ├── daily_report_chain.py         # analysis + report + optional simulation
+│   │   └── financial_simulation_chain.py # orchestrates 5-step simulation pipeline
+│   ├── config/
+│   │   ├── ai_settings.py               # LLM service configurations
+│   │   └── simulation_config.py         # DEFAULT_PERSONALITY_PROFILES (6 types)
 │   ├── ml/
-│   │   ├── feature_engineering.py  # 10-feature matrix builder
-│   │   └── trainer.py              # XGBoost train + predict
-│   ├── prompts/crypto/
-│   │   ├── news_prompt.py          # Perplexity research brief prompt
-│   │   ├── sentiment_prompt.py     # Calibrated sentiment scoring prompt
-│   │   └── report_writer_prompt.py # Bloomberg-style report prompt
-│   ├── services/reporting/
-│   │   ├── report_research_service.py  # Evidence gathering
-│   │   └── report_writer_llm_service.py # LLM narration
-│   └── config/ai_settings.py       # LLM service configurations
+│   │   ├── feature_engineering.py       # 10-feature matrix builder
+│   │   └── trainer.py                   # XGBoost train + predict
+│   ├── prompts/
+│   │   ├── crypto/                      # report, news, sentiment prompts
+│   │   └── simulation/
+│   │       ├── personality_prompts.py   # 6 system prompts + build_personality_prompt()
+│   │       ├── scenario_prompt.py       # build_scenario_prompt()
+│   │       ├── game_theory_prompt.py    # build_game_theory_prompt()
+│   │       └── market_maker_prompt.py   # build_market_maker_prompt()
+│   ├── schemas/simulation/
+│   │   ├── simulation_context.py        # SimulationContext (shared input bundle)
+│   │   ├── personality.py               # FinancialPersonalityType, PersonalityDecision
+│   │   ├── population.py                # MarketPressureResult
+│   │   ├── scenario.py                  # OracleScenarioSet, FutureScenario
+│   │   ├── game_theory.py               # GameTheoryEvaluation, TrapType
+│   │   ├── market_maker.py              # MarketMakerDecision
+│   │   └── simulation_result.py         # SimulationResult (final output)
+│   └── services/
+│       ├── reporting/
+│       │   ├── report_research_service.py
+│       │   └── report_writer_llm_service.py
+│       └── simulation/
+│           ├── personality_decision_service.py
+│           ├── scenario_generator_service.py
+│           ├── game_theory_service.py
+│           └── market_maker_service.py
 │
 ├── core/
 │   ├── domain/
-│   │   ├── entities.py             # DailyPrice, NewsItem, DailySentiment
-│   │   └── reporting.py            # Report domain models
-│   └── config/settings.py          # App settings (env vars)
+│   │   ├── entities.py                  # DailyPrice, NewsItem, DailySentiment
+│   │   └── reporting.py                 # Report domain models + SimulationResult ref
+│   ├── interfaces/
+│   │   └── financial_data_provider.py   # OHLCVBar, IFinancialDataProvider (ABC)
+│   └── config/settings.py               # App settings (env vars + price_provider_order)
 │
 ├── infra/
 │   ├── db/
-│   │   ├── repositories.py         # Price/News/Sentiment repos
-│   │   ├── vector_repository.py    # pgvector semantic search
-│   │   └── uow.py                  # Unit of Work pattern
+│   │   ├── repositories.py              # Price/News/Sentiment repos
+│   │   ├── vector_repository.py         # pgvector semantic search
+│   │   └── uow.py                       # Unit of Work pattern
 │   ├── llm/
-│   │   ├── openai_service.py       # OpenAI adapter (chat, search, tools)
-│   │   ├── perplexity_service.py   # Perplexity adapter
-│   │   └── groq_service.py         # Groq adapter
+│   │   ├── openai_service.py            # OpenAI adapter (chat, search, tools)
+│   │   ├── perplexity_service.py        # Perplexity adapter
+│   │   └── groq_service.py              # Groq adapter
 │   ├── reporting/
-│   │   ├── chart_builder.py        # 5 matplotlib charts
-│   │   ├── markdown_renderer.py    # report.md generation
-│   │   └── pdf_renderer.py         # report.pdf generation (reportlab)
+│   │   ├── chart_builder.py             # 5 matplotlib charts
+│   │   ├── markdown_renderer.py         # report.md generation
+│   │   └── pdf_renderer.py              # report.pdf (reportlab, navy theme)
 │   └── services/
+│       ├── providers/
+│       │   ├── binance_provider.py      # IFinancialDataProvider — Binance
+│       │   ├── yfinance_provider.py     # IFinancialDataProvider — yfinance (no key)
+│       │   ├── ccxt_provider.py         # IFinancialDataProvider — CCXT
+│       │   ├── fallback_provider.py     # Tries providers in order
+│       │   └── factory.py              # create_price_provider(settings)
 │       ├── binance_service.py
 │       ├── tavily_service.py
 │       ├── brightdata_service.py
@@ -279,13 +499,13 @@ juve/
 │   ├── report.pdf
 │   ├── manifest.json
 │   └── charts/
-│       ├── price_volume.png         # Price + SMA7/20 + Bollinger Bands
-│       ├── sentiment_trend.png      # All 5 sentiment buckets
-│       ├── feature_importance.png   # XGBoost feature importance
-│       ├── rsi_indicator.png        # RSI(14) momentum
-│       └── scenario_outlook.png     # Bull/Base/Bear probability chart
+│       ├── price_volume.png             # Price + SMA7/20 + Bollinger Bands
+│       ├── sentiment_trend.png          # All 5 sentiment buckets
+│       ├── feature_importance.png       # XGBoost feature importance
+│       ├── rsi_indicator.png            # RSI(14) momentum
+│       └── scenario_outlook.png         # Bull/Base/Bear probability chart
 │
-├── main.py                          # CLI entry point
+├── main.py                              # CLI entry point
 └── requirements.txt
 ```
 
@@ -347,6 +567,31 @@ Output artifacts in `outputs/reports/BTCUSDT/2026-03-11/`:
 | `manifest.json` | Report metadata and artifact paths |
 | `charts/*.png` | 5 charts: price structure, sentiment, feature importance, RSI, scenarios |
 
+### Generate Report with Market Simulation
+
+Add `--simulate` to append a full behavioral simulation to the report:
+
+```bash
+python main.py report --symbol BTCUSDT --date 2026-03-11 --simulate
+```
+
+The report output will include a `SIMULATION RESULT` section showing:
+- Short/medium-term bias from the weighted agent vote
+- Buy/sell/hold pressure percentages and dominant emotion
+- Trap type detection (bull trap / bear trap / none)
+- Market maker strategy and liquidity hunt zones
+- Risk warning and invalidation condition
+
+### Run Standalone Market Simulation
+
+Run the simulation without generating a full report (faster, no PDF):
+
+```bash
+python main.py simulation --symbol BTCUSDT --date 2026-03-11 --lookback-days 30
+```
+
+Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory, market maker.
+
 ### Default Parameters
 
 | Parameter | Default | Setting |
@@ -355,6 +600,7 @@ Output artifacts in `outputs/reports/BTCUSDT/2026-03-11/`:
 | `--lookback-days` | `30` | `settings.report_default_lookback_days` |
 | `--formats` | `md,pdf` | — |
 | `--max-sources` | `8` | `settings.report_max_sources` |
+| `--simulate` | `false` | flag — no default | 
 
 ---
 
@@ -589,6 +835,12 @@ Test infrastructure:
 | Newspaper queries | `gpt-5-mini` (JSON mode) | OpenAI |
 | Newspaper search | `compound-mini` / `sonar` / `grok-4-1-fast` | Groq / Perplexity / xAI |
 | Direction prediction | XGBoost classifier | Local |
+| Personality agents (×6) | `gpt-5-mini` (JSON mode) | OpenAI |
+| Scenario generator | `gpt-5-mini` (JSON mode) | OpenAI |
+| Game theorist | `gpt-5-mini` (JSON mode) | OpenAI |
+| Market maker | `gpt-5-mini` (JSON mode) | OpenAI |
+| Population aggregator | No LLM — pure math | Local |
+| Simulation report | No LLM — weighted vote | Local |
 
 ---
 

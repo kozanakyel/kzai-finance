@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.schemas.crypto.sentiment_response import SentimentResponse
 from core.exceptions.errors import ExternalAPIError
@@ -21,6 +23,12 @@ class SentimentLLMService:
     ) -> None:
         self.config = config
 
+    @traceable(
+        run_type="llm",
+        name="sentiment_llm_service",
+        tags=["sentiment_llm"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> SentimentResponse:
         """Return a structured :class:`SentimentResponse`.
 
@@ -28,7 +36,6 @@ class SentimentLLMService:
             prompt: ``json.dumps({"news_text": str}, ensure_ascii=False)``
         """
         try:
-            logger.info({"message": "llm_call sentiment", "prompt_len": len(prompt)})
             raw = await self.config.service.create_chat_completion(
                 system_prompt=self.config.system_prompt,
                 user_prompt=prompt,
@@ -36,6 +43,7 @@ class SentimentLLMService:
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "SentimentLLMService"})
             parsed = json.loads(raw)
             return SentimentResponse(**parsed)
         except Exception as exc:

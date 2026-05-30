@@ -129,6 +129,8 @@ class NewspaperAgent:
                 "sources_err": sum(
                     1 for r in source_results if r.content.startswith("[ERROR]")
                 ),
+                "response": f"sources={len(source_results)}, warnings={len(result.warnings)}",
+                "ai_service": "NewspaperAgent",
             }
         )
         return result

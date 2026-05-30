@@ -2,6 +2,10 @@
 python-binance>=1.0.19
 openai>=1.12.0
 
+# Price data alternatives (sandbox-safe fallbacks)
+yfinance>=0.2.40
+ccxt>=4.3.0
+
 # Data Processing
 numpy>=1.26.0
 pydantic>=2.6.0
