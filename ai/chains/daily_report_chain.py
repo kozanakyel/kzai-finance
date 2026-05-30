@@ -15,14 +15,25 @@ async def run_daily_report_chain(
     store: IDataStore,
     report_agent: ReportAgent | None = None,
     analysis_runner=run_crypto_analysis_chain,
+    simulate: bool = False,
 ) -> DailyFinancialReport:
-    """Run analysis first, then produce a report from the assembled snapshot."""
+    """Run analysis first, then produce a report from the assembled snapshot.
+
+    Args:
+        request: Report parameters (symbol, date, lookback, formats, etc.)
+        store: Database store for caching price/news/sentiment data.
+        report_agent: Optional pre-constructed ReportAgent (for testing).
+        analysis_runner: Optional analysis chain runner (for testing).
+        simulate: If True, also runs FinancialSimulationChain and attaches
+                  SimulationResult to DailyFinancialReport.simulation_result.
+    """
     logger.info(
         {
             "message": "daily_report_chain_start",
             "symbol": request.symbol,
             "report_date": str(request.report_date),
             "lookback_days": request.lookback_days,
+            "simulate": simulate,
         }
     )
     analysis_result = await analysis_runner(
@@ -33,12 +44,34 @@ async def run_daily_report_chain(
     )
     agent = report_agent or ReportAgent()
     report = await agent.create_report(request, analysis_result)
+
+    if simulate:
+        try:
+            from ai.chains.financial_simulation_chain import FinancialSimulationChain
+            from ai.agents.report_agent import ReportAgent as _RA
+            snapshot = _RA.build_market_snapshot(request, analysis_result)
+            sim_chain = FinancialSimulationChain()
+            sim_result = await sim_chain.run(snapshot)
+            report = report.model_copy(update={"simulation_result": sim_result})
+            logger.info(
+                {
+                    "message": "simulation_attached",
+                    "symbol": request.symbol,
+                    "short_term_bias": sim_result.final_short_term_bias,
+                    "confidence": sim_result.final_confidence,
+                }
+            )
+        except Exception as exc:
+            logger.warning("simulation_chain_failed: %r — report continues without simulation", exc)
+            report.warnings.append(f"Simulation failed: {exc!r}")
+
     logger.info(
         {
             "message": "daily_report_chain_done",
             "symbol": request.symbol,
             "markdown": str(report.markdown_path) if report.markdown_path else None,
             "pdf": str(report.pdf_path) if report.pdf_path else None,
+            "simulation": report.simulation_result is not None,
         }
     )
     return report

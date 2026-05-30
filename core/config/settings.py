@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     report_default_lookback_days: int = 30
     report_max_sources: int = 8
 
+    # Price data provider order (first that succeeds wins)
+    # Supported values: "binance", "yfinance", "ccxt", "ccxt_kraken", etc.
+    price_provider_order: list[str] = ["binance", "yfinance", "ccxt"]
+
     # Database
     supabase_connection_string: str = Field(
         default="postgresql://postgres:postgres@localhost:5432/postgres",

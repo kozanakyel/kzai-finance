@@ -3,10 +3,14 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
 from core.domain.entities import DailyFeatures, DailyPrice, DailySentiment, NewsItem, PredictionResult
+
+if TYPE_CHECKING:
+    from ai.schemas.simulation.simulation_result import SimulationResult
 
 
 class DailyReportRequest(BaseModel):
@@ -123,3 +127,6 @@ class DailyFinancialReport(BaseModel):
     markdown_path: Path | None = None
     pdf_path: Path | None = None
     manifest_path: Path | None = None
+    simulation_result: Optional["SimulationResult"] = None
+
+    model_config = {"arbitrary_types_allowed": True}

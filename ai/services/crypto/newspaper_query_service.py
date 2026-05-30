@@ -49,6 +49,7 @@ class NewspaperQueryService:
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "NewspaperQueryService"})
             data = json.loads(raw)
             return NewspaperQueries(**data)
         except Exception as exc:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from langsmith import traceable
+
 from core.domain.reporting import (
     CitationEntry,
     DailyFinancialReport,
@@ -23,6 +25,12 @@ class ReportTranslationService:
     def __init__(self, openai_service: OpenAIService | None = None) -> None:
         self.openai_service = openai_service or OpenAIService()
 
+    @traceable(
+        run_type="llm",
+        name="report_translation_service",
+        tags=["report_translation"],
+        metadata={"version": "1.0"},
+    )
     async def execute(self, prompt: str) -> DailyFinancialReport:
         """Translate a DailyFinancialReport's narrative text into a target language.
 
@@ -66,6 +74,7 @@ class ReportTranslationService:
                 max_tokens=32000,
                 response_format={"type": "json_object"},
             )
+            logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "ReportTranslationService"})
             translated = json.loads(raw)
         except Exception as exc:
             logger.warning(

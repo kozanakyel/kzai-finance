@@ -6,6 +6,8 @@ import json
 from collections import OrderedDict
 from pathlib import Path
 
+from langsmith import traceable
+
 from ai.prompts.crypto.report_writer_prompt import build_report_writer_prompt
 from ai.schemas.reporting.daily_report_response import DailyReportResponse
 from ai.services.reporting.report_research_service import ReportResearchService
@@ -49,6 +51,12 @@ class ReportAgent:
         self.markdown_renderer = markdown_renderer or MarkdownRenderer()
         self.pdf_renderer = pdf_renderer or PdfRenderer()
 
+    @traceable(
+        run_type="chain",
+        name="report_agent",
+        tags=["report_agent"],
+        metadata={"version": "1.0"},
+    )
     async def create_report(
         self, request: DailyReportRequest, analysis_result: dict
     ) -> DailyFinancialReport:
@@ -105,6 +113,7 @@ class ReportAgent:
         if "pdf" in request.formats:
             report.pdf_path = self.pdf_renderer.write(report, output_dir)
         report.manifest_path = self._write_manifest(report, output_dir)
+        logger.info({"message": "create_report_done", "response": f"sections={len(report.sections)}, citations={len(report.citations)}", "ai_service": "ReportAgent"})
         return report
 
     @staticmethod

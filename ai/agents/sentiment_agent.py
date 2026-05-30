@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from datetime import date
 
+from langsmith import traceable
+
 from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
@@ -40,6 +42,12 @@ class SentimentAgent:
             self.sentiment_llm_service = sentiment_llm_service or SentimentLLMService()
         self.store = store or DataStore()
 
+    @traceable(
+        run_type="chain",
+        name="sentiment_agent",
+        tags=["sentiment_agent"],
+        metadata={"version": "1.0"},
+    )
     async def analyze_all(
         self,
         news_list: list[NewsItem],
@@ -77,7 +85,9 @@ class SentimentAgent:
                 }
             )
 
-        return [cached_by_date[dt] for dt in sorted(cached_by_date)]
+        result = [cached_by_date[dt] for dt in sorted(cached_by_date)]
+        logger.info({"message": "analyze_all_done", "response": f"items={len(result)}", "ai_service": "SentimentAgent"})
+        return result
 
     async def _analyze_one(self, item: NewsItem) -> DailySentiment:
         target_date: date = item.date
