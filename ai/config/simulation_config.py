@@ -5,6 +5,13 @@ custom profiles are provided to FinancialSimulationChain.
 
 population_share values sum to 1.0.
 capital_share values sum to 1.0.
+
+Each ``description`` names the behavioral-finance bias(es) the archetype
+embodies (Prospect Theory — Kahneman & Tversky, 1981; Asch conformity, 1951;
+and the classic seven-bias taxonomy). NOTE: ``description`` is developer-facing
+metadata only — it is NOT serialized into the LLM prompt. The behavioral model
+the LLM actually reads lives in ``ai/prompts/simulation/personality_prompts.py``.
+Keep the two in sync.
 """
 from __future__ import annotations
 
@@ -24,7 +31,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.90,
         description=(
             "Reacts to social media hype and short-term price spikes. "
-            "Enters positions late, prone to buying tops. High emotional volatility."
+            "Enters positions late, prone to buying tops. High emotional volatility. "
+            "Biases: Herd Mentality (Asch, 1951) + Recency Bias + Overconfidence in euphoria."
         ),
     ),
     FinancialPersonalityProfile(
@@ -37,7 +45,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.40,
         description=(
             "Research-driven, long time horizon, strict risk limits. "
-            "Slow to act but steady. Rarely panic-sells."
+            "Slow to act but steady. Rarely panic-sells. "
+            "Bias-resistant: disciplined process counters Overconfidence, Herd Mentality and Recency Bias."
         ),
     ),
     FinancialPersonalityProfile(
@@ -50,7 +59,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.50,
         description=(
             "Large capital, strategic entries and exits. Moves markets. "
-            "Often acts contrarian to retail crowd. Patient accumulation style."
+            "Often acts contrarian to retail crowd. Patient accumulation style. "
+            "Largely bias-immune: profits by exploiting retail Herd Mentality and FOMO."
         ),
     ),
     FinancialPersonalityProfile(
@@ -63,7 +73,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.50,
         description=(
             "Defensive posture. Prioritizes capital preservation. "
-            "Holds cash in uncertainty. Responds slowly to positive news."
+            "Holds cash in uncertainty. Responds slowly to positive news. "
+            "Biases: Ambiguity Aversion (Prospect Theory) + Loss Aversion (~2:1 pain-to-gain)."
         ),
     ),
     FinancialPersonalityProfile(
@@ -76,7 +87,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.60,
         description=(
             "Short-term, chart-driven, high leverage. Trades breakouts and momentum. "
-            "High turnover, willing to take large losses for large gains."
+            "High turnover, willing to take large losses for large gains. "
+            "Biases: Overconfidence Bias + Anchoring Bias (fixates on chart levels)."
         ),
     ),
     FinancialPersonalityProfile(
@@ -89,7 +101,8 @@ DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
         sentiment_sensitivity=0.95,
         description=(
             "Sells quickly on any negative signal. Amplifies downward moves. "
-            "Re-enters at higher prices after panic subsides."
+            "Re-enters at higher prices after panic subsides. "
+            "Biases: Loss Aversion (Kahneman & Tversky, 1981) + Recency Bias (extrapolates the drop)."
         ),
     ),
 ]

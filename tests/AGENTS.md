@@ -1,36 +1,32 @@
 # Test Guide
 
 ## Style
-- Prefer async pytest functions (`async def test_*`).
-- Use real data (real Supabase DB, real APIs) — no mocks. See project memory for rationale.
-- Keep tests function-based; no class-based test organization.
+- Prefer async pytest functions (`async def test_*`); keep tests function-based, no test classes.
+- `pytest.ini` sets `asyncio_mode = auto` — no `@pytest.mark.asyncio` decorator needed.
 
-## Test Directory Map
-- `agent_tests/` — end-to-end agent tests (PriceAgent, NewsAgent, SentimentAgent, ReportAgent)
-- `chains/` — full chain integration tests (`crypto_analysis_chain`, `daily_report_chain`)
-- `service_tests/` — report pipeline service tests (research, writer, translation)
-- `integration_tests/` — DB, LLM adapter, and external API integration tests
-- `unit_tests/` — pure logic: ML pipeline, feature engineering, renderers
+## Mock Policy (tiered — this is the important rule)
+**Real-data by default for `db` / `network` / `cost` tiers** (real Supabase, real APIs) — these catch divergence between mock and prod, so **never mock inside a `db`/`network`/`cost` test.** **Hermetic `free`-tier tests MAY mock at the service level** (`AsyncMock` on `*Service.execute`) so the fast feedback loop costs nothing — this is how the simulation unit/integration tests run.
 
-## Fixtures (`conftest.py`)
-```python
-real_store                    # DataStore connected to real Supabase DB
-db_session                    # AsyncSession with NullPool (no connection leaks)
-price_repo(db_session)        # PriceRepository
-news_repo(db_session)         # NewsRepository
-sentiment_repo(db_session)    # SentimentRepository
-vector_repo(db_session)       # VectorStoreRepository
-```
+## Cost Tiers
+Every test is auto-classified in `conftest.py` into one tier; a bare `pytest` runs **only `free`** ($0, offline, deterministic). Opt into paid/networked tiers with flags:
 
-## Configuration (`pytest.ini`)
-- `asyncio_mode = auto` — no `@pytest.mark.asyncio` needed
-- `testpaths = tests`
-- `-s` flag — stdout visible during runs
+| Command | Adds |
+| :-- | :-- |
+| `pytest` | `free` only |
+| `pytest --run-db` | real Supabase DB tests |
+| `pytest --run-net` | free external APIs needing internet (Binance/yfinance/ccxt) |
+| `pytest --run-cost` | **PAID** LLM / scraper / embedding tests |
+| `pytest --run-all` | everything (**real money**) |
+
+Classification is by path/filename heuristic in `_resource_tier` (see `conftest.py`). To force a tier, put `pytestmark = pytest.mark.cost` (or `db`/`network`) at the top of the file — an explicit marker always beats the path heuristic. To make a non-cost tier run by default, add it to `_DEFAULT_ON` in `conftest.py`.
+
+## Fixtures
+Shared fixtures live in `conftest.py` (`real_store`, `db_session` with NullPool, per-repo fixtures). Use them before writing local ones.
 
 ## Windows Print Rule
-Always use `_safe(text)` helper to strip non-ASCII before `print()` in test output. Never print raw API content; use `_safe(content[:800])` or `_safe(str(json_result)[:300])`.
+Always pass test output through the `_safe(text)` helper to strip non-ASCII before `print()` — the Windows terminal cannot encode arrows/em-dashes/etc. Never print raw API content; use `_safe(content[:800])` or `_safe(str(json_result)[:300])`.
 
 ## Rules
 1. Generate test artifacts in `tmp_path`; never write to `outputs/` from tests.
 2. Use shared fixtures from `conftest.py` before creating local ones.
-3. Do not mock DB or LLM calls — real-data tests catch divergence between mock and prod behavior.
+3. Choose the tier honestly: hermetic/mocked tests belong in `free`; anything touching a real DB, network, or paid API must carry the matching tier so it does not run (or bill) by default.

@@ -1,105 +1,58 @@
 # Repo Guide
 
 ## Purpose
-- `core/` - domain models, interfaces, enums, exceptions, settings. No external deps.
-- `infra/` - DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
-- `ai/` - agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
-- `tests/` - async pytest coverage with real data (unit + integration + agent tests).
-- `plan/` - implementation plans and architecture notes.
+- `core/` — domain models, interfaces, enums, exceptions, settings. No external deps.
+- `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
+- `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
+- `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
+- `plan/` — implementation plans and architecture notes.
 
 ## Layer Dependency Direction
 ```text
-ai/  ->  core/ + infra/
+ai/     ->  core/ + infra/
 infra/  ->  core/ only
-core/  ->  nothing (no cross-layer imports)
+core/   ->  nothing (no cross-layer imports)
 ```
+This is the single non-negotiable structural invariant. `core/` never imports from `infra/` or `ai/`.
 
-## Full Pipeline (Phase 1 + Phase 2)
+## Two-Phase Product
+- **Phase 1 (analysis + report):** price → news → sentiment → XGBoost prediction → web-research → report writer → Markdown/PDF artifacts.
+- **Phase 2 (simulation, optional):** a `MarketSnapshot` drives behavioral personality agents → population pressure → market-maker + game-theory analysis → `SimulationResult`.
 
-### Phase 1: Analysis & Report
-```text
-IFinancialDataProvider (Binance → yfinance → CCXT fallback)
-  -> PriceAgent -> DailyPrice[] -> DB cache
-Perplexity -> NewsAgent -> NewsItem[] -> DB cache
-OpenAI JSON -> SentimentAgent -> DailySentiment[] -> DB cache
-FeatureEngineer (10 features) -> XGBoost -> PredictionResult
-OpenAI/Tavily/BrightData/Perplexity -> ReportResearchService -> EvidenceBundle
-OpenAI JSON -> ReportWriterLLMService -> DailyReportResponse
-ChartBuilder + MarkdownRenderer + PdfRenderer -> outputs/reports/{SYMBOL}/{DATE}/
-```
-
-### Phase 2: Financial Market Simulation (optional, --simulate flag)
-```text
-MarketSnapshot -> build_simulation_context() -> SimulationContext
-  -> ScenarioGeneratorAgent (LLM) -> OracleScenarioSet
-  -> 6x FinancialPersonalityAgent (LLM, asyncio.gather) -> PersonalityDecision[]
-  -> PopulationSimulationAgent (no LLM, pure math) -> MarketPressureResult
-  -> MarketMakerAgent (LLM)   ─┐ asyncio.gather
-  -> GameTheoristAgent (LLM)  ─┘ -> (MarketMakerDecision, GameTheoryEvaluation)
-  -> SimulationReportAgent (no LLM, weighted vote 40/35/25) -> SimulationResult
-  -> DailyFinancialReport.simulation_result
-```
-
-## Run Commands
-```bash
-# Analysis pipeline only
-venv/Scripts/python.exe main.py analysis --symbol BTCUSDT --days 30
-
-# Full report (analysis + report generation)
-venv/Scripts/python.exe main.py report --symbol BTCUSDT --language tr
-
-# Full report + simulation
-venv/Scripts/python.exe main.py report --symbol BTCUSDT --simulate
-
-# Standalone simulation (no report PDF/MD)
-venv/Scripts/python.exe main.py simulation --symbol BTCUSDT --lookback-days 30
-```
-
-## Price Provider Abstraction
-
-`PriceAgent` no longer imports `BinanceService` directly. It uses `IFinancialDataProvider`:
-
-```
-settings.price_provider_order = ["binance", "yfinance", "ccxt"]   # default
-```
-
-Override in `.env` to skip Binance in sandbox environments:
-```
-PRICE_PROVIDER_ORDER=yfinance,ccxt
-```
-
-Symbol mapping is automatic: `BTCUSDT` → `BTC-USD` (Yahoo) or `BTC/USDT` (CCXT).
-When `buy_sell_ratio` is unavailable from a provider, `PriceAgent` defaults to `1.0` (neutral).
+The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), and `simulation` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition.
 
 ## Cross-Cutting Rules
-1. **Never hold a DB session open during an LLM call.** Close UoW context first, then call LLM.
-2. **Binance and CCXT are sync.** Always wrap their calls in `asyncio.to_thread()`.
-3. **Cache-first.** Agents check DB before calling external APIs. Missing dates only trigger fetches.
-4. **`AI_SETTINGS` singleton.** Never hardcode model names — use `AI_SETTINGS.*_CONFIG` in services.
-5. **Upsert only.** All DB writes use `ON CONFLICT DO UPDATE`; never plain `INSERT`.
-6. **Agents never raise.** Catch all exceptions, log warnings, return fallback values. Simulation agents always return a valid schema type even on total LLM failure.
-7. **Use Pydantic for schemas.** Response models, DTOs, and structured payload contracts must be `BaseModel` classes, not dataclasses.
-8. **Prompts in `ai/prompts/` only.** All LLM prompts — system prompts, user prompts, builder functions — live under `ai/prompts/`. Never inline prompt strings in agents or services.
-9. **AI services use `execute(prompt: str)`.** Every service in `ai/services/` exposes a single `execute(prompt: str)` method. The `prompt` is always a `json.dumps({...}, ensure_ascii=False)` string. The docstring of `execute()` defines the expected JSON input schema.
-10. **`ensure_ascii=False` everywhere.** All `json.dumps()` calls for LLM prompts and payloads must use `ensure_ascii=False`.
-11. **`PopulationSimulationAgent` and `SimulationReportAgent` have zero LLM calls.** They are pure math/logic aggregators.
-12. **`IFinancialDataProvider` contract.** All providers accept Binance-format symbols. Internal `normalize_symbol()` converts. Callers never know about provider-specific formats.
+1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
+2. **Binance and CCXT clients are sync.** Always wrap their calls in `asyncio.to_thread()` so the event loop is not blocked.
+3. **Cache-first.** Agents check the DB before calling external APIs; only missing dates trigger fetches.
+4. **`AI_SETTINGS` is the single source of truth for models.** Never hardcode a model name in an agent or service — read it from `AI_SETTINGS.*_CONFIG`.
+5. **Upsert only.** All DB writes use `ON CONFLICT DO UPDATE`; never plain `INSERT` — pipelines re-run over overlapping dates.
+6. **Agents never raise.** Catch all exceptions, log a warning, return a valid fallback model. Simulation agents always return their schema type even on total LLM failure.
+7. **Pydantic for all schemas.** Response models, DTOs, and payload contracts are `BaseModel` classes, never dataclasses or raw dicts.
+8. **Prompts live only in `ai/prompts/`.** Never inline prompt strings — system prompts, user prompts, and builder functions all live under `ai/prompts/`.
+9. **AI services expose one method: `execute(prompt: str)`.** The `prompt` is always a `json.dumps({...}, ensure_ascii=False)` string; the `execute()` docstring defines the expected JSON input schema.
+10. **`ensure_ascii=False` everywhere.** Every `json.dumps()` producing an LLM prompt or payload must set it, or non-ASCII market/news text corrupts.
+11. **`PopulationSimulationAgent` and `SimulationReportAgent` make zero LLM calls.** They are pure math/aggregation — adding an LLM call here is a design violation.
+12. **`IFinancialDataProvider` hides provider formats.** All providers accept Binance-format symbols; internal `normalize_symbol()` converts. Callers never see provider-specific formats.
 
-## Simulation Agent Rules (additional)
-- `market_impact = population_share × capital_share × confidence` — computed by `FinancialPersonalityAgent`, not by the LLM.
-- `total_buy_pressure + total_sell_pressure + total_hold_percentage ≈ 1.0` — enforced in `PopulationSimulationAgent._compute_aggregates()`.
-- `disclaimer` fields in `GameTheoryEvaluation` and `MarketMakerDecision` must always be non-empty.
-- `SimulationContext` is immutable (Pydantic `model_copy(update=...)` to attach scenarios).
+## Simulation Ordering Constraint
+The simulation runs the market-maker agent **before** the game-theorist agent: the game theorist consumes the market maker's decision as input. The two therefore **cannot be parallelized**. Population pressure aggregation runs its six personality agents concurrently, but this market-maker → game-theorist dependency is sequential.
+
+## Simulation Invariants
+- `market_impact = population_share × capital_share × confidence` — computed in `FinancialPersonalityAgent` after the LLM responds, never by the LLM itself.
+- Buy + sell + hold pressure sum to ≈ 1.0 — enforced in `PopulationSimulationAgent`.
+- `disclaimer` fields on `GameTheoryEvaluation` and `MarketMakerDecision` are always non-empty, including fallback paths.
+- `SimulationContext` is immutable — attach scenarios via `model_copy(update=...)`.
 
 ## Process
-- For new report features: define domain model in `core/domain/` first, then wire services in `ai/`, render in `infra/reporting/`.
-- For new simulation agents: add schema in `ai/schemas/simulation/`, prompt in `ai/prompts/simulation/`, service in `ai/services/simulation/`, agent in `ai/agents/simulation/`.
-- Symbol format: always `BTCUSDT` style. Use `utils/symbols.py` for `symbol_to_asset()` conversion.
-- Supabase DB URL: `postgresql://postgres.gumcnueyyxpmruwymehz:[pw]@aws-1-eu-central-1.pooler.supabase.com:5432/postgres`
+- New report feature: define the domain model in `core/domain/` first, then wire services in `ai/`, then render in `infra/reporting/`.
+- New simulation agent: schema in `ai/schemas/simulation/` → prompt in `ai/prompts/` → service in `ai/services/simulation/` → agent in `ai/agents/simulation/`.
+- Symbols are always Binance style (`BTCUSDT`); convert with `utils/symbols.py`.
 
 ## Sub-module AGENTS.md Files
-- `infra/services/providers/AGENTS.md` — price provider layer details
-- `ai/agents/simulation/AGENTS.md` — simulation agents, profiles, impact formula
-- `ai/services/simulation/AGENTS.md` — simulation LLM service interface rules
-- `ai/schemas/simulation/AGENTS.md` — schema dependency order and invariants
-- `ai/prompts/simulation/AGENTS.md` — prompt design rules, builder function contract
+- `core/AGENTS.md` — domain model rules and layering
+- `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/reporting`, `infra/llm`)
+- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/ml`, `ai/prompts`, `ai/services/reporting`, `ai/services/simulation`, `ai/schemas/simulation`)
+- `tests/AGENTS.md` — cost tiers and mock policy
+
+*For informational purposes only. Not financial advice.*

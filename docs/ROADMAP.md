@@ -370,11 +370,17 @@ Parked ideas from the research notes, ordered by leverage. Add new ideas here; p
 | Left+right Hill tails as pump/crash risk in reports | Kamyab §18 / Q5 | 3A | Trivial once WS1 exists |
 | Human↔AI feedback-loop engine (multi-round reactions) | Behavioral-finance note, Idea 2 | Engine + bots (M4) | Named `FeedbackLoopSimulationEngine` in notes |
 | Sentiment context interpreter (sentiment × phase × positioning) | Behavioral-finance note, Idea 5 | 3A context stats | Improves MM/GT prompts |
-| Behavioral bias profile schema (loss_aversion, overconfidence, panic_threshold…) | Behavioral-finance note, Idea 3 | Engine (M2) | Becomes engine parameters — GA-calibratable |
+| Behavioral bias profile schema (loss_aversion, overconfidence, panic_threshold…) | Behavioral-finance note, Idea 3 | Engine (M2) | Becomes engine parameters — GA-calibratable. Taxonomy validated by the MS MSVA guide; biases now named in the personality prompts |
+| Behavioral self-mirror — score a user's own recent decisions vs the 7-bias taxonomy (confirmation, loss aversion, overconfidence, recency, anchoring, herd, ambiguity aversion) | Morgan Stanley MSVA Behavioral Guide (r7) | App v0.1 (M1) | MS uses the taxonomy to route clients to a *human* advisor; KZAI turns it outward as a self-serve feature. The 6 personality agents already *encode* these biases — this reflects them back at the user |
 | Guru/network herding (Tedeschi-style link rewiring) | Markov-chain note §4 | Engine (M2+) | Only if population matrices prove too coarse |
 | Granger-causality diagnostics layer (herding → volatility, etc.) | Kamyab §34 | 30+ days of data | Validation/diagnostics, not signals |
 | Interactive public "build your own market" tool as growth loop | Extracted Q7 | App v1.0 | The playground page grown into an acquisition channel |
 | Multi-asset + cross-asset simulation | — | M6 | Pipeline already multi-asset (PAXG reports exist) |
+
+> **Note intake — Morgan Stanley MSVA Behavioral Guide (r7), evaluated 2026-07-19:**
+> ✅ **Covered** — the guide's seven biases (confirmation, loss aversion, overconfidence, recency, anchoring, herd mentality, ambiguity aversion) map cleanly onto the six personality archetypes; biases are now named with academic references (Prospect Theory 1981, Asch 1951) in `ai/prompts/simulation/personality_prompts.py` and the `ai/config/simulation_config.py` descriptions.
+> 🟡 **Worth adding** — the *behavioral self-mirror* row above (turn the same taxonomy toward the user's own decisions).
+> ⬜ **Out of scope** — MSVA is a *human* advisor product; its "consult an advisor" routing is not KZAI's model (we sell simulation/research, "not financial advice"). The DALBAR stat it cites (avg. investor 4.8% vs 8.8% benchmark over 30y) is a usable credibility reference for the track-record write-up (M4), with attribution.
 
 ---
 

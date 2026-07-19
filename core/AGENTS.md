@@ -1,27 +1,15 @@
 # Core Layer Guide
 
 ## Scope
-Domain models, interfaces, enums, exceptions, and app settings. Zero external dependencies.
-
-## Files
-- `config/settings.py` — `Settings` (Pydantic BaseSettings); loaded from `.env`; singleton via `settings` export
-- `domain/entities.py` — `DailyPrice`, `NewsItem`, `DailySentiment`, `DailyFeatures`, `PredictionResult`, `PriceDirection`
-- `domain/reporting.py` — report pipeline models: `DailyReportRequest`, `MarketSnapshot`, `EvidenceBundle`, `DailyFinancialReport`, etc.
-- `domain/repositories.py` — abstract interfaces: `IPriceRepository`, `INewsRepository`, `ISentimentRepository`, `IDataStore`
-- `domain/unit_of_work.py` — `IUnitOfWork` abstract base
-- `domain/vector_record.py` — `VectorRecord`, `QueryVectorRecord`
-- `enums/domain_enums.py` — `PriceDirection`, `SentimentBucket`, `ReportSection`, etc.
-- `enums/ai_model_enums.py` — `OpenAIModelEnums`, `PerplexityModelEnums`, `GroqModelEnums`
-- `exceptions/errors.py` — `NotFoundError`, `AlreadyExistsError`, `ValidationError`, `ExternalAPIError`
-- `interfaces/` — `AbstractRepository[T]`, `IVectorRepository`, `IChatCompletionModel`
-- `llm/interfaces.py` — `IChatCompletionModel` contract for all LLM adapters
-- `llm/enums.py` — LLM model string constants
-- `services/` — thin `PriceService`, `NewsService`, `SentimentService` wrappers over repositories
+Domain models, interfaces, enums, exceptions, and app settings — the single source of truth for the data shapes flowing through the pipeline. Zero external dependencies; no DB, no LLM, no I/O.
 
 ## Rules
-1. All domain models are Pydantic `BaseModel`. Never import or use SQLAlchemy here.
-2. Never import from `ai/` or `infra/` — this layer has zero upward dependencies.
-3. Read `.env` only via `settings` singleton from `core/config/settings.py`; never `os.getenv` scattered elsewhere.
-4. `DailySentiment` scores default to `0.0` (intentional neutral baseline, not a missing-data bug).
-5. `DailyFeatures.next_day_direction` is `None` for the most recent row (no future label yet).
-6. New features touching system shape: define domain model here first, then wire in `ai/` and `infra/`.
+1. **Pure Pydantic `BaseModel` only.** Never import SQLAlchemy, httpx, or any I/O library into this layer.
+2. **Zero upward dependencies.** Never import from `ai/` or `infra/`. This layer is the base of the dependency graph.
+3. **`.env` is read only via the `settings` singleton** (`core/config/settings.py`). Never scatter `os.getenv` calls elsewhere.
+4. **`DailySentiment` scores default to `0.0` on purpose** — a neutral baseline, not a missing-data bug. Do not "fix" it.
+5. **`DailyFeatures.next_day_direction` is `None` for the most recent row** — there is no future label yet. `FeatureEngineer.to_numpy()` filters these rows out; downstream code must tolerate the `None`.
+6. **`MarketSnapshot.price_change_from_previous_close` is a `@property`** — compute it on read, never store or duplicate it.
+7. **`DailyFinancialReport` is the single output contract** for the whole pipeline; downstream renderers accept only this type.
+8. **Symbol normalization lives in `DailyReportRequest._normalize_symbol`** (strip + uppercase). Don't re-normalize elsewhere.
+9. **Define domain models here first.** Any feature that changes system shape starts with a model in `core/domain/`, then wires into `ai/` and `infra/`.

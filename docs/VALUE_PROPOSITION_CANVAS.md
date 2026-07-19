@@ -91,6 +91,7 @@ flowchart LR
 | Trust improves with a long record | Automated daily runs → 30/60+ day record | ⬜ | M3 |
 | Realistic AI-participant dynamics | AI-trading-agent bots + human↔AI feedback loop | ⬜ | M4 |
 | Mobile access | React Native / Flutter on shared API | ⬜ | post-gate (M5+) |
+| Recognize my own behavioral mistakes (FOMO/panic) | Behavioral self-mirror: score the user's recent decisions vs the 7-bias taxonomy | ⬜ | backlog (post-M1); taxonomy validated by MS MSVA guide |
 
 **Explicitly out of scope (by design):** selling buy/sell signals, personalized financial advice, guaranteed returns, HFT/execution. KZAI sells *simulation, research, and reports* — "not financial advice" everywhere.
 

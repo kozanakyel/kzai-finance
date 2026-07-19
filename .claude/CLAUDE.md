@@ -17,7 +17,7 @@ The full architecture and pipeline are documented in:
 - `README.md` — product overview, Mermaid diagrams, Mermaid flow charts
 - `ai/agents/simulation/AGENTS.md` — simulation agent details and impact formula
 - `ai/schemas/simulation/AGENTS.md` — simulation schema hierarchy
-- `ai/prompts/simulation/AGENTS.md` — prompt design rules
+- `ai/prompts/AGENTS.md` — prompt design rules (all pipelines, incl. simulation)
 - `ai/services/simulation/AGENTS.md` — service interface rules
 - `infra/services/providers/AGENTS.md` — price provider abstraction
 
@@ -25,7 +25,7 @@ The full architecture and pipeline are documented in:
 
 ## Before Making Any Changes
 
-1. Read `AGENTS.md` for cross-cutting rules (11 rules that apply everywhere)
+1. Read `AGENTS.md` for cross-cutting rules (12 rules that apply everywhere)
 2. Check the relevant sub-module `AGENTS.md` for the area you're modifying
 3. Run existing tests to confirm baseline: `venv/Scripts/python.exe -m pytest tests/unit_tests/ -s`
 
