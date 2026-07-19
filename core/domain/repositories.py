@@ -146,6 +146,15 @@ class ISimulationRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def list_symbols(self) -> list[str]:
+        """Distinct symbols that have at least one stored run.
+
+        Lets consumers (the Streamlit symbol selector) offer only what actually
+        has data instead of hardcoding a symbol list.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     async def delete_by_date(self, symbol: str, target_date: date) -> None:
         raise NotImplementedError
 
@@ -216,6 +225,10 @@ class IDataStore(ABC):
 
     @abstractmethod
     async def fetch_all_simulations(self, symbol: str) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def list_simulation_symbols(self) -> list[str]:
         raise NotImplementedError
 
     @abstractmethod

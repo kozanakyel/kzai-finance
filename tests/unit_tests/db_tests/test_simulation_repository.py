@@ -242,6 +242,26 @@ async def test_empty_results_for_an_unknown_symbol() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_symbols_reports_a_symbol_exactly_once() -> None:
+    """Two runs of one symbol appear once — the Streamlit selector's contract."""
+    symbol = _symbol()
+    day = date(2026, 7, 5)
+    try:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.simulations is not None
+            await uow.simulations.upsert_many(
+                [_record(symbol, day), _record(symbol, day + timedelta(days=1))]
+            )
+
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.simulations is not None
+            symbols = await uow.simulations.list_symbols()
+            assert symbols.count(symbol) == 1
+    finally:
+        await _cleanup(symbol)
+
+
+@pytest.mark.asyncio
 async def test_delete_by_date_raises_not_found_when_absent() -> None:
     async with SqlAlchemyUnitOfWork() as uow:
         assert uow.simulations is not None

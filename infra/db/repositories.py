@@ -394,6 +394,12 @@ class SimulationRepository(ISimulationRepository):
         result = await self._session.execute(stmt)
         return [simulation_mapper.orm_to_domain(r) for r in result.scalars().all()]
 
+    async def list_symbols(self) -> list[str]:
+        """Distinct symbols with at least one stored run, alphabetical."""
+        stmt = select(SimulationORM.symbol).distinct().order_by(SimulationORM.symbol.asc())
+        result = await self._session.execute(stmt)
+        return list(result.scalars().all())
+
     async def delete_by_date(self, symbol: str, target_date: date) -> None:
         """Delete every run for that day.
 
