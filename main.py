@@ -362,7 +362,10 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
         store=store,
     )
     from ai.agents.report_agent import ReportAgent as _RA
-    from ai.chains.financial_simulation_chain import FinancialSimulationChain
+    from ai.chains.financial_simulation_chain import (
+        FinancialSimulationChain,
+        persist_simulation_result,
+    )
     from core.domain.reporting import DailyReportRequest
 
     request = DailyReportRequest(
@@ -373,6 +376,10 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     snapshot = _RA.build_market_snapshot(request, result_dict)
     sim_chain = FinancialSimulationChain()
     sim = await sim_chain.run(snapshot)
+
+    # Append to the run log before printing: the run has already been paid for, and
+    # persist_simulation_result never raises — a failed write returns None.
+    record = await persist_simulation_result(sim, store)
 
     _sep()
     print("  SIMULATION RESULT")
@@ -408,6 +415,12 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
         print("  Warnings:")
         for w in sim.warnings:
             print(f"  - {w}")
+    _sep("-")
+    if record is not None:
+        print(f"  Stored run_id    : {record.run_id}")
+        print(f"  Engine version   : {record.engine_version}")
+    else:
+        print("  Stored run_id    : NOT STORED — persistence failed (see logs above)")
     _sep()
 
 

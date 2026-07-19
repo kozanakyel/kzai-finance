@@ -104,4 +104,7 @@ class FinancialPersonalityAgent:
                 capital_flow_score=0.0,
                 reasoning=f"Agent error: {exc!r}",
                 market_impact=0.0,
+                # Flagged so the aggregate and the persisted run record that this
+                # cohort never answered, rather than presenting it as a real HOLD.
+                is_fallback=True,
             )

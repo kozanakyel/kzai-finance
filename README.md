@@ -264,6 +264,9 @@ SimulationResult(
     final_confidence=0.71,
     invalidation_condition="Close below 90k for 3 consecutive days",
     risk_warning="High volatility — leverage exposure elevated",
+    ml_prediction="UP",                # echoed from the context so a stored run
+    ml_confidence=0.72,                # can be scored against XGBoost on its own
+    latest_price=95000.0,
     market_pressure=MarketPressureResult(
         total_buy_pressure=0.62,
         total_sell_pressure=0.18,
@@ -272,7 +275,11 @@ SimulationResult(
         dominant_emotion="greed",
         net_market_bias="bullish",
         bias_strength=0.72,
-    ),
+        herding_intensity=0.67,          # |D-S|/N over the 6 archetypes
+        herding_direction=0.67,          # +1 = everyone buying, -1 = everyone selling
+        capital_weighted_herding=-0.20,  # the same split weighted by capital
+    ),                                   # headcount + / capital - = the crowd and
+                                         # the capital are on opposite sides
     scenarios=OracleScenarioSet(
         scenarios=[...],              # 3-5 FutureScenario with probability weights
         dominant_scenario="bull",
@@ -444,11 +451,12 @@ juve/
 │   │       ├── personality_prompts.py   # 6 system prompts + build_personality_prompt()
 │   │       ├── scenario_prompt.py       # build_scenario_prompt()
 │   │       ├── game_theory_prompt.py    # build_game_theory_prompt()
-│   │       └── market_maker_prompt.py   # build_market_maker_prompt()
+│   │       ├── market_maker_prompt.py   # build_market_maker_prompt()
+│   │       └── population_summary.py    # crowd summary lines shared by MM + GT
 │   ├── schemas/simulation/
-│   │   ├── simulation_context.py        # SimulationContext (shared input bundle)
+│   │   ├── simulation_context.py        # SimulationContext (+ ContextMarketStats)
 │   │   ├── personality.py               # FinancialPersonalityType, PersonalityDecision
-│   │   ├── population.py                # MarketPressureResult
+│   │   ├── population.py                # MarketPressureResult (+ herding)
 │   │   ├── scenario.py                  # OracleScenarioSet, FutureScenario
 │   │   ├── game_theory.py               # GameTheoryEvaluation, TrapType
 │   │   ├── market_maker.py              # MarketMakerDecision
@@ -473,7 +481,7 @@ juve/
 │
 ├── infra/
 │   ├── db/
-│   │   ├── repositories.py              # Price/News/Sentiment repos
+│   │   ├── repositories.py              # Price/News/Sentiment/Simulation repos
 │   │   ├── vector_repository.py         # pgvector semantic search
 │   │   └── uow.py                       # Unit of Work pattern
 │   ├── llm/
@@ -592,7 +600,16 @@ Run the simulation without generating a full report (faster, no PDF):
 python main.py simulation --symbol BTCUSDT --date 2026-03-11 --lookback-days 30
 ```
 
-Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory, market maker.
+Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory,
+market maker — and **appended to the `simulation_runs` table**, which prints its `run_id`.
+
+That table is an **append-only log**: the primary key is a per-run UUID and `(symbol, date)` is a
+non-unique index, so re-running a day adds a row rather than overwriting the earlier verdict. LLM
+output is stochastic, and a track record whose history can be rewritten is not a track record. Each
+row carries the extracted scalars (bias, pressure, herding, the echoed XGBoost prediction) plus the
+complete `SimulationResult` as JSONB, so a stored run can be replayed in full.
+Run `python -m alembic upgrade head` once to create it.
+Design notes: [docs/plans/004-simulation-persistence.md](docs/plans/004-simulation-persistence.md).
 
 ### Market Statistics (Stylized Facts)
 
@@ -613,6 +630,13 @@ Hill tail indices, RSI, and the drift distance between the two windows. Real BTC
 The same `stylized_facts_distance()` becomes the realism score of the numeric
 population engine (M2) and the fitness function of the genetic calibrator (M3).
 Design notes: [docs/plans/001-stylized-facts-foundation.md](docs/plans/001-stylized-facts-foundation.md).
+
+The simulation reads the same module: every run now carries a real RSI(14), the window's
+realized volatility and excess kurtosis (`vol_regime`: low / normal / high), and **herding
+measured two ways** — by archetype headcount and weighted by capital. When those two point
+opposite ways, the crowd and the capital are on opposite sides, which is what the market-maker
+and game-theory agents treat as a trap setup.
+Design notes: [docs/plans/003-context-enrichment.md](docs/plans/003-context-enrichment.md).
 
 ### Running Without a Binance API Key
 

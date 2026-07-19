@@ -19,11 +19,13 @@ Verified code state (branch `dev`):
 | :-- | :-- |
 | Phase 1 — report pipeline (price → news → sentiment → XGBoost → PDF/MD) | ✅ Complete, wired, tested |
 | Phase 2 — simulation (scenario → 6 personalities → population → MM → GT → `SimulationResult`) | ✅ Complete, ~51 tests |
-| Simulation persistence / track record | ❌ **Missing — results printed to terminal, then lost** |
+| Simulation persistence | ✅ **Shipped — append-only `simulation_runs` log; every run stores a `run_id` + full payload** ([plan 004](plans/004-simulation-persistence.md)) |
+| Track-record evaluator | ❌ Missing — WS3, the next step |
 | Simulation in report artifacts (PDF/MD/manifest) | ❌ Missing |
-| `SimulationContext.rsi` | ❌ Defined but never populated — `latest_rsi()` now exists to fill it (WS4) |
+| `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
+| Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
 | Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
-| Known bugs | ✅ `MarketDirection` import fixed; yfinance provider was raising `TypeError` on every call (fixed); `market_impact` double-counted cohort size (fixed — [plan 002](plans/002-market-impact-formula.md)); docs claim parallel MM/GT but chain is sequential (open) |
+| Known bugs | ✅ All closed: `MarketDirection` import; yfinance provider `TypeError` on every call; `market_impact` double-counted cohort size ([plan 002](plans/002-market-impact-formula.md)); docs claiming parallel MM/GT when the chain is sequential |
 
 **Strategic decisions taken:**
 1. **Research credibility first** — a verifiable track record and statistically validated engine are the moat; monetization follows proof.
@@ -169,11 +171,13 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
+WS1, WS4 and WS2 are shipped; WS3 is the next step.
+
 ```mermaid
 flowchart TD
-    WS1["WS1 — core/analytics<br/>stylized facts + RSI + fitness fn"] --> WS4["WS4 — context enrichment<br/>RSI + market_stats + herding fields"]
+    WS1["WS1 (done) — core/analytics<br/>stylized facts + RSI + fitness fn"] --> WS4["WS4 (done) — context enrichment<br/>RSI + market_stats + herding fields"]
     WS1 --> MET["metrics CLI command"]
-    WS4 --> WS2["WS2 — persistence<br/>simulation_runs table + repository"]
+    WS4 --> WS2["WS2 (done) — persistence<br/>simulation_runs table + repository"]
     WS2 --> WS3["WS3 — evaluate CLI<br/>track record vs baselines"]
     WS2 --> WS5["WS5 — Streamlit app v0.1"]
     WS3 --> WS5
@@ -199,17 +203,18 @@ Create `core/analytics/{__init__,indicators,stylized_facts}.py`.
 - `stylized_facts.py` (pure `math` + pydantic): `log_returns`, `mean_return`, `std_return`, `excess_kurtosis` = E[(r−μ)⁴]/σ⁴ − 3, `acf(series, lag)` + abs-return ACF at lags 1/5/10/20, `volatility_clustering_score`, `hill_tail_index(side="right"|"left")`, `herding_intensity = |D−S|/N`, `herding_direction = (D−S)/N`; `StylizedFactsReport(BaseModel)` with explicit nullable fields; `compute_stylized_facts(prices|returns, label)`; `DEFAULT_FITNESS_WEIGHTS`; **`stylized_facts_distance(model, real, weights)` = Kamyab GA fitness `Σ wᵢ(m_model,i − m_real,i)²`** + per-metric breakdown. Docstring states: this is the M3 GA objective and the M2 realism score.
 - Update `core/AGENTS.md` (analytics = pure stdlib only).
 
-### WS2 — Simulation persistence
+### WS2 — Simulation persistence ✅ **Shipped** — [plan 004](plans/004-simulation-persistence.md)
 
-Clone the existing per-table pattern (PriceORM → mapper → repository → UoW → DataStore → migration):
+Cloned the existing per-table pattern (PriceORM → mapper → repository → UoW → DataStore → migration):
 
-1. `core/domain/simulation_record.py`: `SimulationRunRecord` — `run_id` UUID (default_factory), symbol, simulation_date, generated_at, `engine_version="phase2-mvp"`, final biases + confidence, buy/sell/hold pressure, weighted_capital_flow, net_market_bias, dominant_emotion, herding fields, ml echo fields, `payload: dict` (full `SimulationResult.model_dump(mode="json")`).
+1. `core/domain/simulation_record.py`: `SimulationRunRecord` — `run_id` UUID (default_factory), symbol, simulation_date, generated_at, `engine_version`, final biases + confidence, buy/sell/hold pressure, weighted_capital_flow, net_market_bias, dominant_emotion, herding fields, ml echo fields, `payload: dict` (full `SimulationResult.model_dump(mode="json")`).
 2. `core/domain/repositories.py`: `ISimulationRepository` (`upsert_many`, `fetch_range`, `fetch_by_date` → **list** (multi-run days), `fetch_latest`, `fetch_all`, `delete_by_date`); `IDataStore` += `upsert_simulations`, `fetch_simulations`, `fetch_all_simulations`, `fetch_all_prices`.
-3. `infra/db/models.py`: `SimulationORM`, table `simulation_runs` — UUID PK, extracted scalar columns, `payload JSONB`, non-unique index `(symbol, simulation_date)`.
-4. `infra/db/mappers/simulation_mapper.py`; `SimulationRepository` in `infra/db/repositories.py` (mirror `PriceRepository`); wire `uow.py`, `unit_of_work.py`, `store.py`.
-5. Migration `alembic/versions/20260713_0003_add_simulation_runs.py` (`down_revision="20260227_0002"`).
-6. `simulation_result_to_record()` in `financial_simulation_chain.py`; persist after the chain completes (never during LLM calls) in `main.py::handle_simulation_command` + the `daily_report_chain.py` simulate branch; persistence failure = warning, never crash.
-7. Update `tests/unit_tests/db_tests/test_db_schema.py` expected-table set.
+3. `infra/db/models.py`: `SimulationORM`, table `simulation_runs` — UUID PK, extracted scalar columns, `payload JSONB`, **non-unique** index `(symbol, simulation_date)`. The non-uniqueness *is* the append-only guarantee; a test asserts it so a future "make it a composite PK like the others" refactor fails loudly.
+4. `infra/db/mappers/simulation_mapper.py`; `SimulationRepository` in `infra/db/repositories.py` (mirrors `PriceRepository`); wired into `uow.py`, `unit_of_work.py`, `store.py`.
+5. Migration `alembic/versions/20260719_0003_add_simulation_runs.py` (`down_revision="20260227_0002"`) — applied.
+6. `simulation_result_to_record()` + `persist_simulation_result()` in `financial_simulation_chain.py`; persists after the chain completes (never during LLM calls) in `main.py::handle_simulation_command` + the `daily_report_chain.py` simulate branch; persistence failure returns `None` and warns, never crashes.
+7. `tests/unit_tests/db_tests/test_db_schema.py` expected-table set updated.
+8. **`SIMULATION_ENGINE_VERSION = "phase3a-ws4"`** (not the `"phase2-mvp"` placeholder above): WS4 changed the MM/GT prompts, so runs from before and after are not comparable and the evaluator must segment on it. Bump it whenever prompts or aggregation math change.
 
 ### WS3 — Track-record evaluator
 
@@ -217,12 +222,12 @@ Clone the existing per-table pattern (PriceORM → mapper → repository → UoW
 2. `ai/ml/track_record.py` (pure in-memory, no DB/LLM): `evaluate_track_record(simulations, prices, horizon_days=1, threshold_pct=None, latest_run_only=True)` — bias map bullish→UP / bearish→DOWN / neutral→NEUTRAL; hit rate + directional hit rate (excludes realized-NEUTRAL days); calibration buckets [0–0.2)…[0.8–1.0]; baselines **on the identical evaluated day set**: XGBoost (echoed `ml_prediction`), always-UP, persistence (yesterday's realized direction).
 3. `main.py`: new `evaluate` subcommand (`--symbol --horizon --window --threshold --all-runs --json-out`) + `metrics` subcommand (recent-window vs full-history `StylizedFactsReport` + distance). Extend the command whitelist at `main.py:138` with `"metrics", "evaluate"`.
 
-### WS4 — Context enrichment + herding + fixes
+### WS4 — Context enrichment + herding + fixes ✅ **Shipped** — [plan 003](plans/003-context-enrichment.md)
 
-- `MarketPressureResult` += `herding_intensity` (0–1), `herding_direction` (−1..1), `capital_weighted_herding` (= buy − sell pressure); computed in `PopulationSimulationAgent._compute_aggregates` (make `@staticmethod`, reuse `core.analytics` functions; zero-LLM preserved; **N=6 caveat documented** — archetype-level herding until the numeric engine).
+- `MarketPressureResult` += `herding_intensity`, `herding_direction` (both over archetype **counts**) and `capital_weighted_herding` (the same split weighted by `market_impact`); computed in `PopulationSimulationAgent._compute_aggregates` (now `@staticmethod`, reuses `core.analytics`; zero-LLM preserved; N=6 caveat documented in the schema). **Measuring both is the point** — headcount `+0.67` against capital `−0.20` is the crowd-vs-capital split a liquidity hunt feeds on; a capital-only definition would have duplicated `buy_pressure − sell_pressure`.
 - `SimulationResult` += echo fields (D3), populated by `simulation_report_agent.py` from context.
-- `SimulationContext` += `ContextMarketStats {realized_vol_pct, excess_kurtosis, vol_regime}`; `build_simulation_context` populates `rsi = latest_rsi(closes)` (field exists at `simulation_context.py:27`, never set — prompts already reference RSI) + `market_stats` when ≥6 closes (regime buckets: <1.5% low / >4% high daily vol — provisional).
-- **Fix broken test** `tests/integration_tests/simulation/test_financial_simulation_chain.py:65`: `MarketDirection` → `PriceDirection`; assert the new echo fields.
+- `SimulationContext` += `ContextMarketStats {realized_vol_pct, excess_kurtosis, n_observations, vol_regime}`; `build_simulation_context` populates `rsi = latest_rsi(closes)` + `market_stats` when ≥5 closes (regime buckets: <1.5% low / >4% high daily σ — provisional, M2 recalibrates). **`realized_vol_pct` (window σ) is not the existing `volatility` field (latest bar's intraday range)** — both prompts now name the distinction.
+- MM/GT prompts read the new fields; their population-summary strings moved out of the agents into `ai/prompts/simulation/population_summary.py`. Personality prompts untouched — they already documented `rsi` and simply start receiving real values.
 - **Doc fixes:** root `AGENTS.md` (remove stale `plan/` reference; MM→GT is sequential, not parallel — same fix in `ai/agents/simulation/AGENTS.md` and the chain docstring); update `ai/schemas/simulation/AGENTS.md`, `infra/db/AGENTS.md` (append-only rule), `ai/ml/AGENTS.md`, `.claude/CLAUDE.md`, `README.md` (new commands + app).
 
 ### WS5 — Streamlit app v0.1

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import date
+from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Date, Float, Index, String, Text
+from sqlalchemy import Date, DateTime, Float, Index, String, Text
 from sqlalchemy import UUID as SAUUID
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -56,6 +56,53 @@ class SentimentORM(Base):
     explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     __table_args__ = (Index("ix_sentiments_symbol_date", "symbol", "date"),)
+
+
+class SimulationORM(Base):
+    """Append-only simulation run log.
+
+    Unlike `prices` / `news` / `sentiments`, this table is **not** keyed by
+    `(symbol, date)`. The PK is a per-run UUID and the `(symbol, simulation_date)`
+    index is deliberately NON-UNIQUE, so re-running a day appends a row instead of
+    overwriting the earlier verdict. Do not "fix" this into a composite PK — the
+    whole credibility of the track record rests on history being immutable.
+    """
+
+    __tablename__ = "simulation_runs"
+
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    engine_version: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    final_short_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
+    final_medium_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
+    final_confidence: Mapped[float] = mapped_column(Float, nullable=False)
+
+    total_buy_pressure: Mapped[float] = mapped_column(Float, nullable=False)
+    total_sell_pressure: Mapped[float] = mapped_column(Float, nullable=False)
+    total_hold_percentage: Mapped[float] = mapped_column(Float, nullable=False)
+    weighted_capital_flow: Mapped[float] = mapped_column(Float, nullable=False)
+    dominant_emotion: Mapped[str] = mapped_column(String(20), nullable=False)
+    net_market_bias: Mapped[str] = mapped_column(String(20), nullable=False)
+
+    # Nullable by design: an unmeasured statistic stays NULL, never 0.0.
+    herding_intensity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    herding_direction: Mapped[float | None] = mapped_column(Float, nullable=True)
+    capital_weighted_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    ml_prediction: Mapped[str] = mapped_column(String(10), nullable=False)
+    ml_confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    latest_price: Mapped[float] = mapped_column(Float, nullable=False)
+
+    payload = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_simulation_runs_symbol_date", "symbol", "simulation_date"),
+    )
 
 
 class VectorORM(Base):

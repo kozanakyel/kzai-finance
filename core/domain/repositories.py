@@ -6,6 +6,7 @@ from datetime import date
 from typing import Iterable
 
 from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from core.domain.simulation_record import SimulationRunRecord
 
 
 class IPriceRepository(ABC):
@@ -105,6 +106,50 @@ class ISentimentRepository(ABC):
         raise NotImplementedError
 
 
+class ISimulationRepository(ABC):
+    """Append-only run log — see `core/domain/simulation_record.py`.
+
+    Note `fetch_by_date` returns a **list**, unlike the other repositories: several
+    runs of the same day is the normal case here, not an edge case.
+    """
+
+    @abstractmethod
+    async def fetch_range(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_many(
+        self,
+        records: Iterable[SimulationRunRecord],
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_by_date(
+        self,
+        symbol: str,
+        target_date: date,
+    ) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest(self, symbol: str) -> SimulationRunRecord | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all(self, symbol: str) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
+        raise NotImplementedError
+
+
 class IDataStore(ABC):
     @abstractmethod
     async def initialize(self) -> None:
@@ -151,4 +196,29 @@ class IDataStore(ABC):
         symbol: str,
         sentiments: Iterable[DailySentiment],
     ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_simulations(
+        self,
+        records: Iterable[SimulationRunRecord],
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_simulations(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all_simulations(self, symbol: str) -> list[SimulationRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all_prices(self, symbol: str) -> list[DailyPrice]:
+        """Full price history — the evaluator labels realized direction from it."""
         raise NotImplementedError

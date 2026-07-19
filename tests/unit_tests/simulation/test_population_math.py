@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from ai.agents.simulation.population_simulation_agent import PopulationSimulationAgent
 from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
 from ai.schemas.simulation.personality import (
     FinancialPersonalityProfile,
@@ -112,27 +113,22 @@ def _make_decision(
 
 
 def _aggregate(decisions: list[PersonalityDecision]) -> dict:
-    """Replicate PopulationSimulationAgent._compute_aggregates() logic."""
-    total_impact = sum(d.market_impact for d in decisions) or 1.0
+    """Run the real aggregation and expose it under this module's short names.
 
-    buy_impact  = sum(d.market_impact for d in decisions if d.action == MarketAction.BUY)
-    sell_impact = sum(d.market_impact for d in decisions if d.action == MarketAction.SELL)
-    hold_impact = sum(d.market_impact for d in decisions if d.action == MarketAction.HOLD)
+    This used to be a hand-written copy of PopulationSimulationAgent's math,
+    which meant these tests could keep passing while the implementation they
+    describe drifted away from them. It now delegates.
 
-    buy_pressure  = buy_impact  / total_impact
-    sell_pressure = sell_impact / total_impact
-    hold_pct      = hold_impact / total_impact
-
-    weighted_flow = sum(
-        d.market_impact * d.capital_flow_score for d in decisions
-    ) / total_impact
-
+    Note the real method rounds to 4 decimals, so assertions tighter than
+    ~1e-4 on derived sums are only safe for inputs that divide exactly.
+    """
+    result = PopulationSimulationAgent._compute_aggregates(decisions)
     return {
-        "buy_pressure": buy_pressure,
-        "sell_pressure": sell_pressure,
-        "hold_pct": hold_pct,
-        "weighted_flow": weighted_flow,
-        "total_impact": total_impact,
+        "buy_pressure": result.total_buy_pressure,
+        "sell_pressure": result.total_sell_pressure,
+        "hold_pct": result.total_hold_percentage,
+        "weighted_flow": result.weighted_capital_flow,
+        "total_impact": result.total_market_impact,
     }
 
 

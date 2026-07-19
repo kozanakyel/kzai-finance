@@ -9,10 +9,16 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.domain.entities import DailyPrice, DailySentiment, NewsItem
-from core.domain.repositories import INewsRepository, IPriceRepository, ISentimentRepository
+from core.domain.repositories import (
+    INewsRepository,
+    IPriceRepository,
+    ISentimentRepository,
+    ISimulationRepository,
+)
+from core.domain.simulation_record import SimulationRunRecord
 from core.exceptions.errors import NotFoundError
-from infra.db.mappers import news_mapper, price_mapper, sentiment_mapper
-from infra.db.models import NewsORM, PriceORM, SentimentORM
+from infra.db.mappers import news_mapper, price_mapper, sentiment_mapper, simulation_mapper
+from infra.db.models import NewsORM, PriceORM, SentimentORM, SimulationORM
 
 
 class PriceRepository(IPriceRepository):
@@ -266,4 +272,144 @@ class SentimentRepository(ISentimentRepository):
         if row is None:
             raise NotFoundError(f"Sentiment not found: {symbol}/{target_date}")
         await self._session.delete(row)
+        await self._session.flush()
+
+
+class SimulationRepository(ISimulationRepository):
+    """Append-only run log.
+
+    Ordering is always `(simulation_date, generated_at)` so multiple runs of the same
+    day come back oldest-first and `fetch_latest` can pick the newest run of the
+    newest day. The conflict target is `run_id` alone (see `upsert_many`).
+    """
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def fetch_range(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[SimulationRunRecord]:
+        stmt = (
+            select(SimulationORM)
+            .where(
+                and_(
+                    SimulationORM.symbol == symbol,
+                    SimulationORM.simulation_date >= start_date,
+                    SimulationORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(
+                SimulationORM.simulation_date.asc(),
+                SimulationORM.generated_at.asc(),
+            )
+        )
+        result = await self._session.execute(stmt)
+        rows = result.scalars().all()
+        return [simulation_mapper.orm_to_domain(row) for row in rows]
+
+    async def upsert_many(self, records: Iterable[SimulationRunRecord]) -> None:
+        """Insert runs, updating only on an identical `run_id`.
+
+        The conflict target is `run_id` and nothing else: re-persisting the same
+        record object is idempotent, while a genuinely new run of an
+        already-simulated day inserts a second row instead of overwriting the first.
+        """
+        rows = [simulation_mapper.domain_to_orm_dict(record) for record in records]
+        if not rows:
+            return
+
+        stmt = insert(SimulationORM).values(rows)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[SimulationORM.run_id],
+            set_={
+                "symbol": stmt.excluded.symbol,
+                "simulation_date": stmt.excluded.simulation_date,
+                "generated_at": stmt.excluded.generated_at,
+                "engine_version": stmt.excluded.engine_version,
+                "final_short_term_bias": stmt.excluded.final_short_term_bias,
+                "final_medium_term_bias": stmt.excluded.final_medium_term_bias,
+                "final_confidence": stmt.excluded.final_confidence,
+                "total_buy_pressure": stmt.excluded.total_buy_pressure,
+                "total_sell_pressure": stmt.excluded.total_sell_pressure,
+                "total_hold_percentage": stmt.excluded.total_hold_percentage,
+                "weighted_capital_flow": stmt.excluded.weighted_capital_flow,
+                "dominant_emotion": stmt.excluded.dominant_emotion,
+                "net_market_bias": stmt.excluded.net_market_bias,
+                "herding_intensity": stmt.excluded.herding_intensity,
+                "herding_direction": stmt.excluded.herding_direction,
+                "capital_weighted_herding": stmt.excluded.capital_weighted_herding,
+                "ml_prediction": stmt.excluded.ml_prediction,
+                "ml_confidence": stmt.excluded.ml_confidence,
+                "latest_price": stmt.excluded.latest_price,
+                "payload": stmt.excluded.payload,
+            },
+        )
+        await self._session.execute(stmt)
+
+    async def fetch_by_date(
+        self,
+        symbol: str,
+        target_date: date,
+    ) -> list[SimulationRunRecord]:
+        """All runs for that day, oldest first — a day may hold several."""
+        stmt = (
+            select(SimulationORM)
+            .where(
+                and_(
+                    SimulationORM.symbol == symbol,
+                    SimulationORM.simulation_date == target_date,
+                )
+            )
+            .order_by(SimulationORM.generated_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [simulation_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def fetch_latest(self, symbol: str) -> SimulationRunRecord | None:
+        stmt = (
+            select(SimulationORM)
+            .where(SimulationORM.symbol == symbol)
+            .order_by(
+                SimulationORM.simulation_date.desc(),
+                SimulationORM.generated_at.desc(),
+            )
+            .limit(1)
+        )
+        result = await self._session.execute(stmt)
+        row = result.scalars().first()
+        return simulation_mapper.orm_to_domain(row) if row else None
+
+    async def fetch_all(self, symbol: str) -> list[SimulationRunRecord]:
+        stmt = (
+            select(SimulationORM)
+            .where(SimulationORM.symbol == symbol)
+            .order_by(
+                SimulationORM.simulation_date.asc(),
+                SimulationORM.generated_at.asc(),
+            )
+        )
+        result = await self._session.execute(stmt)
+        return [simulation_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
+        """Delete every run for that day.
+
+        Only for test cleanup and explicit corrections — the log is append-only in
+        normal operation.
+        """
+        stmt = select(SimulationORM).where(
+            and_(
+                SimulationORM.symbol == symbol,
+                SimulationORM.simulation_date == target_date,
+            )
+        )
+        result = await self._session.execute(stmt)
+        rows = result.scalars().all()
+        if not rows:
+            raise NotFoundError(f"Simulation runs not found: {symbol}/{target_date}")
+        for row in rows:
+            await self._session.delete(row)
         await self._session.flush()

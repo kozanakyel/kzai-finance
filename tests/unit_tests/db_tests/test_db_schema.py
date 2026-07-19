@@ -9,7 +9,35 @@ logger = get_logger("test.db_schema")
 
 def test_schema_has_expected_tables():
     table_names = set(Base.metadata.tables.keys())
-    assert table_names == {"prices", "news", "sentiments", "vector_databases"}
+    assert table_names == {
+        "prices",
+        "news",
+        "sentiments",
+        "simulation_runs",
+        "vector_databases",
+    }
+
+
+def test_simulation_runs_is_an_append_only_log():
+    """Per-run UUID PK and a NON-UNIQUE (symbol, date) index.
+
+    A composite (symbol, simulation_date) key would let a re-run overwrite an earlier
+    verdict, which is exactly what a credible track record cannot allow. If this test
+    ever fails, the append-only guarantee has been traded away.
+    """
+    runs = Base.metadata.tables["simulation_runs"]
+    assert [c.name for c in runs.primary_key] == ["run_id"]
+
+    index = next(i for i in runs.indexes if i.name == "ix_simulation_runs_symbol_date")
+    assert index.unique is False
+    assert [c.name for c in index.columns] == ["symbol", "simulation_date"]
+
+
+def test_simulation_runs_keeps_nullable_statistics_nullable():
+    """Unmeasured herding must be storable as NULL, never coerced to 0.0."""
+    runs = Base.metadata.tables["simulation_runs"]
+    for name in ("herding_intensity", "herding_direction", "capital_weighted_herding"):
+        assert runs.columns[name].nullable, f"{name} must stay nullable"
 
 
 def test_prices_table_columns():

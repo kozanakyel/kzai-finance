@@ -21,6 +21,18 @@ Multi-agent behavioral-finance simulation: six market-participant personality ag
 
 Personality profiles (population/capital shares per type) live in `ai/config/simulation_config.py` as `DEFAULT_PERSONALITY_PROFILES` — read them there, don't restate the numbers.
 
+## Herding (added in WS4)
+`PopulationSimulationAgent._compute_aggregates` reports the crowd two ways, both through
+`core.analytics.herding_intensity` / `herding_direction` so there is one implementation of the
+formula: **headcount** (how many archetypes lean each way, N = 6) and **capital** (the same split
+weighted by `market_impact`). They are meant to disagree — five small cohorts buying while the
+whale sells reads `+0.67` headcount against `−0.20` capital, and the market-maker and game-theory
+prompts treat that divergence as the strongest trap signature they get. Still zero LLM calls.
+
+Caveat to carry forward: N = 6 *archetypes*, not 6 traders. This is archetype-level herding until
+the M2 numeric engine supplies a real population. Decision record:
+[docs/plans/003-context-enrichment.md](../../../docs/plans/003-context-enrichment.md).
+
 ## Final-Bias Synthesis
 `SimulationReportAgent` derives the final bias from a **weighted vote across population pressure, game-theory bias, and market-maker bias** (short-term, medium-term, and confidence each use their own weights). The weights are a tunable policy that lives in the agent code — treat that as the source of truth rather than copying the current percentages here.
 
@@ -30,3 +42,4 @@ Personality profiles (population/capital shares per type) live in `ai/config/sim
 3. **All prompts come from `ai/prompts/`.** Never inline prompt strings in agents.
 4. **`disclaimer` fields are always non-empty**, including fallback paths.
 5. **Agents accept `SimulationContext`** as input — never raw dicts or positional price values.
+6. **`SimulationReportAgent` echoes `ml_prediction` / `ml_confidence` / `latest_price` from the context** into the result, so a persisted run is scoreable on its own. Do not drop them when editing the result construction.

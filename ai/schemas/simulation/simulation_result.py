@@ -25,5 +25,12 @@ class SimulationResult(BaseModel):
     final_confidence: float = Field(ge=0.0, le=1.0)
     invalidation_condition: str = ""
     risk_warning: str = ""
+
+    # Echoed from SimulationContext so a persisted run is self-describing: the
+    # track-record evaluator scores the simulation against the XGBoost baseline
+    # straight from the stored row, without rejoining prices or predictions.
+    ml_prediction: str = "NEUTRAL"   # "UP" | "DOWN" | "NEUTRAL"
+    ml_confidence: float = 0.5
+    latest_price: float = 0.0
     generated_at: datetime = Field(default_factory=datetime.utcnow)
     warnings: list[str] = Field(default_factory=list)

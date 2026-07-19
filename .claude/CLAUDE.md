@@ -12,7 +12,7 @@ KZAI Finance is a two-phase institutional crypto intelligence platform:
 - **Phase 1**: Bloomberg-style daily financial report pipeline (price data → news → sentiment → XGBoost → PDF/MD)
 - **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
 
-- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (shipped), simulation persistence, track-record evaluator, Streamlit app
+- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (WS1, shipped), simulation context enrichment + herding (WS4, shipped), append-only `simulation_runs` persistence (WS2, shipped), then the track-record evaluator (WS3, next) and Streamlit app (WS5)
 
 The full architecture and pipeline are documented in:
 - `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)
@@ -37,13 +37,16 @@ The full architecture and pipeline are documented in:
 ## Architecture Rules (Non-Negotiable)
 
 - `core/` has **no external dependencies**. Never add `import` from `infra/` or `ai/` inside `core/`. `core/analytics/` is `math` + pydantic only — **no numpy**.
-- **Statistics are nullable, never invented.** `core/analytics` returns `None` when a window is too short and lists it in `skipped_metrics`.
+- **Statistics are nullable, never invented.** `core/analytics` returns `None` when a window is too short and lists it in `skipped_metrics`. The same rule applies downstream: `SimulationContext.rsi`, `market_stats.*` and the herding fields stay `None` rather than falling back to `0.0`.
+- **Two different "volatility" numbers reach the simulation.** `SimulationContext.volatility` is the latest bar's intraday range `(high−low)/open×100`; `market_stats.realized_vol_pct` is close-to-close σ over the window. Never substitute one for the other, and name which one you mean in prompts.
 - **Prompts live only in `ai/prompts/`**. Never write LLM prompt strings inline in agents or services.
 - **Services expose `execute(prompt: str)`**. No other public methods except `__init__`.
 - **`AI_SETTINGS` for model names**. Never hardcode `"gpt-5-mini"` or any model name in agents/services — use `AI_SETTINGS.*_CONFIG`.
+- **Never set a `max_tokens` below `MIN_COMPLETION_TOKENS` (10k).** It maps to `max_completion_tokens`, which on gpt-5 models budgets reasoning *and* output together; too small and the model emits nothing, producing a bare `json.loads` error that points nowhere near the cause.
 - **`ensure_ascii=False`** on all `json.dumps()` calls.
 - **Agents catch all exceptions** and return fallback Pydantic models. Never let an agent raise to the caller.
 - **`PopulationSimulationAgent` and `SimulationReportAgent` have zero LLM calls** — do not add any.
+- **`simulation_runs` is append-only.** Per-run UUID PK, non-unique `(symbol, simulation_date)` index. Never key it by `(symbol, date)` like the other tables — that would let a re-run overwrite a published verdict. Persist *after* the chain completes; a failed write warns and returns `None`, never raises.
 
 ---
 

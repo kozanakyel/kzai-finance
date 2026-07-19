@@ -188,6 +188,10 @@ def test_build_simulation_context_from_snapshot() -> None:
     assert ctx.ml_prediction == "UP"
     assert ctx.ml_confidence == pytest.approx(0.72)
     assert ctx.overall_sentiment == pytest.approx(0.35)
+    # Two closes is below every window: RSI(14) needs 15, the moments need 5.
+    # Null here is the correct answer, not a gap to fill in.
+    assert ctx.rsi is None
+    assert ctx.market_stats is None
 
 
 def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
@@ -200,6 +204,8 @@ def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
     ctx = build_simulation_context(snapshot)
     assert ctx.latest_price == pytest.approx(0.0)
     assert ctx.ml_prediction == "NEUTRAL"
+    assert ctx.rsi is None
+    assert ctx.market_stats is None
 
 
 # ---------------------------------------------------------------------------
@@ -245,6 +251,19 @@ async def test_simulation_chain_returns_simulation_result() -> None:
     assert isinstance(result.market_maker, MarketMakerDecision)
     assert isinstance(result.generated_at, datetime)
     assert isinstance(result.warnings, list)
+
+    # WS4: the result echoes its own inputs so a persisted row can be scored
+    # against the XGBoost baseline without rejoining prices or predictions.
+    assert result.ml_prediction == "UP"
+    assert result.ml_confidence == pytest.approx(0.72)
+    assert result.latest_price == pytest.approx(95000.0)
+
+    # WS4: herding is computed by the zero-LLM population agent, so it is
+    # populated even though every personality service is mocked. All 6 mocked
+    # archetypes BUY, so the crowd is maximally one-sided.
+    assert result.market_pressure.herding_intensity == pytest.approx(1.0, abs=1e-4)
+    assert result.market_pressure.herding_direction == pytest.approx(1.0, abs=1e-4)
+    assert result.market_pressure.capital_weighted_herding == pytest.approx(1.0, abs=1e-4)
 
 
 @pytest.mark.asyncio

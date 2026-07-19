@@ -7,6 +7,7 @@ from langsmith import traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.market_maker_prompt import build_market_maker_prompt
+from ai.prompts.simulation.population_summary import build_market_maker_population_summary
 from ai.schemas.simulation.market_maker import MarketMakerDecision
 from ai.schemas.simulation.population import MarketPressureResult
 from ai.schemas.simulation.simulation_context import SimulationContext
@@ -45,14 +46,7 @@ class MarketMakerAgent:
         market_pressure: MarketPressureResult,
     ) -> MarketMakerDecision:
         try:
-            population_summary = (
-                f"Buy pressure: {market_pressure.total_buy_pressure:.1%}, "
-                f"Sell pressure: {market_pressure.total_sell_pressure:.1%}, "
-                f"Hold: {market_pressure.total_hold_percentage:.1%}, "
-                f"Capital flow: {market_pressure.weighted_capital_flow:+.3f}, "
-                f"Dominant emotion: {market_pressure.dominant_emotion}, "
-                f"Net bias: {market_pressure.net_market_bias}"
-            )
+            population_summary = build_market_maker_population_summary(market_pressure)
             prompt = build_market_maker_prompt(
                 json.dumps(context.model_dump(mode="json"), ensure_ascii=False),
                 population_summary,

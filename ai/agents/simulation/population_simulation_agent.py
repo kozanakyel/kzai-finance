@@ -14,6 +14,7 @@ from ai.schemas.simulation.personality import (
 )
 from ai.schemas.simulation.population import MarketPressureResult
 from ai.schemas.simulation.simulation_context import SimulationContext
+from core.analytics import herding_direction, herding_intensity
 from infra.libs.logger import get_logger
 
 logger = get_logger("ai.agents.simulation.population")
@@ -57,13 +58,18 @@ class PopulationSimulationAgent:
         logger.info(
             {
                 "message": "run_done",
-                "response": f"bias={result.net_market_bias} strength={result.bias_strength:.2f} flow={result.weighted_capital_flow:.3f}",
+                "response": (
+                    f"bias={result.net_market_bias} strength={result.bias_strength:.2f} "
+                    f"flow={result.weighted_capital_flow:.3f} "
+                    f"herding={result.herding_direction} capital_herding={result.capital_weighted_herding}"
+                ),
                 "ai_service": "PopulationSimulationAgent",
             }
         )
         return result
 
-    def _compute_aggregates(self, decisions: list[PersonalityDecision]) -> MarketPressureResult:
+    @staticmethod
+    def _compute_aggregates(decisions: list[PersonalityDecision]) -> MarketPressureResult:
         total_impact = sum(d.market_impact for d in decisions) or 1.0
 
         buy_impact  = sum(d.market_impact for d in decisions if d.action == MarketAction.BUY)
@@ -99,6 +105,18 @@ class PopulationSimulationAgent:
         else:
             dominant_emotion = "neutral"
 
+        # Herding, measured twice. Headcount counts archetypes taking each side
+        # (HOLD counts toward N but neither side, so an all-holding population
+        # scores zero); capital weights the same split by market_impact. When
+        # the two disagree, the crowd and the capital are on opposite sides.
+        buyers  = sum(1 for d in decisions if d.action == MarketAction.BUY)
+        sellers = sum(1 for d in decisions if d.action == MarketAction.SELL)
+        population = len(decisions)
+
+        head_intensity = herding_intensity(buyers, sellers, population)
+        head_direction = herding_direction(buyers, sellers, population)
+        capital_herding = herding_direction(buy_impact, sell_impact, total_impact)
+
         return MarketPressureResult(
             total_buy_pressure=round(buy_pressure, 4),
             total_sell_pressure=round(sell_pressure, 4),
@@ -109,4 +127,9 @@ class PopulationSimulationAgent:
             bias_strength=round(bias_strength, 4),
             decisions=decisions,
             total_market_impact=round(total_impact, 6),
+            herding_intensity=round(head_intensity, 4) if head_intensity is not None else None,
+            herding_direction=round(head_direction, 4) if head_direction is not None else None,
+            capital_weighted_herding=(
+                round(capital_herding, 4) if capital_herding is not None else None
+            ),
         )

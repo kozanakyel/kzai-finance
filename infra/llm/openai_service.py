@@ -10,8 +10,12 @@ from typing import Any
 from openai import AsyncOpenAI, NOT_GIVEN
 
 from core.config.settings import settings
+from core.exceptions.errors import ExternalAPIError
 from core.llm.enums import OpenAIModelEnums
 from core.llm.interfaces import IChatCompletionModel
+from infra.libs.logger import get_logger
+
+logger = get_logger("infra.llm.openai")
 
 
 @dataclass(slots=True)
@@ -56,7 +60,16 @@ class OpenAIService(IChatCompletionModel):
             raw = usage
         else:
             raw = {}
-        output_details = raw.get("output_tokens_details") or {}
+        # The two APIs name this differently: the Responses API returns
+        # `output_tokens_details`, chat completions returns `completion_tokens_details`.
+        # Reading only the first made `reasoning_tokens` permanently None for every
+        # `create_chat_completion` caller — which is precisely the number that
+        # explains an empty response, so the one diagnostic that mattered was blank.
+        output_details = (
+            raw.get("output_tokens_details")
+            or raw.get("completion_tokens_details")
+            or {}
+        )
         return {
             "input_tokens": raw.get("input_tokens") or raw.get("prompt_tokens"),
             "output_tokens": raw.get("output_tokens") or raw.get("completion_tokens"),
@@ -107,11 +120,25 @@ class OpenAIService(IChatCompletionModel):
         self._usage = self._normalize_usage(getattr(response, "usage", None))
         finish_reason = response.choices[0].finish_reason if response.choices else "no_choices"
         content = (response.choices[0].message.content or "").strip() if response.choices else ""
-        import logging
-        logging.getLogger("infra.llm.openai").debug(
+        logger.debug(
             "OpenAI chat finish_reason=%s content_len=%d reasoning_tokens=%s",
             finish_reason, len(content), self._usage.get("reasoning_tokens"),
         )
+
+        # An empty completion is a failure, not a result. Returning "" let every
+        # caller's `json.loads` report "Expecting value: line 1 column 1 (char 0)" —
+        # a message that describes the symptom and hides the cause. The usual cause
+        # is `finish_reason="length"` on a reasoning model whose budget was consumed
+        # before it emitted anything (see MIN_COMPLETION_TOKENS in ai/config).
+        if not content:
+            raise ExternalAPIError(
+                f"OpenAI returned no content (model={resolved_model}, "
+                f"finish_reason={finish_reason}, max_completion_tokens={max_tokens}, "
+                f"output_tokens={self._usage.get('output_tokens')}, "
+                f"reasoning_tokens={self._usage.get('reasoning_tokens')}). "
+                f"If finish_reason is 'length', the token budget was exhausted by "
+                f"reasoning before any output was produced — raise max_tokens."
+            )
         return content
 
     async def create_response(

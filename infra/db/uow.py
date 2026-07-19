@@ -6,7 +6,12 @@ from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from core.domain.unit_of_work import IUnitOfWork
-from infra.db.repositories import NewsRepository, PriceRepository, SentimentRepository
+from infra.db.repositories import (
+    NewsRepository,
+    PriceRepository,
+    SentimentRepository,
+    SimulationRepository,
+)
 from infra.db.session import AsyncSessionLocal
 from infra.db.vector_repository import VectorStoreRepository
 
@@ -18,6 +23,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.prices: PriceRepository | None = None
         self.news: NewsRepository | None = None
         self.sentiments: SentimentRepository | None = None
+        self.simulations: SimulationRepository | None = None
         self.vectors: VectorStoreRepository | None = None
 
     async def __aenter__(self) -> "SqlAlchemyUnitOfWork":
@@ -25,6 +31,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.prices = PriceRepository(self.session)
         self.news = NewsRepository(self.session)
         self.sentiments = SentimentRepository(self.session)
+        self.simulations = SimulationRepository(self.session)
         self.vectors = VectorStoreRepository(self.session)
         return self
 

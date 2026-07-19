@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
+from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine
 from infra.db.uow import SqlAlchemyUnitOfWork
@@ -91,4 +92,40 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.sentiments is not None
             await uow.sentiments.upsert_many(symbol, items)
+
+    async def upsert_simulations(
+        self,
+        records: Iterable[SimulationRunRecord],
+    ) -> None:
+        await self._ensure_initialized()
+        items = list(records)
+        async with self.uow_factory() as uow:
+            assert uow.simulations is not None
+            await uow.simulations.upsert_many(items)
+
+    async def fetch_simulations(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[SimulationRunRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.simulations is not None
+            rows = await uow.simulations.fetch_range(symbol, start_date, end_date)
+        return rows
+
+    async def fetch_all_simulations(self, symbol: str) -> list[SimulationRunRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.simulations is not None
+            rows = await uow.simulations.fetch_all(symbol)
+        return rows
+
+    async def fetch_all_prices(self, symbol: str) -> list[DailyPrice]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.prices is not None
+            rows = await uow.prices.fetch_all(symbol)
+        return rows
 

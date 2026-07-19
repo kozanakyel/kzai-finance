@@ -14,6 +14,8 @@
 
 | [plans/001-stylized-facts-foundation.md](plans/001-stylized-facts-foundation.md) | **Step-plan (shipped)** — `core/analytics` stylized-facts module, `metrics` CLI, provider audit, formulas + real BTC reference values | You're implementing M2/M3 and need the target statistics or the fitness function |
 | [plans/002-market-impact-formula.md](plans/002-market-impact-formula.md) | **Decision record (shipped)** — `market_impact` corrected to `capital_share × confidence`; why `population_share` is not a factor, and how the aggregates shifted | You're touching personality weighting, population pressure, or the M2 engine's capital model |
+| [plans/003-context-enrichment.md](plans/003-context-enrichment.md) | **Step-plan (shipped)** — WS4: RSI + regime stats in `SimulationContext`, herding measured by headcount *and* capital, ML echo fields on `SimulationResult` | You're touching the simulation context, herding, or about to build WS2 persistence |
+| [plans/004-simulation-persistence.md](plans/004-simulation-persistence.md) | **Step-plan (shipped)** — WS2: the append-only `simulation_runs` log, and why it is *not* keyed by `(symbol, date)` like every other table | You're touching persistence, the track record, or about to build the WS3 evaluator |
 
 *Planned as the project grows (created on first use):*
 - `notes/` — evaluations of new research notes (see workflow below).
@@ -67,7 +69,8 @@ When a roadmap slice is ready to build, it becomes a short `plans/NNN-name.md` w
 
 | | |
 | :-- | :-- |
-| **Current phase** | Phase 3A — Metrics + Validation Layer, WS1 shipped (see [ROADMAP §6](ROADMAP.md#6-month-1-implementation-detail-phase-3a--app-v01)) |
-| **Shipped** | Phase 1 (report pipeline) · Phase 2 (simulation engine) · **WS1 — `core/analytics` + `metrics` CLI** ([plan 001](plans/001-stylized-facts-foundation.md)) — branch `dev`, not yet merged to `main` |
-| **Next concrete step** | WS4 — context enrichment: populate `SimulationContext.rsi`, add `market_stats`, add herding fields to `MarketPressureResult` (all three reuse `core/analytics`) |
-| **Last docs update** | 2026-07-19 — WS1 shipped ([plan 001](plans/001-stylized-facts-foundation.md)); `market_impact` formula corrected ([plan 002](plans/002-market-impact-formula.md)) |
+| **Current phase** | Phase 3A — Metrics + Validation Layer, WS1 + WS4 + WS2 shipped (see [ROADMAP §6](ROADMAP.md#6-month-1-implementation-detail-phase-3a--app-v01)) |
+| **Shipped** | Phase 1 (report pipeline) · Phase 2 (simulation engine) · **WS1 — `core/analytics` + `metrics` CLI** ([plan 001](plans/001-stylized-facts-foundation.md)) · **WS4 — context enrichment + herding** ([plan 003](plans/003-context-enrichment.md)) · **WS2 — append-only `simulation_runs` persistence** ([plan 004](plans/004-simulation-persistence.md)) — branch `dev`, not yet merged to `main` |
+| **Track record** | 2 runs stored (2026-07-18, 2026-07-19), engine `phase3a-ws4` |
+| **Next concrete step** | WS3 — track-record evaluator: `core/domain/evaluation.py`, `ai/ml/track_record.py`, and the `evaluate` CLI subcommand. Hit rate + calibration buckets against three baselines (XGBoost via the echoed `ml_prediction`, always-UP, persistence), scored on the identical evaluated day set |
+| **Last docs update** | 2026-07-19 — WS2 shipped ([plan 004](plans/004-simulation-persistence.md)); WS4 shipped ([plan 003](plans/003-context-enrichment.md)); WS1 shipped ([plan 001](plans/001-stylized-facts-foundation.md)); `market_impact` formula corrected ([plan 002](plans/002-market-impact-formula.md)) |
