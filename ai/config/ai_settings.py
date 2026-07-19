@@ -39,7 +39,8 @@ class AISettings(BaseModel):
     """Singleton config loaded once at import time."""
 
     # Global limits
-    LLM_CONCURRENCY_LIMIT: int = 10
+    # Max simultaneous LLM calls per batched fan-out (news / sentiment days)
+    LLM_CONCURRENCY_LIMIT: int = 7
 
     NEWS_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(

@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from datetime import date, timedelta
+from functools import partial
 
 from langsmith import traceable
 
+from ai.config.ai_settings import AI_SETTINGS
 from ai.prompts.crypto.news_prompt import build_news_user_prompt
 from ai.services.crypto.news_llm_service import NewsLLMService
 from core.domain.entities import NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
 from infra.libs.logger import get_logger
+from utils.concurrency import gather_bounded
 
 logger = get_logger("ai.agents.news")
 
@@ -89,8 +91,12 @@ class NewsAgent:
                 "missing": len(missing_dates),
             }
         )
-        fetched_items = await asyncio.gather(
-            *[self._fetch_one(target_date, asset) for target_date in missing_dates]
+        fetched_items = await gather_bounded(
+            [
+                partial(self._fetch_one, target_date, asset)
+                for target_date in missing_dates
+            ],
+            limit=AI_SETTINGS.LLM_CONCURRENCY_LIMIT,
         )
         await self.store.upsert_news(symbol, fetched_items)
         for item in fetched_items:
