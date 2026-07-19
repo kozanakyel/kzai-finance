@@ -154,7 +154,7 @@ Phase 3A (stylized-facts module, simulation persistence, track-record evaluator,
 *Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported.
 
 **Month 3 — GA calibration + automation** *(architecture in §7)*
-GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward validation). Daily scheduled simulation runs (GitHub Actions cron or Windows Task Scheduler) grow the track record hands-free. **App v0.3:** GA convergence dashboard.
+GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward validation). ~~Daily scheduled simulation runs~~ — **pulled forward to M1, see §6 WS0**. **App v0.3:** GA convergence dashboard.
 *Exit criterion:* calibrated parameters beat hand-tuned defaults out-of-sample; ≥30 days of automated track record.
 
 **Month 4 — Differentiators + public demo + decision gate**
@@ -171,7 +171,7 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-WS1, WS4, WS2 and WS3 are shipped; WS5 (the Streamlit app) is the next step.
+WS1, WS4, WS2, WS3 and WS0 are shipped; WS5 (the Streamlit app) is the next step.
 
 ```mermaid
 flowchart TD
@@ -179,6 +179,8 @@ flowchart TD
     WS1 --> MET["metrics CLI command"]
     WS4 --> WS2["WS2 (done) — persistence<br/>simulation_runs table + repository"]
     WS2 --> WS3["WS3 (done) — evaluate CLI<br/>track record vs baselines"]
+    WS2 --> WS0["WS0 (done) — daily cron<br/>scripts/daily_run.py · pulled fwd from M3"]
+    WS0 -.->|"grows the sample<br/>the page reports"| WS5
     WS2 --> WS5["WS5 — Streamlit app v0.1"]
     WS3 --> WS5
     WS1 -.->|"fitness function reused"| GA3["M3 GA calibration"]
@@ -232,6 +234,31 @@ Cloned the existing per-table pattern (PriceORM → mapper → repository → Uo
 - `SimulationContext` += `ContextMarketStats {realized_vol_pct, excess_kurtosis, n_observations, vol_regime}`; `build_simulation_context` populates `rsi = latest_rsi(closes)` + `market_stats` when ≥5 closes (regime buckets: <1.5% low / >4% high daily σ — provisional, M2 recalibrates). **`realized_vol_pct` (window σ) is not the existing `volatility` field (latest bar's intraday range)** — both prompts now name the distinction.
 - MM/GT prompts read the new fields; their population-summary strings moved out of the agents into `ai/prompts/simulation/population_summary.py`. Personality prompts untouched — they already documented `rsi` and simply start receiving real values.
 - **Doc fixes:** root `AGENTS.md` (remove stale `plan/` reference; MM→GT is sequential, not parallel — same fix in `ai/agents/simulation/AGENTS.md` and the chain docstring); update `ai/schemas/simulation/AGENTS.md`, `infra/db/AGENTS.md` (append-only rule), `ai/ml/AGENTS.md`, `.claude/CLAUDE.md`, `README.md` (new commands + app).
+
+### WS0 — Daily scheduled runs ✅ **Shipped** *(pulled forward from M3)*
+
+`scripts/daily_run.py` + a Windows Task Scheduler entry (`--help` prints the `schtasks` command).
+
+**Why it moved.** The track record is the product's central claim, and it only grows with the
+calendar — 30 credible days cannot be bought later at any price. Running from M1 instead of M3 puts
+~60 forward-scored days on the board by the M4 launch gate instead of ~30.
+
+**Why not just backfill.** Backfilling 60 days would cost ~$2 and take an afternoon, which is exactly
+the trap. `build_news_user_prompt` sends only `{target_date, asset}` to Perplexity and
+`PerplexityService` sets no `search_before_date_filter`, so researching a past date searches the web
+*today* and returns articles written after the fact. That hindsight enters the sentiment feature and
+inflates the hit rate — the one number this project exists to keep honest. Forward-only.
+
+**Why Windows Task Scheduler and not GitHub Actions.** Only `BinanceProvider` supplies
+`buy_sell_ratio`; yfinance and CCXT return `None` and `PriceAgent` substitutes `1.0`. Binance
+geo-blocks US IPs and GH Actions runners are US-based, so a hosted cron would quietly write
+`1.0`-ratio rows alongside the existing Binance ~0.5 rows and hand XGBoost an inconsistent feature
+scale — the mixed-provider hazard already logged in §10. Revisit once that backlog row (provider-aware
+`buy_sell_ratio`) is closed; until then the cron runs where Binance is reachable.
+
+**Cost:** ~11 mini-class calls ≈ $0.035/symbol/day (~$1/month, one symbol) against the §4 KPI ceiling
+of $5/month. `--skip-if-exists` guards the append-only log against paid duplicate runs; `--dry-run`
+prints the estimate without spending.
 
 ### WS5 — Streamlit app v0.1
 

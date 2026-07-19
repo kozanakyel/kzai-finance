@@ -665,6 +665,29 @@ the number honest:
 
 Design notes: [docs/plans/005-track-record-evaluator.md](docs/plans/005-track-record-evaluator.md).
 
+### Daily Scheduled Runs
+
+The evaluator can only score days that were actually run, so the track record grows with the
+calendar. `scripts/daily_run.py` runs the simulation once per symbol per day and appends it to the
+log — roughly **11 mini-class LLM calls, ~$0.035 per symbol per day** (~$1/month for one symbol).
+
+```bash
+python scripts/daily_run.py --dry-run                              # cost estimate, spends nothing
+python scripts/daily_run.py --symbols BTCUSDT --skip-if-exists     # the scheduled invocation
+python scripts/daily_run.py --symbols BTCUSDT,ETHUSDT              # multi-symbol
+python scripts/daily_run.py --help                                 # Task Scheduler registration
+```
+
+It isolates per-symbol failures, and re-reads the row afterwards to catch the case where the chain
+succeeds but `persist_simulation_result` swallows a write error. `--skip-if-exists` is the
+double-spend guard: `simulation_runs` is append-only, so an unattended retry costs money and adds a
+duplicate rather than overwriting.
+
+**Backfilling old dates is deliberately not supported.** `build_news_user_prompt` sends only
+`{target_date, asset}` to Perplexity with no published-before filter, so researching a past date
+returns articles written *after* it. That hindsight would leak into the sentiment feature and
+inflate the very hit rate this project exists to report honestly. Score days forward only.
+
 ### Running Without a Binance API Key
 
 Every provider except Binance works unauthenticated:
