@@ -12,9 +12,12 @@
 | [ROADMAP.md](ROADMAP.md) | **Master doc** — context, target architecture, 6-month roadmap, Month-1 implementation detail, LLM cost policy, GA design, tests, and the idea backlog | You want the full picture or are about to implement |
 | [VALUE_PROPOSITION_CANVAS.md](VALUE_PROPOSITION_CANVAS.md) | **Business/product** — visual value proposition canvas, fit tracker (what we cover / don't yet), product gates, 6-month KPIs | You're thinking about product, users, or monetization |
 
+| [plans/001-stylized-facts-foundation.md](plans/001-stylized-facts-foundation.md) | **Step-plan (shipped)** — `core/analytics` stylized-facts module, `metrics` CLI, provider audit, formulas + real BTC reference values | You're implementing M2/M3 and need the target statistics or the fitness function |
+| [plans/002-market-impact-formula.md](plans/002-market-impact-formula.md) | **Decision record (shipped)** — `market_impact` corrected to `capital_share × confidence`; why `population_share` is not a factor, and how the aggregates shifted | You're touching personality weighting, population pressure, or the M2 engine's capital model |
+
 *Planned as the project grows (created on first use):*
 - `notes/` — evaluations of new research notes (see workflow below).
-- `plans/` — small, focused, step-by-step implementation plans split out of the roadmap (e.g. `plans/3A-1-stylized-facts.md`).
+- `plans/` — further numbered step-plans split out of the roadmap.
 
 ---
 
@@ -64,7 +67,7 @@ When a roadmap slice is ready to build, it becomes a short `plans/NNN-name.md` w
 
 | | |
 | :-- | :-- |
-| **Current phase** | Phase 3A — Metrics + Validation Layer (not yet started; see [ROADMAP §6](ROADMAP.md#6-month-1-implementation-detail-phase-3a--app-v01)) |
-| **Shipped** | Phase 1 (report pipeline) · Phase 2 (simulation engine) — both on branch `dev`, not yet merged to `main` |
-| **Next concrete step** | WS1 — `core/analytics` stylized-facts module |
-| **Last docs update** | 2026-07-19 — intake of MS MSVA behavioral guide: biases named in personality prompts/config; backlog + fit tracker updated |
+| **Current phase** | Phase 3A — Metrics + Validation Layer, WS1 shipped (see [ROADMAP §6](ROADMAP.md#6-month-1-implementation-detail-phase-3a--app-v01)) |
+| **Shipped** | Phase 1 (report pipeline) · Phase 2 (simulation engine) · **WS1 — `core/analytics` + `metrics` CLI** ([plan 001](plans/001-stylized-facts-foundation.md)) — branch `dev`, not yet merged to `main` |
+| **Next concrete step** | WS4 — context enrichment: populate `SimulationContext.rsi`, add `market_stats`, add herding fields to `MarketPressureResult` (all three reuse `core/analytics`) |
+| **Last docs update** | 2026-07-19 — WS1 shipped ([plan 001](plans/001-stylized-facts-foundation.md)); `market_impact` formula corrected ([plan 002](plans/002-market-impact-formula.md)) |

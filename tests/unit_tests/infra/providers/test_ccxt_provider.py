@@ -30,7 +30,9 @@ def test_supports_buy_sell_split_is_false() -> None:
 
 
 def test_to_ohlcv_bar_maps_correctly() -> None:
-    provider = CCXTDataProvider.__new__(CCXTDataProvider)
+    # __new__ would skip __init__ and leave _exchange_id unset; the constructor
+    # is already lazy (no exchange client is created until _get_exchange()).
+    provider = CCXTDataProvider()
     raw = [1_700_000_000_000, 95000.0, 96000.0, 94000.0, 95500.0, 100.0]
     bar = provider._to_ohlcv_bar(raw)
     assert isinstance(bar, OHLCVBar)

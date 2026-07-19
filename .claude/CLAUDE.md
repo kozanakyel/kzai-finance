@@ -12,8 +12,11 @@ KZAI Finance is a two-phase institutional crypto intelligence platform:
 - **Phase 1**: Bloomberg-style daily financial report pipeline (price data → news → sentiment → XGBoost → PDF/MD)
 - **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
 
+- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (shipped), simulation persistence, track-record evaluator, Streamlit app
+
 The full architecture and pipeline are documented in:
 - `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)
+- `docs/README.md` — direction hub: `ROADMAP.md`, value proposition canvas, numbered step-plans in `docs/plans/`
 - `README.md` — product overview, Mermaid diagrams, Mermaid flow charts
 - `ai/agents/simulation/AGENTS.md` — simulation agent details and impact formula
 - `ai/schemas/simulation/AGENTS.md` — simulation schema hierarchy
@@ -33,7 +36,8 @@ The full architecture and pipeline are documented in:
 
 ## Architecture Rules (Non-Negotiable)
 
-- `core/` has **no external dependencies**. Never add `import` from `infra/` or `ai/` inside `core/`.
+- `core/` has **no external dependencies**. Never add `import` from `infra/` or `ai/` inside `core/`. `core/analytics/` is `math` + pydantic only — **no numpy**.
+- **Statistics are nullable, never invented.** `core/analytics` returns `None` when a window is too short and lists it in `skipped_metrics`.
 - **Prompts live only in `ai/prompts/`**. Never write LLM prompt strings inline in agents or services.
 - **Services expose `execute(prompt: str)`**. No other public methods except `__init__`.
 - **`AI_SETTINGS` for model names**. Never hardcode `"gpt-5-mini"` or any model name in agents/services — use `AI_SETTINGS.*_CONFIG`.

@@ -4,7 +4,7 @@
 The Pydantic data contracts that flow between simulation agents (context → scenarios → personality decisions → market pressure → market-maker/game-theory → final result). Pure data models — no LLM calls, no I/O.
 
 ## Key Invariants
-- `PersonalityDecision.market_impact = population_share × capital_share × confidence` (computed in the agent, not the LLM).
+- `PersonalityDecision.market_impact = capital_share × confidence` (computed in the agent, not the LLM). `population_share` is not a factor — `capital_share` already sums to 1.0 across archetypes, so including it would double-count cohort size.
 - `MarketPressureResult` buy + sell + hold shares sum to ≈ 1.0.
 - `GameTheoryEvaluation.disclaimer` and `MarketMakerDecision.disclaimer` are always non-empty.
 - `OracleScenarioSet.scenarios` holds 3–5 items (enforced by agent fallback).

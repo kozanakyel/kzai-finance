@@ -60,7 +60,7 @@ class PersonalityDecision(BaseModel):
     time_horizon: TimeHorizon = TimeHorizon.SHORT_TERM
     risk_level: RiskLevel = RiskLevel.MEDIUM
     reasoning: str = ""
-    market_impact: float = 0.0  # computed: population_share × capital_share × confidence
+    market_impact: float = 0.0  # computed in the agent: capital_share × confidence
 
     @field_validator("market_impact", mode="before")
     @classmethod

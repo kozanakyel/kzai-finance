@@ -13,7 +13,11 @@ Multi-agent behavioral-finance simulation: six market-participant personality ag
 **Steps 3 and 4 are sequential and MUST NOT be parallelized:** the game theorist consumes the market maker's decision as an input. Only the personality agents inside step 2 run in parallel.
 
 ## Market Impact Formula (why it lives in the agent, not the LLM)
-`market_impact = population_share × capital_share × confidence`, applied in `FinancialPersonalityAgent` *after* the LLM response is parsed. The LLM supplies `action`/`confidence`/`reasoning`; impact is computed deterministically so population/capital weighting can't be hallucinated. `PopulationSimulationAgent` sums these impacts into buy/sell/hold pressure.
+`market_impact = capital_share × confidence`, applied in `FinancialPersonalityAgent` *after* the LLM response is parsed. The LLM supplies `action`/`confidence`/`reasoning`; impact is computed deterministically so capital weighting can't be hallucinated. `PopulationSimulationAgent` sums these impacts into buy/sell/hold pressure.
+
+**Do not reintroduce `population_share` into this formula.** `capital_share` is the cohort's share of *total* market capital — the shares sum to 1.0 across archetypes, so cohort size is already baked in. Multiplying by `population_share` as well squared the population weighting and penalised a cohort precisely for being small: whales (3% of participants, 35% of all capital, the archetype described as the one that *moves markets*) ranked at 6.9% of price impact, below cautious investors at 29%. In a retail-euphoria-with-whale-distribution scenario the old formula reported **bullish, strength 0.77, capital inflow +0.20** where the corrected one reports **neutral with net outflow −0.05** — i.e. it sided with the crowd and missed exactly the distribution the product exists to detect. Full decision record: [docs/plans/002-market-impact-formula.md](../../../docs/plans/002-market-impact-formula.md).
+
+`population_share` is still a live field: it is passed to the LLM as context and narrated in the personality prompts ("25% of participants"). It is simply not an impact multiplier.
 
 Personality profiles (population/capital shares per type) live in `ai/config/simulation_config.py` as `DEFAULT_PERSONALITY_PROFILES` — read them there, don't restate the numbers.
 

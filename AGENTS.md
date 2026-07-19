@@ -1,11 +1,11 @@
 # Repo Guide
 
 ## Purpose
-- `core/` — domain models, interfaces, enums, exceptions, settings. No external deps.
+- `core/` — domain models, interfaces, enums, exceptions, settings, and `core/analytics` (stylized-facts statistics). No external deps beyond pydantic.
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
 - `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
 - `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
-- `plan/` — implementation plans and architecture notes.
+- `docs/` — direction and product docs: `ROADMAP.md`, `VALUE_PROPOSITION_CANVAS.md`, and numbered step-plans under `docs/plans/` (see `docs/README.md`).
 
 ## Layer Dependency Direction
 ```text
@@ -19,7 +19,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **Phase 1 (analysis + report):** price → news → sentiment → XGBoost prediction → web-research → report writer → Markdown/PDF artifacts.
 - **Phase 2 (simulation, optional):** a `MarketSnapshot` drives behavioral personality agents → population pressure → market-maker + game-theory analysis → `SimulationResult`.
 
-The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), and `simulation` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition.
+The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, and `metrics` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
@@ -34,12 +34,14 @@ The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), and `simul
 10. **`ensure_ascii=False` everywhere.** Every `json.dumps()` producing an LLM prompt or payload must set it, or non-ASCII market/news text corrupts.
 11. **`PopulationSimulationAgent` and `SimulationReportAgent` make zero LLM calls.** They are pure math/aggregation — adding an LLM call here is a design violation.
 12. **`IFinancialDataProvider` hides provider formats.** All providers accept Binance-format symbols; internal `normalize_symbol()` converts. Callers never see provider-specific formats.
+13. **Statistics are nullable, never invented.** `core/analytics` returns `None` for any metric its window is too short to support and records it in `skipped_metrics`. Do not substitute a default; downstream code must render `n/a`.
+14. **One implementation of `stylized_facts_distance`.** It is simultaneously the `metrics` drift score, the M2 engine realism score and the M3 GA fitness. Change it in `core/analytics/stylized_facts.py` only — see `docs/plans/001-stylized-facts-foundation.md`.
 
 ## Simulation Ordering Constraint
 The simulation runs the market-maker agent **before** the game-theorist agent: the game theorist consumes the market maker's decision as input. The two therefore **cannot be parallelized**. Population pressure aggregation runs its six personality agents concurrently, but this market-maker → game-theorist dependency is sequential.
 
 ## Simulation Invariants
-- `market_impact = population_share × capital_share × confidence` — computed in `FinancialPersonalityAgent` after the LLM responds, never by the LLM itself.
+- `market_impact = capital_share × confidence` — computed in `FinancialPersonalityAgent` after the LLM responds, never by the LLM itself. **`population_share` is deliberately not a factor:** `capital_share` is the cohort's share of *total* market capital (the shares sum to 1.0), so it already accounts for cohort size; multiplying by `population_share` squared the weighting and penalised cohorts for being small. `population_share` remains a live field — the LLM reads it as context. See [docs/plans/002-market-impact-formula.md](docs/plans/002-market-impact-formula.md).
 - Buy + sell + hold pressure sum to ≈ 1.0 — enforced in `PopulationSimulationAgent`.
 - `disclaimer` fields on `GameTheoryEvaluation` and `MarketMakerDecision` are always non-empty, including fallback paths.
 - `SimulationContext` is immutable — attach scenarios via `model_copy(update=...)`.

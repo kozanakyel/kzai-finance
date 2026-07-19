@@ -23,7 +23,7 @@ class PopulationSimulationAgent:
     """Runs all personality agents in parallel and aggregates their decisions.
 
     NO LLM CALLS in this agent. All logic is pure math using the
-    Impact = population_share × capital_share × confidence formula.
+    Impact = capital_share × confidence formula.
     """
 
     def __init__(

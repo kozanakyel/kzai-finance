@@ -16,6 +16,7 @@ from ai.schemas.simulation.personality import (
     PersonalityDecision,
 )
 from ai.schemas.simulation.simulation_context import SimulationContext
+from core.llm import IChatCompletionModel
 
 
 def _make_context() -> SimulationContext:
@@ -35,7 +36,10 @@ def _make_context() -> SimulationContext:
 
 
 def _make_mock_config(response_json: dict) -> LLMModelServiceConfig:
-    mock_service = MagicMock()
+    # spec= matters: FinancialPersonalityAgent rebuilds a real
+    # LLMModelServiceConfig, whose `service` field is validated as an
+    # IChatCompletionModel. A bare MagicMock fails that check.
+    mock_service = MagicMock(spec=IChatCompletionModel)
     mock_service.create_chat_completion = AsyncMock(
         return_value=json.dumps(response_json, ensure_ascii=False)
     )
@@ -84,15 +88,23 @@ async def test_market_impact_computed_correctly() -> None:
     }
     agent = FinancialPersonalityAgent(profile=profile, config=_make_mock_config(mock_response))
     decision = await agent.run(_make_context())
-    expected_impact = 0.25 * 0.10 * 0.80  # pop * cap * confidence = 0.020
+    # capital_share x confidence — population_share is NOT a factor, it would
+    # double-count cohort size (capital_share already sums to 1.0 across archetypes).
+    expected_impact = 0.10 * 0.80
     assert decision.market_impact == pytest.approx(expected_impact, abs=1e-6)
+    assert decision.market_impact != pytest.approx(
+        profile.population_share * profile.capital_share * 0.80, abs=1e-6
+    )
 
 
 @pytest.mark.asyncio
 async def test_returns_hold_fallback_on_llm_error() -> None:
     profile = next(p for p in DEFAULT_PERSONALITY_PROFILES
                    if p.type == FinancialPersonalityType.CAUTIOUS_INVESTOR)
-    mock_service = MagicMock()
+    # spec= matters: FinancialPersonalityAgent rebuilds a real
+    # LLMModelServiceConfig, whose `service` field is validated as an
+    # IChatCompletionModel. A bare MagicMock fails that check.
+    mock_service = MagicMock(spec=IChatCompletionModel)
     mock_service.create_chat_completion = AsyncMock(side_effect=RuntimeError("API error"))
     config = MagicMock(spec=LLMModelServiceConfig)
     config.service = mock_service

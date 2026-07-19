@@ -88,7 +88,7 @@ class YFinanceDataProvider(IFinancialDataProvider):
             interval=yf_interval,
             progress=False,
             auto_adjust=True,
-            multi_level_column=False,
+            multi_level_index=False,
         )
 
         if df is None or df.empty:

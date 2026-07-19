@@ -161,10 +161,12 @@ sequenceDiagram
 Markets are not driven by price alone — they are driven by **people with different beliefs, risk appetites, and capital**. KZAI Finance models six behavioral archetypes drawn from behavioral finance research, each with a calibrated population share and capital weight. Their simulated decisions are aggregated into a quantitative **Market Pressure Result**.
 
 ```
-Market Pressure = Σ (population_share × capital_share × confidence) per action
+Market Pressure = Σ (capital_share × confidence) per action
 ```
 
-This formula ensures that a Whale (3% of traders, 35% of capital) outweighs 10× as many FOMO Traders (25% of traders, 10% of capital) when confidence levels are equal.
+This formula ensures that a Whale (3% of traders, 35% of capital) outweighs 10× as many FOMO Traders (25% of traders, 10% of capital) when confidence levels are equal — price is moved by money, not by headcount.
+
+`capital_share` is a cohort's share of *total* market capital and the shares sum to 1.0, so cohort size is already reflected in it. `population_share` is context for the LLM ("you are 25% of participants"), not an impact multiplier — including it would count size twice and shrink the whale's influence below the cautious investor's. See [docs/plans/002-market-impact-formula.md](docs/plans/002-market-impact-formula.md).
 
 ### Personality Profiles
 
@@ -592,6 +594,40 @@ python main.py simulation --symbol BTCUSDT --date 2026-03-11 --lookback-days 30
 
 Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory, market maker.
 
+### Market Statistics (Stylized Facts)
+
+Statistical fingerprint of a symbol — fat tails, volatility clustering, tail indices —
+comparing a recent window against full history. **Zero LLM calls, zero cost.**
+
+```bash
+python main.py metrics --symbol BTCUSDT --window 90 --full-window 365
+python main.py metrics --symbol BTCUSDT --provider-order yfinance,ccxt_kraken   # no API key
+python main.py metrics --symbol BTCUSDT --source db --json-out metrics.json
+```
+
+Output: `excess_kurtosis`, `|r|` autocorrelation at lags 1/5/10/20, left and right
+Hill tail indices, RSI, and the drift distance between the two windows. Real BTC over
+365 days scores excess kurtosis ≈ 6.9, `acf_abs_1` ≈ 0.20, Hill right 4.25 / left 3.18
+— crashes are heavier than pumps.
+
+The same `stylized_facts_distance()` becomes the realism score of the numeric
+population engine (M2) and the fitness function of the genetic calibrator (M3).
+Design notes: [docs/plans/001-stylized-facts-foundation.md](docs/plans/001-stylized-facts-foundation.md).
+
+### Running Without a Binance API Key
+
+Every provider except Binance works unauthenticated:
+
+```bash
+PRICE_PROVIDER_ORDER=yfinance,ccxt_kraken python main.py metrics --symbol BTCUSDT
+```
+
+Measured over 425 BTCUSDT daily bars, the stylized facts are effectively identical
+across `binance`, `yfinance`, `ccxt_kraken` and `ccxt_binance` (fingerprint distance
+≤ 0.001, versus 0.6–0.7 for a genuine change of market regime). The only feature
+lost is Binance's taker buy/sell split, which `PriceAgent` neutralises to
+`buy_sell_ratio = 1.0`.
+
 ### Default Parameters
 
 | Parameter | Default | Setting |
@@ -600,7 +636,10 @@ Output: full `SimulationResult` printed to terminal — bias, pressure, scenario
 | `--lookback-days` | `30` | `settings.report_default_lookback_days` |
 | `--formats` | `md,pdf` | — |
 | `--max-sources` | `8` | `settings.report_max_sources` |
-| `--simulate` | `false` | flag — no default | 
+| `--simulate` | `false` | flag — no default |
+| `--window` (metrics) | `90` | `DEFAULT_RECENT_WINDOW_DAYS` |
+| `--full-window` (metrics) | `365` | `DEFAULT_FULL_WINDOW_DAYS` |
+| `--source` (metrics) | `provider` | `provider` \| `db` |
 
 ---
 

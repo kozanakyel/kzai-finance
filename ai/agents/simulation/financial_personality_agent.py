@@ -76,11 +76,14 @@ class FinancialPersonalityAgent:
                 json.dumps(context_data, ensure_ascii=False)
             )
             decision = await self._service.execute(prompt)
-            decision.market_impact = (
-                self.profile.population_share
-                * self.profile.capital_share
-                * decision.confidence
-            )
+            # capital_share is this cohort's share of TOTAL market capital (the
+            # shares sum to 1.0 across archetypes), so it already accounts for how
+            # many members the cohort has. Multiplying by population_share as well
+            # would square the population weighting and penalise a cohort for being
+            # small — it put whales (3% of participants, 35% of capital) at 6.9% of
+            # price impact, below cautious investors. population_share stays a live
+            # field: the LLM reads it as context, it is not an impact multiplier.
+            decision.market_impact = self.profile.capital_share * decision.confidence
             logger.info(
                 {
                     "message": "run_done",

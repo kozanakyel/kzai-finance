@@ -21,9 +21,9 @@ Verified code state (branch `dev`):
 | Phase 2 — simulation (scenario → 6 personalities → population → MM → GT → `SimulationResult`) | ✅ Complete, ~51 tests |
 | Simulation persistence / track record | ❌ **Missing — results printed to terminal, then lost** |
 | Simulation in report artifacts (PDF/MD/manifest) | ❌ Missing |
-| `SimulationContext.rsi` | ❌ Defined but never populated (prompts reference it) |
-| Statistical validation (stylized facts) | ❌ Missing |
-| Known bugs | `MarketDirection` import breaks one integration test file; docs claim parallel MM/GT but chain is sequential |
+| `SimulationContext.rsi` | ❌ Defined but never populated — `latest_rsi()` now exists to fill it (WS4) |
+| Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
+| Known bugs | ✅ `MarketDirection` import fixed; yfinance provider was raising `TypeError` on every call (fixed); `market_impact` double-counted cohort size (fixed — [plan 002](plans/002-market-impact-formula.md)); docs claim parallel MM/GT but chain is sequential (open) |
 
 **Strategic decisions taken:**
 1. **Research credibility first** — a verifiable track record and statistically validated engine are the moat; monetization follows proof.
@@ -376,6 +376,8 @@ Parked ideas from the research notes, ordered by leverage. Add new ideas here; p
 | Granger-causality diagnostics layer (herding → volatility, etc.) | Kamyab §34 | 30+ days of data | Validation/diagnostics, not signals |
 | Interactive public "build your own market" tool as growth loop | Extracted Q7 | App v1.0 | The playground page grown into an acquisition channel |
 | Multi-asset + cross-asset simulation | — | M6 | Pipeline already multi-asset (PAXG reports exist) |
+| Provider-aware `buy_sell_ratio` (add `provider` to `DailyPrice` / a data-quality flag) | WS1 provider audit (plan 001) | 3A | Only Binance supplies the taker split; `PriceAgent` writes `1.0` otherwise while Binance writes ~0.5, so a mixed-provider `daily_prices` table feeds XGBoost an inconsistent feature scale |
+| numpy mirror of `stylized_facts_distance` under `ai/engine/` | WS1 (plan 001) | M3, only if needed | `core/` stays pure stdlib. Add only if GA fitness becomes the bottleneck (50 individuals × 10 replications × N generations); pin it to the `core` implementation with an equality test |
 
 > **Note intake — Morgan Stanley MSVA Behavioral Guide (r7), evaluated 2026-07-19:**
 > ✅ **Covered** — the guide's seven biases (confirmation, loss aversion, overconfidence, recency, anchoring, herd mentality, ambiguity aversion) map cleanly onto the six personality archetypes; biases are now named with academic references (Prospect Theory 1981, Asch 1951) in `ai/prompts/simulation/personality_prompts.py` and the `ai/config/simulation_config.py` descriptions.

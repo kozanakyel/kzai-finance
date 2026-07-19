@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 from ai.prompts.crypto.report_writer_prompt import FEATURE_LABELS
+from core.analytics.indicators import rsi_series
 from core.domain.reporting import ChartArtifact, DailyFinancialReport
 
 
@@ -70,29 +71,12 @@ class ChartBuilder:
         return upper, mid, lower
 
     def _compute_rsi(self, closes: list[float], period: int = 14) -> list[float | None]:
-        """RSI via Wilder's smoothing method."""
-        result: list[float | None] = [None] * len(closes)
-        if len(closes) < period + 1:
-            return result
-        gains: list[float] = []
-        losses: list[float] = []
-        for i in range(1, len(closes)):
-            delta = closes[i] - closes[i - 1]
-            gains.append(max(delta, 0.0))
-            losses.append(max(-delta, 0.0))
-        avg_gain = sum(gains[:period]) / period
-        avg_loss = sum(losses[:period]) / period
-        for i in range(period, len(closes)):
-            if avg_loss == 0.0:
-                result[i] = 100.0
-            else:
-                rs = avg_gain / avg_loss
-                result[i] = 100.0 - (100.0 / (1.0 + rs))
-            idx = i - 1
-            if idx < len(gains):
-                avg_gain = (avg_gain * (period - 1) + gains[idx]) / period
-                avg_loss = (avg_loss * (period - 1) + losses[idx]) / period
-        return result
+        """RSI via Wilder's smoothing — delegates to core.analytics.
+
+        The implementation lives in ``core/analytics/indicators.py`` so the
+        charts and ``SimulationContext.rsi`` cannot drift apart.
+        """
+        return rsi_series(closes, period)
 
     # ── Style helper ──────────────────────────────────────────────────────────
 
