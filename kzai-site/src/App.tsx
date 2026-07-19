@@ -10,7 +10,13 @@ import { NotFound } from './pages/NotFound'
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
-    if (!hash) window.scrollTo(0, 0)
+    if (!hash) {
+      window.scrollTo(0, 0)
+      return
+    }
+    // After a client-side route change the browser won't resolve the hash
+    // itself — the target only exists once the new page has rendered.
+    document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [pathname, hash])
   return null
 }
