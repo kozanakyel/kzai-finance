@@ -122,6 +122,13 @@ class DataStore(IDataStore):
             rows = await uow.simulations.fetch_all(symbol)
         return rows
 
+    async def list_simulation_symbols(self) -> list[str]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.simulations is not None
+            symbols = await uow.simulations.list_symbols()
+        return symbols
+
     async def fetch_all_prices(self, symbol: str) -> list[DailyPrice]:
         await self._ensure_initialized()
         async with self.uow_factory() as uow:

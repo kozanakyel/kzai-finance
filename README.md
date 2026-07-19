@@ -688,6 +688,25 @@ duplicate rather than overwriting.
 returns articles written *after* it. That hindsight would leak into the sentiment feature and
 inflate the very hit rate this project exists to report honestly. Score days forward only.
 
+### Streamlit App (demo / validation surface)
+
+```bash
+venv/Scripts/python.exe -m streamlit run app/Home.py
+```
+
+Five pages on a dark navy institutional theme. **Browsing costs $0** — every page except one
+reads persisted rows only:
+
+| Page | What it shows |
+| :-- | :-- |
+| **Home** | Latest verdict card, herding gauge, quick stats, simulation-vs-XGBoost agreement |
+| **Simulation Dashboard** | One run fully unpacked: pressure donut, 6 personality cards, herding, market-maker and game-theorist panels, scenarios, invalidation conditions |
+| **Track Record** | `TrackRecordReport` rendered honest: provenance/exclusions first, baselines on the identical day set, calibration, candles with ✓/✗ verdicts, and the 30-day caveat |
+| **Market Metrics** | Stylized facts recent-vs-full, fat-tail histogram, regime drift ($0, zero LLM) |
+| **Run Simulation** | The **only** page that spends money (~$0.035, confirm-gated). Today only — backdating is refused for the same hindsight reason as `daily_run.py` |
+
+The app layer (`app/`) imports `ai`/`infra`/`core`; nothing imports it back.
+
 ### Running Without a Binance API Key
 
 Every provider except Binance works unauthenticated:

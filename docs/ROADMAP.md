@@ -45,7 +45,7 @@ flowchart TB
         DASH["Simulation Dashboard"]
         TRACK["Track Record"]
         METR["Market Metrics"]
-        RUNP["Run / Backfill (only page that spends LLM money)"]
+        RUNP["Run Simulation (only page that spends LLM money; today only)"]
         PLAY["Engine Playground (M2)"]
         GADASH["GA Dashboard (M3)"]
     end
@@ -171,7 +171,7 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-WS1, WS4, WS2, WS3 and WS0 are shipped; WS5 (the Streamlit app) is the next step.
+All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. Next: the M2 numeric population engine.
 
 ```mermaid
 flowchart TD
@@ -260,9 +260,9 @@ scale — the mixed-provider hazard already logged in §10. Revisit once that ba
 of $5/month. `--skip-if-exists` guards the append-only log against paid duplicate runs; `--dry-run`
 prints the estimate without spending.
 
-### WS5 — Streamlit app v0.1
+### WS5 — Streamlit app v0.1 ✅ **Shipped**
 
-Add `streamlit` + `plotly` to `requirements.txt`. New top-level `app/` (nothing imports it):
+`streamlit` + `plotly` added to `requirements.txt`. New top-level `app/` (nothing imports it):
 
 ```
 app/
@@ -271,7 +271,7 @@ app/
 │   ├── 1_Simulation_Dashboard.py  # flagship page
 │   ├── 2_Track_Record.py
 │   ├── 3_Market_Metrics.py
-│   └── 4_Run_or_Backfill.py       # the ONLY page that can spend LLM money (cost warning)
+│   └── 4_Run_Simulation.py        # the ONLY page that can spend LLM money (today only)
 ├── components/charts.py           # plotly builders (gauges, donuts, bars, candles)
 └── services.py                    # sync wrappers: asyncio.run(DataStore...) + @st.cache_data(ttl=300)
 ```
@@ -283,10 +283,12 @@ Page specs (creative but honest — every number comes from persisted data):
 | **Simulation Dashboard** | Symbol/date selectors; buy/sell/hold donut + capital-flow arrow + dominant-emotion badge; **6 personality cards** (action color, confidence bar, market_impact, expandable reasoning) + confidence radar; **herding gauge** (direction −1..+1, intensity); **market maker panel** (bias chips, preferred strategy, liquidity hunt zone, crowded side); **game theorist panel** (trap type + probability bar, payoff summary, dominant group); **scenario probability bars**; disclaimer footer |
 | **Track Record** | Cumulative hit-rate line; calibration chart (confidence bucket vs observed accuracy); grouped bars: simulation vs XGBoost vs always-UP vs persistence; candlestick with per-day bias markers (✓/✗ once realized) |
 | **Market Metrics** | Recent-window vs full-history stylized-facts table; distance + per-metric breakdown; RSI + vol-regime badge (zero LLM) |
-| **Run / Backfill** | Date + symbol form, estimated LLM call count + cost warning, runs the chain, persists, links to dashboard |
+| **Run Simulation** | **Today only** — no date picker (backdated news research leaks hindsight, see WS0); cost estimate + duplicate-run warning + confirm gate; runs the chain, persists, re-reads the row, links to dashboard |
 
 Reserved for later: `5_Population_Engine.py` (M2), `6_GA_Calibration.py` (M3).
 Run: `venv/Scripts/python.exe -m streamlit run app/Home.py`.
+
+**As built:** dark navy institutional theme (`.streamlit/config.toml`, matching the PDF brand); `app/components/charts.py` holds every plotly builder on one dataviz-validated color system (semantic bull/bear/neutral >= 3:1 on navy; the 4-slot categorical palette for the baselines bar passes lightness/chroma/CVD/contrast checks); `app/services.py` wraps the DB in per-call NullPool engines because Streamlit's rerun-per-interaction breaks pooled asyncpg connections across event loops (same pattern as `tests/conftest.py`); `list_symbols()` added to the simulation repository so selectors offer only symbols that have data.
 
 ---
 
