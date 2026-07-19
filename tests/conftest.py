@@ -381,3 +381,93 @@ async def _close_ai_settings_clients():
         config = getattr(AI_SETTINGS, config_attr, None)
         if config:
             await _safe_close_service_clients(config.service)
+
+
+# ---------------------------------------------------------------------------
+# Resource / cost tiering
+# ---------------------------------------------------------------------------
+# Keeps a bare `pytest` free, offline and deterministic. Every collected test is
+# auto-classified into exactly one tier (an explicit @pytest.mark.<tier> wins;
+# otherwise it is inferred from the file path). Only the `free` tier runs unless
+# you opt in:
+#
+#   pytest                    # free only  — no network, no DB, $0 (default)
+#   pytest --run-db           # + real Supabase tests (no money)
+#   pytest --run-net          # + free external APIs that need internet
+#   pytest --run-cost         # + PAID LLM / scraper / embedding tests (real money)
+#   pytest --run-all          # everything
+#   pytest -m cost            # select a tier directly (markers are also applied)
+#
+# To make a non-cost tier run by default, add it to _DEFAULT_ON below.
+
+_DEFAULT_ON = {"free"}
+
+# Filenames that cost real money despite not ending in `_real.py`.
+_COST_BASENAMES = {
+    "test_crypto_analysis_chain.py",  # builds a real MarketSnapshot (live LLM/news)
+    "test_vector_repository.py",       # pgvector round-trip needs real embeddings (paid)
+}
+# Non-cost DB tests that live outside db_tests/.
+_DB_BASENAMES = {"test_db_logging_output.py"}
+# Free external APIs (no money) that still need internet.
+_NETWORK_BASENAMES = {
+    "test_binance_service.py",
+    "test_binance_provider.py",
+    "test_ccxt_provider.py",
+    "test_yfinance_provider.py",
+    "test_price_agent_provider.py",
+}
+# Pure tests that happen to live under a heavier directory.
+_FORCE_FREE_BASENAMES = {"test_symbols.py"}
+
+
+def _resource_tier(item) -> str:
+    """Classify a test into free|db|network|cost (most-restrictive first)."""
+    for tier in ("cost", "db", "network"):
+        if item.get_closest_marker(tier) is not None:
+            return tier
+
+    path = str(getattr(item, "fspath", "")).replace("\\", "/").lower()
+    base = path.rsplit("/", 1)[-1]
+
+    if base in _FORCE_FREE_BASENAMES:
+        return "free"
+    if base.endswith("_real.py") or "/agent_tests/" in path or base in _COST_BASENAMES:
+        return "cost"
+    if "/db_tests/" in path or base in _DB_BASENAMES:
+        return "db"
+    if base in _NETWORK_BASENAMES:
+        return "network"
+    return "free"
+
+
+def pytest_addoption(parser):
+    group = parser.getgroup("resource tiers")
+    group.addoption("--run-cost", action="store_true", default=False,
+                    help="run tests that call PAID external APIs (LLM/scrapers/embeddings) - real money")
+    group.addoption("--run-db", action="store_true", default=False,
+                    help="run tests that need the real Supabase database (no money)")
+    group.addoption("--run-net", action="store_true", default=False,
+                    help="run tests that call free external APIs but need internet (Binance/yfinance/ccxt)")
+    group.addoption("--run-all", action="store_true", default=False,
+                    help="run every tier (free + db + network + cost)")
+
+
+def pytest_collection_modifyitems(config, items):
+    run_all = config.getoption("--run-all")
+    enabled = {
+        "free": True,
+        "db": run_all or config.getoption("--run-db") or "db" in _DEFAULT_ON,
+        "network": run_all or config.getoption("--run-net") or "network" in _DEFAULT_ON,
+        "cost": run_all or config.getoption("--run-cost") or "cost" in _DEFAULT_ON,
+    }
+    skip_reason = {
+        "db": "needs --run-db (real Supabase database)",
+        "network": "needs --run-net (free external API, internet required)",
+        "cost": "needs --run-cost (PAID external API - real money)",
+    }
+    for item in items:
+        tier = _resource_tier(item)
+        item.add_marker(getattr(pytest.mark, tier))
+        if not enabled[tier]:
+            item.add_marker(pytest.mark.skip(reason=skip_reason[tier]))

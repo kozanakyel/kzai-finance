@@ -67,4 +67,4 @@ When a roadmap slice is ready to build, it becomes a short `plans/NNN-name.md` w
 | **Current phase** | Phase 3A — Metrics + Validation Layer (not yet started; see [ROADMAP §6](ROADMAP.md#6-month-1-implementation-detail-phase-3a--app-v01)) |
 | **Shipped** | Phase 1 (report pipeline) · Phase 2 (simulation engine) — both on branch `dev`, not yet merged to `main` |
 | **Next concrete step** | WS1 — `core/analytics` stylized-facts module |
-| **Last docs update** | 2026-07-16 — created hub, roadmap, visual canvas |
+| **Last docs update** | 2026-07-19 — intake of MS MSVA behavioral guide: biases named in personality prompts/config; backlog + fit tracker updated |

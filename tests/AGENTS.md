@@ -2,8 +2,32 @@
 
 ## Style
 - Prefer async pytest functions (`async def test_*`).
-- Use real data (real Supabase DB, real APIs) — no mocks. See project memory for rationale.
 - Keep tests function-based; no class-based test organization.
+- **Real-data by default for `db` / `network` / `cost` tiers** (real Supabase, real APIs) — these
+  catch divergence between mock and prod. **Hermetic `free`-tier tests MAY mock at the service level**
+  (`AsyncMock` on `*Service.execute`) so the fast feedback loop costs nothing — this is how the
+  simulation unit/integration tests run. Never mock *inside* a `db`/`network`/`cost` test.
+
+## Cost tiers (how to run without spending money)
+Every test is auto-classified in `conftest.py` into one tier. A bare `pytest` runs **only `free`**:
+
+| Command | Runs | Cost |
+| :-- | :-- | :-- |
+| `pytest` | `free` only — pure/mocked, offline, deterministic | $0 |
+| `pytest --run-db` | + real Supabase DB tests | $0 (needs DB) |
+| `pytest --run-net` | + free external APIs needing internet (Binance/yfinance/ccxt) | $0 (needs net) |
+| `pytest --run-cost` | + **PAID** LLM / scraper / embedding tests | **real money** |
+| `pytest --run-all` | everything | **real money** |
+
+Classification (see `_resource_tier` in `conftest.py`):
+- **cost** — filename `*_real.py`, anything under `agent_tests/`, `test_crypto_analysis_chain.py`, `test_vector_repository.py` (embeddings).
+- **db** — anything under `db_tests/` (except pure `test_symbols.py`), `test_db_logging_output.py`.
+- **network** — `test_binance_service.py` and the live provider tests (binance/ccxt/yfinance/price_agent).
+- **free** — everything else (simulation, schemas, ML, models, mocked service tests).
+
+To force a tier, add `pytestmark = pytest.mark.cost` (or `db`/`network`) at the top of the file — an
+explicit marker always wins over the path heuristic. To make a non-cost tier run by default, add it
+to `_DEFAULT_ON` in `conftest.py`.
 
 ## Test Directory Map
 - `agent_tests/` — end-to-end agent tests (PriceAgent, NewsAgent, SentimentAgent, ReportAgent)
