@@ -20,13 +20,60 @@ from ai.agents.simulation.population_simulation_agent import PopulationSimulatio
 from ai.agents.simulation.scenario_generator_agent import ScenarioGeneratorAgent
 from ai.agents.simulation.simulation_report_agent import SimulationReportAgent
 from ai.schemas.simulation.personality import FinancialPersonalityProfile
-from ai.schemas.simulation.simulation_context import SimulationContext
+from ai.schemas.simulation.simulation_context import ContextMarketStats, SimulationContext
 from ai.schemas.simulation.simulation_result import SimulationResult
+from core.analytics import excess_kurtosis, latest_rsi, log_returns, std_return
 from core.domain.reporting import MarketSnapshot
+from core.domain.repositories import IDataStore
+from core.domain.simulation_record import SimulationRunRecord
 from infra.libs.logger import get_logger
 from utils.symbols import symbol_to_asset
 
 logger = get_logger("ai.chains.financial_simulation")
+
+# Stamped on every persisted run. Bump it whenever prompts or aggregation math
+# change: runs produced by different engine versions are not comparable, and the
+# track-record evaluator has to be able to segment them. WS4 rewrote the market
+# maker and game theory prompts, so anything older than this is a different engine.
+SIMULATION_ENGINE_VERSION = "phase3a-ws4"
+
+# Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
+# daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
+# engine should recalibrate them against measured data rather than inherit them.
+LOW_VOL_THRESHOLD_PCT = 1.5
+HIGH_VOL_THRESHOLD_PCT = 4.0
+
+# Below this many closes there are too few log returns for any moment to mean
+# anything (core.analytics.MIN_OBS_MOMENTS = 4 returns).
+MIN_CLOSES_FOR_STATS = 5
+
+
+def _classify_vol_regime(realized_vol_pct: float | None) -> str:
+    if realized_vol_pct is None:
+        return "unknown"
+    if realized_vol_pct < LOW_VOL_THRESHOLD_PCT:
+        return "low"
+    if realized_vol_pct > HIGH_VOL_THRESHOLD_PCT:
+        return "high"
+    return "normal"
+
+
+def _build_market_stats(closes: list[float]) -> ContextMarketStats | None:
+    """Regime statistics for the lookback window, or None when it is too short."""
+    if len(closes) < MIN_CLOSES_FOR_STATS:
+        return None
+    returns = log_returns(closes)
+    if not returns:
+        return None
+    sigma = std_return(returns)
+    realized_vol_pct = round(sigma * 100, 4) if sigma is not None else None
+    kurtosis = excess_kurtosis(returns)
+    return ContextMarketStats(
+        realized_vol_pct=realized_vol_pct,
+        excess_kurtosis=round(kurtosis, 4) if kurtosis is not None else None,
+        n_observations=len(returns),
+        vol_regime=_classify_vol_regime(realized_vol_pct),
+    )
 
 
 def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
@@ -62,6 +109,12 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
             snippet = item.content[:120].replace("\n", " ")
             news_headlines.append(snippet)
 
+    # The personality prompts already document rsi and market regime; until now
+    # rsi was always null, so every archetype was told to ignore it.
+    closes = [price.close for price in snapshot.prices]
+    rsi = latest_rsi(closes)
+    market_stats = _build_market_stats(closes)
+
     return SimulationContext(
         symbol=snapshot.symbol,
         asset=symbol_to_asset(snapshot.symbol),
@@ -70,6 +123,8 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
         price_change_24h_pct=latest.price_change_pct,
         price_change_7d_pct=round(price_change_7d, 2),
         volatility=latest.volatility,
+        rsi=round(rsi, 2) if rsi is not None else None,
+        market_stats=market_stats,
         overall_sentiment=latest_sentiment.overall_sentiment if latest_sentiment else 0.0,
         politics_sentiment=latest_sentiment.politics_sentiment if latest_sentiment else 0.0,
         fed_sentiment=latest_sentiment.fed_sentiment if latest_sentiment else 0.0,
@@ -79,6 +134,64 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
         ml_prediction=prediction.predicted_direction.value if prediction else "NEUTRAL",
         ml_confidence=prediction.confidence if prediction else 0.5,
     )
+
+
+def simulation_result_to_record(result: SimulationResult) -> SimulationRunRecord:
+    """Flatten a completed run for storage. Pure mapping — no I/O, no new run_id reuse.
+
+    Each call mints a fresh `run_id`, so persisting the same result twice writes two
+    rows. That is intentional: the caller persists exactly once, right after the chain
+    returns.
+    """
+    pressure = result.market_pressure
+    return SimulationRunRecord(
+        symbol=result.symbol,
+        simulation_date=result.simulation_date,
+        generated_at=result.generated_at,
+        engine_version=SIMULATION_ENGINE_VERSION,
+        final_short_term_bias=result.final_short_term_bias,
+        final_medium_term_bias=result.final_medium_term_bias,
+        final_confidence=result.final_confidence,
+        total_buy_pressure=pressure.total_buy_pressure,
+        total_sell_pressure=pressure.total_sell_pressure,
+        total_hold_percentage=pressure.total_hold_percentage,
+        weighted_capital_flow=pressure.weighted_capital_flow,
+        dominant_emotion=pressure.dominant_emotion,
+        net_market_bias=pressure.net_market_bias,
+        herding_intensity=pressure.herding_intensity,
+        herding_direction=pressure.herding_direction,
+        capital_weighted_herding=pressure.capital_weighted_herding,
+        ml_prediction=result.ml_prediction,
+        ml_confidence=result.ml_confidence,
+        latest_price=result.latest_price,
+        payload=result.model_dump(mode="json"),
+    )
+
+
+async def persist_simulation_result(
+    result: SimulationResult,
+    store: IDataStore,
+) -> SimulationRunRecord | None:
+    """Append the run to the log. Returns the record, or None if the write failed.
+
+    By the time this runs, the result has already cost real LLM money, so a database
+    problem must never propagate — it is logged and reported, and the caller keeps the
+    result it paid for.
+    """
+    record = simulation_result_to_record(result)
+    try:
+        await store.upsert_simulations([record])
+    except Exception as exc:
+        logger.warning(
+            "simulation_persist_failed symbol=%s date=%s: %r — result not stored",
+            result.symbol, result.simulation_date, exc,
+        )
+        return None
+    logger.info(
+        "simulation_persisted symbol=%s date=%s run_id=%s engine=%s",
+        record.symbol, record.simulation_date, record.run_id, record.engine_version,
+    )
+    return record
 
 
 class FinancialSimulationChain:

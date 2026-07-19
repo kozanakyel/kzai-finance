@@ -28,6 +28,23 @@ simulation
     python main.py simulation --symbol ETHUSDT --lookback-days 7
     python main.py simulation --symbol BTCUSDT --lookback-days 30 --date 2026-05-10
 
+metrics
+    Stylized-facts statistics (fat tails, volatility clustering, tail indices)
+    for a recent window versus full history. Zero LLM calls, zero cost.
+
+    python main.py metrics --symbol BTCUSDT --window 90 --full-window 365
+    python main.py metrics --symbol BTCUSDT --provider-order yfinance,ccxt_kraken
+    python main.py metrics --symbol BTCUSDT --source db --json-out metrics.json
+
+evaluate
+    Track record: scores stored simulation runs against what the market actually
+    did, next to three baselines (XGBoost, always-UP, persistence) measured on
+    the identical set of days. Reads persisted rows only — zero LLM calls.
+
+    python main.py evaluate --symbol BTCUSDT --horizon 1
+    python main.py evaluate --symbol BTCUSDT --all-runs --window 90
+    python main.py evaluate --symbol BTCUSDT --all-engines --json-out track.json
+
 Optional flags (all commands)
 -----------------------------
   --symbol SYMBOL          Trading pair, e.g. BTCUSDT, ETHUSDT  (default: settings.default_symbol)
@@ -63,12 +80,17 @@ from typing import Sequence
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from ai.chains.daily_report_chain import run_daily_report_chain
+from ai.ml.feature_engineering import FeatureEngineer
 from ai.services.reporting.report_translation_service import ReportTranslationService
 from core.config.settings import settings
 from core.domain.reporting import DailyReportRequest
 from infra.db.store import DataStore
 from infra.reporting.markdown_renderer import MarkdownRenderer
 from infra.reporting.pdf_renderer import PdfRenderer
+
+
+DEFAULT_RECENT_WINDOW_DAYS = 90
+DEFAULT_FULL_WINDOW_DAYS = 365
 
 
 def _sep(char: str = "=", width: int = 68) -> None:
@@ -126,6 +148,62 @@ def build_parser() -> argparse.ArgumentParser:
         "--lookback-days", type=int, default=settings.report_default_lookback_days
     )
 
+    metrics_parser = subparsers.add_parser(
+        "metrics",
+        help="Stylized-facts statistics for a symbol (zero LLM cost).",
+    )
+    metrics_parser.add_argument("--symbol", default=settings.default_symbol)
+    metrics_parser.add_argument(
+        "--window", type=int, default=DEFAULT_RECENT_WINDOW_DAYS,
+        help="Recent window in days (default: %(default)s)",
+    )
+    metrics_parser.add_argument(
+        "--full-window", type=int, default=DEFAULT_FULL_WINDOW_DAYS,
+        help="Full-history window in days (default: %(default)s)",
+    )
+    metrics_parser.add_argument(
+        "--source", choices=("provider", "db"), default="provider",
+        help="Where to read closes from (default: %(default)s)",
+    )
+    metrics_parser.add_argument(
+        "--provider-order", default=None,
+        help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken "
+             "(default: settings.price_provider_order)",
+    )
+    metrics_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+
+    evaluate_parser = subparsers.add_parser(
+        "evaluate",
+        help="Track record of stored simulation runs vs baselines (zero LLM cost).",
+    )
+    evaluate_parser.add_argument("--symbol", default=settings.default_symbol)
+    evaluate_parser.add_argument(
+        "--horizon", type=int, default=1,
+        help="Days forward each verdict is judged over (default: %(default)s)",
+    )
+    evaluate_parser.add_argument(
+        "--window", type=int, default=None,
+        help="Only score runs from the last N days (default: all stored runs)",
+    )
+    evaluate_parser.add_argument(
+        "--threshold", type=float, default=None,
+        help="UP/DOWN band edge in percent "
+             f"(default: FeatureEngineer.DIRECTION_THRESHOLD = {FeatureEngineer.DIRECTION_THRESHOLD})",
+    )
+    evaluate_parser.add_argument(
+        "--all-runs", action="store_true", default=False,
+        help="Score every run, not just the latest of each day.",
+    )
+    evaluate_parser.add_argument(
+        "--engine", default=None,
+        help="Pin a specific engine_version (default: the newest present).",
+    )
+    evaluate_parser.add_argument(
+        "--all-engines", action="store_true", default=False,
+        help="Mix all engine versions. Incomparable by construction — prints a warning.",
+    )
+    evaluate_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+
     return parser
 
 
@@ -135,7 +213,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         import sys
 
         args_list = sys.argv[1:]
-    if not args_list or args_list[0] not in {"analysis", "report", "simulation"}:
+    if not args_list or args_list[0] not in {
+        "analysis", "report", "simulation", "metrics", "evaluate"
+    }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
 
@@ -326,7 +406,10 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
         store=store,
     )
     from ai.agents.report_agent import ReportAgent as _RA
-    from ai.chains.financial_simulation_chain import FinancialSimulationChain
+    from ai.chains.financial_simulation_chain import (
+        FinancialSimulationChain,
+        persist_simulation_result,
+    )
     from core.domain.reporting import DailyReportRequest
 
     request = DailyReportRequest(
@@ -337,6 +420,10 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     snapshot = _RA.build_market_snapshot(request, result_dict)
     sim_chain = FinancialSimulationChain()
     sim = await sim_chain.run(snapshot)
+
+    # Append to the run log before printing: the run has already been paid for, and
+    # persist_simulation_result never raises — a failed write returns None.
+    record = await persist_simulation_result(sim, store)
 
     _sep()
     print("  SIMULATION RESULT")
@@ -372,7 +459,228 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
         print("  Warnings:")
         for w in sim.warnings:
             print(f"  - {w}")
+    _sep("-")
+    if record is not None:
+        print(f"  Stored run_id    : {record.run_id}")
+        print(f"  Engine version   : {record.engine_version}")
+    else:
+        print("  Stored run_id    : NOT STORED — persistence failed (see logs above)")
     _sep()
+
+
+async def _load_closes_from_provider(
+    symbol: str, days: int, provider_order: list[str] | None
+) -> tuple[list[float], str]:
+    from datetime import timedelta
+
+    from infra.services.providers.factory import create_price_provider
+
+    provider = create_price_provider(provider_order)
+    # A few extra calendar days so weekends/gaps still leave `days` bars.
+    start = datetime.utcnow() - timedelta(days=int(days * 1.15) + 5)
+    bars = await provider.get_ohlcv(symbol, "1d", start)
+    return [b.close for b in bars], (bars[-1].provider if bars else provider.provider_name)
+
+
+async def _load_closes_from_db(symbol: str, days: int) -> tuple[list[float], str]:
+    from datetime import timedelta
+
+    store = DataStore()
+    await store.initialize()
+    end = date.today()
+    prices = await store.fetch_prices(symbol, end - timedelta(days=days), end)
+    return [p.close for p in sorted(prices, key=lambda p: p.date)], "database"
+
+
+def _fmt_metric(value: float | None, digits: int = 4) -> str:
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
+async def handle_metrics_command(args: argparse.Namespace) -> None:
+    """Stylized-facts statistics for one symbol. Zero LLM calls, zero cost."""
+    from core.analytics import (
+        compute_stylized_facts,
+        latest_rsi,
+        stylized_facts_distance,
+    )
+
+    provider_order = (
+        [p.strip() for p in args.provider_order.split(",") if p.strip()]
+        if args.provider_order
+        else None
+    )
+
+    if args.source == "db":
+        closes, source_name = await _load_closes_from_db(args.symbol, args.full_window)
+    else:
+        closes, source_name = await _load_closes_from_provider(
+            args.symbol, args.full_window, provider_order
+        )
+
+    if len(closes) < 2:
+        print(f"No usable price history for {args.symbol} from {source_name}.")
+        return
+
+    full = compute_stylized_facts(prices=closes, label=f"full_{args.full_window}d")
+    recent = compute_stylized_facts(
+        prices=closes[-(args.window + 1):], label=f"recent_{args.window}d"
+    )
+    drift = stylized_facts_distance(recent, full)
+
+    _sep()
+    print("  STYLIZED FACTS")
+    _sep()
+    print(f"  Symbol           : {args.symbol}")
+    print(f"  Source           : {source_name}")
+    print(f"  Closes loaded    : {len(closes)}")
+    print(f"  Latest RSI(14)   : {_fmt_metric(latest_rsi(closes), 2)}")
+    _sep("-")
+    print(f"  {'Metric':<28}{recent.label:>14}{full.label:>14}")
+    _sep("-")
+    rows = [
+        ("observations", float(recent.n_observations), float(full.n_observations), 0),
+        ("std_return (daily sigma)", recent.std_return, full.std_return, 5),
+        ("excess_kurtosis", recent.excess_kurtosis, full.excess_kurtosis, 3),
+        ("acf_return_1", recent.acf_return_1, full.acf_return_1, 3),
+        ("acf_abs_1", recent.acf_abs_1, full.acf_abs_1, 3),
+        ("acf_abs_5", recent.acf_abs_5, full.acf_abs_5, 3),
+        ("acf_abs_10", recent.acf_abs_10, full.acf_abs_10, 3),
+        ("acf_abs_20", recent.acf_abs_20, full.acf_abs_20, 3),
+        ("volatility_clustering", recent.volatility_clustering_score,
+         full.volatility_clustering_score, 3),
+        ("hill_right (pump tail)", recent.hill_right, full.hill_right, 3),
+        ("hill_left (crash tail)", recent.hill_left, full.hill_left, 3),
+    ]
+    for label, recent_value, full_value, digits in rows:
+        print(f"  {label:<28}{_fmt_metric(recent_value, digits):>14}"
+              f"{_fmt_metric(full_value, digits):>14}")
+    _sep("-")
+    print(f"  Regime drift (recent vs full): {drift.distance:.4f}"
+          f"   [0 = identical fingerprint]")
+    if drift.contributions:
+        print("  Largest contributors:")
+        for c in drift.contributions[:3]:
+            print(f"    {c.metric:<24} w={c.weight:<5.3f} "
+                  f"recent={c.model_value:<10.4f} full={c.real_value:<10.4f} "
+                  f"contrib={c.contribution:.4f}")
+    if drift.skipped_metrics:
+        print(f"  Skipped (insufficient data): {', '.join(drift.skipped_metrics)}")
+    _sep()
+    print("  Zero LLM calls. For informational purposes only. Not financial advice.")
+    _sep()
+
+    if args.json_out:
+        payload = {
+            "symbol": args.symbol,
+            "source": source_name,
+            "closes_loaded": len(closes),
+            "latest_rsi": latest_rsi(closes),
+            "recent": recent.model_dump(),
+            "full": full.model_dump(),
+            "drift": drift.model_dump(),
+        }
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
+        print(f"  JSON written to {args.json_out}")
+
+
+def _fmt_rate(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1%}"
+
+
+async def handle_evaluate_command(args: argparse.Namespace) -> None:
+    """Track record of stored simulation runs. Reads the DB only — zero cost."""
+    from datetime import timedelta
+
+    from ai.ml.track_record import evaluate_track_record
+    from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
+
+    store = DataStore()
+    await store.initialize()
+    simulations = await store.fetch_all_simulations(args.symbol)
+    prices = await store.fetch_all_prices(args.symbol)
+
+    if args.window:
+        cutoff = date.today() - timedelta(days=args.window)
+        simulations = [r for r in simulations if r.simulation_date >= cutoff]
+
+    if not simulations:
+        print(f"No stored simulation runs for {args.symbol}. Run `main.py simulation` first.")
+        return
+
+    report = evaluate_track_record(
+        simulations=simulations,
+        prices=prices,
+        horizon_days=args.horizon,
+        threshold_pct=args.threshold,
+        latest_run_only=not args.all_runs,
+        engine_version=args.engine,
+        all_engines=args.all_engines,
+    )
+
+    _sep()
+    print("  TRACK RECORD")
+    _sep()
+    print(f"  Symbol           : {report.symbol}")
+    print(f"  Horizon          : {report.horizon_days}d   "
+          f"Threshold: +/-{report.threshold_pct:.2f}%")
+    print(f"  Engine(s) scored : {', '.join(report.engine_versions) or 'n/a'}")
+    print(f"  Run policy       : {'all runs' if args.all_runs else 'latest run per day'}")
+    _sep("-")
+    print(f"  Runs available   : {report.n_runs_available}")
+    print(f"  Excluded (engine): {report.n_runs_excluded_by_engine}")
+    print(f"  Superseded       : {report.n_runs_superseded}")
+    print(f"  Not yet scoreable: {report.n_skipped_no_realized_price}  (no realized close)")
+    print(f"  Evaluated days   : {report.n_evaluated}")
+    _sep("-")
+    print(f"  Hit rate             : {_fmt_rate(report.hit_rate)}"
+          f"   ({report.n_evaluated} days)")
+    print(f"  Directional hit rate : {_fmt_rate(report.directional_hit_rate)}"
+          f"   ({report.n_directional} days, realized-NEUTRAL excluded)")
+    _sep("-")
+    print("  Baselines (same evaluated days)")
+    print(f"    XGBoost        : {_fmt_rate(report.baselines.xgboost)}")
+    print(f"    Always UP      : {_fmt_rate(report.baselines.always_up)}")
+    print(f"    Persistence    : {_fmt_rate(report.baselines.persistence)}"
+          f"   ({report.baselines.persistence_n} days)")
+    _sep("-")
+    print(f"  {'Predicted bias':<18}{'n':>5}{'hits':>7}{'hit rate':>12}")
+    for row in report.bias_breakdown:
+        print(f"  {row.bias:<18}{row.n:>5}{row.hits:>7}{_fmt_rate(row.hit_rate):>12}")
+    _sep("-")
+    print(f"  {'Confidence bucket':<18}{'n':>5}{'hits':>7}{'observed':>12}{'mean conf':>12}")
+    for index, bucket in enumerate(report.calibration):
+        # The top bucket is closed on the right so confidence 1.0 has a home.
+        closing = "]" if index == len(report.calibration) - 1 else ")"
+        label = f"[{bucket.lower:.1f}-{bucket.upper:.1f}{closing}"
+        print(f"  {label:<18}{bucket.n:>5}{bucket.hits:>7}"
+              f"{_fmt_rate(bucket.observed_accuracy):>12}"
+              f"{_fmt_rate(bucket.mean_confidence):>12}")
+
+    if report.days:
+        _sep("-")
+        print(f"  {'Date':<12}{'predicted':>11}{'realized':>10}{'move':>9}"
+              f"{'conf':>7}{'hit':>5}")
+        for day in report.days:
+            print(f"  {str(day.simulation_date):<12}{day.predicted:>11}{day.realized:>10}"
+                  f"{day.pct_change:>+8.2f}%{day.confidence:>7.0%}"
+                  f"{('OK' if day.hit else 'X'):>5}")
+
+    _sep()
+    if args.all_engines and len(report.engine_versions) > 1:
+        print("  WARNING: --all-engines mixes incomparable runs. Prompt and aggregation")
+        print("  changes between engine versions make these hit rates non-equivalent.")
+    if not report.is_statistically_credible:
+        print(f"  CAVEAT: {report.n_evaluated} evaluated day(s) is below the "
+              f"{MIN_CREDIBLE_SAMPLE}-day minimum for a")
+        print("  meaningful hit rate. These numbers are a plumbing check, not a track record.")
+    print("  Zero LLM calls. For informational purposes only. Not financial advice.")
+    _sep()
+
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump(report.model_dump(), handle, ensure_ascii=False, indent=2, default=str)
+        print(f"  JSON written to {args.json_out}")
 
 
 async def main_async(argv: Sequence[str] | None = None):
@@ -394,6 +702,10 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_report_command(args)
     if args.command == "simulation":
         return await handle_simulation_command(args)
+    if args.command == "metrics":
+        return await handle_metrics_command(args)
+    if args.command == "evaluate":
+        return await handle_evaluate_command(args)
     return await handle_analysis_command(args)
 
 

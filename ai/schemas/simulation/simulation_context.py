@@ -9,6 +9,24 @@ from pydantic import BaseModel
 from ai.schemas.simulation.scenario import OracleScenarioSet
 
 
+class ContextMarketStats(BaseModel):
+    """Regime statistics for the lookback window, from ``core.analytics``.
+
+    Distinct from ``SimulationContext.volatility``, which is a single bar's
+    intraday range ``(high - low) / open * 100``. ``realized_vol_pct`` here is
+    the close-to-close daily sigma over the whole window — a different number
+    with a similar name, so prompts must say which one they mean.
+
+    Metrics are nullable by the WS1 rule: a window too short for a moment
+    yields ``None`` rather than an invented value.
+    """
+
+    realized_vol_pct: Optional[float] = None   # daily sigma of log returns, in percent
+    excess_kurtosis: Optional[float] = None    # 0 = normal, >0 = fat tails
+    n_observations: int = 0                    # log returns behind these numbers
+    vol_regime: str = "unknown"                # "low" | "normal" | "high" | "unknown"
+
+
 class SimulationContext(BaseModel):
     """Immutable shared input bundle for all simulation agents.
 
@@ -23,8 +41,9 @@ class SimulationContext(BaseModel):
     latest_price: float
     price_change_24h_pct: float
     price_change_7d_pct: float
-    volatility: float                   # most recent daily volatility %
-    rsi: Optional[float] = None
+    volatility: float                   # latest bar's intraday range %, not window sigma
+    rsi: Optional[float] = None         # Wilder RSI(14); None below 15 closes
+    market_stats: Optional[ContextMarketStats] = None
     overall_sentiment: float            # -1.0 to +1.0
     politics_sentiment: float = 0.0
     fed_sentiment: float = 0.0

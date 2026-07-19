@@ -2,7 +2,13 @@
 
 These tests verify the full pipeline wires together correctly without
 making real LLM API calls.  Each LLM service is replaced with an AsyncMock
-that returns plausible JSON so every agent can parse a valid response.
+returning a plausible response.
+
+The mocks must return **parsed schema objects**, not JSON strings: every
+`*Service.execute()` in `ai/services/simulation/` is typed
+`-> Schema` and does the `json.loads` itself.  Returning strings here made all
+agents raise `AttributeError`, silently fall back to their neutral defaults, and
+the chain then only ever exercised the fallback path.
 """
 from __future__ import annotations
 
@@ -20,7 +26,11 @@ from ai.chains.financial_simulation_chain import (
 from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
 from ai.schemas.simulation.game_theory import GameTheoryEvaluation, TrapType
 from ai.schemas.simulation.market_maker import MarketMakerDecision
-from ai.schemas.simulation.personality import FinancialPersonalityType, MarketAction
+from ai.schemas.simulation.personality import (
+    FinancialPersonalityType,
+    MarketAction,
+    PersonalityDecision,
+)
 from ai.schemas.simulation.population import MarketPressureResult
 from ai.schemas.simulation.scenario import OracleScenarioSet, ScenarioType
 from ai.schemas.simulation.simulation_context import SimulationContext
@@ -62,10 +72,10 @@ def _make_sentiment(d: date) -> DailySentiment:
 
 
 def _make_prediction() -> PredictionResult:
-    from core.domain.entities import MarketDirection
+    from core.domain.entities import PriceDirection
     return PredictionResult(
         prediction_date=date(2026, 1, 15),
-        predicted_direction=MarketDirection.UP,
+        predicted_direction=PriceDirection.UP,
         confidence=0.72,
         explanation="Strong uptrend.",
         feature_importance={},
@@ -95,8 +105,8 @@ def _make_snapshot() -> MarketSnapshot:
     )
 
 
-def _personality_json(ptype: str, action: str = "BUY") -> str:
-    return json.dumps({
+def _personality_decision(ptype: str, action: str = "BUY") -> PersonalityDecision:
+    return PersonalityDecision.model_validate({
         "personality_type": ptype,
         "action": action,
         "confidence": 0.75,
@@ -107,8 +117,8 @@ def _personality_json(ptype: str, action: str = "BUY") -> str:
     })
 
 
-def _scenario_json() -> str:
-    return json.dumps({
+def _scenario_set() -> OracleScenarioSet:
+    return OracleScenarioSet.model_validate({
         "scenarios": [
             {
                 "scenario_type": "bull",
@@ -140,8 +150,8 @@ def _scenario_json() -> str:
     })
 
 
-def _market_maker_json() -> str:
-    return json.dumps({
+def _market_maker_decision() -> MarketMakerDecision:
+    return MarketMakerDecision.model_validate({
         "short_term_bias": "bullish",
         "long_term_bias": "neutral",
         "preferred_strategy": "accumulation_on_dips",
@@ -152,8 +162,8 @@ def _market_maker_json() -> str:
     })
 
 
-def _game_theory_json() -> str:
-    return json.dumps({
+def _game_theory_evaluation() -> GameTheoryEvaluation:
+    return GameTheoryEvaluation.model_validate({
         "trap_type": "none",
         "trap_probability": 0.15,
         "dominant_group": "institutional_buyers",
@@ -178,6 +188,10 @@ def test_build_simulation_context_from_snapshot() -> None:
     assert ctx.ml_prediction == "UP"
     assert ctx.ml_confidence == pytest.approx(0.72)
     assert ctx.overall_sentiment == pytest.approx(0.35)
+    # Two closes is below every window: RSI(14) needs 15, the moments need 5.
+    # Null here is the correct answer, not a gap to fill in.
+    assert ctx.rsi is None
+    assert ctx.market_stats is None
 
 
 def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
@@ -190,6 +204,8 @@ def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
     ctx = build_simulation_context(snapshot)
     assert ctx.latest_price == pytest.approx(0.0)
     assert ctx.ml_prediction == "NEUTRAL"
+    assert ctx.rsi is None
+    assert ctx.market_stats is None
 
 
 # ---------------------------------------------------------------------------
@@ -202,7 +218,7 @@ async def test_simulation_chain_returns_simulation_result() -> None:
     snapshot = _make_snapshot()
 
     personality_responses = {
-        ptype: _personality_json(ptype.value)
+        ptype: _personality_decision(ptype.value)
         for ptype in FinancialPersonalityType
     }
 
@@ -212,13 +228,13 @@ async def test_simulation_chain_returns_simulation_result() -> None:
 
     with (
         patch("ai.services.simulation.scenario_generator_service.ScenarioGeneratorService.execute",
-              new=AsyncMock(return_value=_scenario_json())),
+              new=AsyncMock(return_value=_scenario_set())),
         patch("ai.services.simulation.market_maker_service.MarketMakerService.execute",
-              new=AsyncMock(return_value=_market_maker_json())),
+              new=AsyncMock(return_value=_market_maker_decision())),
         patch("ai.services.simulation.game_theory_service.GameTheoryService.execute",
-              new=AsyncMock(return_value=_game_theory_json())),
+              new=AsyncMock(return_value=_game_theory_evaluation())),
         patch("ai.services.simulation.personality_decision_service.PersonalityDecisionService.execute",
-              new=AsyncMock(side_effect=lambda prompt: _personality_json("fomo_trader"))),
+              new=AsyncMock(side_effect=lambda prompt: _personality_decision("fomo_trader"))),
     ):
         chain = FinancialSimulationChain()
         result = await chain.run(snapshot)
@@ -236,6 +252,19 @@ async def test_simulation_chain_returns_simulation_result() -> None:
     assert isinstance(result.generated_at, datetime)
     assert isinstance(result.warnings, list)
 
+    # WS4: the result echoes its own inputs so a persisted row can be scored
+    # against the XGBoost baseline without rejoining prices or predictions.
+    assert result.ml_prediction == "UP"
+    assert result.ml_confidence == pytest.approx(0.72)
+    assert result.latest_price == pytest.approx(95000.0)
+
+    # WS4: herding is computed by the zero-LLM population agent, so it is
+    # populated even though every personality service is mocked. All 6 mocked
+    # archetypes BUY, so the crowd is maximally one-sided.
+    assert result.market_pressure.herding_intensity == pytest.approx(1.0, abs=1e-4)
+    assert result.market_pressure.herding_direction == pytest.approx(1.0, abs=1e-4)
+    assert result.market_pressure.capital_weighted_herding == pytest.approx(1.0, abs=1e-4)
+
 
 @pytest.mark.asyncio
 async def test_simulation_chain_result_is_json_serializable() -> None:
@@ -244,13 +273,13 @@ async def test_simulation_chain_result_is_json_serializable() -> None:
 
     with (
         patch("ai.services.simulation.scenario_generator_service.ScenarioGeneratorService.execute",
-              new=AsyncMock(return_value=_scenario_json())),
+              new=AsyncMock(return_value=_scenario_set())),
         patch("ai.services.simulation.market_maker_service.MarketMakerService.execute",
-              new=AsyncMock(return_value=_market_maker_json())),
+              new=AsyncMock(return_value=_market_maker_decision())),
         patch("ai.services.simulation.game_theory_service.GameTheoryService.execute",
-              new=AsyncMock(return_value=_game_theory_json())),
+              new=AsyncMock(return_value=_game_theory_evaluation())),
         patch("ai.services.simulation.personality_decision_service.PersonalityDecisionService.execute",
-              new=AsyncMock(side_effect=lambda prompt: _personality_json("fomo_trader"))),
+              new=AsyncMock(side_effect=lambda prompt: _personality_decision("fomo_trader"))),
     ):
         chain = FinancialSimulationChain()
         result = await chain.run(snapshot)
@@ -270,13 +299,13 @@ async def test_simulation_chain_scenario_count_in_range() -> None:
 
     with (
         patch("ai.services.simulation.scenario_generator_service.ScenarioGeneratorService.execute",
-              new=AsyncMock(return_value=_scenario_json())),
+              new=AsyncMock(return_value=_scenario_set())),
         patch("ai.services.simulation.market_maker_service.MarketMakerService.execute",
-              new=AsyncMock(return_value=_market_maker_json())),
+              new=AsyncMock(return_value=_market_maker_decision())),
         patch("ai.services.simulation.game_theory_service.GameTheoryService.execute",
-              new=AsyncMock(return_value=_game_theory_json())),
+              new=AsyncMock(return_value=_game_theory_evaluation())),
         patch("ai.services.simulation.personality_decision_service.PersonalityDecisionService.execute",
-              new=AsyncMock(side_effect=lambda prompt: _personality_json("fomo_trader"))),
+              new=AsyncMock(side_effect=lambda prompt: _personality_decision("fomo_trader"))),
     ):
         chain = FinancialSimulationChain()
         result = await chain.run(snapshot)
@@ -291,13 +320,13 @@ async def test_simulation_chain_market_pressure_sums_to_one() -> None:
 
     with (
         patch("ai.services.simulation.scenario_generator_service.ScenarioGeneratorService.execute",
-              new=AsyncMock(return_value=_scenario_json())),
+              new=AsyncMock(return_value=_scenario_set())),
         patch("ai.services.simulation.market_maker_service.MarketMakerService.execute",
-              new=AsyncMock(return_value=_market_maker_json())),
+              new=AsyncMock(return_value=_market_maker_decision())),
         patch("ai.services.simulation.game_theory_service.GameTheoryService.execute",
-              new=AsyncMock(return_value=_game_theory_json())),
+              new=AsyncMock(return_value=_game_theory_evaluation())),
         patch("ai.services.simulation.personality_decision_service.PersonalityDecisionService.execute",
-              new=AsyncMock(side_effect=lambda prompt: _personality_json("fomo_trader"))),
+              new=AsyncMock(side_effect=lambda prompt: _personality_decision("fomo_trader"))),
     ):
         chain = FinancialSimulationChain()
         result = await chain.run(snapshot)
@@ -313,13 +342,13 @@ async def test_simulation_chain_game_theory_has_disclaimer() -> None:
 
     with (
         patch("ai.services.simulation.scenario_generator_service.ScenarioGeneratorService.execute",
-              new=AsyncMock(return_value=_scenario_json())),
+              new=AsyncMock(return_value=_scenario_set())),
         patch("ai.services.simulation.market_maker_service.MarketMakerService.execute",
-              new=AsyncMock(return_value=_market_maker_json())),
+              new=AsyncMock(return_value=_market_maker_decision())),
         patch("ai.services.simulation.game_theory_service.GameTheoryService.execute",
-              new=AsyncMock(return_value=_game_theory_json())),
+              new=AsyncMock(return_value=_game_theory_evaluation())),
         patch("ai.services.simulation.personality_decision_service.PersonalityDecisionService.execute",
-              new=AsyncMock(side_effect=lambda prompt: _personality_json("fomo_trader"))),
+              new=AsyncMock(side_effect=lambda prompt: _personality_decision("fomo_trader"))),
     ):
         chain = FinancialSimulationChain()
         result = await chain.run(snapshot)

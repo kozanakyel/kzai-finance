@@ -31,3 +31,16 @@ class MarketPressureResult(BaseModel):
     bias_strength: float = Field(ge=0.0, le=1.0)
     decisions: list[PersonalityDecision] = Field(default_factory=list)
     total_market_impact: float = 0.0   # sum of all individual impacts
+
+    # ── Herding (Kamyab ABM), measured two ways ──────────────────────────────
+    #
+    # Headcount herding counts archetypes; capital herding weights them by
+    # market_impact. They diverge exactly when the crowd and the capital sit on
+    # opposite sides — 5 small cohorts buying while the whale sells — which is
+    # the signal the market maker and game theorist are looking for.
+    #
+    # CAVEAT: N = 6 archetypes, not 6 traders. This is archetype-level herding;
+    # a real population arrives with the M2 numeric engine.
+    herding_intensity: float | None = None        # |D-S|/N in [0, 1], headcount
+    herding_direction: float | None = None        # (D-S)/N in [-1, 1], headcount
+    capital_weighted_herding: float | None = None  # (D-S)/N weighted by market_impact

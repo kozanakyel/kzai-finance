@@ -60,7 +60,14 @@ class PersonalityDecision(BaseModel):
     time_horizon: TimeHorizon = TimeHorizon.SHORT_TERM
     risk_level: RiskLevel = RiskLevel.MEDIUM
     reasoning: str = ""
-    market_impact: float = 0.0  # computed: population_share × capital_share × confidence
+    market_impact: float = 0.0  # computed in the agent: capital_share × confidence
+
+    # True when the LLM call failed and this is the agent's neutral HOLD fallback,
+    # not a decision the cohort actually made. Without it a persisted run cannot
+    # distinguish "this cohort chose to hold" from "this cohort never answered" —
+    # and a track record that cannot tell those apart is misleading about its own
+    # inputs. Set only by FinancialPersonalityAgent's error path.
+    is_fallback: bool = False
 
     @field_validator("market_impact", mode="before")
     @classmethod

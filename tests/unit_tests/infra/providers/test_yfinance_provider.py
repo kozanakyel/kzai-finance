@@ -8,6 +8,23 @@ import pytest
 from core.interfaces.financial_data_provider import OHLCVBar
 from infra.services.providers.yfinance_provider import YFinanceDataProvider
 
+# Errors that mean "our code is wrong", not "the network is down". A bare
+# `except Exception: pytest.skip(...)` once hid a TypeError here for months and
+# kept a completely broken provider green — these must always re-raise.
+_BUG_ERRORS = (TypeError, AttributeError, NameError, KeyError, IndexError)
+
+
+async def _fetch_or_skip(provider, interval, start, end):
+    """Fetch bars; skip only on genuine unavailability, never on a code bug."""
+    try:
+        return await provider.get_ohlcv("BTCUSDT", interval, start, end)
+    except ImportError:
+        pytest.skip("yfinance not installed")
+    except _BUG_ERRORS:
+        raise
+    except Exception as exc:
+        pytest.skip(f"yfinance unavailable (network/upstream): {exc}")
+
 
 def test_normalize_symbol_btcusdt() -> None:
     provider = YFinanceDataProvider()
@@ -40,12 +57,7 @@ async def test_get_ohlcv_returns_ohlcvbars():
     provider = YFinanceDataProvider()
     end = datetime.utcnow()
     start = end - timedelta(days=5)
-    try:
-        bars = await provider.get_ohlcv("BTCUSDT", "1h", start, end)
-    except ImportError:
-        pytest.skip("yfinance not installed")
-    except Exception as exc:
-        pytest.skip(f"yfinance unavailable: {exc}")
+    bars = await _fetch_or_skip(provider, "1h", start, end)
     assert isinstance(bars, list)
     assert len(bars) > 0
     assert all(isinstance(b, OHLCVBar) for b in bars)
@@ -58,10 +70,7 @@ async def test_buy_sell_fields_are_none():
     provider = YFinanceDataProvider()
     end = datetime.utcnow()
     start = end - timedelta(days=3)
-    try:
-        bars = await provider.get_ohlcv("BTCUSDT", "1h", start, end)
-    except (ImportError, Exception):
-        pytest.skip("yfinance not available")
+    bars = await _fetch_or_skip(provider, "1h", start, end)
     if not bars:
         pytest.skip("No bars returned")
     assert all(b.buy_volume is None for b in bars)

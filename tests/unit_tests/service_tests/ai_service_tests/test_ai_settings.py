@@ -41,4 +41,4 @@ def test_report_writer_config_has_json_format():
 
 def test_concurrency_limit_default():
     from ai.config.ai_settings import AI_SETTINGS
-    assert AI_SETTINGS.LLM_CONCURRENCY_LIMIT == 10
+    assert AI_SETTINGS.LLM_CONCURRENCY_LIMIT == 7

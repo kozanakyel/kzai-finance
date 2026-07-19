@@ -161,10 +161,12 @@ sequenceDiagram
 Markets are not driven by price alone — they are driven by **people with different beliefs, risk appetites, and capital**. KZAI Finance models six behavioral archetypes drawn from behavioral finance research, each with a calibrated population share and capital weight. Their simulated decisions are aggregated into a quantitative **Market Pressure Result**.
 
 ```
-Market Pressure = Σ (population_share × capital_share × confidence) per action
+Market Pressure = Σ (capital_share × confidence) per action
 ```
 
-This formula ensures that a Whale (3% of traders, 35% of capital) outweighs 10× as many FOMO Traders (25% of traders, 10% of capital) when confidence levels are equal.
+This formula ensures that a Whale (3% of traders, 35% of capital) outweighs 10× as many FOMO Traders (25% of traders, 10% of capital) when confidence levels are equal — price is moved by money, not by headcount.
+
+`capital_share` is a cohort's share of *total* market capital and the shares sum to 1.0, so cohort size is already reflected in it. `population_share` is context for the LLM ("you are 25% of participants"), not an impact multiplier — including it would count size twice and shrink the whale's influence below the cautious investor's. See [docs/plans/002-market-impact-formula.md](docs/plans/002-market-impact-formula.md).
 
 ### Personality Profiles
 
@@ -262,6 +264,9 @@ SimulationResult(
     final_confidence=0.71,
     invalidation_condition="Close below 90k for 3 consecutive days",
     risk_warning="High volatility — leverage exposure elevated",
+    ml_prediction="UP",                # echoed from the context so a stored run
+    ml_confidence=0.72,                # can be scored against XGBoost on its own
+    latest_price=95000.0,
     market_pressure=MarketPressureResult(
         total_buy_pressure=0.62,
         total_sell_pressure=0.18,
@@ -270,7 +275,11 @@ SimulationResult(
         dominant_emotion="greed",
         net_market_bias="bullish",
         bias_strength=0.72,
-    ),
+        herding_intensity=0.67,          # |D-S|/N over the 6 archetypes
+        herding_direction=0.67,          # +1 = everyone buying, -1 = everyone selling
+        capital_weighted_herding=-0.20,  # the same split weighted by capital
+    ),                                   # headcount + / capital - = the crowd and
+                                         # the capital are on opposite sides
     scenarios=OracleScenarioSet(
         scenarios=[...],              # 3-5 FutureScenario with probability weights
         dominant_scenario="bull",
@@ -442,11 +451,12 @@ juve/
 │   │       ├── personality_prompts.py   # 6 system prompts + build_personality_prompt()
 │   │       ├── scenario_prompt.py       # build_scenario_prompt()
 │   │       ├── game_theory_prompt.py    # build_game_theory_prompt()
-│   │       └── market_maker_prompt.py   # build_market_maker_prompt()
+│   │       ├── market_maker_prompt.py   # build_market_maker_prompt()
+│   │       └── population_summary.py    # crowd summary lines shared by MM + GT
 │   ├── schemas/simulation/
-│   │   ├── simulation_context.py        # SimulationContext (shared input bundle)
+│   │   ├── simulation_context.py        # SimulationContext (+ ContextMarketStats)
 │   │   ├── personality.py               # FinancialPersonalityType, PersonalityDecision
-│   │   ├── population.py                # MarketPressureResult
+│   │   ├── population.py                # MarketPressureResult (+ herding)
 │   │   ├── scenario.py                  # OracleScenarioSet, FutureScenario
 │   │   ├── game_theory.py               # GameTheoryEvaluation, TrapType
 │   │   ├── market_maker.py              # MarketMakerDecision
@@ -471,7 +481,7 @@ juve/
 │
 ├── infra/
 │   ├── db/
-│   │   ├── repositories.py              # Price/News/Sentiment repos
+│   │   ├── repositories.py              # Price/News/Sentiment/Simulation repos
 │   │   ├── vector_repository.py         # pgvector semantic search
 │   │   └── uow.py                       # Unit of Work pattern
 │   ├── llm/
@@ -590,7 +600,107 @@ Run the simulation without generating a full report (faster, no PDF):
 python main.py simulation --symbol BTCUSDT --date 2026-03-11 --lookback-days 30
 ```
 
-Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory, market maker.
+Output: full `SimulationResult` printed to terminal — bias, pressure, scenarios, game theory,
+market maker — and **appended to the `simulation_runs` table**, which prints its `run_id`.
+
+That table is an **append-only log**: the primary key is a per-run UUID and `(symbol, date)` is a
+non-unique index, so re-running a day adds a row rather than overwriting the earlier verdict. LLM
+output is stochastic, and a track record whose history can be rewritten is not a track record. Each
+row carries the extracted scalars (bias, pressure, herding, the echoed XGBoost prediction) plus the
+complete `SimulationResult` as JSONB, so a stored run can be replayed in full.
+Run `python -m alembic upgrade head` once to create it.
+Design notes: [docs/plans/004-simulation-persistence.md](docs/plans/004-simulation-persistence.md).
+
+### Market Statistics (Stylized Facts)
+
+Statistical fingerprint of a symbol — fat tails, volatility clustering, tail indices —
+comparing a recent window against full history. **Zero LLM calls, zero cost.**
+
+```bash
+python main.py metrics --symbol BTCUSDT --window 90 --full-window 365
+python main.py metrics --symbol BTCUSDT --provider-order yfinance,ccxt_kraken   # no API key
+python main.py metrics --symbol BTCUSDT --source db --json-out metrics.json
+```
+
+Output: `excess_kurtosis`, `|r|` autocorrelation at lags 1/5/10/20, left and right
+Hill tail indices, RSI, and the drift distance between the two windows. Real BTC over
+365 days scores excess kurtosis ≈ 6.9, `acf_abs_1` ≈ 0.20, Hill right 4.25 / left 3.18
+— crashes are heavier than pumps.
+
+The same `stylized_facts_distance()` becomes the realism score of the numeric
+population engine (M2) and the fitness function of the genetic calibrator (M3).
+Design notes: [docs/plans/001-stylized-facts-foundation.md](docs/plans/001-stylized-facts-foundation.md).
+
+The simulation reads the same module: every run now carries a real RSI(14), the window's
+realized volatility and excess kurtosis (`vol_regime`: low / normal / high), and **herding
+measured two ways** — by archetype headcount and weighted by capital. When those two point
+opposite ways, the crowd and the capital are on opposite sides, which is what the market-maker
+and game-theory agents treat as a trap setup.
+Design notes: [docs/plans/003-context-enrichment.md](docs/plans/003-context-enrichment.md).
+
+### Track Record
+
+Scores stored simulation runs against what the market actually did. Reads persisted rows only —
+**zero LLM calls, zero cost.**
+
+```bash
+python main.py evaluate --symbol BTCUSDT --horizon 1
+python main.py evaluate --symbol BTCUSDT --all-runs --window 90
+python main.py evaluate --symbol BTCUSDT --json-out track_record.json
+```
+
+Output: hit rate, directional hit rate (realized-NEUTRAL days excluded, so a flat market can't
+flatter a permanently-neutral forecaster), per-bias breakdown, calibration buckets, and a per-day
+audit trail — next to **three baselines scored on the identical set of days**: XGBoost (the
+prediction echoed onto each row when the run was made), always-UP, and persistence.
+
+A hit rate on its own is marketing; the baselines are what make it information. Three policies keep
+the number honest:
+
+- **Engine segmentation** — only the newest `engine_version` is scored by default, because prompt
+  changes make earlier runs incomparable (`--engine` pins one, `--all-engines` mixes with a warning).
+- **One run per day** — the log is append-only and same-day runs genuinely disagree, so the latest
+  run counts and the rest are reported as superseded (`--all-runs` overrides).
+- **A sample-size caveat below 30 evaluated days**, printed in the output itself.
+
+Design notes: [docs/plans/005-track-record-evaluator.md](docs/plans/005-track-record-evaluator.md).
+
+### Daily Scheduled Runs
+
+The evaluator can only score days that were actually run, so the track record grows with the
+calendar. `scripts/daily_run.py` runs the simulation once per symbol per day and appends it to the
+log — roughly **11 mini-class LLM calls, ~$0.035 per symbol per day** (~$1/month for one symbol).
+
+```bash
+python scripts/daily_run.py --dry-run                              # cost estimate, spends nothing
+python scripts/daily_run.py --symbols BTCUSDT --skip-if-exists     # the scheduled invocation
+python scripts/daily_run.py --symbols BTCUSDT,ETHUSDT              # multi-symbol
+python scripts/daily_run.py --help                                 # Task Scheduler registration
+```
+
+It isolates per-symbol failures, and re-reads the row afterwards to catch the case where the chain
+succeeds but `persist_simulation_result` swallows a write error. `--skip-if-exists` is the
+double-spend guard: `simulation_runs` is append-only, so an unattended retry costs money and adds a
+duplicate rather than overwriting.
+
+**Backfilling old dates is deliberately not supported.** `build_news_user_prompt` sends only
+`{target_date, asset}` to Perplexity with no published-before filter, so researching a past date
+returns articles written *after* it. That hindsight would leak into the sentiment feature and
+inflate the very hit rate this project exists to report honestly. Score days forward only.
+
+### Running Without a Binance API Key
+
+Every provider except Binance works unauthenticated:
+
+```bash
+PRICE_PROVIDER_ORDER=yfinance,ccxt_kraken python main.py metrics --symbol BTCUSDT
+```
+
+Measured over 425 BTCUSDT daily bars, the stylized facts are effectively identical
+across `binance`, `yfinance`, `ccxt_kraken` and `ccxt_binance` (fingerprint distance
+≤ 0.001, versus 0.6–0.7 for a genuine change of market regime). The only feature
+lost is Binance's taker buy/sell split, which `PriceAgent` neutralises to
+`buy_sell_ratio = 1.0`.
 
 ### Default Parameters
 
@@ -600,7 +710,10 @@ Output: full `SimulationResult` printed to terminal — bias, pressure, scenario
 | `--lookback-days` | `30` | `settings.report_default_lookback_days` |
 | `--formats` | `md,pdf` | — |
 | `--max-sources` | `8` | `settings.report_max_sources` |
-| `--simulate` | `false` | flag — no default | 
+| `--simulate` | `false` | flag — no default |
+| `--window` (metrics) | `90` | `DEFAULT_RECENT_WINDOW_DAYS` |
+| `--full-window` (metrics) | `365` | `DEFAULT_FULL_WINDOW_DAYS` |
+| `--source` (metrics) | `provider` | `provider` \| `db` |
 
 ---
 

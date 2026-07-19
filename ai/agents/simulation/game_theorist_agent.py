@@ -7,6 +7,7 @@ from langsmith import traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.game_theory_prompt import build_game_theory_prompt
+from ai.prompts.simulation.population_summary import build_game_theory_population_summary
 from ai.schemas.simulation.game_theory import GameTheoryEvaluation, TrapType
 from ai.schemas.simulation.market_maker import MarketMakerDecision
 from ai.schemas.simulation.population import MarketPressureResult
@@ -47,14 +48,7 @@ class GameTheoristAgent:
         market_maker: MarketMakerDecision,
     ) -> GameTheoryEvaluation:
         try:
-            population_summary = (
-                f"Net bias: {market_pressure.net_market_bias} "
-                f"(strength={market_pressure.bias_strength:.2f}), "
-                f"Buy pressure: {market_pressure.total_buy_pressure:.1%}, "
-                f"Sell pressure: {market_pressure.total_sell_pressure:.1%}, "
-                f"Capital flow: {market_pressure.weighted_capital_flow:+.3f}, "
-                f"Emotion: {market_pressure.dominant_emotion}"
-            )
+            population_summary = build_game_theory_population_summary(market_pressure)
             mm_summary = (
                 f"Short-term bias: {market_maker.short_term_bias}, "
                 f"Long-term bias: {market_maker.long_term_bias}, "

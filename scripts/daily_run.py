@@ -1,0 +1,235 @@
+"""Daily scheduled simulation runner — grows the track record hands-free.
+
+Runs the Phase 2 simulation chain once per symbol per day and appends the result
+to the append-only ``simulation_runs`` log, so ``main.py evaluate`` has forward-
+scored days to measure. Intended for Windows Task Scheduler (see ``--help``), but
+written to be run by hand first so you can watch the log.
+
+Why a script instead of a scheduled ``main.py simulation`` call
+--------------------------------------------------------------
+A scheduler needs three things the bare CLI does not give you:
+
+* **Multi-symbol with error isolation.** One symbol failing (LLM timeout, price
+  provider hiccup) must not stop the others — each is caught and reported.
+* **A double-spend guard.** ``--skip-if-exists`` checks the log before running.
+  The table is deliberately append-only, so a re-run does *not* overwrite; it
+  adds a second paid row for the same day. Unattended retries would quietly
+  spend money for nothing.
+* **A persisted-write check.** ``persist_simulation_result`` never raises — a
+  failed write warns and returns ``None``. A scheduled run that "succeeded"
+  while writing nothing is the exact failure this script exists to catch, so it
+  re-reads the row afterwards and reports ``ran-but-not-persisted``.
+
+Backfilling is deliberately NOT supported here. The news agent passes only
+``{target_date, asset}`` to Perplexity with no published-before filter, so
+researching a past date returns articles written *after* it. That hindsight would
+leak into the sentiment feature and inflate the very hit rate this product exists
+to report honestly. Score days forward only.
+
+Usage
+-----
+    venv/Scripts/python.exe scripts/daily_run.py --dry-run
+    venv/Scripts/python.exe scripts/daily_run.py --symbols BTCUSDT
+    venv/Scripts/python.exe scripts/daily_run.py --symbols BTCUSDT,ETHUSDT --skip-if-exists
+
+Exit codes: 0 = every symbol ok or skipped, 1 = at least one failed.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+import os
+import sys
+import time
+from datetime import date, datetime
+from pathlib import Path
+
+# Allow `python scripts/daily_run.py` from any working directory.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+# Task Scheduler starts processes in C:\Windows\System32, where every relative
+# path in the codebase (logs/, outputs/reports/) resolves somewhere unwritable —
+# infra.libs.logger silently swallows the resulting OSError, so a scheduled run
+# would lose its file log with no error. Anchor the CWD so a scheduled run and a
+# manual one behave identically.
+os.chdir(REPO_ROOT)
+
+from core.config.settings import settings  # noqa: E402
+from infra.db.store import DataStore  # noqa: E402
+from infra.libs.logger import get_logger  # noqa: E402
+
+# Rough per-run cost: ~11 mini-class LLM calls (9 simulation + 1 news + 1
+# sentiment; news/sentiment for older days come from the DB cache). Used only for
+# the --dry-run estimate, so an imprecise figure is harmless — but re-measure it
+# against the provider dashboard before quoting it anywhere that matters.
+ESTIMATED_USD_PER_RUN = 0.035
+
+logger = get_logger("daily_run")
+
+
+def _attach_file_log() -> Path:
+    """Send this script's output to logs/daily_run.log as well as stdout.
+
+    The scheduler runs with no console attached, so the file is the only record.
+    """
+    logs_dir = REPO_ROOT / "logs"
+    logs_dir.mkdir(exist_ok=True)
+    path = logs_dir / "daily_run.log"
+    if not any(
+        isinstance(h, logging.FileHandler)
+        and Path(getattr(h, "baseFilename", "")) == path
+        for h in logger.handlers
+    ):
+        handler = logging.FileHandler(path, encoding="utf-8")
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+        )
+        logger.addHandler(handler)
+    return path
+
+
+def _parse_date(value: str) -> date:
+    return datetime.strptime(value, "%Y-%m-%d").date()
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="daily_run",
+        description="Run the daily simulation for one or more symbols and persist it.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Register with Windows Task Scheduler (PowerShell, runs 06:05 daily):\n"
+            "  schtasks /Create /TN KZAI-DailySim /SC DAILY /ST 06:05 /F /TR "
+            "'\"%s\" \"%s\" --skip-if-exists'\n\n"
+            "Inspect / run / remove it:\n"
+            "  schtasks /Query  /TN KZAI-DailySim /V /FO LIST\n"
+            "  schtasks /Run    /TN KZAI-DailySim\n"
+            "  schtasks /Delete /TN KZAI-DailySim /F\n\n"
+            "The task only fires while the machine is awake; a missed day is a gap\n"
+            "in the track record, not a corruption - the evaluator scores what exists."
+            % (
+                REPO_ROOT / "venv" / "Scripts" / "python.exe",
+                REPO_ROOT / "scripts" / "daily_run.py",
+            )
+        ),
+    )
+    parser.add_argument(
+        "--symbols",
+        default=settings.default_symbol,
+        help="Comma-separated Binance-style symbols (default: settings.default_symbol)",
+    )
+    parser.add_argument("--date", type=_parse_date, default=date.today())
+    parser.add_argument(
+        "--lookback-days",
+        type=int,
+        default=settings.report_default_lookback_days,
+        help="History window fed to the simulation context",
+    )
+    parser.add_argument(
+        "--skip-if-exists",
+        action="store_true",
+        help="Skip a symbol that already has a run stored for the date. "
+        "Recommended for scheduled use: the run log is append-only, so a "
+        "re-run costs money and adds a duplicate rather than overwriting.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would run, and the estimated cost, without spending anything.",
+    )
+    return parser.parse_args(argv)
+
+
+async def run_one(
+    symbol: str,
+    target_date: date,
+    lookback_days: int,
+    store: DataStore,
+    skip_if_exists: bool,
+) -> str:
+    """Run and persist one symbol. Returns a status string; never raises."""
+    from main import handle_simulation_command
+
+    if skip_if_exists:
+        existing = await store.fetch_simulations(symbol, target_date, target_date)
+        if existing:
+            logger.info(
+                "skip %s %s - %d run(s) already stored",
+                symbol,
+                target_date,
+                len(existing),
+            )
+            return "skipped"
+
+    started = time.monotonic()
+    try:
+        args = argparse.Namespace(
+            symbol=symbol, date=target_date, lookback_days=lookback_days
+        )
+        await handle_simulation_command(args, store=store)
+    except Exception as exc:  # noqa: BLE001 - one symbol must not sink the rest
+        logger.error("FAILED %s %s after %.1fs: %r",
+                     symbol, target_date, time.monotonic() - started, exc)
+        return "failed"
+
+    # persist_simulation_result swallows write errors by design, so confirm the
+    # row actually landed rather than trusting the chain's return.
+    rows = await store.fetch_simulations(symbol, target_date, target_date)
+    elapsed = time.monotonic() - started
+    if not rows:
+        logger.error("%s %s ran (%.1fs) but nothing was persisted", symbol, target_date, elapsed)
+        return "ran-but-not-persisted"
+
+    logger.info("ok %s %s in %.1fs - %d run(s) now stored",
+                symbol, target_date, elapsed, len(rows))
+    return "ok"
+
+
+async def main_async(argv: list[str] | None = None) -> int:
+    from dotenv import load_dotenv
+
+    load_dotenv(REPO_ROOT / ".env", override=True)
+
+    args = parse_args(argv)
+    log_path = _attach_file_log()
+    symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
+
+    logger.info("daily_run start date=%s symbols=%s lookback=%d log=%s",
+                args.date, ",".join(symbols), args.lookback_days, log_path)
+
+    if args.dry_run:
+        logger.info(
+            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each). "
+            "Nothing was called.",
+            len(symbols), len(symbols) * ESTIMATED_USD_PER_RUN, ESTIMATED_USD_PER_RUN,
+        )
+        return 0
+
+    store = DataStore()
+    await store.initialize()
+
+    results: dict[str, str] = {}
+    for symbol in symbols:
+        results[symbol] = await run_one(
+            symbol, args.date, args.lookback_days, store, args.skip_if_exists
+        )
+
+    ran = sum(1 for v in results.values() if v == "ok")
+    bad = [s for s, v in results.items() if v not in ("ok", "skipped")]
+    logger.info(
+        "daily_run done - %s | ran=%d est. spend $%.2f",
+        ", ".join(f"{s}={v}" for s, v in results.items()),
+        ran,
+        ran * ESTIMATED_USD_PER_RUN,
+    )
+    if bad:
+        logger.error("daily_run exiting 1 - problem symbols: %s", ", ".join(bad))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main_async()))

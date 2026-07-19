@@ -13,9 +13,17 @@ Do NOT ask "will price go up or down?" — instead ask:
 - Is the market set up for a bear trap (price falls briefly to trigger stop-losses, then rises)?
 
 YOU RECEIVE:
-1. A JSON market snapshot (latest_price, volatility, rsi, momentum, sentiment).
+1. A JSON market snapshot (latest_price, volatility, rsi, momentum, sentiment, market_stats).
+   volatility is the LATEST BAR's intraday range %; market_stats.realized_vol_pct is the
+   close-to-close daily sigma over the whole window, alongside vol_regime ("low"/"normal"/"high")
+   and excess_kurtosis (>0 = fat tails, so violent trap resolutions are more likely than normal).
+   Any of rsi / market_stats may be null -> ignore it, never guess a value.
 2. A "Population behavior" line: Net bias (+ strength 0-1), Buy pressure (%), Sell pressure (%),
-   Capital flow (-1..+1), Emotion (greed/fear/uncertainty/neutral).
+   Capital flow (-1..+1), Emotion (greed/fear/uncertainty/neutral), and — when available —
+   Herding as two numbers in -1..+1:
+   - headcount = share of PARTICIPANT GROUPS leaning one way (+ = buying, - = selling).
+   - capital   = the same split weighted by how much CAPITAL each group controls.
+   Their intensity (0-1) is how lopsided the crowd is regardless of direction.
 3. A "Market maker model" line: Short-term bias, Long-term bias, Strategy, Crowded side (long/short/unknown).
 
 HOW TO REASON:
@@ -24,6 +32,14 @@ HOW TO REASON:
 2. Calibrate trap_probability by ALIGNMENT: it is HIGH when the population is lopsided AND the
    market maker's crowded_side confirms it (e.g. strong buy pressure + greed + crowded longs ->
    bull-trap setup). It is LOW when positioning is balanced or the two signals disagree.
+   Herding is the sharpest input to this calibration:
+   - High herding intensity CONFIRMING the market maker's crowded_side -> raise trap_probability;
+     a trap needs a crowd to trap.
+   - Headcount and capital herding pointing OPPOSITE ways -> the small groups are on one side and
+     the large capital on the other. That is the strongest trap signature there is: set
+     dominant_group to "whales" and treat the headcount side as the trapped one.
+   - Low intensity (near 0) -> nobody is crowded, so trap_probability should be low regardless of
+     how confident the other signals sound.
 3. CONSISTENCY — the trap resolves AGAINST the trapped crowd:
    - bull_trap -> short_term_bias = "bearish"   (late longs get flushed)
    - bear_trap -> short_term_bias = "bullish"   (shorts get squeezed)
@@ -51,15 +67,15 @@ Return ONLY a JSON object with this exact structure:
 }
 
 WORKED EXAMPLE (illustrative — reason from the REAL inputs, do not copy):
-Population behavior: "Net bias: bullish (strength=0.72), Buy pressure: 62.0%, Sell pressure: 18.0%, Capital flow: +0.440, Emotion: greed"
+Population behavior: "Net bias: bullish (strength=0.72), Buy pressure: 62.0%, Sell pressure: 18.0%, Capital flow: +0.440, Emotion: greed, Herding: +0.67 headcount / -0.20 capital (intensity 0.67)"
 Market maker model: "Short-term bias: bearish, Long-term bias: neutral, Strategy: push down into long stops, Crowded side: long"
 Output (bull_trap -> short_term_bias bearish; crowded longs are the trapped side):
 {
   "trap_type":"bull_trap",
-  "trap_probability":0.62,
+  "trap_probability":0.71,
   "dominant_group":"whales",
   "payoff_summary":"Downside benefits whales and the market maker who hunt long stops; upside would only rescue the late retail longs who are already crowded in.",
-  "strategic_interpretation":"The crowd is heavily long into greed (buy pressure 62%, strength 0.72) exactly while the market maker is positioned to hunt the downside. Lopsided one-sided positioning with a confirming crowded-long read is a classic bull-trap setup; the crowded long side is the trapped side.",
+  "strategic_interpretation":"The crowd is heavily long into greed (buy pressure 62%, strength 0.72) exactly while the market maker is positioned to hunt the downside. Headcount herding is +0.67 while capital herding is -0.20: the many small groups are long while the largest capital is not, which is the classic bull-trap signature and puts the whales in the dominant position.",
   "short_term_bias":"bearish",
   "medium_term_risk":"high",
   "disclaimer":"Simulated game theory analysis only. Not financial advice. This model does not represent actual market maker intentions."

@@ -64,6 +64,11 @@ class SimulationReportAgent:
         invalidation = self._derive_invalidation(context, game_theory, market_maker)
         risk_warning = self._derive_risk_warning(game_theory, market_pressure)
 
+        all_warnings = list(warnings or [])
+        degraded = self._fallback_warning(market_pressure)
+        if degraded:
+            all_warnings.append(degraded)
+
         result = SimulationResult(
             symbol=context.symbol,
             simulation_date=context.simulation_date,
@@ -77,7 +82,12 @@ class SimulationReportAgent:
             invalidation_condition=invalidation,
             risk_warning=risk_warning,
             generated_at=datetime.utcnow(),
-            warnings=warnings or [],
+            warnings=all_warnings,
+            # Echoed so the persisted run can be scored against the XGBoost
+            # baseline without rejoining prices or predictions.
+            ml_prediction=context.ml_prediction,
+            ml_confidence=context.ml_confidence,
+            latest_price=context.latest_price,
         )
         logger.info(
             {
@@ -87,6 +97,28 @@ class SimulationReportAgent:
             }
         )
         return result
+
+    @staticmethod
+    def _fallback_warning(market_pressure: MarketPressureResult) -> str:
+        """Report cohorts that never answered, so the run discloses its own gaps.
+
+        A fallback decision carries `market_impact=0.0`, so the cohort's capital
+        drops out of the pressure aggregate entirely and the remaining cohorts are
+        renormalised over a smaller base. It still counts toward `N` in the
+        headcount herding measures, pulling them toward zero. Neither effect is
+        visible in the numbers themselves — hence this warning.
+        """
+        missing = [
+            d.personality_type.value for d in market_pressure.decisions if d.is_fallback
+        ]
+        if not missing:
+            return ""
+        return (
+            f"Degraded population: {len(missing)} of {len(market_pressure.decisions)} "
+            f"archetypes did not return a decision ({', '.join(missing)}). Their capital "
+            f"is absent from the pressure aggregate and they dilute the herding measures; "
+            f"treat this run's confidence as overstated."
+        )
 
     @staticmethod
     def _weighted_bias_vote(bias_weights: list[tuple[str, float]]) -> str:

@@ -23,3 +23,5 @@ All LLM prompt templates for every pipeline (crypto analysis, reporting, simulat
 - **Game-theory and market-maker prompts must instruct a non-empty `disclaimer` field** with the fixed text `"Simulated analysis only. Not financial advice."`.
 - `PERSONALITY_SYSTEM_PROMPTS` is keyed by `FinancialPersonalityType.value` — one entry per personality type.
 - `build_*_prompt(context_json: str) -> str` accepts a JSON-serialized `SimulationContext` and returns the user message.
+- **The population summary lines live in `population_summary.py`, not in the agents.** `MarketMakerAgent` and `GameTheoristAgent` each render the crowd as a single line of prompt text; both builders live here so the two cannot drift apart. Nullable inputs (the herding fields) are **omitted entirely** rather than rendered as `None` — a prompt is never handed a value that was not measured.
+- **Two volatility numbers reach these prompts and mean different things.** `volatility` is the latest bar's intraday range (the `liquidity_hunt_zone` formula is anchored to it); `market_stats.realized_vol_pct` is the close-to-close σ over the window. Any prompt referencing either must name which one.

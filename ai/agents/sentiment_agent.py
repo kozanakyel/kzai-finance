@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from functools import partial
 
 from langsmith import traceable
 
+from ai.config.ai_settings import AI_SETTINGS
 from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
 from infra.libs.logger import get_logger
+from utils.concurrency import gather_bounded
 
 logger = get_logger("ai.agents.sentiment")
 
@@ -72,7 +75,10 @@ class SentimentAgent:
                     "missing": len(missing_items),
                 }
             )
-            computed = [await self._analyze_one(item) for item in missing_items]
+            computed = await gather_bounded(
+                [partial(self._analyze_one, item) for item in missing_items],
+                limit=AI_SETTINGS.LLM_CONCURRENCY_LIMIT,
+            )
             await self.store.upsert_sentiments(symbol, computed)
             for sentiment in computed:
                 cached_by_date[sentiment.date] = sentiment

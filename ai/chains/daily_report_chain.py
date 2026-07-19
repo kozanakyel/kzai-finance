@@ -47,11 +47,19 @@ async def run_daily_report_chain(
 
     if simulate:
         try:
-            from ai.chains.financial_simulation_chain import FinancialSimulationChain
+            from ai.chains.financial_simulation_chain import (
+                FinancialSimulationChain,
+                persist_simulation_result,
+            )
             from ai.agents.report_agent import ReportAgent as _RA
             snapshot = _RA.build_market_snapshot(request, analysis_result)
             sim_chain = FinancialSimulationChain()
             sim_result = await sim_chain.run(snapshot)
+            # Append to the run log. Never raises; returns None on a failed write, so
+            # a database problem cannot cost us the report we already generated.
+            record = await persist_simulation_result(sim_result, store)
+            if record is None:
+                report.warnings.append("Simulation result was not persisted")
             report = report.model_copy(update={"simulation_result": sim_result})
             logger.info(
                 {
@@ -59,6 +67,7 @@ async def run_daily_report_chain(
                     "symbol": request.symbol,
                     "short_term_bias": sim_result.final_short_term_bias,
                     "confidence": sim_result.final_confidence,
+                    "run_id": str(record.run_id) if record else None,
                 }
             )
         except Exception as exc:

@@ -35,18 +35,36 @@ class LLMModelServiceConfig(BaseModel):
     model_config = {"arbitrary_types_allowed": True}
 
 
+# On a reasoning model (the gpt-5 family), `max_completion_tokens` budgets the
+# model's INTERNAL REASONING TOKENS AND THE VISIBLE OUTPUT TOGETHER. A budget sized
+# for the JSON alone silently starves the reasoning: the model spends the whole
+# allowance thinking, emits nothing, and the caller gets an empty string that dies
+# at `json.loads` as "Expecting value: line 1 column 1 (char 0)".
+#
+# That is exactly what happened to the personality agents on 2026-07-19. Their
+# budget was 1000, while a measured call spends ~1044 tokens (≈120 of them on the
+# visible JSON, the rest on reasoning) — straddling the limit, so failures looked
+# random and personality-specific when they were neither.
+#
+# Every config therefore sits at or above this floor. Reasoning cost is charged on
+# use, not on the ceiling, so an unused allowance is free; a too-small one is a
+# silent, intermittent failure.
+MIN_COMPLETION_TOKENS = 10_000
+
+
 class AISettings(BaseModel):
     """Singleton config loaded once at import time."""
 
     # Global limits
-    LLM_CONCURRENCY_LIMIT: int = 10
+    # Max simultaneous LLM calls per batched fan-out (news / sentiment days)
+    LLM_CONCURRENCY_LIMIT: int = 7
 
     NEWS_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_perplexity(),
             system_prompt=NEWS_SYSTEM_PROMPT,
             model=PerplexityModelEnums.SONAR,
-            max_tokens=6000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format=None,
         )
     )
@@ -76,7 +94,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=NEWSPAPER_QUERY_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=2000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
         )
     )
@@ -87,7 +105,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt="",  # overridden per personality type in FinancialPersonalityAgent
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=1000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
         )
     )
@@ -97,7 +115,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=SCENARIO_GENERATOR_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=8000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
         )
     )
@@ -107,7 +125,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=MARKET_MAKER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=8000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
         )
     )
@@ -117,7 +135,7 @@ class AISettings(BaseModel):
             service=_make_openai(),
             system_prompt=GAME_THEORY_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=8000,
+            max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
         )
     )
