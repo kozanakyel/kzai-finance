@@ -3,9 +3,12 @@
 Orchestrates all simulation agents in sequence:
   1. ScenarioGeneratorAgent    → OracleScenarioSet
   2. PopulationSimulationAgent → MarketPressureResult  (6 personality agents in parallel)
-  3. MarketMakerAgent          → MarketMakerDecision   ┐ in parallel
-  4. GameTheoristAgent         → GameTheoryEvaluation  ┘
+  3. MarketMakerAgent          → MarketMakerDecision
+  4. GameTheoristAgent         → GameTheoryEvaluation
   5. SimulationReportAgent     → SimulationResult
+
+MarketMaker (step 3) runs BEFORE GameTheorist (step 4): the game theorist
+consumes the market maker's decision as input, so the two cannot be parallelized.
 """
 from __future__ import annotations
 
