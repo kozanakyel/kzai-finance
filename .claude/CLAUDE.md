@@ -12,7 +12,7 @@ KZAI Finance is a two-phase institutional crypto intelligence platform:
 - **Phase 1**: Bloomberg-style daily financial report pipeline (price data → news → sentiment → XGBoost → PDF/MD)
 - **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
 
-- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (WS1, shipped), simulation context enrichment + herding (WS4, shipped), append-only `simulation_runs` persistence (WS2, shipped), then the track-record evaluator (WS3, next) and Streamlit app (WS5)
+- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (WS1, shipped), simulation context enrichment + herding (WS4, shipped), append-only `simulation_runs` persistence (WS2, shipped), track-record evaluator + `evaluate` CLI (WS3, shipped), then the Streamlit app (WS5, next)
 
 The full architecture and pipeline are documented in:
 - `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)
@@ -47,6 +47,7 @@ The full architecture and pipeline are documented in:
 - **Agents catch all exceptions** and return fallback Pydantic models. Never let an agent raise to the caller.
 - **`PopulationSimulationAgent` and `SimulationReportAgent` have zero LLM calls** — do not add any.
 - **`simulation_runs` is append-only.** Per-run UUID PK, non-unique `(symbol, simulation_date)` index. Never key it by `(symbol, date)` like the other tables — that would let a re-run overwrite a published verdict. Persist *after* the chain completes; a failed write warns and returns `None`, never raises.
+- **Never report a hit rate without its baselines, its denominator, and its exclusions.** `ai/ml/track_record.py` scores XGBoost / always-UP / persistence on the identical day set, segments by `engine_version`, keeps one run per day, and flags samples below 30 days. Any new surface that quotes accuracy (WS5 pages, reports, write-ups) carries the same three policies — a bare accuracy number is the black box this product exists to replace.
 
 ---
 

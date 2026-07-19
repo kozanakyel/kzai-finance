@@ -638,6 +638,33 @@ opposite ways, the crowd and the capital are on opposite sides, which is what th
 and game-theory agents treat as a trap setup.
 Design notes: [docs/plans/003-context-enrichment.md](docs/plans/003-context-enrichment.md).
 
+### Track Record
+
+Scores stored simulation runs against what the market actually did. Reads persisted rows only —
+**zero LLM calls, zero cost.**
+
+```bash
+python main.py evaluate --symbol BTCUSDT --horizon 1
+python main.py evaluate --symbol BTCUSDT --all-runs --window 90
+python main.py evaluate --symbol BTCUSDT --json-out track_record.json
+```
+
+Output: hit rate, directional hit rate (realized-NEUTRAL days excluded, so a flat market can't
+flatter a permanently-neutral forecaster), per-bias breakdown, calibration buckets, and a per-day
+audit trail — next to **three baselines scored on the identical set of days**: XGBoost (the
+prediction echoed onto each row when the run was made), always-UP, and persistence.
+
+A hit rate on its own is marketing; the baselines are what make it information. Three policies keep
+the number honest:
+
+- **Engine segmentation** — only the newest `engine_version` is scored by default, because prompt
+  changes make earlier runs incomparable (`--engine` pins one, `--all-engines` mixes with a warning).
+- **One run per day** — the log is append-only and same-day runs genuinely disagree, so the latest
+  run counts and the rest are reported as superseded (`--all-runs` overrides).
+- **A sample-size caveat below 30 evaluated days**, printed in the output itself.
+
+Design notes: [docs/plans/005-track-record-evaluator.md](docs/plans/005-track-record-evaluator.md).
+
 ### Running Without a Binance API Key
 
 Every provider except Binance works unauthenticated:

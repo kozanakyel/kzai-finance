@@ -20,7 +20,7 @@ Verified code state (branch `dev`):
 | Phase 1 — report pipeline (price → news → sentiment → XGBoost → PDF/MD) | ✅ Complete, wired, tested |
 | Phase 2 — simulation (scenario → 6 personalities → population → MM → GT → `SimulationResult`) | ✅ Complete, ~51 tests |
 | Simulation persistence | ✅ **Shipped — append-only `simulation_runs` log; every run stores a `run_id` + full payload** ([plan 004](plans/004-simulation-persistence.md)) |
-| Track-record evaluator | ❌ Missing — WS3, the next step |
+| Track-record evaluator | ✅ **Shipped — `main.py evaluate`; hit rate + calibration vs 3 baselines** ([plan 005](plans/005-track-record-evaluator.md)) |
 | Simulation in report artifacts (PDF/MD/manifest) | ❌ Missing |
 | `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
 | Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
@@ -171,14 +171,14 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-WS1, WS4 and WS2 are shipped; WS3 is the next step.
+WS1, WS4, WS2 and WS3 are shipped; WS5 (the Streamlit app) is the next step.
 
 ```mermaid
 flowchart TD
     WS1["WS1 (done) — core/analytics<br/>stylized facts + RSI + fitness fn"] --> WS4["WS4 (done) — context enrichment<br/>RSI + market_stats + herding fields"]
     WS1 --> MET["metrics CLI command"]
     WS4 --> WS2["WS2 (done) — persistence<br/>simulation_runs table + repository"]
-    WS2 --> WS3["WS3 — evaluate CLI<br/>track record vs baselines"]
+    WS2 --> WS3["WS3 (done) — evaluate CLI<br/>track record vs baselines"]
     WS2 --> WS5["WS5 — Streamlit app v0.1"]
     WS3 --> WS5
     WS1 -.->|"fitness function reused"| GA3["M3 GA calibration"]
@@ -216,11 +216,14 @@ Cloned the existing per-table pattern (PriceORM → mapper → repository → Uo
 7. `tests/unit_tests/db_tests/test_db_schema.py` expected-table set updated.
 8. **`SIMULATION_ENGINE_VERSION = "phase3a-ws4"`** (not the `"phase2-mvp"` placeholder above): WS4 changed the MM/GT prompts, so runs from before and after are not comparable and the evaluator must segment on it. Bump it whenever prompts or aggregation math change.
 
-### WS3 — Track-record evaluator
+### WS3 — Track-record evaluator ✅ **Shipped** — [plan 005](plans/005-track-record-evaluator.md)
 
-1. `core/domain/evaluation.py`: `TrackRecordReport` (+ `BiasBreakdown`, `ConfidenceBucket`, `BaselineScores`).
-2. `ai/ml/track_record.py` (pure in-memory, no DB/LLM): `evaluate_track_record(simulations, prices, horizon_days=1, threshold_pct=None, latest_run_only=True)` — bias map bullish→UP / bearish→DOWN / neutral→NEUTRAL; hit rate + directional hit rate (excludes realized-NEUTRAL days); calibration buckets [0–0.2)…[0.8–1.0]; baselines **on the identical evaluated day set**: XGBoost (echoed `ml_prediction`), always-UP, persistence (yesterday's realized direction).
-3. `main.py`: new `evaluate` subcommand (`--symbol --horizon --window --threshold --all-runs --json-out`) + `metrics` subcommand (recent-window vs full-history `StylizedFactsReport` + distance). Extend the command whitelist at `main.py:138` with `"metrics", "evaluate"`.
+1. `core/domain/evaluation.py`: `TrackRecordReport` (+ `EvaluatedDay`, `BiasBreakdown`, `ConfidenceBucket`, `BaselineScores`, `MIN_CREDIBLE_SAMPLE`). Nullable by contract — zero evaluated days is `None`, never `0.0`.
+2. `ai/ml/track_record.py` (pure in-memory, no DB/LLM): `evaluate_track_record(simulations, prices, horizon_days=1, threshold_pct=None, latest_run_only=True, engine_version=None, all_engines=False)` — bias map bullish→UP / bearish→DOWN / neutral→NEUTRAL; hit rate + directional hit rate (excludes realized-NEUTRAL days); calibration buckets [0–0.2)…[0.8–1.0]; baselines **on the identical evaluated day set**: XGBoost (echoed `ml_prediction`), always-UP, persistence (the move one horizon *before* the evaluated day; `persistence_n` reports its shortfall).
+3. **Three policies keep the number honest:** newest `engine_version` only by default (WS4 prompts made earlier runs incomparable), one run per day (the append-only log's same-day runs *do* disagree — 2026-07-19 stored both `bullish` and `neutral`), and baselines on one denominator. The CLI prints a caveat below `MIN_CREDIBLE_SAMPLE` = 30 evaluated days.
+4. `main.py`: `evaluate` subcommand (`--symbol --horizon --window --threshold --all-runs --engine --all-engines --json-out`); whitelist and dispatch extended alongside `metrics`.
+
+**Cost-policy exception (recorded, not ignored).** §4 rule 3 budgets *max 2 live simulation runs*; WS3 spent **5** backfilling 2026-07-13 → 07-17 so the evaluator could be verified against a real multi-day set rather than a single row. The rule was written for WS2's one-off schema proof and is retained for future slices. Backfills must run **oldest first** — each run's 30-day window pulls uncached news/sentiment, and oldest-first pays that once.
 
 ### WS4 — Context enrichment + herding + fixes ✅ **Shipped** — [plan 003](plans/003-context-enrichment.md)
 

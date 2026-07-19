@@ -36,6 +36,15 @@ metrics
     python main.py metrics --symbol BTCUSDT --provider-order yfinance,ccxt_kraken
     python main.py metrics --symbol BTCUSDT --source db --json-out metrics.json
 
+evaluate
+    Track record: scores stored simulation runs against what the market actually
+    did, next to three baselines (XGBoost, always-UP, persistence) measured on
+    the identical set of days. Reads persisted rows only — zero LLM calls.
+
+    python main.py evaluate --symbol BTCUSDT --horizon 1
+    python main.py evaluate --symbol BTCUSDT --all-runs --window 90
+    python main.py evaluate --symbol BTCUSDT --all-engines --json-out track.json
+
 Optional flags (all commands)
 -----------------------------
   --symbol SYMBOL          Trading pair, e.g. BTCUSDT, ETHUSDT  (default: settings.default_symbol)
@@ -71,6 +80,7 @@ from typing import Sequence
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from ai.chains.daily_report_chain import run_daily_report_chain
+from ai.ml.feature_engineering import FeatureEngineer
 from ai.services.reporting.report_translation_service import ReportTranslationService
 from core.config.settings import settings
 from core.domain.reporting import DailyReportRequest
@@ -162,6 +172,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     metrics_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
 
+    evaluate_parser = subparsers.add_parser(
+        "evaluate",
+        help="Track record of stored simulation runs vs baselines (zero LLM cost).",
+    )
+    evaluate_parser.add_argument("--symbol", default=settings.default_symbol)
+    evaluate_parser.add_argument(
+        "--horizon", type=int, default=1,
+        help="Days forward each verdict is judged over (default: %(default)s)",
+    )
+    evaluate_parser.add_argument(
+        "--window", type=int, default=None,
+        help="Only score runs from the last N days (default: all stored runs)",
+    )
+    evaluate_parser.add_argument(
+        "--threshold", type=float, default=None,
+        help="UP/DOWN band edge in percent "
+             f"(default: FeatureEngineer.DIRECTION_THRESHOLD = {FeatureEngineer.DIRECTION_THRESHOLD})",
+    )
+    evaluate_parser.add_argument(
+        "--all-runs", action="store_true", default=False,
+        help="Score every run, not just the latest of each day.",
+    )
+    evaluate_parser.add_argument(
+        "--engine", default=None,
+        help="Pin a specific engine_version (default: the newest present).",
+    )
+    evaluate_parser.add_argument(
+        "--all-engines", action="store_true", default=False,
+        help="Mix all engine versions. Incomparable by construction — prints a warning.",
+    )
+    evaluate_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+
     return parser
 
 
@@ -171,7 +213,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         import sys
 
         args_list = sys.argv[1:]
-    if not args_list or args_list[0] not in {"analysis", "report", "simulation", "metrics"}:
+    if not args_list or args_list[0] not in {
+        "analysis", "report", "simulation", "metrics", "evaluate"
+    }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
 
@@ -540,6 +584,105 @@ async def handle_metrics_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
+def _fmt_rate(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1%}"
+
+
+async def handle_evaluate_command(args: argparse.Namespace) -> None:
+    """Track record of stored simulation runs. Reads the DB only — zero cost."""
+    from datetime import timedelta
+
+    from ai.ml.track_record import evaluate_track_record
+    from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
+
+    store = DataStore()
+    await store.initialize()
+    simulations = await store.fetch_all_simulations(args.symbol)
+    prices = await store.fetch_all_prices(args.symbol)
+
+    if args.window:
+        cutoff = date.today() - timedelta(days=args.window)
+        simulations = [r for r in simulations if r.simulation_date >= cutoff]
+
+    if not simulations:
+        print(f"No stored simulation runs for {args.symbol}. Run `main.py simulation` first.")
+        return
+
+    report = evaluate_track_record(
+        simulations=simulations,
+        prices=prices,
+        horizon_days=args.horizon,
+        threshold_pct=args.threshold,
+        latest_run_only=not args.all_runs,
+        engine_version=args.engine,
+        all_engines=args.all_engines,
+    )
+
+    _sep()
+    print("  TRACK RECORD")
+    _sep()
+    print(f"  Symbol           : {report.symbol}")
+    print(f"  Horizon          : {report.horizon_days}d   "
+          f"Threshold: +/-{report.threshold_pct:.2f}%")
+    print(f"  Engine(s) scored : {', '.join(report.engine_versions) or 'n/a'}")
+    print(f"  Run policy       : {'all runs' if args.all_runs else 'latest run per day'}")
+    _sep("-")
+    print(f"  Runs available   : {report.n_runs_available}")
+    print(f"  Excluded (engine): {report.n_runs_excluded_by_engine}")
+    print(f"  Superseded       : {report.n_runs_superseded}")
+    print(f"  Not yet scoreable: {report.n_skipped_no_realized_price}  (no realized close)")
+    print(f"  Evaluated days   : {report.n_evaluated}")
+    _sep("-")
+    print(f"  Hit rate             : {_fmt_rate(report.hit_rate)}"
+          f"   ({report.n_evaluated} days)")
+    print(f"  Directional hit rate : {_fmt_rate(report.directional_hit_rate)}"
+          f"   ({report.n_directional} days, realized-NEUTRAL excluded)")
+    _sep("-")
+    print("  Baselines (same evaluated days)")
+    print(f"    XGBoost        : {_fmt_rate(report.baselines.xgboost)}")
+    print(f"    Always UP      : {_fmt_rate(report.baselines.always_up)}")
+    print(f"    Persistence    : {_fmt_rate(report.baselines.persistence)}"
+          f"   ({report.baselines.persistence_n} days)")
+    _sep("-")
+    print(f"  {'Predicted bias':<18}{'n':>5}{'hits':>7}{'hit rate':>12}")
+    for row in report.bias_breakdown:
+        print(f"  {row.bias:<18}{row.n:>5}{row.hits:>7}{_fmt_rate(row.hit_rate):>12}")
+    _sep("-")
+    print(f"  {'Confidence bucket':<18}{'n':>5}{'hits':>7}{'observed':>12}{'mean conf':>12}")
+    for index, bucket in enumerate(report.calibration):
+        # The top bucket is closed on the right so confidence 1.0 has a home.
+        closing = "]" if index == len(report.calibration) - 1 else ")"
+        label = f"[{bucket.lower:.1f}-{bucket.upper:.1f}{closing}"
+        print(f"  {label:<18}{bucket.n:>5}{bucket.hits:>7}"
+              f"{_fmt_rate(bucket.observed_accuracy):>12}"
+              f"{_fmt_rate(bucket.mean_confidence):>12}")
+
+    if report.days:
+        _sep("-")
+        print(f"  {'Date':<12}{'predicted':>11}{'realized':>10}{'move':>9}"
+              f"{'conf':>7}{'hit':>5}")
+        for day in report.days:
+            print(f"  {str(day.simulation_date):<12}{day.predicted:>11}{day.realized:>10}"
+                  f"{day.pct_change:>+8.2f}%{day.confidence:>7.0%}"
+                  f"{('OK' if day.hit else 'X'):>5}")
+
+    _sep()
+    if args.all_engines and len(report.engine_versions) > 1:
+        print("  WARNING: --all-engines mixes incomparable runs. Prompt and aggregation")
+        print("  changes between engine versions make these hit rates non-equivalent.")
+    if not report.is_statistically_credible:
+        print(f"  CAVEAT: {report.n_evaluated} evaluated day(s) is below the "
+              f"{MIN_CREDIBLE_SAMPLE}-day minimum for a")
+        print("  meaningful hit rate. These numbers are a plumbing check, not a track record.")
+    print("  Zero LLM calls. For informational purposes only. Not financial advice.")
+    _sep()
+
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump(report.model_dump(), handle, ensure_ascii=False, indent=2, default=str)
+        print(f"  JSON written to {args.json_out}")
+
+
 async def main_async(argv: Sequence[str] | None = None):
     import os
     from dotenv import load_dotenv
@@ -561,6 +704,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_simulation_command(args)
     if args.command == "metrics":
         return await handle_metrics_command(args)
+    if args.command == "evaluate":
+        return await handle_evaluate_command(args)
     return await handle_analysis_command(args)
 
 
