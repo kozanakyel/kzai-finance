@@ -32,7 +32,7 @@ export function Science() {
       >
         <Reveal>
           <div className="mb-4">
-            <Badge tone="accent">{ENGINE.statusLabel}</Badge>
+            <Badge tone="signature">{ENGINE.statusLabel}</Badge>
           </div>
           <div className="panel rounded-xl p-4 sm:p-7">
             <div className="overflow-x-auto">
@@ -59,7 +59,7 @@ export function Science() {
                   {fact.plain}
                 </p>
                 {fact.formula && (
-                  <p className="num mt-3 rounded-lg bg-panel-2 px-3 py-2 text-sm text-accent-soft">
+                  <p className="num mt-3 rounded-lg bg-panel-2 px-3 py-2 text-sm text-signature-soft">
                     {fact.formula}
                   </p>
                 )}
@@ -67,8 +67,8 @@ export function Science() {
             </Reveal>
           ))}
           <Reveal delay={ENGINE.facts.length * 0.06} className="h-full">
-            <article className="panel h-full rounded-xl border border-accent/40 p-6">
-              <h3 className="num text-sm font-bold uppercase tracking-wider text-accent-soft">
+            <article className="panel h-full rounded-xl border border-signature/40 p-6">
+              <h3 className="num text-sm font-bold uppercase tracking-wider text-signature">
                 The exit criterion
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-ink-dim">
@@ -154,7 +154,7 @@ export function Science() {
                 {STYLIZED_TARGETS.map((row) => (
                   <tr key={row.metric} className="border-b border-line/50 last:border-0">
                     <td className="px-5 py-4 font-medium text-ink">{row.metric}</td>
-                    <td className="num px-5 py-4 text-accent-soft">{row.real}</td>
+                    <td className="num px-5 py-4 text-signature-soft">{row.real}</td>
                     <td className="num px-5 py-4 text-ink-dim">{row.weight}</td>
                     <td className="px-5 py-4 leading-relaxed text-ink-dim">{row.plain}</td>
                   </tr>

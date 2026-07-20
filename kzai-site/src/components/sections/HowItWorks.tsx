@@ -16,7 +16,7 @@ export function HowItWorks() {
         {PIPELINE.map((step, i) => (
           <Reveal key={step.id} delay={i * 0.08} className="h-full">
             <li className="panel relative h-full rounded-xl p-6">
-              <span className="num text-xs font-bold text-accent">
+              <span className="num text-xs font-bold text-signature">
                 {String(i + 1).padStart(2, '0')}
               </span>
               {(i + 1) % 3 !== 0 && i < PIPELINE.length - 1 && (

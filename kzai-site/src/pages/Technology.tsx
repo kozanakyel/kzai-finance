@@ -33,7 +33,7 @@ export function Technology() {
                   {i + 1}
                 </span>
                 <div className="flex items-center gap-3">
-                  <span className="num text-xs uppercase tracking-[0.16em] text-accent">
+                  <span className="num text-xs uppercase tracking-[0.16em] text-signature">
                     {layer.phase}
                   </span>
                   <Badge tone="bullish">shipped</Badge>
@@ -114,7 +114,7 @@ export function Technology() {
             <Reveal key={rule.id} delay={i * 0.06} className="h-full">
               <article
                 className={`panel h-full rounded-xl p-6 ${
-                  rule.featured ? 'border border-accent/40' : ''
+                  rule.featured ? 'border border-signature/40' : ''
                 }`}
               >
                 <h3 className="num text-sm font-bold uppercase tracking-wider text-ink">

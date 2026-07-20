@@ -32,7 +32,7 @@ export function Section({
           <Reveal>
             <header className="mb-12 max-w-3xl">
               {eyebrow && (
-                <p className="num mb-3 text-xs uppercase tracking-[0.2em] text-accent">
+                <p className="num mb-3 text-xs uppercase tracking-[0.2em] text-signature">
                   {eyebrow}
                 </p>
               )}

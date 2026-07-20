@@ -58,8 +58,8 @@ export function PopulationScale({ className = '' }: { className?: string }) {
     >
       {/* status pill */}
       <g transform="translate(10 12)">
-        <rect width={132} height={20} rx={10} fill="#0b1220" stroke="#3b82f6" strokeOpacity={0.6} />
-        <text x={66} y={14} fill="#60a5fa" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
+        <rect width={132} height={20} rx={10} fill="#0b1220" stroke="#2dd4bf" strokeOpacity={0.6} />
+        <text x={66} y={14} fill="#2dd4bf" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
           M2 · IN PROGRESS
         </text>
       </g>

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-type Tone = 'neutral' | 'accent' | 'bullish' | 'bearish' | 'warn'
+type Tone = 'neutral' | 'accent' | 'signature' | 'bullish' | 'bearish' | 'warn'
 
 const TONES: Record<Tone, string> = {
   neutral: 'border-line bg-panel-2 text-ink-dim',
   accent: 'border-accent/40 bg-accent/10 text-accent-soft',
+  signature: 'border-signature/40 bg-signature/10 text-signature',
   bullish: 'border-bullish/40 bg-bullish/10 text-bullish',
   bearish: 'border-bearish/40 bg-bearish/10 text-bearish',
   warn: 'border-warn/40 bg-warn/10 text-warn',

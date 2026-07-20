@@ -5,7 +5,7 @@ export function NotFound() {
   return (
     <Container>
       <div className="flex min-h-[60vh] flex-col items-start justify-center">
-        <p className="num text-xs uppercase tracking-[0.2em] text-accent">404</p>
+        <p className="num text-xs uppercase tracking-[0.2em] text-signature">404</p>
         <h1 className="mt-3 text-3xl font-semibold text-ink sm:text-4xl">
           No such page
         </h1>
@@ -14,7 +14,7 @@ export function NotFound() {
         </p>
         <Link
           to="/"
-          className="num mt-7 rounded-md border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-soft"
+          className="num mt-7 rounded-md border border-signature bg-signature px-4 py-2.5 text-sm font-medium text-on-signature transition-colors hover:bg-signature-soft"
         >
           Back to overview
         </Link>

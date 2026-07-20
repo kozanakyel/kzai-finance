@@ -1,6 +1,6 @@
 import { SITE } from '../../data/site'
 
-/** Drawn in code — no image asset. Mono type with a blue accent block. */
+/** Drawn in code — no image asset. Mono type with a teal signature block. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`num inline-flex items-center gap-2 ${className}`}>

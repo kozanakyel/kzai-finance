@@ -115,7 +115,7 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       {/* sentiment → agents */}
       <path d="M860,260 L860,296" stroke="#1f3355" strokeWidth={1.5} />
       <path d="M855.5,290 l4.5,6.5 4.5,-6.5 z" fill="#3b82f6" />
-      <text x={860} y={316} fill="#60a5fa" fontSize={10.5} textAnchor="middle" fontFamily={SANS}>
+      <text x={860} y={316} fill="#5eead4" fontSize={10.5} textAnchor="middle" fontFamily={SANS}>
         feeds every simulated agent
       </text>
 
@@ -123,8 +123,8 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       <g transform="translate(240 316)">
         <rect width={440} height={86} rx={7} fill="none" stroke="#6b7f9e" strokeOpacity={0.5} strokeDasharray="5 5" />
         <g transform="translate(14 -8)">
-          <rect width={44} height={16} rx={8} fill="#0b1220" stroke="#3b82f6" strokeOpacity={0.6} />
-          <text x={22} y={11.5} fill="#60a5fa" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
+          <rect width={44} height={16} rx={8} fill="#0b1220" stroke="#2dd4bf" strokeOpacity={0.6} />
+          <text x={22} y={11.5} fill="#2dd4bf" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
             NEXT
           </text>
         </g>

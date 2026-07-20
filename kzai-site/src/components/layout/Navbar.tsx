@@ -43,7 +43,7 @@ export function Navbar() {
             ))}
             <a
               href={`mailto:${SITE.contactEmail}`}
-              className="num rounded-md border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-accent-soft transition-colors hover:bg-accent/20"
+              className="num rounded-md border border-signature/40 bg-signature/10 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-signature transition-colors hover:bg-signature/20"
             >
               Get in touch
             </a>
@@ -75,7 +75,7 @@ export function Navbar() {
             ))}
             <a
               href={`mailto:${SITE.contactEmail}`}
-              className="num text-sm text-accent-soft"
+              className="num text-sm text-signature"
             >
               Get in touch
             </a>

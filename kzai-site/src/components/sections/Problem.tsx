@@ -30,8 +30,8 @@ export function Problem() {
       eyebrow="The problem"
       title={
         <>
-          Every signal service tells you <em className="not-italic text-accent-soft">what</em>.
-          Almost none can show you <em className="not-italic text-accent-soft">why</em>.
+          Every signal service tells you <em className="not-italic text-signature-soft">what</em>.
+          Almost none can show you <em className="not-italic text-signature-soft">why</em>.
         </>
       }
       lede="Retail traders are asked to trust unverifiable accuracy claims, trade against players they cannot see, and act on verdicts with no reasoning attached. KZAI was built against all three."
@@ -48,7 +48,7 @@ export function Problem() {
               <p className="mt-5 flex items-start gap-2 border-t border-line/60 pt-4 text-sm leading-relaxed text-ink">
                 <ArrowRight
                   size={15}
-                  className="mt-0.5 shrink-0 text-accent"
+                  className="mt-0.5 shrink-0 text-signature"
                   aria-hidden
                 />
                 <span>{p.answer}</span>

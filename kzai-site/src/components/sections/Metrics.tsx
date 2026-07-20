@@ -6,7 +6,7 @@ import { Reveal } from '../ui/Reveal'
 const TONE_TEXT: Record<MetricExplainer['tone'], string> = {
   bullish: 'text-bullish',
   bearish: 'text-bearish',
-  accent: 'text-accent-soft',
+  accent: 'text-signature-soft',
   warn: 'text-warn',
   neutral: 'text-ink',
 }
@@ -24,7 +24,7 @@ function MetricCard({ m }: { m: MetricExplainer }) {
       </div>
       <p className="mt-4 text-sm leading-relaxed text-ink-dim">{m.plain}</p>
       <p className="mt-3 flex-1 text-sm leading-relaxed text-ink">
-        <span className="num mr-2 text-[10px] uppercase tracking-wider text-accent">
+        <span className="num mr-2 text-[10px] uppercase tracking-wider text-signature">
           why it matters
         </span>
         {m.why}

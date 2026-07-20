@@ -9,16 +9,16 @@ import { SITE } from '../data/site'
 
 const STATUS_BADGE: Record<
   MilestoneStatus,
-  { tone: 'bullish' | 'accent' | 'neutral'; label: string }
+  { tone: 'bullish' | 'signature' | 'neutral'; label: string }
 > = {
   shipped: { tone: 'bullish', label: 'shipped' },
-  next: { tone: 'accent', label: 'in progress' },
+  next: { tone: 'signature', label: 'in progress' },
   gated: { tone: 'neutral', label: 'gated' },
 }
 
 const DOT: Record<MilestoneStatus, string> = {
   shipped: 'bg-bullish',
-  next: 'bg-accent',
+  next: 'bg-signature',
   gated: 'bg-ink-faint',
 }
 
@@ -45,12 +45,12 @@ export function Roadmap() {
                   <span
                     aria-hidden
                     className={`absolute -left-[38.5px] top-1.5 size-2.5 rounded-full ${DOT[m.status]} ${
-                      m.status === 'next' ? 'ring-4 ring-accent/20' : ''
+                      m.status === 'next' ? 'ring-4 ring-signature/20' : ''
                     }`}
                   />
                   <div className="panel rounded-xl p-6">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="num text-xs uppercase tracking-[0.16em] text-accent">
+                      <span className="num text-xs uppercase tracking-[0.16em] text-signature">
                         {m.label}
                       </span>
                       <Badge tone={badge.tone}>{badge.label}</Badge>
@@ -66,7 +66,7 @@ export function Roadmap() {
                       <p className="mt-4 flex max-w-2xl items-start gap-2.5 rounded-md border border-line bg-panel-2 px-4 py-3 text-sm leading-relaxed text-ink">
                         <Check
                           size={15}
-                          className="mt-0.5 shrink-0 text-accent"
+                          className="mt-0.5 shrink-0 text-signature"
                           aria-hidden
                         />
                         {m.criterion}

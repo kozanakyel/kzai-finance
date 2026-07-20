@@ -18,7 +18,7 @@ export function Footer() {
             </p>
             <a
               href={`mailto:${SITE.contactEmail}`}
-              className="num mt-5 inline-flex items-center gap-2 text-sm text-accent-soft transition-colors hover:text-accent"
+              className="num mt-5 inline-flex items-center gap-2 text-sm text-signature transition-colors hover:text-signature-soft"
             >
               <Mail size={14} />
               {SITE.contactEmail}
