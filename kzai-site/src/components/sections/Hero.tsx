@@ -51,8 +51,9 @@ export function Hero() {
           </div>
           <p className="num mt-3 text-center text-xs text-ink-faint">
             Line thickness = share of total market capital. The Whale is 3% of
-            the participants and the thickest line on the diagram. Every number
-            on this card is explained below.
+            the participants and the thickest line on the diagram. This is the
+            aggregation step of a longer chain — the full pipeline lives on the
+            Technology page.
           </p>
         </div>
       </Container>

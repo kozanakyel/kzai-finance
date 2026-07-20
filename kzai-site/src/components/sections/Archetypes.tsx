@@ -1,7 +1,9 @@
+import { ArrowRight } from 'lucide-react'
 import { PERSONALITIES, TONE_HEX } from '../../data/personalities'
 import type { Personality } from '../../data/personalities'
 import { Section } from '../layout/Section'
 import { Badge } from '../ui/Badge'
+import { RouteButton } from '../ui/Button'
 import { Reveal } from '../ui/Reveal'
 
 function StatBar({
@@ -76,6 +78,19 @@ export function Archetypes() {
           <ArchetypeCard key={p.id} p={p} index={i} />
         ))}
       </div>
+
+      <Reveal delay={0.2}>
+        <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <p className="text-sm leading-relaxed text-ink-dim">
+            These six are not the end state — they are the seed of a generated
+            population.
+          </p>
+          <RouteButton to="/science" variant="ghost">
+            See the population engine
+            <ArrowRight size={15} />
+          </RouteButton>
+        </div>
+      </Reveal>
     </Section>
   )
 }

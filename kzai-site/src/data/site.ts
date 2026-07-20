@@ -10,5 +10,6 @@ export const SITE = {
 export const NAV = [
   { to: '/', label: 'Overview' },
   { to: '/technology', label: 'Technology' },
+  { to: '/science', label: 'Science' },
   { to: '/roadmap', label: 'Roadmap' },
 ] as const

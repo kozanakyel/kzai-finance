@@ -24,6 +24,14 @@ export const PIPELINE: PipelineStep[] = [
       'No single feed decides the narrative — prices come through a multi-provider layer and news is triangulated across outlets.',
   },
   {
+    id: 'oracle',
+    title: 'An oracle sketches the day',
+    plain:
+      'Before anyone trades, a scenario oracle lays out 3–5 probability-weighted futures — bull, base, bear — for the day ahead.',
+    detail:
+      'The agents don’t react to raw data alone; they react to the same set of plausible scenarios, the way real traders react to a shared narrative.',
+  },
+  {
     id: 'agents',
     title: 'Six agents read it',
     plain:
@@ -41,11 +49,11 @@ export const PIPELINE: PipelineStep[] = [
   },
   {
     id: 'game-theory',
-    title: 'Game theory asks who profits',
+    title: 'Two adversaries interrogate it',
     plain:
-      'A game-theory layer asks: if the crowd is positioned one way, who makes money by pushing the other way?',
+      'A market-maker lens asks where the stop-losses pool; a game-theory lens asks who profits by pushing against the crowd.',
     detail:
-      'This is where traps are detected — the setups where a market-maker is incentivized to hunt the crowd’s stop-losses before the real move.',
+      'Both see the crowd’s pressure and the oracle’s scenarios. This is where traps are detected — the setups where hunting the crowd’s stops pays better than following it.',
   },
   {
     id: 'result',
@@ -53,6 +61,6 @@ export const PIPELINE: PipelineStep[] = [
     plain:
       'The result is a directional bias with a confidence score, a trap probability, and — always — the condition that would prove it wrong.',
     detail:
-      'Every run is logged to an append-only record and scored later against honest baselines. Nothing is quietly deleted.',
+      'The verdict is a weighted vote — 40% population pressure, 35% game theory, 25% market maker — logged to an append-only record and scored against honest baselines.',
   },
 ]

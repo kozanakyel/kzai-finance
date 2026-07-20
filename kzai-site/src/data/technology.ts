@@ -37,10 +37,12 @@ export const TECH_LAYERS: TechLayer[] = [
     plain:
       'Simulates the people in the market instead of curve-fitting the price. Six archetypes reason about the same day, and their capital-weighted decisions become measurable pressure.',
     points: [
+      'A scenario oracle: 3–5 probability-weighted futures set the stage',
       'Six personality agents with documented behavioral biases',
       'Population pressure: votes weighted by capital, not headcount',
       'Two herding gauges — by people and by money',
-      'Game-theory + market-maker layer for trap detection',
+      'Market-maker layer: liquidity hunt zones and the crowded side',
+      'Game-theory layer: trap type, trap probability, and who profits',
       'Output: bias, confidence, trap probability, invalidation condition',
     ],
   },

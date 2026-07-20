@@ -4,6 +4,8 @@ import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
 import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
+import { PipelineFlow } from '../components/diagrams/PipelineFlow'
+import { NewspaperFlow } from '../components/diagrams/NewspaperFlow'
 import { ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
 
 export function Technology() {
@@ -60,6 +62,49 @@ export function Technology() {
       </Section>
 
       <Section
+        wide
+        eyebrow="The full chain"
+        title="Every step of one daily run"
+        lede="The hero diagram on the overview page shows the aggregation step. This is the whole chain: a six-source newspaper and a market snapshot feed a scenario oracle, six agents react in parallel, pure math aggregates them, and two adversarial layers — the market maker and the game theorist — interrogate the result before a weighted vote settles it."
+      >
+        <Reveal>
+          <div className="panel rounded-xl p-4 sm:p-7">
+            <div className="overflow-x-auto">
+              <div className="min-w-[980px]">
+                <PipelineFlow />
+              </div>
+            </div>
+          </div>
+          <p className="num mt-3 text-center text-xs text-ink-faint">
+            Amber LLM tags mark where a language model reasons. Green NO LLM
+            tags mark deterministic math — same inputs, same numbers, every
+            time. Dashed lines: the oracle&rsquo;s scenarios also reach the
+            market maker and the game theorist.
+          </p>
+        </Reveal>
+      </Section>
+
+      <Section
+        eyebrow="The newspaper"
+        title="One newspaper, six skeptical sources"
+        lede="Every day the system writes itself a newspaper. Six independent search tools each answer a question matched to their strengths, the answers are triangulated against each other, and the resulting sentiment is what the agents actually read. When five of six sources agree, confidence is high. When they disagree, that disagreement is the signal."
+      >
+        <Reveal>
+          <div className="panel rounded-xl p-4 sm:p-7">
+            <div className="overflow-x-auto">
+              <div className="min-w-[760px]">
+                <NewspaperFlow />
+              </div>
+            </div>
+          </div>
+          <p className="num mt-3 text-center text-xs text-ink-faint">
+            The dashed box is planned work, drawn dashed on purpose: agents
+            that read the same paper with different levels of care.
+          </p>
+        </Reveal>
+      </Section>
+
+      <Section
         eyebrow="Engineering rules"
         title="The constraints that keep it honest"
         lede="Each rule exists for the same reason: a system that grades itself in public cannot afford a single place where a result could be nudged."
@@ -85,6 +130,10 @@ export function Technology() {
 
         <Reveal delay={0.2}>
           <div className="mt-12 flex flex-wrap items-center gap-3">
+            <RouteButton to="/science" variant="ghost">
+              Where this is going
+              <ArrowRight size={15} />
+            </RouteButton>
             <RouteButton to="/roadmap" variant="ghost">
               What ships next
               <ArrowRight size={15} />

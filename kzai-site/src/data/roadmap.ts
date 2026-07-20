@@ -50,6 +50,16 @@ export const MILESTONES: Milestone[] = [
       'Success is defined statistically: the engine must reproduce fat tails and volatility clustering — the signatures of real market data.',
   },
   {
+    id: 'm3',
+    label: 'M3',
+    title: 'Genetic-algorithm calibration',
+    status: 'gated',
+    body: 'The engine has ~15 coupled parameters no human can hand-tune. A genetic algorithm searches them, scoring each candidate by how statistically real its simulated market looks against actual BTC — then validates the winner walk-forward, on data it never trained on.',
+    criterion:
+      'Calibrated parameters beat hand-tuned defaults out-of-sample — not just on the window they were fitted to.',
+    gate: ['M2 realism criterion met'],
+  },
+  {
     id: 'm4',
     label: 'M4',
     title: 'Public launch gate',

@@ -4,6 +4,7 @@ import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
 import { Home } from './pages/Home'
 import { Technology } from './pages/Technology'
+import { Science } from './pages/Science'
 import { Roadmap } from './pages/Roadmap'
 import { NotFound } from './pages/NotFound'
 
@@ -30,6 +31,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/technology" element={<Technology />} />
+          <Route path="/science" element={<Science />} />
           <Route path="/roadmap" element={<Roadmap />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
