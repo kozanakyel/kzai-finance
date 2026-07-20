@@ -3,11 +3,13 @@
  * diagram. Source of truth: juve/README.md (Simulation Pipeline +
  * Simulation Data Flow) and juve/docs/ROADMAP.md §3.
  *
- * `kind` drives the LLM / NO-LLM tag on each diagram stage — the visual
- * form of the "math layers never call an LLM" engineering rule.
+ * `kind` drives the AGENT / MATH tag on each diagram stage. Every stage is
+ * an agent in the codebase; the tag separates the ones that reason through
+ * an LLM from the deterministic ones — the visual form of the "math layers
+ * never call an LLM" engineering rule.
  */
 
-export type StageKind = 'data' | 'llm' | 'math'
+export type StageKind = 'data' | 'agent' | 'math'
 
 export type PipelineStage = {
   id: string
@@ -34,25 +36,25 @@ export const STAGES: Record<string, PipelineStage> = {
     id: 'oracle',
     label: 'Scenario Oracle',
     sub: '3–5 weighted futures',
-    kind: 'llm',
+    kind: 'agent',
   },
   population: {
     id: 'population',
     label: 'Population pressure',
-    sub: 'pure math · capital-weighted',
+    sub: 'capital-weighted · no LLM call',
     kind: 'math',
   },
   marketMaker: {
     id: 'marketMaker',
     label: 'Market Maker',
     sub: 'liquidity hunt zones',
-    kind: 'llm',
+    kind: 'agent',
   },
   gameTheorist: {
     id: 'gameTheorist',
     label: 'Game Theorist',
     sub: 'trap 0.34 · who profits?',
-    kind: 'llm',
+    kind: 'agent',
   },
   verdict: {
     id: 'verdict',

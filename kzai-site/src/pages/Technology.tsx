@@ -76,10 +76,11 @@ export function Technology() {
             </div>
           </div>
           <p className="num mt-3 text-center text-xs text-ink-faint">
-            Amber LLM tags mark where a language model reasons. Green NO LLM
-            tags mark deterministic math — same inputs, same numbers, every
-            time. Dashed lines: the oracle&rsquo;s scenarios also reach the
-            market maker and the game theorist.
+            Amber AGENT tags mark the reasoning agents — one language-model
+            call each. Green MATH tags mark the deterministic stages: agents
+            too, but they never call a model, so the same inputs always give
+            the same numbers. Dashed lines: the oracle&rsquo;s scenarios also
+            reach the market maker and the game theorist.
           </p>
         </Reveal>
       </Section>

@@ -22,10 +22,19 @@ const HUB_R = 44
 const MONO = 'JetBrains Mono, monospace'
 const SANS = 'Inter, sans-serif'
 
-function KindPill({ x, y, kind }: { x: number; y: number; kind: 'llm' | 'math' }) {
-  const label = kind === 'llm' ? 'LLM' : 'NO LLM'
-  const color = kind === 'llm' ? '#f59e0b' : '#22c55e'
-  const w = kind === 'llm' ? 34 : 54
+/**
+ * Marks what a stage IS, not what technology sits inside it: AGENT for the
+ * reasoning agents (one LLM call each), MATH for the deterministic ones.
+ * The math stages are agents too — they just never call a language model,
+ * which the section caption spells out.
+ */
+const PILL = {
+  agent: { label: 'AGENT', color: '#f59e0b', w: 42 },
+  math: { label: 'MATH', color: '#22c55e', w: 38 },
+} as const
+
+function KindPill({ x, y, kind }: { x: number; y: number; kind: keyof typeof PILL }) {
+  const { label, color, w } = PILL[kind]
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect width={w} height={16} rx={8} fill="#0b1220" stroke={color} strokeOpacity={0.5} />
@@ -113,7 +122,7 @@ export function PipelineFlow({ className = '' }: { className?: string }) {
             </text>
           </g>
         ))}
-        <KindPill x={117} y={-8} kind="llm" />
+        <KindPill x={109} y={-8} kind="agent" />
       </g>
 
       {/* oracle → agents fan */}
@@ -140,7 +149,7 @@ export function PipelineFlow({ className = '' }: { className?: string }) {
       <Head x={849} y={310} color="#6b7f9e" />
 
       {/* ── six agents ── */}
-      <KindPill x={AGENT_X + AGENT_W - 34} y={96} kind="llm" />
+      <KindPill x={AGENT_X + AGENT_W - 42} y={84} kind="agent" />
       <text
         x={AGENT_X}
         y={116}
@@ -149,7 +158,7 @@ export function PipelineFlow({ className = '' }: { className?: string }) {
         fontFamily={MONO}
         letterSpacing="1"
       >
-        6 AGENTS · PARALLEL
+        6 PERSONALITIES · PARALLEL
       </text>
       {PERSONALITIES.map((p, i) => {
         const y = AGENT_YS[i]
@@ -209,7 +218,7 @@ export function PipelineFlow({ className = '' }: { className?: string }) {
       <text x={HUB_X} y={HUB_Y + 24} fill="#6b7f9e" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
         buy
       </text>
-      <KindPill x={HUB_X - 27} y={HUB_Y + HUB_R + 16} kind="math" />
+      <KindPill x={HUB_X - 19} y={HUB_Y + HUB_R + 16} kind="math" />
       <text
         x={HUB_X}
         y={HUB_Y + HUB_R + 48}
@@ -240,7 +249,7 @@ export function PipelineFlow({ className = '' }: { className?: string }) {
           <text x={14} y={45} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
             {stage.sub}
           </text>
-          <KindPill x={143} y={-8} kind="llm" />
+          <KindPill x={129} y={-8} kind="agent" />
         </g>
       ))}
 
