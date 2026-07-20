@@ -26,6 +26,13 @@
   --color-ink-dim: #9fb0cc;
   --color-ink-faint: #6b7f9e;
 
+  /* Signature brand color — used sparingly: CTAs, wordmark, key highlights.
+     Semantic colors (bullish/bearish/warn) stay reserved; accent blue stays
+     structural. */
+  --color-signature: #2dd4bf;
+  --color-signature-soft: #5eead4;
+  --color-on-signature: #04211d;
+
   --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

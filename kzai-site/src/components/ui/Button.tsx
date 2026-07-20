@@ -5,7 +5,7 @@ type Variant = 'primary' | 'ghost'
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'border-accent bg-accent text-white hover:bg-accent-soft hover:border-accent-soft',
+    'border-signature bg-signature text-on-signature hover:bg-signature-soft hover:border-signature-soft',
   ghost: 'border-line bg-transparent text-ink-dim hover:text-ink hover:border-ink-faint',
 }
 

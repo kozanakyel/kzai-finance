@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="7" fill="#0b1220" />
-  <rect x="5.5" y="8" width="3" height="16" rx="1.5" fill="#3b82f6" />
+  <rect x="5.5" y="8" width="3" height="16" rx="1.5" fill="#2dd4bf" />
   <text x="11" y="22" font-family="ui-monospace, monospace" font-size="14" font-weight="700" fill="#e8eefc">K</text>
-  <circle cx="25" cy="21.5" r="2.2" fill="#22c55e" />
+  <circle cx="25" cy="21.5" r="2.2" fill="#2dd4bf" />
 </svg>

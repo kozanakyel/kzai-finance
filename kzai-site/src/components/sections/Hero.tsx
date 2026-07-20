@@ -20,7 +20,7 @@ export function Hero() {
 
           <h1 className="max-w-4xl text-4xl font-semibold leading-[1.08] text-ink sm:text-5xl lg:text-6xl">
             AI agents that think like{' '}
-            <span className="text-accent-soft">market participants</span>
+            <span className="text-signature-soft">market participants</span>
           </h1>
 
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-dim sm:text-xl">
