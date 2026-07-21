@@ -17,7 +17,7 @@ function Node({
   h,
   title,
   lines,
-  titleColor = '#e8eefc',
+  titleColor = '#eef0fb',
 }: {
   x: number
   y: number
@@ -29,12 +29,12 @@ function Node({
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect width={w} height={h} rx={7} fill="#0f1a2e" stroke="#1f3355" />
+      <rect width={w} height={h} rx={7} fill="#121732" stroke="#272d55" />
       <text x={16} y={26} fill={titleColor} fontSize={12.5} fontFamily={SANS} fontWeight={500}>
         {title}
       </text>
       {lines.map((line, i) => (
-        <text key={line} x={16} y={44 + i * 15} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+        <text key={line} x={16} y={44 + i * 15} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
           {line}
         </text>
       ))}
@@ -49,7 +49,7 @@ function Head({ x, y, dir }: { x: number; y: number; dir: 'right' | 'left' | 'do
     down: `M${x - 4.5},${y} l4.5,6.5 4.5,-6.5 z`,
     up: `M${x - 4.5},${y} l4.5,-6.5 4.5,6.5 z`,
   }[dir]
-  return <path d={d} fill="#3b82f6" />
+  return <path d={d} fill="#6366f1" />
 }
 
 export function CalibrationLoop({ className = '' }: { className?: string }) {
@@ -63,15 +63,15 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
     >
       {/* status pill */}
       <g transform="translate(10 12)">
-        <rect width={110} height={20} rx={10} fill="#0b1220" stroke="#9fb0cc" strokeOpacity={0.5} />
-        <text x={55} y={14} fill="#9fb0cc" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
+        <rect width={110} height={20} rx={10} fill="#0a0d1f" stroke="#a3a9cf" strokeOpacity={0.5} />
+        <text x={55} y={14} fill="#a3a9cf" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
           M3 · DESIGNED
         </text>
       </g>
 
       {/* ghost stack behind the engine node — 10 replications per θ */}
-      <rect x={442} y={72} width={250} height={74} rx={7} fill="#0f1a2e" stroke="#1f3355" strokeOpacity={0.5} />
-      <rect x={436} y={66} width={250} height={74} rx={7} fill="#0f1a2e" stroke="#1f3355" strokeOpacity={0.7} />
+      <rect x={442} y={72} width={250} height={74} rx={7} fill="#121732" stroke="#272d55" strokeOpacity={0.5} />
+      <rect x={436} y={66} width={250} height={74} rx={7} fill="#121732" stroke="#272d55" strokeOpacity={0.7} />
 
       <Node
         x={70}
@@ -107,7 +107,7 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
         title="Real BTC — window A"
         lines={['→ stylized-facts report (real)']}
       />
-      <path d="M680,195 C740,195 770,225 790,248" fill="none" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M680,195 C740,195 770,225 790,248" fill="none" stroke="#272d55" strokeWidth={1.5} />
       <Head x={787} y={245} dir="right" />
 
       <Node
@@ -131,35 +131,35 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
       />
 
       {/* loop arrows (clockwise) */}
-      <path d="M320,97 L424,97" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M320,97 L424,97" stroke="#272d55" strokeWidth={1.5} />
       <Head x={421} y={97} dir="right" />
-      <path d="M680,97 L784,97" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M680,97 L784,97" stroke="#272d55" strokeWidth={1.5} />
       <Head x={781} y={97} dir="right" />
-      <path d="M900,134 L900,244" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M900,134 L900,244" stroke="#272d55" strokeWidth={1.5} />
       <Head x={900} y={241} dir="down" />
-      <path d="M760,292 L356,292" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M760,292 L356,292" stroke="#272d55" strokeWidth={1.5} />
       <Head x={359} y={292} dir="left" />
-      <path d="M210,250 L210,140" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M210,250 L210,140" stroke="#272d55" strokeWidth={1.5} />
       <Head x={210} y={143} dir="up" />
-      <text x={190} y={200} fill="#6b7f9e" fontSize={9.5} textAnchor="end" fontFamily={MONO}>
+      <text x={190} y={200} fill="#6d7299" fontSize={9.5} textAnchor="end" fontFamily={MONO}>
         next generation
       </text>
 
       {/* exit: fitness → walk-forward gate → calibrated θ */}
-      <path d="M900,334 L900,384" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M900,334 L900,384" stroke="#272d55" strokeWidth={1.5} />
       <Head x={900} y={381} dir="down" />
-      <text x={912} y={364} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+      <text x={912} y={364} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
         best θ
       </text>
 
       {/* gate: double border */}
       <g transform="translate(700 388)">
-        <rect x={-5} y={-5} width={350} height={84} rx={10} fill="none" stroke="#1f3355" />
-        <rect width={340} height={74} rx={7} fill="#0f1a2e" stroke="#f59e0b" strokeOpacity={0.45} />
-        <text x={16} y={26} fill="#e8eefc" fontSize={12.5} fontFamily={SANS} fontWeight={500}>
+        <rect x={-5} y={-5} width={350} height={84} rx={10} fill="none" stroke="#272d55" />
+        <rect width={340} height={74} rx={7} fill="#121732" stroke="#f59e0b" strokeOpacity={0.45} />
+        <text x={16} y={26} fill="#eef0fb" fontSize={12.5} fontFamily={SANS} fontWeight={500}>
           Walk-forward check — disjoint window B
         </text>
-        <text x={16} y={46} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+        <text x={16} y={46} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
           data the winner has never seen
         </text>
         <text x={16} y={62} fill="#f59e0b" fontSize={9.5} fontFamily={MONO}>
@@ -167,17 +167,17 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
         </text>
       </g>
 
-      <path d="M870,467 L870,497" stroke="#1f3355" strokeWidth={1.5} />
+      <path d="M870,467 L870,497" stroke="#272d55" strokeWidth={1.5} />
       <Head x={870} y={494} dir="down" />
       <g transform="translate(760 500)">
-        <rect width={220} height={36} rx={7} fill="#0f1a2e" stroke="#22c55e" strokeOpacity={0.5} />
+        <rect width={220} height={36} rx={7} fill="#121732" stroke="#22c55e" strokeOpacity={0.5} />
         <text x={110} y={23} fill="#22c55e" fontSize={12} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
           calibrated θ
         </text>
       </g>
 
       {/* footnote inside the loop's empty corner */}
-      <text x={70} y={380} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+      <text x={70} y={380} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
         {`gene examples: ${GA.geneExamples}`}
       </text>
     </svg>

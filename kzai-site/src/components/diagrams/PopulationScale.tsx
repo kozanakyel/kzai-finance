@@ -58,8 +58,8 @@ export function PopulationScale({ className = '' }: { className?: string }) {
     >
       {/* status pill */}
       <g transform="translate(10 12)">
-        <rect width={132} height={20} rx={10} fill="#0b1220" stroke="#2dd4bf" strokeOpacity={0.6} />
-        <text x={66} y={14} fill="#2dd4bf" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
+        <rect width={132} height={20} rx={10} fill="#0a0d1f" stroke="#b6f24a" strokeOpacity={0.6} />
+        <text x={66} y={14} fill="#b6f24a" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
           M2 · IN PROGRESS
         </text>
       </g>
@@ -73,91 +73,91 @@ export function PopulationScale({ className = '' }: { className?: string }) {
             <path
               d={`M205,${y} C250,${y} 260,${170} 296,${158 + (i % 2) * 12}`}
               fill="none"
-              stroke="#1f3355"
+              stroke="#272d55"
               strokeWidth={1.3}
             />
             <g transform={`translate(10 ${y - 16})`}>
-              <rect width={195} height={32} rx={6} fill="#0f1a2e" stroke="#1f3355" />
+              <rect width={195} height={32} rx={6} fill="#121732" stroke="#272d55" />
               <rect width={3} height={32} rx={1.5} fill={color} />
-              <text x={12} y={20} fill="#e8eefc" fontSize={11} fontFamily={SANS}>
+              <text x={12} y={20} fill="#eef0fb" fontSize={11} fontFamily={SANS}>
                 {p.label}
               </text>
-              <text x={187} y={20} fill="#6b7f9e" fontSize={9.5} textAnchor="end" fontFamily={MONO}>
+              <text x={187} y={20} fill="#6d7299" fontSize={9.5} textAnchor="end" fontFamily={MONO}>
                 {(p.population * 100).toFixed(0)}%
               </text>
             </g>
           </g>
         )
       })}
-      <text x={10} y={378} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
+      <text x={10} y={378} fill="#6d7299" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
         6 HAND-BUILT ARCHETYPES — SHIPPED
       </text>
 
       {/* ── population generator ── */}
       <g transform="translate(300 120)">
-        <rect width={220} height={76} rx={7} fill="#0f1a2e" stroke="#1f3355" />
-        <text x={16} y={28} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
+        <rect width={220} height={76} rx={7} fill="#121732" stroke="#272d55" />
+        <text x={16} y={28} fill="#6d7299" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
           POPULATION GENERATOR
         </text>
-        <text x={16} y={48} fill="#e8eefc" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
+        <text x={16} y={48} fill="#eef0fb" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
           6 seeds → thousands of
         </text>
-        <text x={16} y={64} fill="#e8eefc" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
+        <text x={16} y={64} fill="#eef0fb" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
           simulated participants
         </text>
       </g>
 
       {/* markov ribbon: one loop per personality */}
-      <text x={300} y={248} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+      <text x={300} y={248} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
         one Markov transition matrix per personality:
       </text>
       {MARKOV_ROW_1.map((state, i) => (
         <g key={state} transform={`translate(${300 + i * 118} 262)`}>
-          <rect width={106} height={24} rx={12} fill="#142238" stroke="#1f3355" />
-          <text x={53} y={16} fill="#9fb0cc" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+          <rect width={106} height={24} rx={12} fill="#1a2145" stroke="#272d55" />
+          <text x={53} y={16} fill="#a3a9cf" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
             {state}
           </text>
-          {i < 2 && <path d="M108,7.5 l7,4.5 -7,4.5 z" fill="#6b7f9e" />}
+          {i < 2 && <path d="M108,7.5 l7,4.5 -7,4.5 z" fill="#6d7299" />}
         </g>
       ))}
       {MARKOV_ROW_2.map((state, i) => (
         // Second row runs right-to-left so the cycle reads clockwise.
         <g key={state} transform={`translate(${300 + (2 - i) * 118} 308)`}>
-          <rect width={106} height={24} rx={12} fill="#142238" stroke="#1f3355" />
-          <text x={53} y={16} fill="#9fb0cc" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+          <rect width={106} height={24} rx={12} fill="#1a2145" stroke="#272d55" />
+          <text x={53} y={16} fill="#a3a9cf" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
             {state}
           </text>
-          {i < 2 && <path d="M-9,16.5 l7,-4.5 v9 z" fill="#6b7f9e" transform="translate(7 -4.5)" />}
+          {i < 2 && <path d="M-9,16.5 l7,-4.5 v9 z" fill="#6d7299" transform="translate(7 -4.5)" />}
         </g>
       ))}
       {/* fomo → holding (down, right edge) and panic_sell → watching (up, left edge) */}
-      <path d="M589,286 L589,304" stroke="#6b7f9e" strokeWidth={1.3} />
-      <path d="M584.5,300 l4.5,6.5 4.5,-6.5 z" fill="#6b7f9e" />
-      <path d="M317,308 L317,290" stroke="#6b7f9e" strokeWidth={1.3} />
-      <path d="M312.5,294 l4.5,-6.5 4.5,6.5 z" fill="#6b7f9e" />
+      <path d="M589,286 L589,304" stroke="#6d7299" strokeWidth={1.3} />
+      <path d="M584.5,300 l4.5,6.5 4.5,-6.5 z" fill="#6d7299" />
+      <path d="M317,308 L317,290" stroke="#6d7299" strokeWidth={1.3} />
+      <path d="M312.5,294 l4.5,-6.5 4.5,6.5 z" fill="#6d7299" />
 
       {/* generator → population */}
-      <path d="M520,158 L614,158" stroke="#1f3355" strokeWidth={2} />
-      <path d="M608,152.5 l8,5.5 -8,5.5 z" fill="#3b82f6" />
+      <path d="M520,158 L614,158" stroke="#272d55" strokeWidth={2} />
+      <path d="M608,152.5 l8,5.5 -8,5.5 z" fill="#6366f1" />
 
       {/* ── the generated population ── */}
       {DOTS.map((d, i) => (
         <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={d.hex} opacity={0.75} />
       ))}
-      <text x={850} y={368} fill="#6b7f9e" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+      <text x={850} y={368} fill="#6d7299" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
         capital ~ Pareto α ≈ 1.5 — a few whales own most of the money
       </text>
 
       {/* ── bottom strip: price update + no LLM ── */}
-      <line x1={10} y1={400} x2={1070} y2={400} stroke="#1f3355" strokeOpacity={0.6} />
-      <text x={10} y={430} fill="#e8eefc" fontSize={14} fontFamily={MONO}>
+      <line x1={10} y1={400} x2={1070} y2={400} stroke="#272d55" strokeOpacity={0.6} />
+      <text x={10} y={430} fill="#eef0fb" fontSize={14} fontFamily={MONO}>
         p(t+1) = p(t) · (1 + a(D − S)) + δ
       </text>
-      <text x={10} y={450} fill="#6b7f9e" fontSize={9.5} fontFamily={MONO}>
+      <text x={10} y={450} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
         excess demand moves price · asymmetric up/down impact · noise keeps it honest
       </text>
       <g transform="translate(940 416)">
-        <rect width={130} height={22} rx={11} fill="#0b1220" stroke="#22c55e" strokeOpacity={0.5} />
+        <rect width={130} height={22} rx={11} fill="#0a0d1f" stroke="#22c55e" strokeOpacity={0.5} />
         <text x={65} y={15} fill="#22c55e" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
           0 LLM CALLS / STEP
         </text>
