@@ -132,7 +132,7 @@ export const PERSONALITIES: Personality[] = [
 export const TONE_HEX: Record<Personality['tone'], string> = {
   bearish: '#ef4444',
   bullish: '#22c55e',
-  accent: '#3b82f6',
+  accent: '#6366f1',
   warn: '#f59e0b',
-  neutral: '#9fb0cc',
+  neutral: '#a3a9cf',
 }

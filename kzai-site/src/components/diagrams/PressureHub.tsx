@@ -26,7 +26,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
     >
       <defs>
         <linearGradient id="hub-arc" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#3b82f6" />
+          <stop offset="0%" stopColor="#6366f1" />
           <stop offset="100%" stopColor="#22c55e" />
         </linearGradient>
       </defs>
@@ -57,14 +57,14 @@ export function PressureHub({ className = '' }: { className?: string }) {
               width={NODE_W}
               height={NODE_H}
               rx={7}
-              fill="#0f1a2e"
-              stroke="#1f3355"
+              fill="#121732"
+              stroke="#272d55"
             />
             <rect width={3} height={NODE_H} rx={1.5} fill={color} />
             <text
               x={16}
               y={20}
-              fill="#e8eefc"
+              fill="#eef0fb"
               fontSize={13}
               fontFamily="Inter, sans-serif"
               fontWeight={500}
@@ -74,7 +74,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
             <text
               x={16}
               y={36}
-              fill="#6b7f9e"
+              fill="#6d7299"
               fontSize={11}
               fontFamily="JetBrains Mono, monospace"
             >
@@ -100,11 +100,11 @@ export function PressureHub({ className = '' }: { className?: string }) {
         cx={HUB_X}
         cy={HUB_Y}
         r={HUB_R + 14}
-        fill="#0b1220"
-        stroke="#1f3355"
+        fill="#0a0d1f"
+        stroke="#272d55"
         strokeDasharray="3 6"
       />
-      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#0f1a2e" stroke="#1f3355" />
+      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#121732" stroke="#272d55" />
       <circle
         cx={HUB_X}
         cy={HUB_Y}
@@ -119,7 +119,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y - 18}
-        fill="#6b7f9e"
+        fill="#6d7299"
         fontSize={9.5}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -130,7 +130,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y + 12}
-        fill="#e8eefc"
+        fill="#eef0fb"
         fontSize={27}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -141,7 +141,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y + 32}
-        fill="#6b7f9e"
+        fill="#6d7299"
         fontSize={10}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -152,12 +152,12 @@ export function PressureHub({ className = '' }: { className?: string }) {
       {/* hub → verdict */}
       <path
         d={`M${HUB_X + HUB_R + 18},${HUB_Y} L${HUB_X + 148},${HUB_Y}`}
-        stroke="#1f3355"
+        stroke="#272d55"
         strokeWidth={2}
       />
       <path
         d={`M${HUB_X + 142},${HUB_Y - 5} l7,5 -7,5 z`}
-        fill="#3b82f6"
+        fill="#6366f1"
       />
 
       {/* verdict card */}
@@ -166,13 +166,13 @@ export function PressureHub({ className = '' }: { className?: string }) {
           width={310}
           height={168}
           rx={9}
-          fill="#0f1a2e"
-          stroke="#1f3355"
+          fill="#121732"
+          stroke="#272d55"
         />
         <text
           x={18}
           y={26}
-          fill="#6b7f9e"
+          fill="#6d7299"
           fontSize={9.5}
           fontFamily="JetBrains Mono, monospace"
           letterSpacing="1.5"
@@ -193,19 +193,19 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={18}
           y={76}
-          fill="#6b7f9e"
+          fill="#6d7299"
           fontSize={10.5}
           fontFamily="JetBrains Mono, monospace"
         >
           short-term bias · confidence 0.71
         </text>
 
-        <line x1={18} y1={92} x2={292} y2={92} stroke="#1f3355" />
+        <line x1={18} y1={92} x2={292} y2={92} stroke="#272d55" />
 
         <text
           x={18}
           y={114}
-          fill="#9fb0cc"
+          fill="#a3a9cf"
           fontSize={11}
           fontFamily="JetBrains Mono, monospace"
         >
@@ -225,7 +225,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={18}
           y={134}
-          fill="#9fb0cc"
+          fill="#a3a9cf"
           fontSize={11}
           fontFamily="JetBrains Mono, monospace"
         >
