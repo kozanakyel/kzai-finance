@@ -45,13 +45,28 @@ asymmetric price-impact update. Scored against real prices by
 Tests: `tests/unit_tests/engine/` (all seeded, zero-LLM, zero-network).
 CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42`
 
-## Tuning note (first measurements, 2026-07-24)
+## Tuning note (realism iteration, 2026-07-24 — exit criterion MET)
 
-Default θ produces near-Gaussian output (kurtosis ≈ −0.07): with `a_up=0.04`
-the price barely moves, trends stay ≈ 0, and the imitation channel never
-fires. Raising impact + herding together (`imitation_strength=0.9,
-herding_threshold=0.10, a_up=0.12, a_down=0.22, trend_beta=20`) flips
-kurtosis and `acf_abs_1` positive — the feedback loop needs impact strong
-enough to excite the trend signal before herding can amplify it. Raw
-`noise_sigma` *dilutes* tails (Gaussian noise is anti-kurtotic); prefer the
-behavioral levers.
+The shipped `EngineParams` defaults are the realism-tuned θ: the plan 006 exit
+criterion (kurtosis > 0, abs-ACF > 0 at lags 1/5/10/20) is MET on four
+independent seed bases. What the iteration established (full history in plan
+006 §8):
+
+- The original hand-set θ produces near-Gaussian output: with `a_up=0.04` the
+  price barely moves, trends stay ≈ 0, and the imitation channel never fires.
+  The feedback loop needs impact strong enough to excite the trend signal
+  before herding can amplify it.
+- Impact + herding alone leave `acf_abs_20` negative: the state machine runs a
+  ~40-step boom→crash→re-entry limit cycle and lag 20 is its anti-correlated
+  half-period. The fix is *slow regimes* — negative `eps_entry`/`eps_exit`,
+  long `memory_windows`, and a wide un-saturated activity range
+  (`base_active_fraction=0.45`, `activity_trend_coupling=2.0`) stretch
+  volatility regimes past the 20-bar horizon.
+- `noise_sigma` is anti-kurtotic when it dominates, but once the behavioral
+  signal exists a moderate 0.012 *helps*: it dilutes the lag-1 ACF overshoot
+  and lifts σ toward the real ≈ 0.0216.
+- Capital-weighted |herding_direction| rarely exceeds 0.3 — thresholds above
+  that switch the imitation channel off entirely.
+
+Known gaps left for the M3 GA: kurtosis magnitude (≈ 0.9 vs real ≈ 6.8) and
+raw-return momentum (`acf_return_1` ≈ +0.4 vs real ≈ 0).

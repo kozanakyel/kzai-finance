@@ -691,7 +691,7 @@ inflate the very hit rate this project exists to report honestly. Score days for
 ### Numeric Population Engine (M2)
 
 A pure-numpy market simulator under `ai/engine/` — six archetype cohorts of representative agents
-with Pareto-distributed capital (α ≈ 1.5) move through a shared 6-state behavioral machine
+with Pareto-distributed capital (α ≈ 1.2) move through a shared 6-state behavioral machine
 (watching → accumulating → fomo-buying → holding → exiting → panic-selling); their capital-weighted
 excess demand drives an asymmetric price-impact update (crashes steeper than rallies). Fully
 seeded and deterministic, ~100 ms per 400-step run. **Zero LLM calls, zero cost.**
@@ -703,9 +703,11 @@ python main.py engine-realism --symbol BTCUSDT --steps 400 --json-out engine.jso
 
 The report scores the engine's simulated returns against real closes with the same
 `stylized_facts_distance()` used by `metrics` — and prints the M2 exit criterion verdict
-(excess kurtosis > 0, positive `|r|`-autocorrelation at lags 1–20) honestly: with the default
-hand-set parameters it currently reads **NOT MET**, and the report names the largest gap
-contributors to iterate on. The ~29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
+(excess kurtosis > 0, positive `|r|`-autocorrelation at lags 1–20) honestly. With the
+realism-tuned default parameters it reads **MET** (kurtosis +0.86, all four abs-ACF lags
+positive, verified on four independent seed sets); the report still names the largest gap
+contributors — kurtosis magnitude and short-lag ACF overshoot — which are the M3 GA's targets.
+The ~29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
 are the chromosome the M3 genetic calibrator will search.
 Design notes: [docs/plans/006-population-engine.md](docs/plans/006-population-engine.md).
 

@@ -1,6 +1,6 @@
 # Plan 006 — Numeric Population Engine (M2)
 
-> **Status:** ✅ Engine shipped (2026-07-24) — **exit criterion not yet met**; realism iteration is the ongoing M2 work · **Cost:** $0.00 (zero LLM calls)
+> **Status:** ✅ Complete (2026-07-24) — engine shipped **and exit criterion MET** with the realism-tuned default θ (see §8) · **Cost:** $0.00 (zero LLM calls)
 > **Type:** Roadmap slice — Month 2 ([ROADMAP §5](../ROADMAP.md#5-roadmap--6-months) · [§7 GA architecture](../ROADMAP.md#7-ga-calibration-architecture-designed-now-built-m3))
 > **Scope note:** engine only. The LLM parameter mapper and the Streamlit playground page are
 > deliberate follow-ups (plans 007/008) — this slice must first prove the engine can reproduce
@@ -90,21 +90,26 @@ All fields `Field(ge=…, le=…)`; defaults seeded from `DEFAULT_PERSONALITY_PR
 `ARCHETYPE_ORDER` (FOMO_TRADER, METHODICAL_INVESTOR, WHALE_ACCUMULATOR, CAUTIOUS_INVESTOR,
 SPECULATOR, PANIC_SELLER).
 
+Defaults below are the **realism-tuned θ** that meets the exit criterion (§8; tuned 2026-07-24 —
+the original hand-set values are recorded in the §8 iteration history). Several genes sit on
+their bounds (`herding_threshold`, `trend_beta`, `eps_*`, `activity_trend_coupling`) — hand-tuning
+pushed them there; the M3 GA searches the same pinned bounds.
+
 | Genes | Field | Bounds | Default | Source |
 | :-- | :-- | :-- | :-- | :-- |
 | 1–6 | `population_shares` ×6 | [0.005, 0.6] | (.25, .20, .03, .30, .15, .07) | existing profiles |
 | 7–12 | `capital_shares` ×6 | [0.005, 0.6] | (.10, .30, .35, .15, .07, .03) | existing profiles |
-| 13–18 | `memory_windows` ×6 (int) | [2, 60] | (3, 30, 45, 20, 5, 2) | roadmap "per-personality memory windows" |
-| 19 | `a_up` | [0.001, 0.5] | 0.04 | price impact, up |
-| 20 | `a_down` | [0.001, 0.8] | 0.07 | asymmetric impact (D5) |
-| 21 | `noise_sigma` | [0.0, 0.05] | 0.005 | δ noise scale |
-| 22 | `herding_threshold` | [0.05, 0.9] | 0.30 | imitation trigger (D4) |
-| 23 | `imitation_strength` | [0.0, 1.0] | 0.40 | **the key realism lever** |
-| 24 | `trend_beta` | [0.5, 30.0] | 8.0 | reaction coefficient EWMA→transitions |
-| 25 | `pareto_alpha` | [1.1, 3.0] | 1.5 | Kamyab research constant; a gene so on-chain calibration (§10 backlog) can move it |
-| 26 | `base_active_fraction` | [0.1, 1.0] | 0.6 | dynamic market fraction floor |
-| 27–28 | `eps_entry`, `eps_exit` | [−0.3, 0.3] | 0.0 | global Markov perturbations |
-| 29 | `activity_trend_coupling` | [0.0, 2.0] | 0.5 | market fraction grows with \|trend\| |
+| 13–18 | `memory_windows` ×6 (int) | [2, 60] | (30, 60, 60, 60, 45, 20) | roadmap "per-personality memory windows"; long memories = persistent vol regimes (§8), rank order preserved |
+| 19 | `a_up` | [0.001, 0.5] | 0.35 | price impact, up |
+| 20 | `a_down` | [0.001, 0.8] | 0.65 | asymmetric impact (D5) |
+| 21 | `noise_sigma` | [0.0, 0.05] | 0.012 | δ noise scale; dilutes the short-lag ACF overshoot, lifts σ toward real |
+| 22 | `herding_threshold` | [0.05, 0.9] | 0.05 | imitation trigger (D4) |
+| 23 | `imitation_strength` | [0.0, 1.0] | 0.90 | **the key realism lever** |
+| 24 | `trend_beta` | [0.5, 30.0] | 30.0 | reaction coefficient EWMA→transitions |
+| 25 | `pareto_alpha` | [1.1, 3.0] | 1.2 | Kamyab research constant; a gene so on-chain calibration (§10 backlog) can move it |
+| 26 | `base_active_fraction` | [0.1, 1.0] | 0.45 | dynamic market fraction floor |
+| 27–28 | `eps_entry`, `eps_exit` | [−0.3, 0.3] | −0.3 | global Markov perturbations; negative = slow recirculation → long regimes (§8) |
+| 29 | `activity_trend_coupling` | [0.0, 2.0] | 2.0 | market fraction grows with \|trend\| |
 
 ---
 
@@ -202,8 +207,42 @@ First lever probe (same seeds, 10 replications each) confirms the §8 risk analy
 Herding alone does nothing at default impact — the price barely moves, trends stay ≈ 0, the
 imitation channel never fires. Impact + herding together flip kurtosis and clustering positive;
 raw Gaussian noise *dilutes* tails. The iteration path is the behavioral levers, exactly as §8
-predicted. Full-criterion tuning (all four lags positive) continues as M2 work, with the GA (M3)
-as the systematic finisher.
+predicted.
+
+**Realism iteration (2026-07-24, ~120 seeded 10-replication evaluations) — criterion MET.**
+The blocker after the first probe was `acf_abs_20`: every impact/herding combination left it
+negative (≈ −0.02) while lags 1–10 went positive. Diagnosis: the state machine recirculates
+through a ~40-step boom→exhaustion→crash→re-entry limit cycle, and lag 20 sits at its
+anti-correlated half-period. Two families were tested against it: *sparse bursts* (raise
+`herding_threshold` so imitation fires rarely/irregularly — failed; capital-weighted \|h\| rarely
+exceeds 0.3, the channel just switches off) and *slow regimes* (stretch the cycle far past 40
+steps) — which worked. The slow-regime ingredients, each confirmed by one-lever sweeps:
+`eps_entry = eps_exit = −0.3` (slower baseline recirculation), long `memory_windows` (the
+population-weighted trend — and with it the activity/volatility level — decays over tens of bars),
+`activity_trend_coupling = 2.0` with `base_active_fraction = 0.45` (wide activity range without
+saturating the cap), `pareto_alpha = 1.2` (heavier whales → bigger demand shocks), impact scaled
+to `a_up = 0.35 / a_down = 0.65`, and finally `noise_sigma = 0.012` — *after* the behavioral
+signal exists, proportional noise stops being anti-kurtotic and instead dilutes the lag-1 ACF
+overshoot while lifting σ toward the real 0.0216. The tuned θ (§4 defaults) meets the criterion
+on **four independent seed bases** (42/777/1000/2026), not just the official one — margins
+min `acf_abs_20` ≈ +0.011, min kurtosis ≈ +0.57.
+
+**Official verification (2026-07-24, 465 Binance closes, 10 replications × 400 steps, seeds 42–51):**
+
+```
+Tests: tests/unit_tests/engine 74 passed · full suite 332 passed, 78 skipped
+Engine speed: ~88 ms/run
+Tuned θ:     kurtosis +0.860 · acf_abs 1/5/10/20 = +0.343/+0.073/+0.033/+0.011 · σ 0.0192
+Real BTC:    kurtosis  6.817 · acf_abs 1/5/10/20 = +0.174/+0.129/−0.025/+0.002 · σ 0.0216
+Mean realism distance: 1.0053 (default θ before tuning: 1.53)
+Exit criterion — excess kurtosis > 0        : MET
+Exit criterion — abs-ACF > 0 at lags 1/5/10/20: MET
+```
+
+Known honest gaps for the M3 GA: kurtosis magnitude (0.86 vs 6.8 — tails are fat but not *that*
+fat), `acf_return_1` overshoot (+0.41 vs ≈ 0 — the trend feedback leaves too much raw-return
+momentum), and `acf_abs_1` overshoot (0.34 vs 0.17). Several genes sit on their §4 bounds, so the
+GA inherits a boundary-heavy but *feasible* starting point — exactly what `GENE_SPECS` is for.
 
 **Cost note.** $0.00 — the engine and its tests never touch an LLM or the network; `engine-realism`
 reads closes through the same free path as `metrics`.

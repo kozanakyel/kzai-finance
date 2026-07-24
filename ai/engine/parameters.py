@@ -77,7 +77,12 @@ ACTIVE_FRACTION_BOUNDS = (0.1, 1.0)
 EPS_BOUNDS = (-0.3, 0.3)
 ACTIVITY_COUPLING_BOUNDS = (0.0, 2.0)
 
-_DEFAULT_MEMORY_WINDOWS = (3, 30, 45, 20, 5, 2)  # FOMO chases 3 bars; methodical fades 30
+# Realism-tuned (plan 006 §8): long memories keep the crowd trend — and with it
+# the activity/volatility regime — alive across tens of bars, which is what
+# makes the abs-return ACF positive out to lag 20. Rank order preserved from
+# the original narrative: panic reacts fastest, FOMO next, whales/methodical
+# fade the longest window.
+_DEFAULT_MEMORY_WINDOWS = (30, 60, 60, 60, 45, 20)
 
 
 def _default_population_shares() -> list[float]:
@@ -121,30 +126,35 @@ class EngineParams(BaseModel):
     capital_shares: list[float] = Field(default_factory=_default_capital_shares)
     memory_windows: list[int] = Field(default_factory=lambda: list(_DEFAULT_MEMORY_WINDOWS))
 
-    a_up: float = Field(default=0.04, ge=A_UP_BOUNDS[0], le=A_UP_BOUNDS[1])
-    a_down: float = Field(default=0.07, ge=A_DOWN_BOUNDS[0], le=A_DOWN_BOUNDS[1])
+    # Scalar defaults are the realism-tuned θ that meets the plan 006 exit
+    # criterion (kurtosis > 0, abs-ACF > 0 at lags 1/5/10/20 — verified on four
+    # independent 10-replication seed sets). Several sit on their gene bounds
+    # (trend_beta, eps_*, herding_threshold): hand-tuning pushed them there,
+    # and the M3 GA inherits the same pinned search bounds.
+    a_up: float = Field(default=0.35, ge=A_UP_BOUNDS[0], le=A_UP_BOUNDS[1])
+    a_down: float = Field(default=0.65, ge=A_DOWN_BOUNDS[0], le=A_DOWN_BOUNDS[1])
     noise_sigma: float = Field(
-        default=0.005, ge=NOISE_SIGMA_BOUNDS[0], le=NOISE_SIGMA_BOUNDS[1]
+        default=0.012, ge=NOISE_SIGMA_BOUNDS[0], le=NOISE_SIGMA_BOUNDS[1]
     )
     herding_threshold: float = Field(
-        default=0.30, ge=HERDING_THRESHOLD_BOUNDS[0], le=HERDING_THRESHOLD_BOUNDS[1]
+        default=0.05, ge=HERDING_THRESHOLD_BOUNDS[0], le=HERDING_THRESHOLD_BOUNDS[1]
     )
     imitation_strength: float = Field(
-        default=0.40, ge=IMITATION_STRENGTH_BOUNDS[0], le=IMITATION_STRENGTH_BOUNDS[1]
+        default=0.90, ge=IMITATION_STRENGTH_BOUNDS[0], le=IMITATION_STRENGTH_BOUNDS[1]
     )
     trend_beta: float = Field(
-        default=8.0, ge=TREND_BETA_BOUNDS[0], le=TREND_BETA_BOUNDS[1]
+        default=30.0, ge=TREND_BETA_BOUNDS[0], le=TREND_BETA_BOUNDS[1]
     )
     pareto_alpha: float = Field(
-        default=1.5, ge=PARETO_ALPHA_BOUNDS[0], le=PARETO_ALPHA_BOUNDS[1]
+        default=1.2, ge=PARETO_ALPHA_BOUNDS[0], le=PARETO_ALPHA_BOUNDS[1]
     )
     base_active_fraction: float = Field(
-        default=0.6, ge=ACTIVE_FRACTION_BOUNDS[0], le=ACTIVE_FRACTION_BOUNDS[1]
+        default=0.45, ge=ACTIVE_FRACTION_BOUNDS[0], le=ACTIVE_FRACTION_BOUNDS[1]
     )
-    eps_entry: float = Field(default=0.0, ge=EPS_BOUNDS[0], le=EPS_BOUNDS[1])
-    eps_exit: float = Field(default=0.0, ge=EPS_BOUNDS[0], le=EPS_BOUNDS[1])
+    eps_entry: float = Field(default=-0.3, ge=EPS_BOUNDS[0], le=EPS_BOUNDS[1])
+    eps_exit: float = Field(default=-0.3, ge=EPS_BOUNDS[0], le=EPS_BOUNDS[1])
     activity_trend_coupling: float = Field(
-        default=0.5, ge=ACTIVITY_COUPLING_BOUNDS[0], le=ACTIVITY_COUPLING_BOUNDS[1]
+        default=2.0, ge=ACTIVITY_COUPLING_BOUNDS[0], le=ACTIVITY_COUPLING_BOUNDS[1]
     )
 
     @field_validator("population_shares", "capital_shares")
