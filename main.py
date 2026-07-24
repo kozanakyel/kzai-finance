@@ -102,6 +102,10 @@ DEFAULT_RECENT_WINDOW_DAYS = 90
 DEFAULT_FULL_WINDOW_DAYS = 365
 # Matches the 400-bar reference window the stylized-facts targets were measured on.
 DEFAULT_ENGINE_REAL_WINDOW_DAYS = 400
+# Calibration fetches extra closes so the walk-forward holdout stays disjoint
+# from a ~400-bar calibration window (plan 009 D1).
+DEFAULT_CALIBRATION_WINDOW_DAYS = 550
+DEFAULT_CALIBRATION_HOLDOUT_DAYS = 150
 
 
 def _sep(char: str = "=", width: int = 68) -> None:
@@ -245,6 +249,64 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken",
     )
     engine_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+    engine_parser.add_argument(
+        "--params-file", default=None,
+        help="Load theta from a JSON file (e.g. a calibration run's theta.json) "
+             "instead of the tuned default.",
+    )
+
+    calibrate_parser = subparsers.add_parser(
+        "engine-calibrate",
+        help="GA-calibrate the population engine's theta against real prices "
+             "(zero LLM cost; plan 009).",
+    )
+    calibrate_parser.add_argument("--symbol", default=settings.default_symbol)
+    calibrate_parser.add_argument(
+        "--window", type=int, default=DEFAULT_CALIBRATION_WINDOW_DAYS,
+        help="Total real-price window in days (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--holdout", type=int, default=DEFAULT_CALIBRATION_HOLDOUT_DAYS,
+        help="Most recent closes reserved for the walk-forward gate "
+             "(default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--generations", type=int, default=60,
+        help="GA generations (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--population", type=int, default=50,
+        help="GA population size (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--replications", type=int, default=10,
+        help="Engine replications per theta evaluation (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--steps", type=int, default=None,
+        help="Engine steps per replication (default: EngineStructure default, 400)",
+    )
+    calibrate_parser.add_argument(
+        "--seed", type=int, default=42,
+        help="GA operator seed (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--engine-seed", type=int, default=10_000,
+        help="Base engine seed; replication k uses engine-seed+k; the holdout "
+             "gate uses a disjoint fresh set (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--source", choices=("provider", "db"), default="provider",
+        help="Where to read real closes from (default: %(default)s)",
+    )
+    calibrate_parser.add_argument(
+        "--provider-order", default=None,
+        help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken",
+    )
+    calibrate_parser.add_argument(
+        "--out-dir", default="outputs/calibration",
+        help="Run artifacts directory root (default: %(default)s)",
+    )
 
     map_parser = subparsers.add_parser(
         "engine-map",
@@ -295,7 +357,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "metrics", "evaluate",
-        "engine-realism", "engine-map",
+        "engine-realism", "engine-map", "engine-calibrate",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -697,7 +759,21 @@ async def handle_engine_realism_command(args: argparse.Namespace) -> None:
         print(f"No usable price history for {args.symbol} from {source_name}.")
         return
 
-    params = EngineParams()
+    params_file = getattr(args, "params_file", None)
+    if params_file:
+        from pathlib import Path
+
+        try:
+            params = EngineParams.model_validate_json(
+                Path(params_file).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError) as exc:
+            print(f"Could not load --params-file {params_file}: {exc}")
+            return
+        theta_source = params_file
+    else:
+        params = EngineParams()
+        theta_source = "tuned default (plan 006)"
     seeds = [args.seed + k for k in range(args.replications)]
     results = replicate(params, seeds=seeds, steps=args.steps)
     report = realism(results, closes)
@@ -711,6 +787,7 @@ async def handle_engine_realism_command(args: argparse.Namespace) -> None:
     print("  ENGINE REALISM — plan 006 exit-criterion report")
     _sep()
     print(f"  Symbol (real)    : {args.symbol}  ({source_name}, {len(closes)} closes)")
+    print(f"  Theta source     : {theta_source}")
     print(f"  Replications     : {len(results)}  (seeds {seeds[0]}..{seeds[-1]})")
     print(f"  Steps per run    : {results[0].steps}")
     mean_elapsed = sum(r.elapsed_ms for r in results) / len(results)
@@ -785,6 +862,163 @@ async def handle_engine_realism_command(args: argparse.Namespace) -> None:
         with open(args.json_out, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
         print(f"  JSON written to {args.json_out}")
+
+
+async def handle_engine_calibrate_command(args: argparse.Namespace) -> None:
+    """GA-calibrate the engine's theta against real prices (plan 009).
+
+    Zero LLM calls, zero cost — the GA is pure numpy and the closes come
+    through the same free path as ``engine-realism``. The M3 exit criterion
+    (calibrated theta beats the tuned default *out-of-sample*) is judged here;
+    it is deliberately never asserted in a unit test. All file I/O lives in
+    this handler — the calibration package itself does none (plan 009 §2).
+    """
+    from pathlib import Path
+
+    from ai.engine import EngineParams
+    from ai.engine.calibration import (
+        HOLDOUT_SEED_OFFSET,
+        GAConfig,
+        calibrate,
+        gene_deltas,
+        split_windows,
+        walk_forward_check,
+    )
+
+    provider_order = (
+        [p.strip() for p in args.provider_order.split(",") if p.strip()]
+        if args.provider_order
+        else None
+    )
+    if args.source == "db":
+        closes, source_name = await _load_closes_from_db(args.symbol, args.window)
+    else:
+        closes, source_name = await _load_closes_from_provider(
+            args.symbol, args.window, provider_order
+        )
+
+    try:
+        window_a, window_b = split_windows(closes, args.holdout)
+    except ValueError as exc:
+        print(f"Cannot calibrate {args.symbol} from {source_name}: {exc}")
+        return
+
+    try:
+        config = GAConfig(
+            population_size=args.population,
+            generations=args.generations,
+            replications=args.replications,
+            steps=args.steps,
+        )
+    except ValueError as exc:
+        print(f"Invalid GA configuration: {exc}")
+        return
+
+    generated_at = datetime.now()
+    run_dir = Path(args.out_dir) / f"{args.symbol}_{generated_at:%Y%m%d_%H%M%S}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    jsonl_path = run_dir / "generations.jsonl"
+
+    _sep()
+    print("  ENGINE CALIBRATION — plan 009 GA (M3)")
+    _sep()
+    print(f"  Symbol (real)    : {args.symbol}  ({source_name}, {len(closes)} closes)")
+    print(f"  Windows          : A={len(window_a)} closes (calibration)  "
+          f"B={len(window_b)} closes (holdout, most recent)")
+    print(f"  GA               : pop {config.population_size}  "
+          f"gens {config.generations}  tournament k={config.tournament_k}  "
+          f"crossover {config.crossover_rate}  mutation {config.mutation_rate}  "
+          f"elitism {config.elite_count}")
+    print(f"  Fitness          : mean stylized-facts distance over "
+          f"{config.replications} replications (engine seeds "
+          f"{args.engine_seed}..{args.engine_seed + config.replications - 1})")
+    print(f"  Run directory    : {run_dir}")
+    _sep("-")
+
+    started = time.perf_counter()
+
+    def _on_generation(record) -> None:
+        with open(jsonl_path, "a", encoding="utf-8") as handle:
+            handle.write(record.model_dump_json() + "\n")
+        print(f"  gen {record.generation + 1:>3}/{config.generations}  "
+              f"best {record.best_fitness:.4f}  mean {record.mean_fitness:.4f}  "
+              f"engine runs {record.evaluations}")
+
+    result = calibrate(
+        window_a,
+        config=config,
+        ga_seed=args.seed,
+        engine_seed=args.engine_seed,
+        on_generation=_on_generation,
+    )
+
+    in_sample_seeds = [args.engine_seed + k for k in range(config.replications)]
+    walk_forward = walk_forward_check(
+        result.best_params,
+        EngineParams(),
+        window_a,
+        window_b,
+        holdout_seed_base=args.engine_seed + HOLDOUT_SEED_OFFSET,
+        in_sample_seeds=in_sample_seeds,
+        steps=config.steps,
+    )
+    elapsed_s = time.perf_counter() - started
+    verdict = "MET" if walk_forward.beats_default_out_of_sample else "NOT MET"
+    deltas = gene_deltas(result.best_params)
+    moved = [d for d in deltas if abs(d.delta) > 1e-9]
+
+    theta_path = run_dir / "theta.json"
+    theta_path.write_text(
+        result.best_params.model_dump_json(indent=2), encoding="utf-8"
+    )
+    payload = {
+        "symbol": args.symbol,
+        "source": source_name,
+        "generated_at": generated_at.isoformat(),
+        "window": args.window,
+        "holdout": args.holdout,
+        "closes_loaded": len(closes),
+        "elapsed_seconds": elapsed_s,
+        "config": config.model_dump(),
+        "ga_seed": args.seed,
+        "engine_seed": args.engine_seed,
+        "best_fitness": result.best_fitness,
+        "default_fitness": result.default_fitness,
+        "best_params": result.best_params.model_dump(),
+        "gene_deltas": [d.model_dump() for d in deltas],
+        "walk_forward": walk_forward.model_dump(),
+        "verdict": verdict,
+    }
+    result_path = run_dir / "result.json"
+    with open(result_path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
+
+    _sep("-")
+    print(f"  Elapsed          : {elapsed_s:.1f}s "
+          f"({elapsed_s / config.generations:.2f}s/generation)")
+    print(f"  {'':<24}{'calibrated':>14}{'default':>14}")
+    print(f"  {'in-sample (A)':<24}"
+          f"{walk_forward.calibrated_in_sample.fitness:>14.4f}"
+          f"{walk_forward.default_in_sample.fitness:>14.4f}")
+    print(f"  {'out-of-sample (B)':<24}"
+          f"{walk_forward.calibrated_out_of_sample.fitness:>14.4f}"
+          f"{walk_forward.default_out_of_sample.fitness:>14.4f}")
+    _sep("-")
+    print(f"  Genes moved      : {len(moved)}/{len(deltas)}")
+    for d in sorted(moved, key=lambda d: abs(d.delta), reverse=True)[:5]:
+        print(f"    {d.name:<38} {d.default:>10.4f} -> {d.calibrated:>10.4f}")
+    _sep("-")
+    print(f"  Exit criterion (M3) — calibrated theta beats default "
+          f"out-of-sample: {verdict}")
+    if verdict == "NOT MET":
+        print("  NOT MET is an honest result, not a bug — the calibrated theta "
+              "overfits window A / its seeds (plan 009 risks).")
+    print(f"  Artifacts        : {result_path}")
+    print(f"                     {theta_path}  "
+          f"(use with: engine-realism --params-file)")
+    _sep()
+    print("  Zero LLM calls. For informational purposes only. Not financial advice.")
+    _sep()
 
 
 def _bars_to_daily_prices(bars: list) -> list:
@@ -1181,6 +1415,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_engine_realism_command(args)
     if args.command == "engine-map":
         return await handle_engine_map_command(args)
+    if args.command == "engine-calibrate":
+        return await handle_engine_calibrate_command(args)
     return await handle_analysis_command(args)
 
 
