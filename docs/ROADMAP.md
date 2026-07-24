@@ -25,6 +25,7 @@ Verified code state (branch `dev`):
 | `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
 | Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
 | Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
+| Numeric population engine (M2) | ✅ **Engine shipped — `ai/engine/` + `main.py engine-realism`; exit criterion (fat tails + clustering) not yet met, iteration ongoing** ([plan 006](plans/006-population-engine.md)) |
 | Known bugs | ✅ All closed: `MarketDirection` import; yfinance provider `TypeError` on every call; `market_impact` double-counted cohort size ([plan 002](plans/002-market-impact-formula.md)); docs claiming parallel MM/GT when the chain is sequential |
 
 **Strategic decisions taken:**
@@ -149,7 +150,7 @@ gantt
 Phase 3A (stylized-facts module, simulation persistence, track-record evaluator, context enrichment, fixes) + **Streamlit app v0.1**.
 *Exit criterion:* run a simulation → row lands in `simulation_runs` → app shows population pressure, personalities, MM/GT, herding, scenarios, and track record on real data.
 
-**Month 2 — Numeric population engine + playground**
+**Month 2 — Numeric population engine + playground** *(engine slice planned: [plan 006](plans/006-population-engine.md))*
 `ai/engine/population_engine.py`: time-stepped, regime-gated Markov population matrices per personality (buyer states: watching/accumulating/fomo/holding/exiting; seller states incl. panic_sell), excess-demand price update `p_{t+1} = p_t(1 + a(D−S)) + δ` with **asymmetric up/down impact coefficients**, power-law capital distribution (Pareto α≈1.5), per-personality memory windows, dynamic market fraction, imitation-threshold herding. LLM's role: map today's news/sentiment into engine parameters (one cheap call) — never per-step decisions. **App v0.2:** playground with sliders (population/capital shares, herding threshold) → live numeric runs → animated population-state evolution + simulated price paths + realism score.
 *Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported.
 
@@ -171,7 +172,7 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. Next: the M2 numeric population engine.
+All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. Next: the M2 numeric population engine — [plan 006](plans/006-population-engine.md).
 
 ```mermaid
 flowchart TD
