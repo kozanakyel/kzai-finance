@@ -732,8 +732,8 @@ Design notes: [docs/plans/007-llm-parameter-mapper.md](docs/plans/007-llm-parame
 venv/Scripts/python.exe -m streamlit run app/Home.py
 ```
 
-Five pages on a dark navy institutional theme. **Browsing costs $0** — every page except one
-reads persisted rows only:
+Six pages on a dark navy institutional theme. **Browsing costs $0** — spending requires an
+explicit confirm-gated click, and only two pages have one:
 
 | Page | What it shows |
 | :-- | :-- |
@@ -741,7 +741,8 @@ reads persisted rows only:
 | **Simulation Dashboard** | One run fully unpacked: pressure donut, 6 personality cards, herding, market-maker and game-theorist panels, scenarios, invalidation conditions |
 | **Track Record** | `TrackRecordReport` rendered honest: provenance/exclusions first, baselines on the identical day set, calibration, candles with ✓/✗ verdicts, and the 30-day caveat |
 | **Market Metrics** | Stylized facts recent-vs-full, fat-tail histogram, regime drift ($0, zero LLM) |
-| **Run Simulation** | The **only** page that spends money (~$0.035, confirm-gated). Today only — backdating is refused for the same hindsight reason as `daily_run.py` |
+| **Run Simulation** | Runs the full LLM simulation chain and persists it (~$0.035, confirm-gated). Today only — backdating is refused for the same hindsight reason as `daily_run.py` |
+| **Population Engine** | The plan-008 playground: $0 sandbox where signal + θ sliders drive the pure-numpy engine live (price paths, crowd-state evolution, herding, realism vs real closes); one confirm-gated ~$0.005 click maps today's context onto the sliders. Fully ephemeral — nothing persisted |
 
 The app layer (`app/`) imports `ai`/`infra`/`core`; nothing imports it back.
 

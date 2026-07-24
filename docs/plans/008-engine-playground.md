@@ -1,6 +1,6 @@
 # Plan 008 — Engine Playground Page (M2)
 
-> **Status:** 🔨 In progress · **Cost:** $0 to browse and play; ~$0.005 per confirmed mapper click
+> **Status:** ✅ Complete (2026-07-25) — shipped with 9 chart tests (the first app-layer tests), live-verified both modes (§6) · **Cost:** $0 to browse and play; ~$0.005 per confirmed mapper click
 > **Type:** Roadmap slice — Month 2 ([ROADMAP §5](../ROADMAP.md#5-roadmap--6-months): App v0.2 —
 > "sliders → live numeric runs → population-state evolution + price paths + realism score")
 > **Depends on:** [plan 006](006-population-engine.md) (engine + `EngineRunResult`, exit criterion MET),
@@ -121,6 +121,34 @@ Manual acceptance on the page:
 3. A θ dial move (herding_threshold down) shows in the delta table; the state area herds harder.
 4. Paid path once: sliders jump to today's read, rationale shown, exactly 1 LLM call in logs;
    refresh resets everything; no new DB rows anywhere.
+
+**Live result (2026-07-25, BTCUSDT, 107 stored closes, 3 replications, seeds 42–44):**
+
+```
+Tests: full suite 387 passed, 78 skipped (378 → 387: +9 chart tests)
+
+Identity at neutral, visible: delta table empty, realism distance this-θ 5.6348
+  == tuned-default reference 5.6348 (delta +0.0000).
+  (Distance differs from the CLI's ~0.98 because the page's real reference is the
+  107 stored DB closes, not the provider's 465 — same code, different window.)
+
+$0 slider path — excitement +0.80, shock 0.60:
+  Delta table populated; realism distance 3.5964 vs default 5.6348 (-2.0384) —
+  the same honest asymmetry plan 007 recorded: a hand-set hype day moves sigma
+  toward the real window. Dragging back to neutral is instant (cache hit).
+  Reset button restores tuned defaults + clears the mapper result.
+
+Paid path — 1 LLM call (gpt-5-mini class):
+  Signals: excitement +0.15 · bias +0.10 · shock 0.00 · uncertainty 0.25
+  Sliders jumped to the read (snapped to the 0.05 grid); rationale cited the
+  actual payload numbers (sentiment 0.20, RSI 52.67, -1.42% 24h change, "no
+  material catalyst" -> shock 0.0) and named both volatilities correctly.
+  Page refresh: sliders back to neutral, rationale gone — ephemerality proven.
+  No new DB rows (the page imports no persistence path).
+
+CLI regression: engine-map --signals output identical post-refactor (imitation
+  0.90 -> 1.00 under excitement +0.8, threshold tilt clipped at its bound).
+```
 
 **Risks.** (1) *Event-loop breakage on the mapper click* — the injected store + fresh NullPool
 engine (D3) is the same fix `services.py` documents; the page never calls the CLI handler.

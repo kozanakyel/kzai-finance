@@ -822,17 +822,21 @@ def _bars_to_daily_prices(bars: list) -> list:
     return prices
 
 
-async def _load_prices_from_db(symbol: str, days: int) -> tuple[list, str]:
+async def _load_prices_from_db(
+    symbol: str, days: int, store: DataStore | None = None
+) -> tuple[list, str]:
     from datetime import timedelta
 
-    store = DataStore()
+    store = store or DataStore()
     await store.initialize()
     end = date.today()
     prices = await store.fetch_prices(symbol, end - timedelta(days=days), end)
     return sorted(prices, key=lambda p: p.date), "database"
 
 
-async def _load_engine_map_extras(symbol: str) -> tuple[list, list]:
+async def _load_engine_map_extras(
+    symbol: str, store: DataStore | None = None
+) -> tuple[list, list]:
     """Best-effort read of persisted sentiment/news rows ($0, optional).
 
     The mapper context degrades to neutral sentiment and no headlines when the
@@ -841,7 +845,7 @@ async def _load_engine_map_extras(symbol: str) -> tuple[list, list]:
     from datetime import timedelta
 
     try:
-        store = DataStore()
+        store = store or DataStore()
         await store.initialize()
         end = date.today()
         start = end - timedelta(days=8)
@@ -855,27 +859,32 @@ async def _load_engine_map_extras(symbol: str) -> tuple[list, list]:
 
 
 async def _build_engine_map_context(
-    args: argparse.Namespace, provider_order: list[str] | None
+    args: argparse.Namespace,
+    provider_order: list[str] | None,
+    store: DataStore | None = None,
 ) -> tuple:
     """Assemble a $0 SimulationContext from real prices + persisted rows.
 
     Reuses the exact WS4 enrichment path (`build_simulation_context`), so the
     mapper sees the same field semantics as the daily simulation chain.
-    Returns (context, closes, source_name).
+    Returns (context, closes, source_name). An injected ``store`` lets the
+    Streamlit app run this on its own NullPool engine (plan 008 D3).
     """
     from ai.chains.financial_simulation_chain import build_simulation_context
     from core.domain.reporting import MarketSnapshot
     from utils.symbols import symbol_to_asset
 
     if args.source == "db":
-        prices, source_name = await _load_prices_from_db(args.symbol, args.window)
+        prices, source_name = await _load_prices_from_db(
+            args.symbol, args.window, store=store
+        )
     else:
         bars, source_name = await _load_bars_from_provider(
             args.symbol, args.window, provider_order
         )
         prices = _bars_to_daily_prices(bars)
 
-    sentiments, news = await _load_engine_map_extras(args.symbol)
+    sentiments, news = await _load_engine_map_extras(args.symbol, store=store)
     snapshot = MarketSnapshot(
         symbol=args.symbol,
         asset=symbol_to_asset(args.symbol),

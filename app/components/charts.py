@@ -46,6 +46,21 @@ CATEGORICAL = {
     "Persistence": "#B173B5",
 }
 
+# ── Engine states (plan 008) — semantic polarity, contrast-checked on #0A2342 ─
+# Buy-side wears greens, sell-side reds, inactive states stay quiet. The "hot"
+# states reuse BULL/BEAR; the "quiet" ones are dimmer variants (accumulating
+# #1E8449 3.3:1, exiting #B5564C 3.3:1, holding #3E8CCB 4.4:1 — all >= 3:1).
+# Keys follow ai/engine STATE_ORDER; a test pins the two against each other
+# without charts.py ever importing the engine.
+STATE_COLORS = {
+    "watching": NEUTRAL,
+    "accumulating": "#1E8449",
+    "fomo_buying": BULL,
+    "holding": "#3E8CCB",
+    "exiting": "#B5564C",
+    "panic_selling": BEAR,
+}
+
 FONT = dict(family="'Segoe UI', 'Helvetica Neue', sans-serif", color=INK, size=13)
 
 
@@ -439,4 +454,100 @@ def drift_contributions(contributions) -> go.Figure:
     )
     fig.update_layout(**base_layout(height=60 + 42 * len(top), showlegend=False))
     fig.update_yaxes(autorange="reversed")
+    return fig
+
+
+# ── Population engine (plan 008) ─────────────────────────────────────────────
+
+def _empty_figure(message: str, height: int) -> go.Figure:
+    fig = go.Figure()
+    fig.add_annotation(text=message, x=0.5, y=0.5, showarrow=False,
+                       font=dict(color=INK_MUTED))
+    fig.update_layout(**base_layout(height=height, xaxis_visible=False, yaxis_visible=False))
+    return fig
+
+
+def engine_price_paths(paths: list[list[float]], seeds: list[int]) -> go.Figure:
+    """Simulated price per step, one line per seed; the first seed leads in gold."""
+    if not paths:
+        return _empty_figure("n/a — no runs", 320)
+    fig = go.Figure()
+    for path, seed in zip(paths[1:], seeds[1:]):
+        fig.add_trace(
+            go.Scatter(
+                x=list(range(len(path))), y=path, mode="lines",
+                line=dict(color="rgba(159, 176, 195, 0.45)", width=1.2),
+                name=f"seed {seed}",
+                hovertemplate=f"seed {seed} · step %{{x}}: %{{y:.2f}}<extra></extra>",
+            )
+        )
+    lead = paths[0]
+    fig.add_trace(
+        go.Scatter(
+            x=list(range(len(lead))), y=lead, mode="lines",
+            line=dict(color=GOLD, width=2.2),
+            name=f"seed {seeds[0]}",
+            hovertemplate=f"seed {seeds[0]} · step %{{x}}: %{{y:.2f}}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        **base_layout(height=340, showlegend=len(paths) > 1),
+        xaxis_title="step",
+        yaxis_title="price",
+    )
+    return fig
+
+
+def state_fractions_area(fractions: list[list[float]], state_names: list[str]) -> go.Figure:
+    """Capital-weighted crowd split per step — stacked area over the 6 states."""
+    if not fractions:
+        return _empty_figure("n/a — no runs", 300)
+    steps = list(range(len(fractions)))
+    fig = go.Figure()
+    for idx, name in enumerate(state_names):
+        label = name.replace("_", " ")
+        fig.add_trace(
+            go.Scatter(
+                x=steps,
+                y=[row[idx] for row in fractions],
+                mode="lines",
+                stackgroup="one",
+                line=dict(width=0.5, color=STATE_COLORS.get(name, NEUTRAL)),
+                fillcolor=STATE_COLORS.get(name, NEUTRAL),
+                name=label,
+                hovertemplate=f"{label} · step %{{x}}: %{{y:.0%}}<extra></extra>",
+            )
+        )
+    fig.update_layout(
+        **base_layout(
+            height=300,
+            xaxis_title="step",
+            yaxis=dict(range=[0, 1], tickformat=".0%"),
+        ),
+    )
+    return fig
+
+
+def herding_strip(direction: list[float], intensity: list[float]) -> go.Figure:
+    """Signed herding per step: direction × intensity, bull above 0, bear below."""
+    if not direction:
+        return _empty_figure("n/a — no runs", 160)
+    signed = [d * i for d, i in zip(direction, intensity)]
+    fig = go.Figure(
+        go.Bar(
+            x=list(range(len(signed))),
+            y=signed,
+            marker=dict(color=[BULL if v >= 0 else BEAR for v in signed]),
+            hovertemplate="step %{x}: %{y:+.2f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        **base_layout(
+            height=170,
+            showlegend=False,
+            bargap=0,
+            yaxis=dict(range=[-1, 1]),
+            xaxis_title="step",
+        ),
+    )
     return fig
