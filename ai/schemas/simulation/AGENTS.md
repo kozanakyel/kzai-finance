@@ -9,6 +9,11 @@ The Pydantic data contracts that flow between simulation agents (context → sce
 - **Herding is two independent measures, not one.** `herding_intensity` / `herding_direction` are computed over archetype **counts** (`|D−S|/N`, `(D−S)/N`, N = 6); `capital_weighted_herding` applies the same split weighted by `market_impact`. They are meant to diverge — headcount positive while capital is negative means the crowd and the capital sit on opposite sides. Do not "simplify" one into the other: a capital-only definition makes `herding_direction` identical to `buy_pressure − sell_pressure`. HOLD counts toward N but toward neither side.
 - **`ContextMarketStats.realized_vol_pct` is window σ; `SimulationContext.volatility` is the latest bar's intraday range.** Two different numbers with similar names — never substitute one for the other, and say which one you mean in any prompt that uses them.
 - **`SimulationResult` echoes `ml_prediction` / `ml_confidence` / `latest_price` from the context** so a persisted run can be scored against the XGBoost baseline on its own. Keep them populated whenever the result is constructed.
+- **`EngineParameterSignals` (plan 007) is frozen and reject-don't-clip.** The four signal fields
+  carry hard pydantic bounds; an out-of-range LLM value fails validation (→ agent fallback to the
+  default θ), it is never silently clipped. Missing fields default to neutral `0.0`. All-neutral
+  signals must map to exactly `EngineParams()` through `signals_to_params()` — that identity is the
+  fallback guarantee. `MappedEngineParams` is JSON-safe (floats/str/bool) for the plan 008 page.
 - `GameTheoryEvaluation.disclaimer` and `MarketMakerDecision.disclaimer` are always non-empty.
 - `OracleScenarioSet.scenarios` holds 3–5 items (enforced by agent fallback).
 - All probability fields are `float` in `[0.0, 1.0]`; `SimulationResult.final_confidence` carries a `ge=0.0, le=1.0` constraint.

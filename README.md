@@ -711,6 +711,21 @@ The ~29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
 are the chromosome the M3 genetic calibrator will search.
 Design notes: [docs/plans/006-population-engine.md](docs/plans/006-population-engine.md).
 
+The engine stays blind to the news on purpose — the **daily parameter mapper** conditions it:
+
+```bash
+python main.py engine-map --symbol BTCUSDT
+python main.py engine-map --symbol BTCUSDT --signals "{\"crowd_excitement\": 0.8, \"news_shock\": 0.6}"
+```
+
+One cheap LLM call reads today's context (sentiment, momentum, headlines, regime) into four
+bounded behavioral signals — crowd excitement, directional bias, news shock, uncertainty — and a
+pure deterministic mapping tilts the tuned parameters, clipped to the gene bounds. Neutral
+signals reproduce the defaults exactly, any LLM failure falls back to them, and `--signals`
+bypasses the LLM entirely ($0). The report prints the signals, the rationale, the genes that
+moved, and the mapped-vs-default-vs-real statistics side by side.
+Design notes: [docs/plans/007-llm-parameter-mapper.md](docs/plans/007-llm-parameter-mapper.md).
+
 ### Streamlit App (demo / validation surface)
 
 ```bash

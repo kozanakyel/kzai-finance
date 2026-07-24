@@ -1,7 +1,7 @@
 # ai/services/simulation — Simulation LLM Services
 
 ## Purpose
-Thin LLM service wrappers for the simulation pipeline (personality decision, scenario generator, game theory, market maker). Each follows the project-wide interface: a single `execute(prompt: str) -> <schema>` that parses the raw LLM response into a validated Pydantic model.
+Thin LLM service wrappers for the simulation pipeline (personality decision, scenario generator, game theory, market maker) plus the plan 007 engine mapper (`EngineParameterMapperService` → `EngineParameterSignals`). Each follows the project-wide interface: a single `execute(prompt: str) -> <schema>` that parses the raw LLM response into a validated Pydantic model.
 
 ## Rules
 1. **`execute(prompt: str)` is the only public method** — no extra parameters. Agents build the prompt via `ai/prompts/` before calling.

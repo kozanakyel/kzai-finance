@@ -45,6 +45,15 @@ evaluate
     python main.py evaluate --symbol BTCUSDT --all-runs --window 90
     python main.py evaluate --symbol BTCUSDT --all-engines --json-out track.json
 
+engine-map
+    Map today's market context onto the numeric engine's theta (plan 007):
+    one cheap LLM call reads the context into four bounded signals, a pure
+    deterministic mapping tilts the tuned default theta, and the result is
+    scored next to the default. --signals bypasses the LLM entirely ($0).
+
+    python main.py engine-map --symbol BTCUSDT
+    python main.py engine-map --symbol BTCUSDT --signals "{\"crowd_excitement\": 0.8}"
+
 Optional flags (all commands)
 -----------------------------
   --symbol SYMBOL          Trading pair, e.g. BTCUSDT, ETHUSDT  (default: settings.default_symbol)
@@ -237,6 +246,44 @@ def build_parser() -> argparse.ArgumentParser:
     )
     engine_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
 
+    map_parser = subparsers.add_parser(
+        "engine-map",
+        help="Map today's context onto the engine's theta "
+             "(one LLM call; $0 with --signals).",
+    )
+    map_parser.add_argument("--symbol", default=settings.default_symbol)
+    map_parser.add_argument(
+        "--steps", type=int, default=None,
+        help="Engine steps per replication (default: EngineStructure default, 400)",
+    )
+    map_parser.add_argument(
+        "--replications", type=int, default=10,
+        help="Independent seeded runs to average (default: %(default)s)",
+    )
+    map_parser.add_argument(
+        "--seed", type=int, default=42,
+        help="Base seed; replication k uses seed+k (default: %(default)s)",
+    )
+    map_parser.add_argument(
+        "--window", type=int, default=DEFAULT_ENGINE_REAL_WINDOW_DAYS,
+        help="Real-price window in days for context stats + scoring "
+             "(default: %(default)s)",
+    )
+    map_parser.add_argument(
+        "--source", choices=("provider", "db"), default="provider",
+        help="Where to read real prices from (default: %(default)s)",
+    )
+    map_parser.add_argument(
+        "--provider-order", default=None,
+        help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken",
+    )
+    map_parser.add_argument(
+        "--signals", default=None,
+        help='JSON signals override, e.g. {"crowd_excitement": 0.5} — '
+             "bypasses the LLM entirely ($0). Unspecified signals stay neutral.",
+    )
+    map_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+
     return parser
 
 
@@ -247,7 +294,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
-        "analysis", "report", "simulation", "metrics", "evaluate", "engine-realism"
+        "analysis", "report", "simulation", "metrics", "evaluate",
+        "engine-realism", "engine-map",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -501,9 +549,9 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     _sep()
 
 
-async def _load_closes_from_provider(
+async def _load_bars_from_provider(
     symbol: str, days: int, provider_order: list[str] | None
-) -> tuple[list[float], str]:
+) -> tuple[list, str]:
     from datetime import timedelta
 
     from infra.services.providers.factory import create_price_provider
@@ -512,7 +560,14 @@ async def _load_closes_from_provider(
     # A few extra calendar days so weekends/gaps still leave `days` bars.
     start = datetime.utcnow() - timedelta(days=int(days * 1.15) + 5)
     bars = await provider.get_ohlcv(symbol, "1d", start)
-    return [b.close for b in bars], (bars[-1].provider if bars else provider.provider_name)
+    return bars, (bars[-1].provider if bars else provider.provider_name)
+
+
+async def _load_closes_from_provider(
+    symbol: str, days: int, provider_order: list[str] | None
+) -> tuple[list[float], str]:
+    bars, source_name = await _load_bars_from_provider(symbol, days, provider_order)
+    return [b.close for b in bars], source_name
 
 
 async def _load_closes_from_db(symbol: str, days: int) -> tuple[list[float], str]:
@@ -732,6 +787,265 @@ async def handle_engine_realism_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
+def _bars_to_daily_prices(bars: list) -> list:
+    """Daily OHLCV bars → DailyPrice rows (PriceAgent's neutral-default rules)."""
+    from core.domain.entities import DailyPrice
+
+    prices = []
+    for bar in bars:
+        opening = bar.open
+        prices.append(
+            DailyPrice(
+                date=bar.timestamp.date(),
+                open=bar.open,
+                high=bar.high,
+                low=bar.low,
+                close=bar.close,
+                volume=bar.volume,
+                buy_volume=(
+                    bar.buy_volume if bar.buy_volume is not None else bar.volume / 2.0
+                ),
+                sell_volume=(
+                    bar.sell_volume if bar.sell_volume is not None else bar.volume / 2.0
+                ),
+                price_change_pct=(
+                    ((bar.close - opening) / opening) * 100 if opening > 0 else 0.0
+                ),
+                volatility=(
+                    ((bar.high - bar.low) / opening) * 100 if opening > 0 else 0.0
+                ),
+                buy_sell_ratio=(
+                    bar.buy_sell_ratio if bar.buy_sell_ratio is not None else 1.0
+                ),
+            )
+        )
+    return prices
+
+
+async def _load_prices_from_db(symbol: str, days: int) -> tuple[list, str]:
+    from datetime import timedelta
+
+    store = DataStore()
+    await store.initialize()
+    end = date.today()
+    prices = await store.fetch_prices(symbol, end - timedelta(days=days), end)
+    return sorted(prices, key=lambda p: p.date), "database"
+
+
+async def _load_engine_map_extras(symbol: str) -> tuple[list, list]:
+    """Best-effort read of persisted sentiment/news rows ($0, optional).
+
+    The mapper context degrades to neutral sentiment and no headlines when the
+    DB is unreachable — a worse read for the LLM, never a crash.
+    """
+    from datetime import timedelta
+
+    try:
+        store = DataStore()
+        await store.initialize()
+        end = date.today()
+        start = end - timedelta(days=8)
+        sentiments = await store.fetch_sentiments(symbol, start, end)
+        news = await store.fetch_news(symbol, start, end)
+        return sentiments, news
+    except Exception as exc:  # noqa: BLE001 — context is best-effort by design
+        print(f"  Note: persisted sentiment/news unavailable ({exc!r}); "
+              f"context degrades to neutral.")
+        return [], []
+
+
+async def _build_engine_map_context(
+    args: argparse.Namespace, provider_order: list[str] | None
+) -> tuple:
+    """Assemble a $0 SimulationContext from real prices + persisted rows.
+
+    Reuses the exact WS4 enrichment path (`build_simulation_context`), so the
+    mapper sees the same field semantics as the daily simulation chain.
+    Returns (context, closes, source_name).
+    """
+    from ai.chains.financial_simulation_chain import build_simulation_context
+    from core.domain.reporting import MarketSnapshot
+    from utils.symbols import symbol_to_asset
+
+    if args.source == "db":
+        prices, source_name = await _load_prices_from_db(args.symbol, args.window)
+    else:
+        bars, source_name = await _load_bars_from_provider(
+            args.symbol, args.window, provider_order
+        )
+        prices = _bars_to_daily_prices(bars)
+
+    sentiments, news = await _load_engine_map_extras(args.symbol)
+    snapshot = MarketSnapshot(
+        symbol=args.symbol,
+        asset=symbol_to_asset(args.symbol),
+        report_date=date.today(),
+        lookback_days=args.window,
+        prices=prices,
+        news=news,
+        sentiments=sentiments,
+        latest_price=prices[-1] if prices else None,
+        previous_price=prices[-2] if len(prices) > 1 else None,
+        latest_sentiment=sentiments[-1] if sentiments else None,
+    )
+    context = build_simulation_context(snapshot)
+    return context, [p.close for p in prices], source_name
+
+
+def _engine_gene_deltas(mapped, default) -> list[tuple[str, object, object]]:
+    """Genes where the mapped theta differs from the default (name, from, to)."""
+    deltas: list[tuple[str, object, object]] = []
+    for name, default_value in default.model_dump().items():
+        mapped_value = getattr(mapped, name)
+        if isinstance(default_value, list):
+            if any(
+                abs(float(a) - float(b)) > 1e-12
+                for a, b in zip(mapped_value, default_value)
+            ):
+                deltas.append((name, default_value, mapped_value))
+        elif abs(float(mapped_value) - float(default_value)) > 1e-12:
+            deltas.append((name, float(default_value), float(mapped_value)))
+    return deltas
+
+
+async def handle_engine_map_command(args: argparse.Namespace) -> None:
+    """Context → signals → tilted theta, scored next to the default (plan 007).
+
+    With --signals: fully offline, $0, zero LLM calls. Without: exactly one
+    LLM call (the mapper). The engine itself is zero-LLM either way.
+    """
+    from ai.engine import EngineParams, realism, replicate
+    from ai.engine.parameter_mapping import signals_to_params
+    from ai.schemas.simulation.engine_mapping import (
+        EngineParameterSignals,
+        MappedEngineParams,
+    )
+
+    provider_order = (
+        [p.strip() for p in args.provider_order.split(",") if p.strip()]
+        if args.provider_order
+        else None
+    )
+
+    context = None
+    if args.signals is not None:
+        try:
+            signals = EngineParameterSignals(**json.loads(args.signals))
+        except Exception as exc:  # noqa: BLE001 — user input, report and stop
+            print(f"Invalid --signals payload: {exc}")
+            return
+        if args.source == "db":
+            closes, source_name = await _load_closes_from_db(args.symbol, args.window)
+        else:
+            closes, source_name = await _load_closes_from_provider(
+                args.symbol, args.window, provider_order
+            )
+        mapped = MappedEngineParams(
+            params=signals_to_params(signals), signals=signals, fallback=False
+        )
+        llm_calls = 0
+    else:
+        context, closes, source_name = await _build_engine_map_context(
+            args, provider_order
+        )
+        if len(closes) < 2:
+            print(f"No usable price history for {args.symbol} from {source_name}.")
+            return
+        from ai.agents.simulation.engine_mapper_agent import EngineParameterMapperAgent
+
+        mapped = await EngineParameterMapperAgent().run(context)
+        llm_calls = 1
+
+    if len(closes) < 2:
+        print(f"No usable price history for {args.symbol} from {source_name}.")
+        return
+
+    default_params = EngineParams()
+    seeds = [args.seed + k for k in range(args.replications)]
+    mapped_report = realism(
+        replicate(mapped.params, seeds=seeds, steps=args.steps), closes
+    )
+    default_report = realism(
+        replicate(default_params, seeds=seeds, steps=args.steps), closes
+    )
+
+    def _mean_metric(report, name: str) -> float | None:
+        values = [getattr(m, name) for m in report.model_reports]
+        present = [v for v in values if v is not None]
+        return sum(present) / len(present) if present else None
+
+    _sep()
+    print("  ENGINE PARAMETER MAP - plan 007 (context -> theta)")
+    _sep()
+    print(f"  Symbol (real)    : {args.symbol}  ({source_name}, {len(closes)} closes)")
+    print(f"  Replications     : {args.replications}  (seeds {seeds[0]}..{seeds[-1]})")
+    print(f"  Signal source    : "
+          f"{'--signals override ($0, no LLM)' if llm_calls == 0 else 'LLM mapper (1 call)'}")
+    if mapped.fallback:
+        print("  Fallback         : YES — mapper failed, running the default theta")
+    _sep("-")
+    print("  Signals")
+    print(f"    crowd_excitement : {mapped.signals.crowd_excitement:+.2f}")
+    print(f"    directional_bias : {mapped.signals.directional_bias:+.2f}")
+    print(f"    news_shock       : {mapped.signals.news_shock:.2f}")
+    print(f"    uncertainty      : {mapped.signals.uncertainty:.2f}")
+    if mapped.signals.rationale:
+        print(f"  Rationale: {mapped.signals.rationale}")
+    _sep("-")
+    deltas = _engine_gene_deltas(mapped.params, default_params)
+    if deltas:
+        print("  Gene deltas (default -> mapped)")
+        for name, from_value, to_value in deltas:
+            print(f"    {name:<22} {from_value:<10.4f} -> {to_value:.4f}")
+    else:
+        print("  Gene deltas: none - neutral signals, mapped theta == default theta")
+    _sep("-")
+    print(f"  {'Metric':<28}{'mapped':>12}{'default':>12}{'real':>12}")
+    _sep("-")
+    metric_rows = [
+        ("std_return (daily sigma)", "std_return", 5),
+        ("excess_kurtosis", "excess_kurtosis", 3),
+        ("acf_abs_1", "acf_abs_1", 3),
+        ("acf_abs_5", "acf_abs_5", 3),
+        ("acf_abs_10", "acf_abs_10", 3),
+        ("acf_abs_20", "acf_abs_20", 3),
+        ("hill_left (crash tail)", "hill_left", 3),
+    ]
+    for label, name, digits in metric_rows:
+        print(
+            f"  {label:<28}"
+            f"{_fmt_metric(_mean_metric(mapped_report, name), digits):>12}"
+            f"{_fmt_metric(_mean_metric(default_report, name), digits):>12}"
+            f"{_fmt_metric(getattr(mapped_report.real_report, name), digits):>12}"
+        )
+    _sep("-")
+    print(f"  Realism distance : mapped {mapped_report.mean_distance:.4f}   "
+          f"default {default_report.mean_distance:.4f}   [0 = identical]")
+    _sep()
+    print(f"  LLM calls this run: {llm_calls}. "
+          f"For informational purposes only. Not financial advice.")
+    _sep()
+
+    if args.json_out:
+        payload = {
+            "symbol": args.symbol,
+            "source": source_name,
+            "closes_loaded": len(closes),
+            "replications": args.replications,
+            "seeds": seeds,
+            "llm_calls": llm_calls,
+            "signals": mapped.signals.model_dump(),
+            "fallback": mapped.fallback,
+            "mapped_params": mapped.params.model_dump(),
+            "default_params": default_params.model_dump(),
+            "mapped_report": mapped_report.model_dump(),
+            "default_report": default_report.model_dump(),
+        }
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
+        print(f"  JSON written to {args.json_out}")
+
+
 def _fmt_rate(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
@@ -856,6 +1170,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_evaluate_command(args)
     if args.command == "engine-realism":
         return await handle_engine_realism_command(args)
+    if args.command == "engine-map":
+        return await handle_engine_map_command(args)
     return await handle_analysis_command(args)
 
 

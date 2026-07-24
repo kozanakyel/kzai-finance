@@ -13,7 +13,7 @@ KZAI Finance is a two-phase institutional crypto intelligence platform:
 - **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
 
 - **Phase 3A (complete)**: metrics + validation layer — `core/analytics` stylized facts (WS1), context enrichment + herding (WS4), append-only `simulation_runs` persistence (WS2), track-record evaluator + `evaluate` CLI (WS3), daily runner (WS0), Streamlit app (WS5)
-- **M2 (engine complete)**: numeric population engine — `ai/engine/` (pure numpy, zero LLM, seeded; plan 006) + `main.py engine-realism` CLI. Exit criterion (fat tails + volatility clustering) **MET** with the realism-tuned default θ (2026-07-24, verified on four seed bases). Next: plan 007 (LLM parameter mapper), then plan 008 (playground page)
+- **M2 (engine + mapper complete)**: numeric population engine — `ai/engine/` (pure numpy, zero LLM, seeded; plan 006) + `main.py engine-realism` CLI. Exit criterion (fat tails + volatility clustering) **MET** with the realism-tuned default θ (2026-07-24, verified on four seed bases). Plan 007 shipped: `EngineParameterMapperAgent` (one daily LLM call → four bounded signals) + pure `ai/engine/parameter_mapping.signals_to_params()` tilt + `main.py engine-map` CLI (`--signals` = $0 bypass). Next: plan 008 (playground page)
 
 The full architecture and pipeline are documented in:
 - `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)

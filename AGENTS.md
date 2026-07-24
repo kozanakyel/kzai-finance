@@ -19,7 +19,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **Phase 1 (analysis + report):** price → news → sentiment → XGBoost prediction → web-research → report writer → Markdown/PDF artifacts.
 - **Phase 2 (simulation, optional):** a `MarketSnapshot` drives behavioral personality agents → population pressure → market-maker + game-theory analysis → `SimulationResult`.
 
-The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `metrics`, `evaluate`, and `engine-realism` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
+The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `metrics`, `evaluate`, `engine-realism`, and `engine-map` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
@@ -36,7 +36,7 @@ The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulatio
 12. **`IFinancialDataProvider` hides provider formats.** All providers accept Binance-format symbols; internal `normalize_symbol()` converts. Callers never see provider-specific formats.
 13. **Statistics are nullable, never invented.** `core/analytics` returns `None` for any metric its window is too short to support and records it in `skipped_metrics`. Do not substitute a default; downstream code must render `n/a`.
 14. **One implementation of `stylized_facts_distance`.** It is simultaneously the `metrics` drift score, the M2 engine realism score and the M3 GA fitness. Change it in `core/analytics/stylized_facts.py` only — see `docs/plans/001-stylized-facts-foundation.md`.
-15. **`ai/engine/` is pure numpy, zero LLM, fully seeded.** The M2 population engine never calls a service or touches the network; its `GENE_SPECS` chromosome is a pinned contract; its realism exit criterion is *reported* by `main.py engine-realism`, never asserted in a test. See `ai/engine/AGENTS.md`.
+15. **`ai/engine/` is pure numpy, zero LLM, fully seeded.** The M2 population engine never calls a service or touches the network; its `GENE_SPECS` chromosome is a pinned contract; its realism exit criterion is *reported* by `main.py engine-realism`, never asserted in a test. The plan 007 mapper conditions it from outside: the LLM emits four bounded signals (never raw genes), the pure `ai/engine/parameter_mapping.py` tilt is identity-at-neutral and clipped to gene bounds, and any mapper failure runs the default θ. See `ai/engine/AGENTS.md`.
 
 ## Simulation Ordering Constraint
 The simulation runs the market-maker agent **before** the game-theorist agent: the game theorist consumes the market maker's decision as input. The two therefore **cannot be parallelized**. Population pressure aggregation runs its six personality agents concurrently, but this market-maker → game-theorist dependency is sequential.

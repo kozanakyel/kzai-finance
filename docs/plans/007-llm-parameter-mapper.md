@@ -1,6 +1,6 @@
 # Plan 007 — LLM Parameter Mapper (M2)
 
-> **Status:** 📋 Authored (2026-07-24) — ready to implement · **Cost:** one LLM call per day (~$0.005, gpt-5-mini class)
+> **Status:** ✅ Complete (2026-07-24) — shipped with 46 tests, live-verified both paths (§6) · **Cost:** one LLM call per `engine-map` run (~$0.005, gpt-5-mini class); $0 with `--signals`
 > **Type:** Roadmap slice — Month 2 ([ROADMAP §5](../ROADMAP.md#5-roadmap--6-months): "LLM's role: map today's
 > news/sentiment into engine parameters (one cheap call) — never per-step decisions")
 > **Depends on:** [plan 006](006-population-engine.md) (engine shipped, exit criterion MET — θ defaults are the
@@ -150,6 +150,29 @@ venv/Scripts/python.exe main.py engine-map --symbol BTCUSDT
 Acceptance: tests green; the `--signals` run shows only the §2 genes moving and the realism report
 for mapped θ printed next to the default-θ reference; `main.py engine-realism` output is byte-for-byte
 unaffected by this plan.
+
+**Live result (2026-07-24, 465 Binance closes, 10 replications, seeds 42–51):**
+
+```
+Tests: full suite 378 passed, 78 skipped (332 → 378: +46 mapper tests)
+
+$0 path — --signals {"crowd_excitement": 0.8, "news_shock": 0.6}:
+  Gene deltas: noise_sigma 0.0120→0.0192 · imitation_strength 0.90→1.00 ·
+               base_active_fraction 0.45→0.585   (3 genes; threshold tilt clipped at its bound)
+  Realism distance: mapped 0.7442 vs default 1.0082
+
+Paid path — 1 LLM call (gpt-5-mini):
+  Signals: excitement +0.15 · bias −0.15 · shock 0.00 · uncertainty 0.35
+  Rationale cited the actual payload numbers (sentiment 0.2, RSI 53.97, −1.4% momentum,
+  "no material catalysts" headlines → shock 0.0) — no invented evidence.
+  Gene deltas: imitation_strength 0.90→0.9405 · trend_beta 30→26.85 ·
+               pareto_alpha 1.2→1.284 · eps_exit −0.30→−0.27
+  Realism distance: mapped 1.1506 vs default 1.0077
+```
+
+Note the honest asymmetry: a hand-set "hype day" override *improved* the distance (σ moved toward
+real), while the LLM's mild real-day tilt slightly worsened it — the mapper conditions the engine
+on today's read; it does not claim to beat the calibrated baseline on unconditional statistics.
 
 **Risks.** (1) *LLM emits out-of-range signals* → pydantic bounds reject → agent fallback (D2);
 nothing invalid ever reaches the engine. (2) *Signal→gene factors are wrong* — they are a first

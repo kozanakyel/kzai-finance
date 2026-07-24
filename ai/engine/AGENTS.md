@@ -10,8 +10,10 @@ asymmetric price-impact update. Scored against real prices by
 
 1. **Zero LLM, zero network, zero I/O.** Nothing in this package may call a
    service, read a file, or touch the DB. The daily LLM chain
-   (`ai/agents/simulation/`) is a sibling, not a caller — plan 007 wires the
-   one-call parameter mapper between them.
+   (`ai/agents/simulation/`) is a sibling, not a caller. The plan 007 mapper
+   feeds θ in from outside: `parameter_mapping.py` here is the pure
+   deterministic signals→θ tilt (imports only a schema), and the LLM half
+   lives entirely in `ai/{agents,services,prompts}/simulation/`.
 2. **Every public function takes an explicit `seed`.** Determinism is a GA
    requirement: same `(params, structure, seed)` → identical output, always.
 3. **numpy never escapes.** Public DTOs (`EngineRunResult`, `RealismReport`)
@@ -41,9 +43,11 @@ asymmetric price-impact update. Scored against real prices by
 | :-- | :-- |
 | `parameters.py` | `AgentState`, `STATE_ORDER`, `ARCHETYPE_ORDER`, `EngineParams` (θ, ~29 genes), `EngineStructure`, `GENE_SPECS`, `to_vector`/`from_vector` |
 | `population_engine.py` | base template constants, `build_transition_matrices`, `sample_population`, `price_impact`, `run`, `replicate`, `realism`, DTOs |
+| `parameter_mapping.py` | plan 007: `signals_to_params()` — deterministic, clipped tilt of θ from `EngineParameterSignals`; identity at neutral; never touches shares or memory windows |
 
 Tests: `tests/unit_tests/engine/` (all seeded, zero-LLM, zero-network).
 CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42`
+Mapped run: `venv/Scripts/python.exe main.py engine-map --symbol BTCUSDT` (one LLM call; `--signals {...}` = $0)
 
 ## Tuning note (realism iteration, 2026-07-24 — exit criterion MET)
 

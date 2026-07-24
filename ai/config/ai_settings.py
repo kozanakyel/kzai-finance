@@ -19,6 +19,7 @@ from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
 from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROMPT
 from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
 from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
+from ai.prompts.simulation.engine_mapper_prompt import ENGINE_MAPPER_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
@@ -134,6 +135,17 @@ class AISettings(BaseModel):
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
             system_prompt=GAME_THEORY_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=MIN_COMPLETION_TOKENS,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    # Plan 007: the one daily call that tilts the numeric engine's theta.
+    ENGINE_MAPPER_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=ENGINE_MAPPER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
