@@ -25,7 +25,7 @@ Verified code state (branch `dev`):
 | `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
 | Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
 | Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
-| Numeric population engine (M2) | ✅ **Engine shipped — `ai/engine/` + `main.py engine-realism`; exit criterion (fat tails + clustering) not yet met, iteration ongoing** ([plan 006](plans/006-population-engine.md)) |
+| Numeric population engine (M2) | ✅ **Shipped — `ai/engine/` + `main.py engine-realism`; exit criterion (fat tails + clustering) MET with the realism-tuned default θ** ([plan 006](plans/006-population-engine.md) §8) |
 | Known bugs | ✅ All closed: `MarketDirection` import; yfinance provider `TypeError` on every call; `market_impact` double-counted cohort size ([plan 002](plans/002-market-impact-formula.md)); docs claiming parallel MM/GT when the chain is sequential |
 
 **Strategic decisions taken:**
@@ -152,7 +152,7 @@ Phase 3A (stylized-facts module, simulation persistence, track-record evaluator,
 
 **Month 2 — Numeric population engine + playground** *(engine slice planned: [plan 006](plans/006-population-engine.md))*
 `ai/engine/population_engine.py`: time-stepped, regime-gated Markov population matrices per personality (buyer states: watching/accumulating/fomo/holding/exiting; seller states incl. panic_sell), excess-demand price update `p_{t+1} = p_t(1 + a(D−S)) + δ` with **asymmetric up/down impact coefficients**, power-law capital distribution (Pareto α≈1.5), per-personality memory windows, dynamic market fraction, imitation-threshold herding. LLM's role: map today's news/sentiment into engine parameters (one cheap call) — never per-step decisions. **App v0.2:** playground with sliders (population/capital shares, herding threshold) → live numeric runs → animated population-state evolution + simulated price paths + realism score.
-*Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported.
+*Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported. ✅ **MET 2026-07-24** — realism-tuned default θ, verified on four independent seed bases; distance 1.53 → 1.01 ([plan 006](plans/006-population-engine.md) §8). Remaining M2 slices: parameter mapper (plan 007), playground page (plan 008).
 
 **Month 3 — GA calibration + automation** *(architecture in §7)*
 GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward validation). ~~Daily scheduled simulation runs~~ — **pulled forward to M1, see §6 WS0**. **App v0.3:** GA convergence dashboard.
@@ -172,7 +172,7 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. Next: the M2 numeric population engine — [plan 006](plans/006-population-engine.md).
+All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. The M2 numeric population engine is shipped with its realism criterion MET ([plan 006](plans/006-population-engine.md)); next: the LLM parameter mapper ([plan 007](plans/007-llm-parameter-mapper.md)).
 
 ```mermaid
 flowchart TD
