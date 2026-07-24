@@ -551,3 +551,118 @@ def herding_strip(direction: list[float], intensity: list[float]) -> go.Figure:
         ),
     )
     return fig
+
+
+# ── GA calibration (plan 009) ────────────────────────────────────────────────
+# Two-series identity colors: the calibrated θ leads in GOLD, the tuned default
+# wears the muted blue already validated for "holding"/drift bars (#3E8CCB,
+# 4.4:1 on the navy surface). No new colors.
+
+GA_CALIBRATED = GOLD
+GA_DEFAULT = "#3E8CCB"
+
+
+def ga_convergence(
+    generations: list[int], best: list[float], mean: list[float]
+) -> go.Figure:
+    """Best (gold) and mean (muted) fitness per generation — lower is better."""
+    if not generations:
+        return _empty_figure("n/a — no generations logged yet", 320)
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=generations, y=mean, mode="lines",
+            line=dict(color="rgba(159, 176, 195, 0.55)", width=1.5),
+            name="population mean",
+            hovertemplate="gen %{x}: mean %{y:.4f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=generations, y=best, mode="lines+markers",
+            line=dict(color=GA_CALIBRATED, width=2.2),
+            marker=dict(size=6, color=GA_CALIBRATED, line=dict(color=SURFACE, width=1)),
+            name="best",
+            hovertemplate="gen %{x}: best %{y:.4f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        **base_layout(height=340),
+        xaxis_title="generation",
+        yaxis_title="fitness (stylized-facts distance)",
+    )
+    return fig
+
+
+def fitness_comparison(
+    calibrated_in: float | None,
+    default_in: float | None,
+    calibrated_out: float | None,
+    default_out: float | None,
+) -> go.Figure:
+    """Calibrated vs default θ on both windows — out-of-sample is the verdict."""
+    if calibrated_in is None or default_in is None:
+        return _empty_figure("n/a — no walk-forward report", 320)
+    windows = ["in-sample (A)", "out-of-sample (B)"]
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=windows, y=[calibrated_in, calibrated_out],
+            marker=dict(color=GA_CALIBRATED, line=dict(color=SURFACE, width=2)),
+            text=[_fmt(calibrated_in, 4), _fmt(calibrated_out, 4)],
+            textposition="outside", textfont=dict(color=INK, size=12),
+            name="calibrated θ",
+            hovertemplate="%{x} · calibrated: %{y:.4f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            x=windows, y=[default_in, default_out],
+            marker=dict(color=GA_DEFAULT, line=dict(color=SURFACE, width=2)),
+            text=[_fmt(default_in, 4), _fmt(default_out, 4)],
+            textposition="outside", textfont=dict(color=INK, size=12),
+            name="tuned default θ",
+            hovertemplate="%{x} · default: %{y:.4f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        **base_layout(height=340, bargap=0.35),
+        yaxis_title="fitness (lower is better)",
+    )
+    return fig
+
+
+def distance_contributions(
+    calibrated: dict[str, float], default: dict[str, float] | None = None
+) -> go.Figure:
+    """Which stylized fact drives each θ's remaining distance (out-of-sample)."""
+    if not calibrated:
+        return _empty_figure("n/a — no contributions", 300)
+    metrics = sorted(calibrated, key=lambda m: -calibrated[m])
+    fig = go.Figure(
+        go.Bar(
+            x=[calibrated[m] for m in metrics],
+            y=metrics,
+            orientation="h",
+            marker=dict(color=GA_CALIBRATED, line=dict(color=SURFACE, width=2)),
+            name="calibrated θ",
+            hovertemplate="%{y} · calibrated: %{x:.4f}<extra></extra>",
+        )
+    )
+    if default:
+        fig.add_trace(
+            go.Bar(
+                x=[default.get(m) for m in metrics],
+                y=metrics,
+                orientation="h",
+                marker=dict(color=GA_DEFAULT, line=dict(color=SURFACE, width=2)),
+                name="tuned default θ",
+                hovertemplate="%{y} · default: %{x:.4f}<extra></extra>",
+            )
+        )
+    fig.update_layout(
+        **base_layout(height=80 + 46 * len(metrics), barmode="group"),
+        xaxis_title="weighted contribution to distance",
+    )
+    fig.update_yaxes(autorange="reversed")
+    return fig
