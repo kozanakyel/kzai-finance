@@ -28,6 +28,7 @@ Verified code state (branch `dev`):
 | Numeric population engine (M2) | ✅ **Shipped — `ai/engine/` + `main.py engine-realism`; exit criterion (fat tails + clustering) MET with the realism-tuned default θ** ([plan 006](plans/006-population-engine.md) §8) |
 | LLM parameter mapper (M2) | ✅ **Shipped — one daily call → four bounded signals → deterministic θ tilt; `main.py engine-map`, $0 `--signals` bypass** ([plan 007](plans/007-llm-parameter-mapper.md)) |
 | GA calibration (M3) | ✅ **Shipped — `ai/engine/calibration/` GA (pure numpy, walk-forward gated) + `main.py engine-calibrate` + GA dashboard page; verdict per run in `outputs/calibration/`** ([plan 009](plans/009-ga-calibration.md)) |
+| Calibration persistence + daily engine verdict | ✅ **Shipped — append-only `calibration_runs` table (+ backfill); daily $0 numeric forecast (`engine-forecast`, latest MET θ + mapper tilt, 64-replication agreement verdict) into `simulation_runs` as `engine-numeric-v1`; Home pinned to the LLM engine; GA page reads DB ∪ files** ([plan 010](plans/010-calibration-persistence-daily-engine-verdict.md)) |
 | Known bugs | ✅ All closed: `MarketDirection` import; yfinance provider `TypeError` on every call; `market_impact` double-counted cohort size ([plan 002](plans/002-market-impact-formula.md)); docs claiming parallel MM/GT when the chain is sequential |
 
 **Strategic decisions taken:**

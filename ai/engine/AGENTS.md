@@ -47,13 +47,15 @@ asymmetric price-impact update. Scored against real prices by
 | :-- | :-- |
 | `parameters.py` | `AgentState`, `STATE_ORDER`, `ARCHETYPE_ORDER`, `EngineParams` (θ, ~29 genes), `EngineStructure`, `GENE_SPECS`, `to_vector`/`from_vector` |
 | `population_engine.py` | base template constants, `build_transition_matrices`, `sample_population`, `price_impact`, `run`, `replicate`, `realism`, DTOs |
-| `parameter_mapping.py` | plan 007: `signals_to_params()` — deterministic, clipped tilt of θ from `EngineParameterSignals`; identity at neutral; never touches shares or memory windows |
+| `parameter_mapping.py` | plan 007: `signals_to_params()` — deterministic, clipped tilt of θ from `EngineParameterSignals`; identity at neutral (for any `base` θ); never touches shares or memory windows |
+| `forecast.py` | plan 010: `derive_forecast()` — pure replication-distribution math (`EngineForecast` DTO). Agreement fractions over N seeded runs, ties → NEUTRAL. **No `ai.ml` import** — the UP/DOWN `threshold_pct` is passed in by the chain layer (`FeatureEngineer.DIRECTION_THRESHOLD` stays the single source of truth). Persistence lives outside, in `ai/chains/engine_forecast_chain.py` |
 | `calibration/genetic_calibrator.py` | plan 009 (M3): `GAConfig`, `calibrate()` (tournament k=2 · uniform crossover 0.7 · gaussian mutation 0.05 · elitism 2 · warm start from the tuned default · common-random-number fitness cache), `evaluate_theta()`, `split_windows()`, `walk_forward_check()`, `gene_deltas()`. Deliberately **not** re-exported from `ai.engine` — import `ai.engine.calibration` |
 
 Tests: `tests/unit_tests/engine/` (all seeded, zero-LLM, zero-network).
 CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42` (`--params-file <theta.json>` loads a calibrated θ)
 Mapped run: `venv/Scripts/python.exe main.py engine-map --symbol BTCUSDT` (one LLM call; `--signals {...}` = $0)
-Calibration: `venv/Scripts/python.exe main.py engine-calibrate --symbol BTCUSDT` ($0; writes `outputs/calibration/<run>/{generations.jsonl,theta.json,result.json}`; the M3 exit criterion — calibrated θ beats the default *out-of-sample* — is judged here, never in a test)
+Calibration: `venv/Scripts/python.exe main.py engine-calibrate --symbol BTCUSDT` ($0; writes `outputs/calibration/<run>/{generations.jsonl,theta.json,result.json}` and persists the verdict to `calibration_runs`; the M3 exit criterion — calibrated θ beats the default *out-of-sample* — is judged here, never in a test)
+Daily forecast: `venv/Scripts/python.exe main.py engine-forecast --symbol BTCUSDT` (plan 010: latest MET θ + one mapper call → 64-replication verdict persisted to `simulation_runs` under `engine-numeric-v1`; `--no-llm` = $0)
 
 ## Tuning note (realism iteration, 2026-07-24 — exit criterion MET)
 
