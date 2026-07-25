@@ -23,6 +23,7 @@ from app.components.charts import (
     ga_convergence,
 )
 from app.components.ui import page_setup
+from app.services import get_calibration_runs
 
 page_setup("GA Calibration", "🎯")
 st.title("GA Calibration")
@@ -35,7 +36,30 @@ st.caption(
 
 CLI_COMMAND = "venv/Scripts/python.exe main.py engine-calibrate --symbol BTCUSDT"
 
-runs = list_calibration_runs()
+# ── Merge DB rows with the local file scan (plan 010 D8) ─────────────────────
+# DB rows are the deploy-independent record of completed runs; the file scan
+# adds live in-progress runs and the generations.jsonl convergence log. Dedupe
+# key is the run directory name; a run present in both renders from the DB.
+file_runs = list_calibration_runs()
+runs = [dict(run, db_record=None) for run in file_runs]
+try:
+    db_records = get_calibration_runs()
+except Exception:  # DB unreachable — the page still works from files alone
+    db_records = []
+by_name = {run["name"]: run for run in runs}
+for record in db_records:
+    name = record.run_dir or f"{record.symbol}_{record.generated_at:%Y%m%d_%H%M%S}"
+    if name in by_name:
+        by_name[name]["db_record"] = record
+    else:
+        runs.append({
+            "name": name,
+            "path": None,  # no local artifacts — DB-only (e.g. another machine)
+            "complete": True,
+            "generations_logged": 0,
+            "db_record": record,
+        })
+runs.sort(key=lambda run: run["name"], reverse=True)
 
 if not runs:
     st.info(
@@ -52,12 +76,14 @@ if not runs:
 # ── Run selector ─────────────────────────────────────────────────────────────
 with st.sidebar:
     st.subheader("Calibration runs")
-    labels = {
-        run["name"]: f"{run['name']}  "
-        f"({'complete' if run['complete'] else 'in progress'}, "
-        f"{run['generations_logged']} gen)"
-        for run in runs
-    }
+    def _label(run: dict) -> str:
+        if run["path"] is None:
+            return f"{run['name']}  (complete, DB record)"
+        state = "complete" if run["complete"] else "in progress"
+        db_mark = " ✓DB" if run["db_record"] is not None else ""
+        return f"{run['name']}  ({state}, {run['generations_logged']} gen{db_mark})"
+
+    labels = {run["name"]: _label(run) for run in runs}
     # Stable key: without it, a live run logging a new generation would reset
     # the widget to the newest run on every ~30s cache refresh.
     chosen_name = st.selectbox(
@@ -75,8 +101,13 @@ with st.sidebar:
         )
 
 run = next(r for r in runs if r["name"] == chosen_name)
-generations = load_generations(run["path"])
-result = load_result(run["path"])
+generations = load_generations(run["path"]) if run["path"] is not None else []
+# DB precedence for completed runs: the stored payload IS the result.json
+# content, so both sources render identically (plan 010 D1/D8).
+if run["db_record"] is not None:
+    result = run["db_record"].payload
+else:
+    result = load_result(run["path"]) if run["path"] is not None else None
 
 # ── Verdict ──────────────────────────────────────────────────────────────────
 if result is None:
@@ -123,14 +154,21 @@ else:
 
 # ── Convergence ──────────────────────────────────────────────────────────────
 st.subheader("Convergence")
-st.plotly_chart(
-    ga_convergence(
-        [g["generation"] for g in generations],
-        [g["best_fitness"] for g in generations],
-        [g["mean_fitness"] for g in generations],
-    ),
-    config={"displayModeBar": False},
-)
+if not generations:
+    st.caption(
+        "No local `generations.jsonl` for this run — the convergence log stays "
+        "on the machine that ran the calibration (only the verdict is stored in "
+        "the DB). The result panels below are complete."
+    )
+else:
+    st.plotly_chart(
+        ga_convergence(
+            [g["generation"] for g in generations],
+            [g["best_fitness"] for g in generations],
+            [g["mean_fitness"] for g in generations],
+        ),
+        config={"displayModeBar": False},
+    )
 if generations:
     last = generations[-1]
     st.caption(
@@ -206,16 +244,23 @@ if result is not None:
     # ── Winner consumption (D9) ──────────────────────────────────────────────
     with st.expander("Calibrated θ (JSON) — use it anywhere"):
         st.code(json.dumps(result["best_params"], indent=2), language="json")
-        st.code(
-            f"venv/Scripts/python.exe main.py engine-realism --symbol "
-            f"{result['symbol']} --params-file "
-            f"outputs/calibration/{run['name']}/theta.json",
-            language="bash",
-        )
-        st.caption(
-            "The same θ is stored beside the run as `theta.json`. It can also be "
-            "eyeballed in the Population Engine playground by setting the dials."
-        )
+        if run["path"] is not None:
+            st.code(
+                f"venv/Scripts/python.exe main.py engine-realism --symbol "
+                f"{result['symbol']} --params-file "
+                f"outputs/calibration/{run['name']}/theta.json",
+                language="bash",
+            )
+            st.caption(
+                "The same θ is stored beside the run as `theta.json`. It can also be "
+                "eyeballed in the Population Engine playground by setting the dials."
+            )
+        else:
+            st.caption(
+                "DB-only run: save the JSON above to a file and pass it with "
+                "`--params-file`. When this run has a MET verdict it is also picked "
+                "up automatically by `engine-forecast` and the daily runner."
+            )
 
 st.divider()
 st.caption(

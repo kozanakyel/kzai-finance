@@ -18,6 +18,8 @@ from app.components.ui import (
     verdict_card,
     zero_cost_footer,
 )
+from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
+from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from app.services import get_simulations, get_symbols, get_track_record
 
 page_setup("Home", "🧭")
@@ -40,7 +42,12 @@ if not runs:
     zero_cost_footer()
     st.stop()
 
-latest = runs[-1]
+# The flagship card is pinned to the LLM simulation chain's engine version:
+# without the pin, the first daily numeric-engine forecast (its own
+# engine_version, tiny sample) would silently take over this page (plan 010 D6).
+llm_runs = [r for r in runs if r.engine_version == SIMULATION_ENGINE_VERSION]
+engine_runs = [r for r in runs if r.engine_version == ENGINE_FORECAST_VERSION]
+latest = (llm_runs or runs)[-1]
 
 # ── Verdict ──────────────────────────────────────────────────────────────────
 left, right = st.columns([3, 2], gap="large")
@@ -66,6 +73,16 @@ with left:
             "Simulation and the ML baseline **disagree** today — "
             "the Track Record page shows who has been right."
         )
+    if engine_runs:
+        eng = engine_runs[-1]
+        agree = eng.final_short_term_bias == latest.final_short_term_bias
+        st.caption(
+            f"Numeric engine (M3) · {eng.simulation_date} "
+            f"{bias_badge(eng.final_short_term_bias)} at {eng.final_confidence:.0%} "
+            f"replication agreement — "
+            f"{'**agrees** with' if agree else '**differs** from'} the LLM verdict.",
+            unsafe_allow_html=True,
+        )
 
 with right:
     st.plotly_chart(
@@ -83,10 +100,10 @@ c3.metric("Sell pressure", f"{latest.total_sell_pressure:.0%}")
 c4.metric("Capital flow", f"{latest.weighted_capital_flow:+.3f}")
 c5.metric("Capital herding", na(latest.capital_weighted_herding, "{:+.2f}"))
 
-report = get_track_record(symbol)
+report = get_track_record(symbol, engine_version=SIMULATION_ENGINE_VERSION)
 st.divider()
 t1, t2, t3 = st.columns(3)
-t1.metric("Stored runs", f"{len(runs)}")
+t1.metric("Stored runs", f"{len(llm_runs) or len(runs)}")
 t2.metric("Scored days", f"{report.n_evaluated if report else 0}")
 t3.metric(
     "Hit rate",
