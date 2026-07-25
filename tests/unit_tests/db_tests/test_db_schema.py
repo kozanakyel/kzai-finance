@@ -14,6 +14,7 @@ def test_schema_has_expected_tables():
         "news",
         "sentiments",
         "simulation_runs",
+        "calibration_runs",
         "vector_databases",
     }
 
@@ -38,6 +39,30 @@ def test_simulation_runs_keeps_nullable_statistics_nullable():
     runs = Base.metadata.tables["simulation_runs"]
     for name in ("herding_intensity", "herding_direction", "capital_weighted_herding"):
         assert runs.columns[name].nullable, f"{name} must stay nullable"
+
+
+def test_calibration_runs_is_an_append_only_log():
+    """Per-run UUID PK and a NON-UNIQUE (symbol, date) index.
+
+    Same guarantee as `simulation_runs`: a composite key would let a re-calibration
+    overwrite an earlier MET/NOT-MET verdict, and a rewritable verdict history
+    proves nothing.
+    """
+    runs = Base.metadata.tables["calibration_runs"]
+    assert [c.name for c in runs.primary_key] == ["run_id"]
+
+    index = next(i for i in runs.indexes if i.name == "ix_calibration_runs_symbol_date")
+    assert index.unique is False
+    assert [c.name for c in index.columns] == ["symbol", "calibration_date"]
+
+
+def test_calibration_runs_migration_exists():
+    migration = Path("alembic/versions/20260725_0004_add_calibration_runs.py")
+    assert migration.exists()
+    content = migration.read_text(encoding="utf-8")
+    assert "op.create_table(" in content
+    assert '"calibration_runs"' in content
+    assert 'down_revision = "20260719_0003"' in content
 
 
 def test_prices_table_columns():

@@ -21,10 +21,14 @@ Verified code state (branch `dev`):
 | Phase 2 — simulation (scenario → 6 personalities → population → MM → GT → `SimulationResult`) | ✅ Complete, ~51 tests |
 | Simulation persistence | ✅ **Shipped — append-only `simulation_runs` log; every run stores a `run_id` + full payload** ([plan 004](plans/004-simulation-persistence.md)) |
 | Track-record evaluator | ✅ **Shipped — `main.py evaluate`; hit rate + calibration vs 3 baselines** ([plan 005](plans/005-track-record-evaluator.md)) |
-| Simulation in report artifacts (PDF/MD/manifest) | ❌ Missing |
+| Simulation in report artifacts (PDF/MD/manifest) | ✅ **Shipped as a standalone customer report** — daily PDF (EN/TR/DE) from DB rows, $0 base + 1 narrative call; `main.py customer-report` + app page 7 ([plan 011](plans/011-customer-behavioral-report.md)); pulled forward from M4 d2 |
 | `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
 | Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
 | Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
+| Numeric population engine (M2) | ✅ **Shipped — `ai/engine/` + `main.py engine-realism`; exit criterion (fat tails + clustering) MET with the realism-tuned default θ** ([plan 006](plans/006-population-engine.md) §8) |
+| LLM parameter mapper (M2) | ✅ **Shipped — one daily call → four bounded signals → deterministic θ tilt; `main.py engine-map`, $0 `--signals` bypass** ([plan 007](plans/007-llm-parameter-mapper.md)) |
+| GA calibration (M3) | ✅ **Shipped — `ai/engine/calibration/` GA (pure numpy, walk-forward gated) + `main.py engine-calibrate` + GA dashboard page; verdict per run in `outputs/calibration/`** ([plan 009](plans/009-ga-calibration.md)) |
+| Calibration persistence + daily engine verdict | ✅ **Shipped — append-only `calibration_runs` table (+ backfill); daily $0 numeric forecast (`engine-forecast`, latest MET θ + mapper tilt, 64-replication agreement verdict) into `simulation_runs` as `engine-numeric-v1`; Home pinned to the LLM engine; GA page reads DB ∪ files** ([plan 010](plans/010-calibration-persistence-daily-engine-verdict.md)) |
 | Known bugs | ✅ All closed: `MarketDirection` import; yfinance provider `TypeError` on every call; `market_impact` double-counted cohort size ([plan 002](plans/002-market-impact-formula.md)); docs claiming parallel MM/GT when the chain is sequential |
 
 **Strategic decisions taken:**
@@ -149,16 +153,38 @@ gantt
 Phase 3A (stylized-facts module, simulation persistence, track-record evaluator, context enrichment, fixes) + **Streamlit app v0.1**.
 *Exit criterion:* run a simulation → row lands in `simulation_runs` → app shows population pressure, personalities, MM/GT, herding, scenarios, and track record on real data.
 
-**Month 2 — Numeric population engine + playground**
+**Month 2 — Numeric population engine + playground** *(engine slice planned: [plan 006](plans/006-population-engine.md))*
 `ai/engine/population_engine.py`: time-stepped, regime-gated Markov population matrices per personality (buyer states: watching/accumulating/fomo/holding/exiting; seller states incl. panic_sell), excess-demand price update `p_{t+1} = p_t(1 + a(D−S)) + δ` with **asymmetric up/down impact coefficients**, power-law capital distribution (Pareto α≈1.5), per-personality memory windows, dynamic market fraction, imitation-threshold herding. LLM's role: map today's news/sentiment into engine parameters (one cheap call) — never per-step decisions. **App v0.2:** playground with sliders (population/capital shares, herding threshold) → live numeric runs → animated population-state evolution + simulated price paths + realism score.
-*Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported.
+*Exit criterion:* engine reproduces fat tails + volatility clustering (excess kurtosis > 0, positive abs-return ACF at lags 1–20), realism score reported. ✅ **MET 2026-07-24** — realism-tuned default θ, verified on four independent seed bases; distance 1.53 → 1.01 ([plan 006](plans/006-population-engine.md) §8). The parameter mapper is also shipped ([plan 007](plans/007-llm-parameter-mapper.md) — `engine-map`), and the playground page is shipped ([plan 008](plans/008-engine-playground.md) — `5_Population_Engine.py`), completing M2.
 
-**Month 3 — GA calibration + automation** *(architecture in §7)*
+**Month 3 — GA calibration + automation** *(architecture in §7; shipped: [plan 009](plans/009-ga-calibration.md))*
 GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward validation). ~~Daily scheduled simulation runs~~ — **pulled forward to M1, see §6 WS0**. **App v0.3:** GA convergence dashboard.
-*Exit criterion:* calibrated parameters beat hand-tuned defaults out-of-sample; ≥30 days of automated track record.
+*Exit criterion:* calibrated parameters beat hand-tuned defaults out-of-sample; ≥30 days of automated track record. The calibrator, `engine-calibrate` CLI and dashboard page shipped 2026-07-25; the per-run verdict is reported honestly in each run's `result.json` (plan 009 §6 records the first reading).
+
+**Observation window (2026-07-25 → M4 start) — build is paused on purpose**
+Plan 010 closed the build backlog for the core-logic + demo scope. Until the data says otherwise,
+the work is *watching*, not coding:
+
+- **Two track records accrue daily** via `scripts/daily_run.py`: the LLM chain (`phase3a-ws4`,
+  ~$0.035/day) and the numeric engine (`engine-numeric-v1`, ~$0.005/day with the mapper). First
+  scoreable engine day lands 2026-07-26; the 30-day credibility floor for both is reached ~late
+  August; the M4 gate wants ≥60 LLM days.
+- **Watch items, in priority order:** (1) the cron actually firing every day — a missed day is
+  unrecoverable (no-backfill rule); check `logs/daily_run.log` and the `SYMBOL:engine` statuses;
+  (2) GA **identifiability** — rerun `engine-calibrate` with 3–5 different `--seed`s and compare
+  θ's: genes that land all over the bounds (e.g. `imitation_strength` has ranged 0.007↔0.76) are
+  not learnable from this fitness and should be reported as such, not tuned; (3) GA
+  **plausibility** — calibrated population/capital shares that fit the statistics but break the
+  narrative (a smoke run gave whales 27% of the population) argue for tighter, data-defensible
+  gene bounds (the on-chain wealth-distribution backlog row); (4) **in-sample → out-of-sample
+  degradation ratio** per run — the gate only checks "beats default", the ratio measures overfit.
+- **Cheap optional levers, not gaps:** weekly `engine-calibrate` re-runs are manual for now
+  (deliberate — observe stability first); adding ETHUSDT to the daily cron doubles data accrual
+  for ~$0.04/day; the M4 research write-up can be drafted from the identifiability results
+  without waiting for deploy.
 
 **Month 4 — Differentiators + public demo + decision gate**
-AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, liquidation hunter) + one human↔AI feedback-loop round; simulation + track-record section in the PDF/MD report; **App v1.0** deployed to Streamlit Community Cloud; research write-up of validation results.
+AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, liquidation hunter) + one human↔AI feedback-loop round; ~~simulation + track-record section in the PDF/MD report~~ — **pulled forward to the observation window as a standalone customer report, [plan 011](plans/011-customer-behavioral-report.md)**; **App v1.0** deployed to Streamlit Community Cloud; research write-up of validation results.
 *Exit criterion + gate:* public demo live; decide API server / paid tier / mobile from real feedback and KPIs.
 
 **Months 5–6 — Product (gated on M4 outcomes)** — see [§9](#9-business-evaluation--value-proposition-canvas--6-month-outlook).
@@ -171,7 +197,7 @@ AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, 
 
 ### Workstream dependencies
 
-All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. Next: the M2 numeric population engine.
+All Month-1 workstreams are shipped: WS1, WS4, WS2, WS3, WS0 and WS5. The M2 numeric population engine is shipped with its realism criterion MET ([plan 006](plans/006-population-engine.md)), and the LLM parameter mapper ([plan 007](plans/007-llm-parameter-mapper.md)) and playground page ([plan 008](plans/008-engine-playground.md)) are shipped — M2 is complete. The M3 GA calibration ([plan 009](plans/009-ga-calibration.md)) is also shipped, closing the core-logic + demo scope; bots, the report PDF section and public deploy are the deferred M4 slices.
 
 ```mermaid
 flowchart TD
@@ -271,9 +297,11 @@ app/
 │   ├── 1_Simulation_Dashboard.py  # flagship page
 │   ├── 2_Track_Record.py
 │   ├── 3_Market_Metrics.py
-│   └── 4_Run_Simulation.py        # the ONLY page that can spend LLM money (today only)
+│   ├── 4_Run_Simulation.py        # the ONLY page that can spend LLM money (today only)
+│   └── 5_Population_Engine.py     # M2 playground: sliders → pure-numpy engine live (plan 008)
 ├── components/charts.py           # plotly builders (gauges, donuts, bars, candles)
-└── services.py                    # sync wrappers: asyncio.run(DataStore...) + @st.cache_data(ttl=300)
+├── services.py                    # sync wrappers: asyncio.run(DataStore...) + @st.cache_data(ttl=300)
+└── engine_service.py              # cached engine runs ($0) + the one confirm-gated mapper call
 ```
 
 Page specs (creative but honest — every number comes from persisted data):
@@ -284,15 +312,17 @@ Page specs (creative but honest — every number comes from persisted data):
 | **Track Record** | Cumulative hit-rate line; calibration chart (confidence bucket vs observed accuracy); grouped bars: simulation vs XGBoost vs always-UP vs persistence; candlestick with per-day bias markers (✓/✗ once realized) |
 | **Market Metrics** | Recent-window vs full-history stylized-facts table; distance + per-metric breakdown; RSI + vol-regime badge (zero LLM) |
 | **Run Simulation** | **Today only** — no date picker (backdated news research leaks hindsight, see WS0); cost estimate + duplicate-run warning + confirm gate; runs the chain, persists, re-reads the row, links to dashboard |
+| **Population Engine** *(M2, [plan 008](plans/008-engine-playground.md))* | $0 sandbox: 4 signal sliders + θ dials + population shares drive `signals_to_params()` → the pure-numpy engine live; price-path spaghetti, capital-weighted state-evolution area, herding strip, realism score vs stored closes (with tuned-default reference); one confirm-gated ~$0.005 button maps today's context onto the sliders (rationale shown). Fully ephemeral — nothing persisted |
 
-Reserved for later: `5_Population_Engine.py` (M2), `6_GA_Calibration.py` (M3).
+| **GA Calibration** *(M3, [plan 009](plans/009-ga-calibration.md))* | $0 artifact reader over `outputs/calibration/`: run selector (live runs refresh ~30s), walk-forward verdict badge (MET / NOT MET, published either way), convergence chart, calibrated-vs-default fitness on both windows, per-metric contribution bars, gene-delta table, copyable calibrated θ + `--params-file` usage. Launches nothing — a calibration is minutes of blocking compute, CLI-only |
+
 Run: `venv/Scripts/python.exe -m streamlit run app/Home.py`.
 
 **As built:** dark navy institutional theme (`.streamlit/config.toml`, matching the PDF brand); `app/components/charts.py` holds every plotly builder on one dataviz-validated color system (semantic bull/bear/neutral >= 3:1 on navy; the 4-slot categorical palette for the baselines bar passes lightness/chroma/CVD/contrast checks); `app/services.py` wraps the DB in per-call NullPool engines because Streamlit's rerun-per-interaction breaks pooled asyncpg connections across event loops (same pattern as `tests/conftest.py`); `list_symbols()` added to the simulation repository so selectors offer only symbols that have data.
 
 ---
 
-## 7. GA calibration architecture (designed now, built M3)
+## 7. GA calibration architecture (✅ built — [plan 009](plans/009-ga-calibration.md))
 
 **Purpose (plain language):** the engine has ~15+ parameters (personality population/capital shares, Markov transition perturbations, reaction + price-impact coefficients, herding/imitation threshold, memory windows, noise σ). Hand-tuning cannot find a set whose *generated* market statistically matches the *real* one. The GA searches for it.
 

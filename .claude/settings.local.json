@@ -6,7 +6,10 @@
       "Bash(c:/Users/kozan/Desktop/inter/juve/venv/Scripts/pip.exe install:*)",
       "Bash(./venv/Scripts/python.exe:*)",
       "Bash(New-Item -ItemType File -Force -Path \"c:\\\\Users\\\\kozan\\\\Desktop\\\\inter\\\\juve\\\\infra\\\\services\\\\providers\\\\__init__.py\")",
-      "Bash(Out-Null)"
+      "Bash(Out-Null)",
+      "Bash(git -C /c/Users/kozan/Desktop/inter/juve log --oneline -15)",
+      "Bash(./venv/Scripts/python.exe main.py evaluate --symbol BTCUSDT --horizon 1)",
+      "mcp__41356c70-de8a-449a-872c-aecb11b44fc0__execute_sql"
     ]
   }
 }

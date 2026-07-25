@@ -87,7 +87,7 @@ flowchart LR
 | Statistically credible simulation | Stylized-facts metrics + realism score vs real BTC | 🟡 | metrics M1, validated engine M2 |
 | Simplistic sentiment | Context stats (regime/vol) feed prompts; full interpreter later | 🟡 | context M1, interpreter backlog |
 | Usable, calibrated confidence | Confidence buckets vs observed accuracy | 🟡 | evaluator M1, tighter after track record grows |
-| Test my own market assumptions | Population engine playground | ⬜ | M2 |
+| Test my own market assumptions | Population engine playground | ✅ | shipped M2 ([plan 008](plans/008-engine-playground.md) — `5_Population_Engine.py`) |
 | Trust improves with a long record | Automated daily runs → 30/60+ day record | ⬜ | M3 |
 | Realistic AI-participant dynamics | AI-trading-agent bots + human↔AI feedback loop | ⬜ | M4 |
 | Mobile access | React Native / Flutter on shared API | ⬜ | post-gate (M5+) |

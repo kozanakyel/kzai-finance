@@ -12,7 +12,12 @@ KZAI Finance is a two-phase institutional crypto intelligence platform:
 - **Phase 1**: Bloomberg-style daily financial report pipeline (price data → news → sentiment → XGBoost → PDF/MD)
 - **Phase 2**: Financial market simulation engine (6 behavioral personality agents → population pressure → game theory + market maker → `SimulationResult`)
 
-- **Phase 3A (in progress)**: metrics + validation layer — `core/analytics` stylized facts (WS1, shipped), simulation context enrichment + herding (WS4, shipped), append-only `simulation_runs` persistence (WS2, shipped), track-record evaluator + `evaluate` CLI (WS3, shipped), then the Streamlit app (WS5, next)
+- **Phase 3A (complete)**: metrics + validation layer — `core/analytics` stylized facts (WS1), context enrichment + herding (WS4), append-only `simulation_runs` persistence (WS2), track-record evaluator + `evaluate` CLI (WS3), daily runner (WS0), Streamlit app (WS5)
+- **M2 (complete)**: numeric population engine — `ai/engine/` (pure numpy, zero LLM, seeded; plan 006) + `main.py engine-realism` CLI. Exit criterion (fat tails + volatility clustering) **MET** with the realism-tuned default θ (2026-07-24, verified on four seed bases). Plan 007 shipped: `EngineParameterMapperAgent` (one daily LLM call → four bounded signals) + pure `ai/engine/parameter_mapping.signals_to_params()` tilt + `main.py engine-map` CLI (`--signals` = $0 bypass). Plan 008 shipped (2026-07-25): ephemeral playground page `app/pages/5_Population_Engine.py` (signal/θ sliders → `signals_to_params` → engine live, $0; one confirm-gated mapper click) + `app/engine_service.py` + first app-layer tests.
+- **M3 (complete, plan 009, 2026-07-25)**: GA calibration — `ai/engine/calibration/` (pure numpy, zero I/O; tournament k=2 · crossover 0.7 · mutation 0.05 · elitism 2 · warm start; common-random-number fitness = `stylized_facts_distance` over fixed seeds; walk-forward gate on the most recent 150 closes with fresh seeds) + `main.py engine-calibrate` (streams `outputs/calibration/<run>/generations.jsonl`, writes `theta.json` + `result.json` with the MET/NOT-MET verdict) + `engine-realism --params-file` + `app/pages/6_GA_Calibration.py` ($0 artifact reader; launches nothing). `EngineParams` defaults stay pinned — calibrated θ is an explicit artifact. **Core-logic + demo scope is complete**; deferred to later plans: trading bots, report PDF simulation section, public deploy.
+- **Plan 010 (complete, 2026-07-25)**: calibration persistence + daily engine verdict — append-only `calibration_runs` table (UUID PK, non-unique `(symbol, calibration_date)` index; θ as JSONB; `engine-calibrate` persists, `scripts/backfill_calibration_runs.py` imports old run dirs) + daily $0 numeric forecast: `main.py engine-forecast` / a `daily_run.py` engine step pull the latest MET θ (`fetch_latest_met_calibration`), tilt it with the mapper (`run(context, base=θ)`; `--no-llm` = $0), run 64 seeded replications and persist the agreement-fraction verdict (`ai/engine/forecast.py derive_forecast`, ties → NEUTRAL) into `simulation_runs` as **`engine-numeric-v1`**. Home.py is pinned to `SIMULATION_ENGINE_VERSION` (the numeric verdict is a secondary line); page 6 merges DB rows with the file scan on `run_dir`.
+
+- **Plan 011 (complete, 2026-07-25)**: customer behavioral report — daily Glassnode/Bloomberg-style PDF (EN/TR/DE) assembled **entirely from DB rows** ($0 base): latest LLM-chain `simulation_runs` row (MM + game-theory tables are the centerpiece), latest `engine-numeric-v1` verdict, latest MET calibration, track record with baselines/denominator/exclusions. One new `CustomerNarrativeAgent` (1 LLM call, EN canonical) + post-hoc translation service for TR/DE (never raises → ships EN); static trilingual glossary; `main.py customer-report` CLI + confirm-gated one-click `app/pages/7_Customer_Report.py`.
 
 The full architecture and pipeline are documented in:
 - `AGENTS.md` — repo guide, rules, pipeline flow (always read this first)
@@ -22,6 +27,7 @@ The full architecture and pipeline are documented in:
 - `ai/schemas/simulation/AGENTS.md` — simulation schema hierarchy
 - `ai/prompts/AGENTS.md` — prompt design rules (all pipelines, incl. simulation)
 - `ai/services/simulation/AGENTS.md` — service interface rules
+- `ai/engine/AGENTS.md` — numeric population engine invariants (M2)
 - `infra/services/providers/AGENTS.md` — price provider abstraction
 
 ---
@@ -47,6 +53,7 @@ The full architecture and pipeline are documented in:
 - **Agents catch all exceptions** and return fallback Pydantic models. Never let an agent raise to the caller.
 - **`PopulationSimulationAgent` and `SimulationReportAgent` have zero LLM calls** — do not add any.
 - **`simulation_runs` is append-only.** Per-run UUID PK, non-unique `(symbol, simulation_date)` index. Never key it by `(symbol, date)` like the other tables — that would let a re-run overwrite a published verdict. Persist *after* the chain completes; a failed write warns and returns `None`, never raises.
+- **`ai/engine/` is pure numpy, zero LLM, fully seeded.** The population engine never calls a service or the network; numpy never escapes its DTOs (python floats only); `GENE_SPECS` is a pinned chromosome contract; the realism exit criterion is *reported* by `main.py engine-realism`, never asserted in a unit test.
 - **Never report a hit rate without its baselines, its denominator, and its exclusions.** `ai/ml/track_record.py` scores XGBoost / always-UP / persistence on the identical day set, segments by `engine_version`, keeps one run per day, and flags samples below 30 days. Any new surface that quotes accuracy (WS5 pages, reports, write-ups) carries the same three policies — a bare accuracy number is the black box this product exists to replace.
 
 ---

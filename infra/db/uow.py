@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from core.domain.unit_of_work import IUnitOfWork
 from infra.db.repositories import (
+    CalibrationRepository,
     NewsRepository,
     PriceRepository,
     SentimentRepository,
@@ -24,6 +25,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.news: NewsRepository | None = None
         self.sentiments: SentimentRepository | None = None
         self.simulations: SimulationRepository | None = None
+        self.calibrations: CalibrationRepository | None = None
         self.vectors: VectorStoreRepository | None = None
 
     async def __aenter__(self) -> "SqlAlchemyUnitOfWork":
@@ -32,6 +34,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.news = NewsRepository(self.session)
         self.sentiments = SentimentRepository(self.session)
         self.simulations = SimulationRepository(self.session)
+        self.calibrations = CalibrationRepository(self.session)
         self.vectors = VectorStoreRepository(self.session)
         return self
 

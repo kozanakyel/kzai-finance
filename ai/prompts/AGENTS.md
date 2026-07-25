@@ -16,6 +16,7 @@ All LLM prompt templates for every pipeline (crypto analysis, reporting, simulat
 ## Reporting Prompts
 - The translation prompt sends and receives **valid JSON** — never use it as a plain-text completion.
 - **Never translate:** JSON keys, URLs, tickers (BTC/ETH/PAXG), numbers, probabilities, proper nouns, or standardized labels (HIGH/MED/LOW, Bull/Base/Bear). Only descriptive narrative text is translated.
+- **The customer narrative prompt (plan 011) forbids computing or inventing numbers.** The user prompt carries a pre-computed `facts` dict; every figure the model mentions must appear verbatim in it, null facts are acknowledged as "not available", and recommendations are monitoring guidance, never signals. It always writes English — tr/de go through the translation service afterwards. Glossary definitions and PDF chrome are static per-language dicts in `infra/reporting/customer_glossary.py`, never LLM output.
 
 ## Simulation Prompts
 - **System prompts are templates, not data containers.** Market/price data belongs in the user message (the `context_json` argument to the builder), never baked into a system-prompt constant.
@@ -25,3 +26,4 @@ All LLM prompt templates for every pipeline (crypto analysis, reporting, simulat
 - `build_*_prompt(context_json: str) -> str` accepts a JSON-serialized `SimulationContext` and returns the user message.
 - **The population summary lines live in `population_summary.py`, not in the agents.** `MarketMakerAgent` and `GameTheoristAgent` each render the crowd as a single line of prompt text; both builders live here so the two cannot drift apart. Nullable inputs (the herding fields) are **omitted entirely** rather than rendered as `None` — a prompt is never handed a value that was not measured.
 - **Two volatility numbers reach these prompts and mean different things.** `volatility` is the latest bar's intraday range (the `liquidity_hunt_zone` formula is anchored to it); `market_stats.realized_vol_pct` is the close-to-close σ over the window. Any prompt referencing either must name which one.
+- **The engine-mapper prompt (plan 007) asks for signals, never parameters.** `engine_mapper_prompt.py` instructs four bounded floats + a `rationale` and explicitly forbids emitting engine parameters, prices, or predictions; it restates the two-volatilities distinction and tells the model to pull toward `0.0` (and uncertainty up) when evidence is thin — nulls mean less evidence, not guesses.

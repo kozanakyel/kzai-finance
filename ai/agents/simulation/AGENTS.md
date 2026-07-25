@@ -33,6 +33,16 @@ Caveat to carry forward: N = 6 *archetypes*, not 6 traders. This is archetype-le
 the M2 numeric engine supplies a real population. Decision record:
 [docs/plans/003-context-enrichment.md](../../../docs/plans/003-context-enrichment.md).
 
+## Engine Parameter Mapper (plan 007 — outside the chain)
+`EngineParameterMapperAgent` is **not** a step in `FinancialSimulationChain`. It is the one daily
+LLM call behind the M2 numeric engine: `SimulationContext` → four bounded
+`EngineParameterSignals` (crowd_excitement, directional_bias, news_shock, uncertainty) → the pure
+deterministic `ai/engine/parameter_mapping.signals_to_params()` tilt on the tuned default θ →
+`MappedEngineParams`. The LLM never emits raw genes, population/capital shares and memory windows
+are untouchable, and any failure returns the default θ with `fallback=True` — a bad day for the
+LLM is just a default-θ day. Surface: `main.py engine-map` (`--signals` bypasses the LLM, $0).
+Decision record: [docs/plans/007-llm-parameter-mapper.md](../../../docs/plans/007-llm-parameter-mapper.md).
+
 ## Final-Bias Synthesis
 `SimulationReportAgent` derives the final bias from a **weighted vote across population pressure, game-theory bias, and market-maker bias** (short-term, medium-term, and confidence each use their own weights). The weights are a tunable policy that lives in the agent code — treat that as the source of truth rather than copying the current percentages here.
 

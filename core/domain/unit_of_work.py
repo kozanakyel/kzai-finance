@@ -4,6 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from core.domain.repositories import (
+    ICalibrationRepository,
     INewsRepository,
     IPriceRepository,
     ISentimentRepository,
@@ -16,6 +17,7 @@ class IUnitOfWork(ABC):
     news: INewsRepository
     sentiments: ISentimentRepository
     simulations: ISimulationRepository
+    calibrations: ICalibrationRepository
 
     @abstractmethod
     async def __aenter__(self) -> "IUnitOfWork":

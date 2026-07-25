@@ -1,5 +1,11 @@
 # KZAI Finance — Market & Product Viability Report
 
+> ⚠️ **SUPERSEDED (2026-07-25):** this is the historical day-0 baseline, kept unedited on purpose
+> (append-only, like everything else here). The current evaluation — post plans 001–010, with real
+> track-record and calibration results — is
+> [BUSINESS_EVALUATION_REPORT.md](BUSINESS_EVALUATION_REPORT.md). Its §2 scores the delta against
+> this document.
+
 > An investigation into whether this project is a "gold" market/application idea, and whether it
 > solves a **real-world human problem**.
 >
