@@ -1,6 +1,8 @@
 # Plan 009 — GA Calibration + Dashboard (M3)
 
-> **Status:** 🚧 In progress · **Cost:** $0 — pure numpy + file reads; the GA never touches an LLM
+> **Status:** ✅ Complete (2026-07-25) — calibrator + CLI + dashboard shipped, 37 new tests; first
+> full run's walk-forward verdict: **NOT MET** (honest overfit reading, see §6) · **Cost:** $0 —
+> pure numpy + file reads; the GA never touches an LLM
 > **Type:** Roadmap slice — Month 3 ([ROADMAP §5](../ROADMAP.md#5-roadmap--6-months): "GA calibrates
 > engine parameters (fitness = stylized-facts distance; walk-forward validation)"; architecture
 > pre-designed in [ROADMAP §7](../ROADMAP.md#7-ga-calibration-architecture-designed-now-built-m3))
@@ -142,11 +144,63 @@ Manual acceptance: page lists runs newest-first; convergence line falls; verdict
 `result.json`; a run dir without `result.json` renders "in progress" without crashing; empty
 `outputs/calibration/` shows a friendly empty state.
 
-**Runtime estimate:** 50 θ × 10 reps × (~2–4 ms engine + ~2–5 ms stdlib stylized-facts) ≈ 2–5 s
-per generation → 60 generations ≈ 2–5 min, less with the D3 cache. Measured at step 4 and recorded
-below.
+**Runtime estimate vs measured:** the estimate (~2–5 s/generation) missed ~10×: a 400-step
+run + stdlib stylized facts costs ~80–120 ms, so a generation of ~450 uncached evaluations takes
+**~40–60 s** and a full 60-generation run **~45 min** (measured 41.2 and 47.6 min). Acceptable
+for the current cadence (manual, roughly weekly re-runs per the ROADMAP observation window); if
+re-runs become routine, the pre-approved 006 D7 escape hatch (numpy fitness mirror pinned to
+`core` by an equality test) is the follow-up slice.
 
-**Live result:** *(pending — filled at steps 4/7)*
+**Live result (2026-07-25, BTCUSDT, binance, 638 closes → A=488 / B=150):**
+
+```
+Tests: unit suite 444 passed, 89 skipped (incl. 37 new: 17 calibrator, 9+2 CLI,
+  8 charts, 2 parameters regressions; one unrelated live-API sentiment test
+  failed on a transient OpenAI 500)
+
+Smoke run (pop 8, gens 3, reps 2, steps 120): 1.5s end-to-end, artifacts
+  written, verdict printed — the plumbing works.
+
+Full run #1 (defaults: pop 50, gens 60, reps 10, steps 400) — 41.2 min,
+  ~40-60s/generation (the 2-5 min §6 estimate was off ~10x; see Risks).
+  Read MET (in-sample 0.42 vs 1.31, out-of-sample 22.8 vs 37.9) — but its
+  theta.json failed EngineParams' own validators on reload: share
+  renormalization had pushed a capital share to 0.00218, below the 0.005 gene
+  bound. Fixed in from_vector (bounded-simplex projection, two regression
+  tests + a per-generation round-trip assertion); the pre-fix artifacts were
+  discarded and the run repeated on the fixed code.
+
+Full run #2 (post-fix, BTCUSDT_20260725_114758) — 47.6 min, THE recorded
+  first reading:
+
+  Exit criterion (M3) — calibrated theta beats default out-of-sample: NOT MET
+    in-sample  (A): calibrated 0.4583   default 1.3143   (GA wins 2.9x)
+    out-sample (B): calibrated 75.86    default 37.88    (GA loses 2.0x)
+  The GA fit window A hard and overfit it: out-of-sample the calibrated
+  theta's excess-kurtosis contribution explodes (54.9 vs the default's 1.5).
+  29/29 genes moved; the load-bearing moves invert the plan-006 slow-regime
+  mechanism (eps_exit -0.30 -> +0.29, trend_beta 30 -> 5.2, most memory
+  windows shortened) — in-sample statistics reward it, the future window
+  punishes it. Exactly the failure mode the walk-forward gate exists to catch.
+
+  NOT MET is the published reading, not a buried one: result.json carries it,
+  the dashboard badges it red, and the two runs disagreeing (MET pre-fix /
+  NOT MET post-fix on near-identical data) is itself evidence for the
+  identifiability watch item in ROADMAP §5's observation window — several
+  genes land far apart across runs, so single-run verdicts are seed-sensitive.
+
+Winner round-trip: engine-realism --params-file <run>/theta.json loads and
+  reports (Theta source line names the file). Backfilled to calibration_runs
+  (plan 010): run_id 9167fc24, verdict NOT MET.
+
+Dashboard: verified live in the browser — run selector (newest first,
+  complete/in-progress labels), live convergence streaming from a running
+  GA's jsonl (~30s refresh), verdict badge matching result.json, 4-bar
+  in/out-of-sample comparison, contribution bars, 29-gene delta table, theta
+  expander. One real bug found and fixed during verification: the selector
+  needed a stable widget key or it reset to the newest run every time the
+  live run logged a generation.
+```
 
 **Risks.** (1) *stdlib fitness slower than estimated* — measure at step 4; only past ~15 min per
 run invoke the 006 D7 escape hatch (numpy mirror pinned to `core` by an equality test) as a
