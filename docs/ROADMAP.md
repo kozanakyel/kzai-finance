@@ -21,7 +21,7 @@ Verified code state (branch `dev`):
 | Phase 2 — simulation (scenario → 6 personalities → population → MM → GT → `SimulationResult`) | ✅ Complete, ~51 tests |
 | Simulation persistence | ✅ **Shipped — append-only `simulation_runs` log; every run stores a `run_id` + full payload** ([plan 004](plans/004-simulation-persistence.md)) |
 | Track-record evaluator | ✅ **Shipped — `main.py evaluate`; hit rate + calibration vs 3 baselines** ([plan 005](plans/005-track-record-evaluator.md)) |
-| Simulation in report artifacts (PDF/MD/manifest) | ❌ Missing |
+| Simulation in report artifacts (PDF/MD/manifest) | ✅ **Shipped as a standalone customer report** — daily PDF (EN/TR/DE) from DB rows, $0 base + 1 narrative call; `main.py customer-report` + app page 7 ([plan 011](plans/011-customer-behavioral-report.md)); pulled forward from M4 d2 |
 | `SimulationContext.rsi` + regime stats | ✅ **Shipped — populated from `core/analytics`; `market_stats` added** ([plan 003](plans/003-context-enrichment.md)) |
 | Herding + ML echo fields | ✅ **Shipped — headcount *and* capital herding; `SimulationResult` is self-describing** ([plan 003](plans/003-context-enrichment.md)) |
 | Statistical validation (stylized facts) | ✅ **Shipped — `core/analytics` + `main.py metrics`** ([plan 001](plans/001-stylized-facts-foundation.md)) |
@@ -184,7 +184,7 @@ the work is *watching*, not coding:
   without waiting for deploy.
 
 **Month 4 — Differentiators + public demo + decision gate**
-AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, liquidation hunter) + one human↔AI feedback-loop round; simulation + track-record section in the PDF/MD report; **App v1.0** deployed to Streamlit Community Cloud; research write-up of validation results.
+AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, liquidation hunter) + one human↔AI feedback-loop round; ~~simulation + track-record section in the PDF/MD report~~ — **pulled forward to the observation window as a standalone customer report, [plan 011](plans/011-customer-behavioral-report.md)**; **App v1.0** deployed to Streamlit Community Cloud; research write-up of validation results.
 *Exit criterion + gate:* public demo live; decide API server / paid tier / mobile from real feedback and KPIs.
 
 **Months 5–6 — Product (gated on M4 outcomes)** — see [§9](#9-business-evaluation--value-proposition-canvas--6-month-outlook).

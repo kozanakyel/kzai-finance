@@ -389,6 +389,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     forecast_parser.add_argument("--json-out", default=None, help="Write the result as JSON.")
 
+    customer_parser = subparsers.add_parser(
+        "customer-report",
+        help="Customer behavioral report PDF from stored DB rows "
+             "(1 narrative LLM call; +1 translation for tr/de; plan 011).",
+    )
+    customer_parser.add_argument("--symbol", default=settings.default_symbol)
+    customer_parser.add_argument(
+        "--language", choices=("en", "tr", "de"), default="en",
+        help="Report language (default: %(default)s)",
+    )
+    customer_parser.add_argument(
+        "--output-root", default=None,
+        help="Root directory for artifacts (default: outputs/customer_reports)",
+    )
+
     return parser
 
 
@@ -401,6 +416,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "metrics", "evaluate",
         "engine-realism", "engine-map", "engine-calibrate", "engine-forecast",
+        "customer-report",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -1596,6 +1612,45 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
+async def handle_customer_report_command(
+    args: argparse.Namespace, store: DataStore | None = None
+) -> None:
+    """Customer behavioral report PDF from stored rows (plan 011).
+
+    $0 of engine/simulation work — reads simulation_runs, calibration_runs,
+    prices and sentiments, then spends exactly one narrative LLM call (plus one
+    translation call for tr/de; a failed translation ships English honestly).
+    """
+    from pathlib import Path
+
+    from ai.chains.customer_report_chain import generate_customer_report
+
+    store = store or DataStore()
+    await store.initialize()
+
+    output_root = Path(args.output_root) if args.output_root else None
+    artifacts = await generate_customer_report(
+        store, args.symbol, args.language, output_root=output_root
+    )
+
+    _sep()
+    print("  CUSTOMER BEHAVIORAL REPORT")
+    _sep()
+    print(f"  Symbol         : {artifacts.symbol}")
+    print(f"  Report date    : {artifacts.report_date.isoformat()}")
+    print(f"  Language       : {artifacts.language}"
+          + ("  (requested language unavailable — shipped English)"
+             if artifacts.language != args.language else ""))
+    print(f"  LLM calls      : {artifacts.llm_calls}")
+    if artifacts.narrative_fallback:
+        print("  NOTE: narrative service unavailable — deterministic template prose used.")
+    print(f"  PDF            : {artifacts.pdf_path}")
+    print(f"  Manifest       : {artifacts.manifest_path}")
+    print(f"  Charts         : {len(artifacts.chart_paths)}")
+    print("  For informational purposes only. Not financial advice.")
+    _sep()
+
+
 async def main_async(argv: Sequence[str] | None = None):
     import os
     from dotenv import load_dotenv
@@ -1627,6 +1682,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_engine_calibrate_command(args)
     if args.command == "engine-forecast":
         return await handle_engine_forecast_command(args)
+    if args.command == "customer-report":
+        return await handle_customer_report_command(args)
     return await handle_analysis_command(args)
 
 

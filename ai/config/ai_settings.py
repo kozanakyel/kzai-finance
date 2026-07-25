@@ -20,6 +20,7 @@ from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROM
 from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
 from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
 from ai.prompts.simulation.engine_mapper_prompt import ENGINE_MAPPER_SYSTEM_PROMPT
+from ai.prompts.reporting.customer_narrative_prompt import CUSTOMER_NARRATIVE_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
@@ -148,6 +149,17 @@ class AISettings(BaseModel):
             system_prompt=ENGINE_MAPPER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=MIN_COMPLETION_TOKENS,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    # Plan 011: narrative prose for the customer behavioral report (EN canonical).
+    CUSTOMER_NARRATIVE_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=CUSTOMER_NARRATIVE_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=24000,
             response_format={"type": "json_object"},
         )
     )

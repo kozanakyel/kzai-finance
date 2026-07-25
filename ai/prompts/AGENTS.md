@@ -16,6 +16,7 @@ All LLM prompt templates for every pipeline (crypto analysis, reporting, simulat
 ## Reporting Prompts
 - The translation prompt sends and receives **valid JSON** — never use it as a plain-text completion.
 - **Never translate:** JSON keys, URLs, tickers (BTC/ETH/PAXG), numbers, probabilities, proper nouns, or standardized labels (HIGH/MED/LOW, Bull/Base/Bear). Only descriptive narrative text is translated.
+- **The customer narrative prompt (plan 011) forbids computing or inventing numbers.** The user prompt carries a pre-computed `facts` dict; every figure the model mentions must appear verbatim in it, null facts are acknowledged as "not available", and recommendations are monitoring guidance, never signals. It always writes English — tr/de go through the translation service afterwards. Glossary definitions and PDF chrome are static per-language dicts in `infra/reporting/customer_glossary.py`, never LLM output.
 
 ## Simulation Prompts
 - **System prompts are templates, not data containers.** Market/price data belongs in the user message (the `context_json` argument to the builder), never baked into a system-prompt constant.
