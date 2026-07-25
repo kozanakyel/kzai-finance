@@ -161,6 +161,28 @@ Phase 3A (stylized-facts module, simulation persistence, track-record evaluator,
 GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward validation). ~~Daily scheduled simulation runs~~ — **pulled forward to M1, see §6 WS0**. **App v0.3:** GA convergence dashboard.
 *Exit criterion:* calibrated parameters beat hand-tuned defaults out-of-sample; ≥30 days of automated track record. The calibrator, `engine-calibrate` CLI and dashboard page shipped 2026-07-25; the per-run verdict is reported honestly in each run's `result.json` (plan 009 §6 records the first reading).
 
+**Observation window (2026-07-25 → M4 start) — build is paused on purpose**
+Plan 010 closed the build backlog for the core-logic + demo scope. Until the data says otherwise,
+the work is *watching*, not coding:
+
+- **Two track records accrue daily** via `scripts/daily_run.py`: the LLM chain (`phase3a-ws4`,
+  ~$0.035/day) and the numeric engine (`engine-numeric-v1`, ~$0.005/day with the mapper). First
+  scoreable engine day lands 2026-07-26; the 30-day credibility floor for both is reached ~late
+  August; the M4 gate wants ≥60 LLM days.
+- **Watch items, in priority order:** (1) the cron actually firing every day — a missed day is
+  unrecoverable (no-backfill rule); check `logs/daily_run.log` and the `SYMBOL:engine` statuses;
+  (2) GA **identifiability** — rerun `engine-calibrate` with 3–5 different `--seed`s and compare
+  θ's: genes that land all over the bounds (e.g. `imitation_strength` has ranged 0.007↔0.76) are
+  not learnable from this fitness and should be reported as such, not tuned; (3) GA
+  **plausibility** — calibrated population/capital shares that fit the statistics but break the
+  narrative (a smoke run gave whales 27% of the population) argue for tighter, data-defensible
+  gene bounds (the on-chain wealth-distribution backlog row); (4) **in-sample → out-of-sample
+  degradation ratio** per run — the gate only checks "beats default", the ratio measures overfit.
+- **Cheap optional levers, not gaps:** weekly `engine-calibrate` re-runs are manual for now
+  (deliberate — observe stability first); adding ETHUSDT to the daily cron doubles data accrual
+  for ~$0.04/day; the M4 research write-up can be drafted from the identifiability results
+  without waiting for deploy.
+
 **Month 4 — Differentiators + public demo + decision gate**
 AI-trading-agent types as numeric bots in the engine (momentum, mean-reversion, liquidation hunter) + one human↔AI feedback-loop round; simulation + track-record section in the PDF/MD report; **App v1.0** deployed to Streamlit Community Cloud; research write-up of validation results.
 *Exit criterion + gate:* public demo live; decide API server / paid tier / mobile from real feedback and KPIs.
