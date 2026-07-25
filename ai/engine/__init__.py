@@ -16,6 +16,7 @@ from ai.engine.parameters import (
     from_vector,
     to_vector,
 )
+from ai.engine.forecast import EngineForecast, derive_forecast
 from ai.engine.population_engine import (
     EngineRunResult,
     RealismReport,
@@ -36,6 +37,8 @@ __all__ = [
     "to_vector",
     "EngineRunResult",
     "RealismReport",
+    "EngineForecast",
+    "derive_forecast",
     "realism",
     "replicate",
     "run",

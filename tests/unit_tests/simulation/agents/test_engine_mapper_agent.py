@@ -77,6 +77,33 @@ async def test_service_failure_falls_back_to_default_theta() -> None:
     assert "mapper failed" in mapped.signals.rationale
 
 
+async def test_base_theta_is_tilted_not_replaced() -> None:
+    """Plan 010: a calibrated base theta must survive under the daily tilt."""
+    base = EngineParams(a_up=0.15, noise_sigma=0.007, herding_threshold=0.22)
+    signals = EngineParameterSignals(crowd_excitement=0.5, news_shock=0.4)
+    agent = _make_agent()
+    agent._service.execute = AsyncMock(return_value=signals)
+
+    mapped = await agent.run(_make_context(), base=base)
+
+    assert mapped.fallback is False
+    assert mapped.params == signals_to_params(signals, base=base)
+    # Genes the tilt never touches keep the calibrated values.
+    assert mapped.params.a_up == base.a_up
+
+
+async def test_fallback_returns_the_given_base_theta() -> None:
+    """A bad LLM day must not discard calibration — it degrades to the base."""
+    base = EngineParams(a_up=0.15, noise_sigma=0.007)
+    agent = _make_agent()
+    agent._service.execute = AsyncMock(side_effect=RuntimeError("API down"))
+
+    mapped = await agent.run(_make_context(), base=base)
+
+    assert mapped.fallback is True
+    assert mapped.params == base
+
+
 async def test_validation_failure_also_falls_back() -> None:
     """Out-of-range signals surface as ExternalAPIError from the service —
     same fallback path as a network failure."""

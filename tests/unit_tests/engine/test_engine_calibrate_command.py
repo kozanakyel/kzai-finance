@@ -44,6 +44,22 @@ def offline_provider(monkeypatch):
     monkeypatch.setattr(main, "_load_closes_from_provider", _fake)
 
 
+class _FakeStore:
+    """Keeps the calibrate handler's plan-010 DB persist off the real database."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.written: list = []
+
+    async def initialize(self) -> None:
+        return None
+
+    async def upsert_calibrations(self, records) -> None:
+        if self.fail:
+            raise RuntimeError("connection refused")
+        self.written.extend(records)
+
+
 # ── Argument parsing ─────────────────────────────────────────────────────────
 
 def test_engine_calibrate_is_recognised_as_a_subcommand() -> None:
@@ -77,14 +93,20 @@ def test_engine_realism_gains_params_file() -> None:
 async def test_run_writes_artifacts_and_prints_verdict(
     offline_provider, tmp_path, capsys
 ) -> None:
+    store = _FakeStore()
     await main.handle_engine_calibrate_command(
-        main.parse_args([*TINY_ARGS, "--out-dir", str(tmp_path)])
+        main.parse_args([*TINY_ARGS, "--out-dir", str(tmp_path)]), store=store
     )
     out = capsys.readouterr().out
     assert "ENGINE CALIBRATION" in out
     assert "Exit criterion (M3)" in out
     assert ("MET" in out) or ("NOT MET" in out)
     assert "Zero LLM calls" in out
+
+    # Plan 010: the finished run is also persisted to calibration_runs.
+    assert "DB row           : calibration_runs" in out
+    assert len(store.written) == 1
+    assert store.written[0].run_dir == list(tmp_path.iterdir())[0].name
 
     run_dirs = list(tmp_path.iterdir())
     assert len(run_dirs) == 1
@@ -111,6 +133,21 @@ async def test_run_writes_artifacts_and_prints_verdict(
         (run_dir / "theta.json").read_text(encoding="utf-8")
     )
     assert theta.model_dump() == payload["best_params"]
+
+
+async def test_db_persist_failure_never_sinks_the_run(
+    offline_provider, tmp_path, capsys
+) -> None:
+    """Plan 010: file artifacts stay primary — a dead DB is a caption, not a crash."""
+    await main.handle_engine_calibrate_command(
+        main.parse_args([*TINY_ARGS, "--out-dir", str(tmp_path)]),
+        store=_FakeStore(fail=True),
+    )
+    out = capsys.readouterr().out
+    assert "persist failed" in out
+    run_dirs = list(tmp_path.iterdir())
+    assert len(run_dirs) == 1
+    assert (run_dirs[0] / "result.json").exists()
 
 
 async def test_short_history_exits_cleanly(monkeypatch, tmp_path, capsys) -> None:

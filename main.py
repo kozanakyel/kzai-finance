@@ -346,6 +346,49 @@ def build_parser() -> argparse.ArgumentParser:
     )
     map_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
 
+    forecast_parser = subparsers.add_parser(
+        "engine-forecast",
+        help="Daily numeric-engine forecast persisted to the run log "
+             "($0 with --no-llm; plan 010).",
+    )
+    forecast_parser.add_argument("--symbol", default=settings.default_symbol)
+    forecast_parser.add_argument(
+        "--window", type=int, default=DEFAULT_ENGINE_REAL_WINDOW_DAYS,
+        help="Real-price window in days for context stats (default: %(default)s)",
+    )
+    forecast_parser.add_argument(
+        "--source", choices=("provider", "db"), default="db",
+        help="Where to read real prices from (default: %(default)s — daily use)",
+    )
+    forecast_parser.add_argument(
+        "--provider-order", default=None,
+        help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken",
+    )
+    forecast_parser.add_argument(
+        "--replications", type=int, default=64,
+        help="Independent seeded runs in the verdict distribution "
+             "(default: %(default)s)",
+    )
+    forecast_parser.add_argument(
+        "--steps", type=int, default=30,
+        help="Engine steps per replication; 1 step ~ 1 day (default: %(default)s)",
+    )
+    forecast_parser.add_argument(
+        "--no-llm", action="store_true",
+        help="Skip the mapper call ($0): neutral signals on the base theta. "
+             "Expect near-NEUTRAL verdicts — honest, not a bug.",
+    )
+    forecast_parser.add_argument(
+        "--params-file", default=None,
+        help="Explicit theta JSON override — bypasses the latest-MET-calibration "
+             "lookup entirely.",
+    )
+    forecast_parser.add_argument(
+        "--no-persist", action="store_true",
+        help="Print the verdict without writing a simulation_runs row.",
+    )
+    forecast_parser.add_argument("--json-out", default=None, help="Write the result as JSON.")
+
     return parser
 
 
@@ -357,7 +400,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "metrics", "evaluate",
-        "engine-realism", "engine-map", "engine-calibrate",
+        "engine-realism", "engine-map", "engine-calibrate", "engine-forecast",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -864,7 +907,9 @@ async def handle_engine_realism_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
-async def handle_engine_calibrate_command(args: argparse.Namespace) -> None:
+async def handle_engine_calibrate_command(
+    args: argparse.Namespace, store: DataStore | None = None
+) -> None:
     """GA-calibrate the engine's theta against real prices (plan 009).
 
     Zero LLM calls, zero cost — the GA is pure numpy and the closes come
@@ -872,6 +917,9 @@ async def handle_engine_calibrate_command(args: argparse.Namespace) -> None:
     (calibrated theta beats the tuned default *out-of-sample*) is judged here;
     it is deliberately never asserted in a unit test. All file I/O lives in
     this handler — the calibration package itself does none (plan 009 §2).
+    The finished run is additionally persisted to the append-only
+    ``calibration_runs`` log (plan 010); the file artifacts stay primary, so a
+    DB outage never loses a run.
     """
     from pathlib import Path
 
@@ -993,6 +1041,21 @@ async def handle_engine_calibrate_command(args: argparse.Namespace) -> None:
     with open(result_path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
 
+    from ai.chains.calibration_persistence import (
+        calibration_payload_to_record,
+        persist_calibration_run,
+    )
+
+    db_record = None
+    try:
+        record = calibration_payload_to_record(payload, run_dir=run_dir.name)
+        if store is None:
+            store = DataStore()
+            await store.initialize()
+        db_record = await persist_calibration_run(record, store)
+    except Exception as exc:  # never let persistence sink a finished GA run
+        print(f"  (calibration db persist skipped: {exc!r})")
+
     _sep("-")
     print(f"  Elapsed          : {elapsed_s:.1f}s "
           f"({elapsed_s / config.generations:.2f}s/generation)")
@@ -1016,6 +1079,11 @@ async def handle_engine_calibrate_command(args: argparse.Namespace) -> None:
     print(f"  Artifacts        : {result_path}")
     print(f"                     {theta_path}  "
           f"(use with: engine-realism --params-file)")
+    if db_record is not None:
+        print(f"  DB row           : calibration_runs {db_record.run_id}")
+    else:
+        print("  DB row           : persist failed — artifacts on disk are the "
+              "record of this run")
     _sep()
     print("  Zero LLM calls. For informational purposes only. Not financial advice.")
     _sep()
@@ -1289,6 +1357,146 @@ async def handle_engine_map_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
+async def handle_engine_forecast_command(
+    args: argparse.Namespace, store: DataStore | None = None
+) -> None:
+    """Daily numeric-engine forecast persisted to the run log (plan 010).
+
+    theta selection order: --params-file (explicit override) → latest MET
+    calibration from `calibration_runs` → tuned default (recorded honestly as
+    `default-theta`). With --no-llm the run is $0; otherwise the mapper spends
+    exactly one call (~$0.005) tilting the base theta with today's signals.
+    """
+    from pathlib import Path
+
+    from ai.chains.engine_forecast_chain import (
+        ENGINE_FORECAST_VERSION,
+        persist_engine_forecast,
+        run_engine_forecast,
+    )
+    from ai.engine import EngineParams
+
+    provider_order = (
+        [p.strip() for p in args.provider_order.split(",") if p.strip()]
+        if args.provider_order
+        else None
+    )
+
+    store = store or DataStore()
+    await store.initialize()
+
+    use_mapper = not args.no_llm
+    context = None
+    if use_mapper:
+        context, closes, source_name = await _build_engine_map_context(
+            args, provider_order, store=store
+        )
+    elif args.source == "db":
+        prices, source_name = await _load_prices_from_db(
+            args.symbol, args.window, store=store
+        )
+        closes = [p.close for p in prices]
+    else:
+        closes, source_name = await _load_closes_from_provider(
+            args.symbol, args.window, provider_order
+        )
+
+    if not closes:
+        print(f"No closes available for {args.symbol} from {source_name} — cannot forecast.")
+        return
+
+    # ── θ selection ──────────────────────────────────────────────────────────
+    calibration_run_id: str | None = None
+    if args.params_file:
+        try:
+            base_theta = EngineParams.model_validate_json(
+                Path(args.params_file).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError) as exc:
+            print(f"Cannot load theta from {args.params_file}: {exc}")
+            return
+        theta_source = f"params-file:{args.params_file}"
+    else:
+        calibration = await store.fetch_latest_met_calibration(args.symbol)
+        if calibration is not None:
+            try:
+                base_theta = EngineParams.model_validate(calibration.best_params)
+                calibration_run_id = str(calibration.run_id)
+                theta_source = f"calibration_run:{calibration.run_id}"
+            except ValueError as exc:
+                print(f"  Stored calibrated theta invalid ({exc!r}) — using default theta.")
+                base_theta = EngineParams()
+                theta_source = "default-theta"
+        else:
+            base_theta = EngineParams()
+            theta_source = "default-theta"
+
+    result = await run_engine_forecast(
+        symbol=args.symbol,
+        forecast_date=date.today(),
+        closes=closes,
+        base_theta=base_theta,
+        theta_source=theta_source,
+        calibration_run_id=calibration_run_id,
+        context=context,
+        use_mapper=use_mapper,
+        replications=args.replications,
+        steps=args.steps,
+        source=source_name,
+    )
+
+    _sep()
+    print("  ENGINE FORECAST — daily numeric verdict (plan 010)")
+    _sep()
+    print(f"  Symbol           : {args.symbol}  ({source_name}, {len(closes)} closes, "
+          f"latest {result.latest_price:,.2f})")
+    print(f"  Theta            : {theta_source}")
+    print(f"  Engine           : {result.replications} replications x "
+          f"{result.steps} steps  (seed base {result.seed_base}; 1 step ~ 1 day)")
+    if result.signals is not None:
+        print(f"  Signals          : excitement {result.signals.crowd_excitement:+.2f}  "
+              f"bias {result.signals.directional_bias:+.2f}  "
+              f"shock {result.signals.news_shock:.2f}  "
+              f"uncertainty {result.signals.uncertainty:.2f}"
+              f"{'  (FALLBACK - mapper failed)' if result.mapper_fallback else ''}")
+    _sep("-")
+    print(f"  {'Horizon':<12}{'verdict':>10}{'conf':>8}{'p_up':>8}{'p_down':>8}"
+          f"{'p_neut':>8}{'mean%':>9}")
+    for label, fc in (("short (1d)", result.short), ("medium (7d)", result.medium)):
+        print(f"  {label:<12}{fc.direction:>10}{fc.confidence:>8.2f}{fc.p_up:>8.2f}"
+              f"{fc.p_down:>8.2f}{fc.p_neutral:>8.2f}{fc.mean_return_pct:>9.2f}")
+    print(f"  Agreement fractions over N={result.replications} seeded replications "
+          f"(threshold +/-{result.short.threshold_pct:.1f}%).")
+    print(f"  State mix (1d)   : buy {result.short.buy_fraction:.2f}  "
+          f"sell {result.short.sell_fraction:.2f}  hold {result.short.hold_fraction:.2f}  "
+          f"dominant {result.short.dominant_state}")
+    _sep("-")
+
+    if args.no_persist:
+        print("  Not persisted (--no-persist).")
+    else:
+        record = await persist_engine_forecast(result, store)
+        if record is not None:
+            rows = await store.fetch_simulations(args.symbol, date.today(), date.today())
+            landed = any(r.run_id == record.run_id for r in rows)
+            print(f"  Stored run_id    : {record.run_id}  "
+                  f"(engine {ENGINE_FORECAST_VERSION}"
+                  f"{', verified' if landed else ', NOT FOUND on re-read'})")
+        else:
+            print("  NOT STORED — persistence failed (see logs).")
+
+    _sep()
+    print(f"  LLM calls this run: {result.llm_calls}. "
+          f"For informational purposes only. Not financial advice.")
+    _sep()
+
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump(result.model_dump(mode="json"), handle,
+                      ensure_ascii=False, indent=2, default=str)
+        print(f"  JSON written to {args.json_out}")
+
+
 def _fmt_rate(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
@@ -1417,6 +1625,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_engine_map_command(args)
     if args.command == "engine-calibrate":
         return await handle_engine_calibrate_command(args)
+    if args.command == "engine-forecast":
+        return await handle_engine_forecast_command(args)
     return await handle_analysis_command(args)
 
 

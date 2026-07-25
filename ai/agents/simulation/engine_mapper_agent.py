@@ -39,13 +39,23 @@ class EngineParameterMapperAgent:
         tags=["engine_mapper_agent"],
         metadata={"version": "1.0"},
     )
-    async def run(self, context: SimulationContext) -> MappedEngineParams:
+    async def run(
+        self,
+        context: SimulationContext,
+        base: EngineParams | None = None,
+    ) -> MappedEngineParams:
+        """Map context onto θ, tilting from `base` (default θ when None).
+
+        Passing a calibrated θ as `base` lets the daily signals ride on top of
+        the GA winner instead of the hand-tuned default (plan 010). The fallback
+        degrades to that same base, so a bad LLM day never discards calibration.
+        """
         try:
             prompt = build_engine_mapper_prompt(
                 json.dumps(context.model_dump(mode="json"), ensure_ascii=False)
             )
             signals = await self._service.execute(prompt)
-            params = signals_to_params(signals)
+            params = signals_to_params(signals, base=base)
             logger.info({
                 "message": "run_done",
                 "response": (
@@ -58,9 +68,9 @@ class EngineParameterMapperAgent:
             })
             return MappedEngineParams(params=params, signals=signals, fallback=False)
         except Exception as exc:
-            logger.warning("engine_mapper_failed: %r — falling back to default theta", exc)
+            logger.warning("engine_mapper_failed: %r — falling back to base theta", exc)
             return MappedEngineParams(
-                params=EngineParams(),
+                params=base or EngineParams(),
                 signals=EngineParameterSignals(rationale=f"mapper failed: {exc!r}"),
                 fallback=True,
             )
