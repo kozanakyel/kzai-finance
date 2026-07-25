@@ -183,6 +183,15 @@ def test_calibrate_mechanics():
         assert record.best_fitness <= record.mean_fitness <= record.worst_fitness
         assert record.evaluations > 0
 
+    # theta.json contract: every best θ survives a round-trip through its own
+    # JSON (the --params-file path), including share blocks the GA pushed to
+    # extremes (plan 009 regression).
+    for record in result.generations:
+        restored = EngineParams.model_validate_json(
+            record.best_params.model_dump_json()
+        )
+        assert restored == record.best_params
+
 
 # ── walk_forward_check ───────────────────────────────────────────────────────
 

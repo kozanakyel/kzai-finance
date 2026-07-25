@@ -270,12 +270,52 @@ def to_vector(params: EngineParams) -> list[float]:
     return vector
 
 
+def _project_share_block(values: Sequence[float], lo: float, hi: float) -> list[float]:
+    """Scale a share block to sum 1.0 while keeping every share in [lo, hi].
+
+    Plain proportional renormalization (the model validator) can push a small
+    share *below* ``lo`` when the block sums to more than 1 — producing an
+    ``EngineParams`` that fails its own field validator on a JSON round-trip
+    (the plan 009 ``theta.json`` bug). Pin violators to their bound and
+    rescale the rest until stable. Feasible because ``n·lo ≤ 1 ≤ n·hi``.
+    """
+    n = len(values)
+    shares = [float(v) for v in values]
+    pinned: dict[int, float] = {}
+    for _ in range(n):
+        free = [i for i in range(n) if i not in pinned]
+        if not free:
+            break
+        remaining = 1.0 - sum(pinned.values())
+        free_sum = sum(shares[i] for i in free)
+        if free_sum <= 0.0:  # pragma: no cover — lo > 0 makes this unreachable
+            for i in free:
+                shares[i] = remaining / len(free)
+        else:
+            scale = remaining / free_sum
+            for i in free:
+                shares[i] = shares[i] * scale
+        violated = False
+        for i in free:
+            if shares[i] < lo:
+                pinned[i] = lo
+                violated = True
+            elif shares[i] > hi:
+                pinned[i] = hi
+                violated = True
+        if not violated:
+            break
+    return [pinned.get(i, shares[i]) for i in range(n)]
+
+
 def from_vector(vector: Sequence[float]) -> EngineParams:
     """Rebuild θ from a chromosome, clipping every gene to its bounds.
 
     The GA mutates and crosses over freely; this is where its raw output is
-    made valid — out-of-bounds genes clip, integer genes round, share blocks
-    renormalize via the model validator.
+    made valid — out-of-bounds genes clip, integer genes round, and share
+    blocks are projected onto the bounded simplex (sum 1.0 *and* within the
+    gene bounds), so the result always survives a JSON round-trip through
+    its own validators.
     """
     if len(vector) != len(GENE_SPECS):
         raise ValueError(f"expected {len(GENE_SPECS)} genes, got {len(vector)}")
@@ -290,8 +330,8 @@ def from_vector(vector: Sequence[float]) -> EngineParams:
     n = N_ARCHETYPES
     scalars = clipped[3 * n:]
     return EngineParams(
-        population_shares=clipped[0:n],
-        capital_shares=clipped[n:2 * n],
+        population_shares=_project_share_block(clipped[0:n], *SHARE_BOUNDS),
+        capital_shares=_project_share_block(clipped[n:2 * n], *SHARE_BOUNDS),
         memory_windows=[int(w) for w in clipped[2 * n:3 * n]],
         **dict(zip(_SCALAR_GENES, scalars)),
     )

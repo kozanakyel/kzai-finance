@@ -119,3 +119,27 @@ def test_from_vector_rounds_integer_genes():
 def test_from_vector_wrong_length_raises():
     with pytest.raises(ValueError):
         from_vector([0.5] * (len(GENE_SPECS) - 1))
+
+
+def test_from_vector_shares_stay_in_bounds_after_normalization():
+    """Plan 009 theta.json regression: renormalizing a heavy share block used to
+    push the smallest share below its lower bound, so the built EngineParams
+    failed its own validators on a JSON round-trip."""
+    vector = to_vector(EngineParams())
+    # Five shares at the upper bound + one at the lower: plain proportional
+    # renormalization would give 0.005 / 3.005 ≈ 0.00166 < 0.005.
+    vector[0:N_ARCHETYPES] = [0.6, 0.6, 0.6, 0.6, 0.6, 0.005]
+    rebuilt = from_vector(vector)
+    assert sum(rebuilt.population_shares) == pytest.approx(1.0)
+    assert all(0.005 <= s <= 0.6 for s in rebuilt.population_shares)
+    # The pinned share sits exactly on its bound; the rest keep their ratios.
+    assert min(rebuilt.population_shares) == pytest.approx(0.005)
+
+
+def test_from_vector_result_survives_json_round_trip():
+    vector = to_vector(EngineParams())
+    vector[0:N_ARCHETYPES] = [0.6, 0.6, 0.6, 0.6, 0.6, 0.005]
+    vector[N_ARCHETYPES:2 * N_ARCHETYPES] = [0.005, 0.005, 0.6, 0.6, 0.6, 0.6]
+    rebuilt = from_vector(vector)
+    restored = EngineParams.model_validate_json(rebuilt.model_dump_json())
+    assert restored == rebuilt
