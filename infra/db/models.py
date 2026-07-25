@@ -5,7 +5,7 @@ import uuid as _uuid
 from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Date, DateTime, Float, Index, String, Text
+from sqlalchemy import Date, DateTime, Float, Index, Integer, String, Text
 from sqlalchemy import UUID as SAUUID
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -102,6 +102,50 @@ class SimulationORM(Base):
 
     __table_args__ = (
         Index("ix_simulation_runs_symbol_date", "symbol", "simulation_date"),
+    )
+
+
+class CalibrationORM(Base):
+    """Append-only GA calibration run log.
+
+    Same shape of guarantee as `simulation_runs`: the PK is a per-run UUID and the
+    `(symbol, calibration_date)` index is deliberately NON-UNIQUE, so re-calibrating
+    appends a row instead of overwriting the earlier verdict. Do not "fix" this into
+    a composite PK — a MET/NOT-MET history that can be rewritten proves nothing.
+    """
+
+    __tablename__ = "calibration_runs"
+
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    calibration_date: Mapped[date] = mapped_column(Date, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    calibrator_version: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    window: Mapped[int] = mapped_column(Integer, nullable=False)
+    holdout: Mapped[int] = mapped_column(Integer, nullable=False)
+    closes_loaded: Mapped[int] = mapped_column(Integer, nullable=False)
+    elapsed_seconds: Mapped[float] = mapped_column(Float, nullable=False)
+    ga_seed: Mapped[int] = mapped_column(Integer, nullable=False)
+    engine_seed: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    best_fitness: Mapped[float] = mapped_column(Float, nullable=False)
+    default_fitness: Mapped[float] = mapped_column(Float, nullable=False)
+    calibrated_oos_fitness: Mapped[float] = mapped_column(Float, nullable=False)
+    default_oos_fitness: Mapped[float] = mapped_column(Float, nullable=False)
+
+    verdict: Mapped[str] = mapped_column(String(10), nullable=False)
+    # outputs/calibration/<run_dir> directory name — the file<->DB join key.
+    run_dir: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+    best_params = mapped_column(JSONB, nullable=False)
+    payload = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_calibration_runs_symbol_date", "symbol", "calibration_date"),
     )
 
 
