@@ -162,16 +162,21 @@ async def run_one(
     skip_if_exists: bool,
 ) -> str:
     """Run and persist one symbol. Returns a status string; never raises."""
+    from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
     from main import handle_simulation_command
 
     if skip_if_exists:
+        # Filter by engine_version: the same day also carries the ~$0
+        # `engine-numeric-v1` forecast row, and counting that as "already run"
+        # would silently skip the paid LLM chain the track record is built on.
         existing = await store.fetch_simulations(symbol, target_date, target_date)
-        if existing:
+        llm_rows = [r for r in existing if r.engine_version == SIMULATION_ENGINE_VERSION]
+        if llm_rows:
             logger.info(
                 "skip %s %s - %d run(s) already stored",
                 symbol,
                 target_date,
-                len(existing),
+                len(llm_rows),
             )
             return "skipped"
 
@@ -189,13 +194,14 @@ async def run_one(
     # persist_simulation_result swallows write errors by design, so confirm the
     # row actually landed rather than trusting the chain's return.
     rows = await store.fetch_simulations(symbol, target_date, target_date)
+    llm_rows = [r for r in rows if r.engine_version == SIMULATION_ENGINE_VERSION]
     elapsed = time.monotonic() - started
-    if not rows:
+    if not llm_rows:
         logger.error("%s %s ran (%.1fs) but nothing was persisted", symbol, target_date, elapsed)
         return "ran-but-not-persisted"
 
     logger.info("ok %s %s in %.1fs - %d run(s) now stored",
-                symbol, target_date, elapsed, len(rows))
+                symbol, target_date, elapsed, len(llm_rows))
     return "ok"
 
 
