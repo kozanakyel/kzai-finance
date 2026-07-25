@@ -13,7 +13,11 @@ asymmetric price-impact update. Scored against real prices by
    (`ai/agents/simulation/`) is a sibling, not a caller. The plan 007 mapper
    feeds θ in from outside: `parameter_mapping.py` here is the pure
    deterministic signals→θ tilt (imports only a schema), and the LLM half
-   lives entirely in `ai/{agents,services,prompts}/simulation/`.
+   lives entirely in `ai/{agents,services,prompts}/simulation/`. The M3 GA
+   (`calibration/`, plan 009) inherits this whole list; its one sanctioned
+   seam is the `on_generation` **callback** on `calibrate()` — the
+   `engine-calibrate` CLI handler passes a closure that appends the jsonl
+   generation log, so all file writing stays at the caller.
 2. **Every public function takes an explicit `seed`.** Determinism is a GA
    requirement: same `(params, structure, seed)` → identical output, always.
 3. **numpy never escapes.** Public DTOs (`EngineRunResult`, `RealismReport`)
@@ -44,10 +48,12 @@ asymmetric price-impact update. Scored against real prices by
 | `parameters.py` | `AgentState`, `STATE_ORDER`, `ARCHETYPE_ORDER`, `EngineParams` (θ, ~29 genes), `EngineStructure`, `GENE_SPECS`, `to_vector`/`from_vector` |
 | `population_engine.py` | base template constants, `build_transition_matrices`, `sample_population`, `price_impact`, `run`, `replicate`, `realism`, DTOs |
 | `parameter_mapping.py` | plan 007: `signals_to_params()` — deterministic, clipped tilt of θ from `EngineParameterSignals`; identity at neutral; never touches shares or memory windows |
+| `calibration/genetic_calibrator.py` | plan 009 (M3): `GAConfig`, `calibrate()` (tournament k=2 · uniform crossover 0.7 · gaussian mutation 0.05 · elitism 2 · warm start from the tuned default · common-random-number fitness cache), `evaluate_theta()`, `split_windows()`, `walk_forward_check()`, `gene_deltas()`. Deliberately **not** re-exported from `ai.engine` — import `ai.engine.calibration` |
 
 Tests: `tests/unit_tests/engine/` (all seeded, zero-LLM, zero-network).
-CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42`
+CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42` (`--params-file <theta.json>` loads a calibrated θ)
 Mapped run: `venv/Scripts/python.exe main.py engine-map --symbol BTCUSDT` (one LLM call; `--signals {...}` = $0)
+Calibration: `venv/Scripts/python.exe main.py engine-calibrate --symbol BTCUSDT` ($0; writes `outputs/calibration/<run>/{generations.jsonl,theta.json,result.json}`; the M3 exit criterion — calibrated θ beats the default *out-of-sample* — is judged here, never in a test)
 
 ## Tuning note (realism iteration, 2026-07-24 — exit criterion MET)
 

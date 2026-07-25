@@ -707,8 +707,8 @@ The report scores the engine's simulated returns against real closes with the sa
 realism-tuned default parameters it reads **MET** (kurtosis +0.86, all four abs-ACF lags
 positive, verified on four independent seed sets); the report still names the largest gap
 contributors — kurtosis magnitude and short-lag ACF overshoot — which are the M3 GA's targets.
-The ~29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
-are the chromosome the M3 genetic calibrator will search.
+The 29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
+are the chromosome the M3 genetic calibrator searches (see **GA Calibration** below).
 Design notes: [docs/plans/006-population-engine.md](docs/plans/006-population-engine.md).
 
 The engine stays blind to the news on purpose — the **daily parameter mapper** conditions it:
@@ -726,13 +726,35 @@ bypasses the LLM entirely ($0). The report prints the signals, the rationale, th
 moved, and the mapped-vs-default-vs-real statistics side by side.
 Design notes: [docs/plans/007-llm-parameter-mapper.md](docs/plans/007-llm-parameter-mapper.md).
 
+### GA Calibration (M3)
+
+A pure-numpy genetic algorithm searches the full 29-gene θ space against real closes —
+fitness is the same `stylized_facts_distance`, minimized over 10 fixed-seed replications per
+candidate (common random numbers, so fitness is deterministic and cacheable). Tournament
+selection (k=2), uniform crossover (0.7), bounds-scaled gaussian mutation (0.05), elitism (2),
+and a warm start from the tuned default. A **walk-forward gate** then re-scores the winner
+against the default on the most recent 150 closes — a window and seed set the GA never saw.
+**Zero LLM calls, zero cost.**
+
+```bash
+python main.py engine-calibrate --symbol BTCUSDT
+python main.py engine-realism --symbol BTCUSDT --params-file outputs/calibration/<run>/theta.json
+```
+
+Each run streams `outputs/calibration/<run>/generations.jsonl` while it converges (the app's
+GA Calibration page watches it live) and finishes with `theta.json` (the calibrated θ, loadable
+via `--params-file`) and `result.json` (config, gene deltas, walk-forward report, and the M3
+exit-criterion verdict — **MET or NOT MET, published either way**). The tuned defaults in
+`EngineParams` stay pinned: a calibrated θ is an explicit artifact, adopted deliberately.
+Design notes: [docs/plans/009-ga-calibration.md](docs/plans/009-ga-calibration.md).
+
 ### Streamlit App (demo / validation surface)
 
 ```bash
 venv/Scripts/python.exe -m streamlit run app/Home.py
 ```
 
-Six pages on a dark navy institutional theme. **Browsing costs $0** — spending requires an
+Seven pages on a dark navy institutional theme. **Browsing costs $0** — spending requires an
 explicit confirm-gated click, and only two pages have one:
 
 | Page | What it shows |
@@ -743,6 +765,7 @@ explicit confirm-gated click, and only two pages have one:
 | **Market Metrics** | Stylized facts recent-vs-full, fat-tail histogram, regime drift ($0, zero LLM) |
 | **Run Simulation** | Runs the full LLM simulation chain and persists it (~$0.035, confirm-gated). Today only — backdating is refused for the same hindsight reason as `daily_run.py` |
 | **Population Engine** | The plan-008 playground: $0 sandbox where signal + θ sliders drive the pure-numpy engine live (price paths, crowd-state evolution, herding, realism vs real closes); one confirm-gated ~$0.005 click maps today's context onto the sliders. Fully ephemeral — nothing persisted |
+| **GA Calibration** | The plan-009 dashboard: $0 reader over `outputs/calibration/` — live convergence while a CLI run streams, walk-forward verdict badge, calibrated-vs-default fitness on both windows, per-metric contribution bars, gene deltas, copyable calibrated θ. Launches nothing (calibrations are CLI-only) |
 
 The app layer (`app/`) imports `ai`/`infra`/`core`; nothing imports it back.
 
