@@ -66,3 +66,19 @@ def test_scenario_prompt_builder_wraps_context() -> None:
     ctx = '{"symbol": "BTCUSDT", "ml_prediction": "UP"}'
     prompt = build_scenario_prompt(ctx)
     assert "BTCUSDT" in prompt or "scenario" in prompt.lower()
+
+
+def test_personality_prompts_document_newspaper_sections() -> None:
+    """Plan 014: every archetype is told about its pages and the null semantics."""
+    for name, prompt in PERSONALITY_SYSTEM_PROMPTS.items():
+        assert "newspaper_sections" in prompt, f"{name} prompt missing newspaper_sections"
+
+
+def test_full_context_prompts_document_newspaper_digest() -> None:
+    """Scenario/MM/GT serialize the full context, so their prompts must define the field."""
+    for label, prompt in (
+        ("scenario", SCENARIO_GENERATOR_SYSTEM_PROMPT),
+        ("market_maker", MARKET_MAKER_SYSTEM_PROMPT),
+        ("game_theory", GAME_THEORY_SYSTEM_PROMPT),
+    ):
+        assert "newspaper_digest" in prompt, f"{label} prompt missing newspaper_digest"

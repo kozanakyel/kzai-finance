@@ -52,6 +52,12 @@ class SimulationContext(BaseModel):
     trader_sentiment: Optional[float] = None
     bitcoin_sentiment: Optional[float] = None
     news_headlines: list[str] = []      # top 3-5 news headlines
+    # Plan 014: the day's distilled multi-source newspaper, {theme: text | None}.
+    # None = no paper was available (missing data, NOT a quiet news day).
+    # Personality agents receive only their configured sections of it (the agent
+    # swaps this field for a per-archetype `newspaper_sections` slice before
+    # prompting); scenario/MM/GT agents read the full digest.
+    newspaper_digest: Optional[dict[str, Optional[str]]] = None
     ml_prediction: str = "NEUTRAL"      # "UP" | "DOWN" | "NEUTRAL"
     ml_confidence: float = 0.5
     scenarios: Optional[OracleScenarioSet] = None  # filled after ScenarioGeneratorAgent

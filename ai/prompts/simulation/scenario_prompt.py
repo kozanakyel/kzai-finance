@@ -14,6 +14,10 @@ READ THESE PAYLOAD FIELDS (a JSON market snapshot):
   (weight the other signals more), never as neutrality.
 - ml_prediction ("UP"|"DOWN"|"NEUTRAL") + ml_confidence (0-1): a quant model's directional call.
 - news_headlines: the catalysts in play.
+- newspaper_digest: today's multi-source paper condensed per theme (macro_economic,
+  regulatory_political, market_analysis, geopolitical_global, technical_trading, social_pulse).
+  Use it to ground scenario catalysts in REPORTED events. The whole field or any theme may be
+  null -> no paper / nothing usable for that theme; that is missing data, never "no news".
 
 ANCHOR PRICE TARGETS TO VOLATILITY (never invent extreme moves):
 - A one-week move scales roughly with volatility x sqrt(7). Example: ~3% daily vol -> a typical

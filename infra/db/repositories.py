@@ -9,10 +9,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.domain.calibration_record import CalibrationRunRecord
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
     ICalibrationRepository,
     INewsRepository,
+    INewspaperRepository,
     IPriceRepository,
     ISentimentRepository,
     ISimulationRepository,
@@ -22,11 +23,19 @@ from core.exceptions.errors import NotFoundError
 from infra.db.mappers import (
     calibration_mapper,
     news_mapper,
+    newspaper_mapper,
     price_mapper,
     sentiment_mapper,
     simulation_mapper,
 )
-from infra.db.models import CalibrationORM, NewsORM, PriceORM, SentimentORM, SimulationORM
+from infra.db.models import (
+    CalibrationORM,
+    DailyNewspaperORM,
+    NewsORM,
+    PriceORM,
+    SentimentORM,
+    SimulationORM,
+)
 
 
 class PriceRepository(IPriceRepository):
@@ -279,6 +288,98 @@ class SentimentRepository(ISentimentRepository):
         row = result.scalars().first()
         if row is None:
             raise NotFoundError(f"Sentiment not found: {symbol}/{target_date}")
+        await self._session.delete(row)
+        await self._session.flush()
+
+
+class NewspaperRepository(INewspaperRepository):
+    """Per-day newspaper table (plan 014) — mirrors `NewsRepository`."""
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def fetch_range(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[DailyNewspaper]:
+        stmt = (
+            select(DailyNewspaperORM)
+            .where(
+                and_(
+                    DailyNewspaperORM.symbol == symbol,
+                    DailyNewspaperORM.date >= start_date,
+                    DailyNewspaperORM.date <= end_date,
+                )
+            )
+            .order_by(DailyNewspaperORM.date.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [newspaper_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def upsert_many(self, symbol: str, papers: Iterable[DailyNewspaper]) -> None:
+        rows = [newspaper_mapper.domain_to_orm_dict(symbol, p) for p in papers]
+        if not rows:
+            return
+
+        stmt = insert(DailyNewspaperORM).values(rows)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[DailyNewspaperORM.symbol, DailyNewspaperORM.date],
+            set_={
+                "generated_at": stmt.excluded.generated_at,
+                "digest": stmt.excluded.digest,
+                "queries": stmt.excluded.queries,
+                "payload": stmt.excluded.payload,
+                "warnings": stmt.excluded.warnings,
+                "sources_ok": stmt.excluded.sources_ok,
+                "sources_total": stmt.excluded.sources_total,
+            },
+        )
+        await self._session.execute(stmt)
+
+    async def fetch_by_date(self, symbol: str, target_date: date) -> DailyNewspaper | None:
+        stmt = select(DailyNewspaperORM).where(
+            and_(
+                DailyNewspaperORM.symbol == symbol,
+                DailyNewspaperORM.date == target_date,
+            )
+        )
+        result = await self._session.execute(stmt)
+        row = result.scalars().first()
+        return newspaper_mapper.orm_to_domain(row) if row else None
+
+    async def fetch_latest(self, symbol: str) -> DailyNewspaper | None:
+        stmt = (
+            select(DailyNewspaperORM)
+            .where(DailyNewspaperORM.symbol == symbol)
+            .order_by(DailyNewspaperORM.date.desc())
+            .limit(1)
+        )
+        result = await self._session.execute(stmt)
+        row = result.scalars().first()
+        return newspaper_mapper.orm_to_domain(row) if row else None
+
+    async def fetch_all(self, symbol: str) -> list[DailyNewspaper]:
+        stmt = (
+            select(DailyNewspaperORM)
+            .where(DailyNewspaperORM.symbol == symbol)
+            .order_by(DailyNewspaperORM.date.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [newspaper_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
+        stmt = select(DailyNewspaperORM).where(
+            and_(
+                DailyNewspaperORM.symbol == symbol,
+                DailyNewspaperORM.date == target_date,
+            )
+        )
+        result = await self._session.execute(stmt)
+        row = result.scalars().first()
+        if row is None:
+            raise NotFoundError(f"Newspaper not found: {symbol}/{target_date}")
         await self._session.delete(row)
         await self._session.flush()
 

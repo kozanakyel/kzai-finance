@@ -163,6 +163,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--lookback-days", type=int, default=settings.report_default_lookback_days
     )
 
+    newspaper_parser = subparsers.add_parser(
+        "newspaper",
+        help="Fetch or create the day's multi-source newspaper (plan 014). "
+        "Creating spends ~$0.06-0.10 (6 searches + 2 mini calls); reading is $0.",
+    )
+    newspaper_parser.add_argument("--symbol", default=settings.default_symbol)
+    newspaper_parser.add_argument("--date", type=_parse_date, default=date.today())
+    newspaper_parser.add_argument(
+        "--no-create",
+        action="store_true",
+        help="Read-only: report the stored paper (or its absence) without searching. "
+        "Past dates are always read-only — a paper researched today about a past "
+        "date is hindsight (no-backfill rule).",
+    )
+
     metrics_parser = subparsers.add_parser(
         "metrics",
         help="Stylized-facts statistics for a symbol (zero LLM cost).",
@@ -451,9 +466,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
-        "analysis", "report", "simulation", "metrics", "evaluate", "weekly-report",
-        "engine-realism", "engine-map", "engine-calibrate", "engine-forecast",
-        "customer-report",
+        "analysis", "report", "simulation", "newspaper", "metrics", "evaluate",
+        "weekly-report", "engine-realism", "engine-map", "engine-calibrate",
+        "engine-forecast", "customer-report",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -633,6 +648,49 @@ async def handle_report_command(
     return report
 
 
+async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
+    """Fetch or create the day's multi-source newspaper (plan 014)."""
+    from ai.chains.daily_newspaper_chain import get_or_create_daily_newspaper
+
+    store = store or DataStore()
+    await store.initialize()
+
+    # Creation is forward-only: a paper "for" a past date would be researched on
+    # today's web — hindsight, the exact leak the no-backfill rule prevents.
+    create = not args.no_create and args.date == date.today()
+    if not args.no_create and args.date != date.today():
+        print(f"  NOTE: --date {args.date} is in the past — read-only (no-backfill rule).")
+
+    paper = await get_or_create_daily_newspaper(
+        args.symbol, args.date, store, create_if_missing=create
+    )
+
+    _sep()
+    print("  DAILY NEWSPAPER")
+    _sep()
+    print(f"  Symbol   : {args.symbol}")
+    print(f"  Date     : {args.date}")
+    if paper is None:
+        print("  Status   : no paper stored" + ("" if create else " (read-only mode)"))
+        _sep()
+        return
+    print(f"  Generated: {paper.generated_at}")
+    print(f"  Sources  : {paper.sources_ok}/{paper.sources_total} ok")
+    _sep("-")
+    for theme, text in paper.digest.items():
+        if text is None:
+            print(f"  [{theme}] n/a")
+        else:
+            print(f"  [{theme}]")
+            print(f"    {text}")
+    if paper.warnings:
+        _sep("-")
+        print("  Warnings:")
+        for w in paper.warnings:
+            print(f"  - {w}")
+    _sep()
+
+
 async def handle_simulation_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
     """Run the financial simulation chain standalone (no full report)."""
     store = store or DataStore()
@@ -645,11 +703,23 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
         store=store,
     )
     from ai.agents.report_agent import ReportAgent as _RA
+    from ai.chains.daily_newspaper_chain import (
+        digest_or_none,
+        get_or_create_daily_newspaper,
+    )
     from ai.chains.financial_simulation_chain import (
         FinancialSimulationChain,
         persist_simulation_result,
     )
     from core.domain.reporting import DailyReportRequest
+
+    # Plan 014: the day's paper — created only for today (forward-only rule),
+    # read from cache for past dates. A missing paper degrades honestly inside
+    # the chain (newspaper_digest: null + a context warning), never blocks.
+    paper = await get_or_create_daily_newspaper(
+        args.symbol, args.date, store,
+        create_if_missing=(args.date == date.today()),
+    )
 
     request = DailyReportRequest(
         symbol=args.symbol,
@@ -658,7 +728,7 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     )
     snapshot = _RA.build_market_snapshot(request, result_dict)
     sim_chain = FinancialSimulationChain()
-    sim = await sim_chain.run(snapshot)
+    sim = await sim_chain.run(snapshot, newspaper_digest=digest_or_none(paper))
 
     # Append to the run log before printing: the run has already been paid for, and
     # persist_simulation_result never raises — a failed write returns None.
@@ -1864,6 +1934,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_report_command(args)
     if args.command == "simulation":
         return await handle_simulation_command(args)
+    if args.command == "newspaper":
+        return await handle_newspaper_command(args)
     if args.command == "metrics":
         return await handle_metrics_command(args)
     if args.command == "evaluate":

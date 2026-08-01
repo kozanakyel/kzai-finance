@@ -72,6 +72,24 @@ class FinancialPersonalityAgent:
                 "technical_sensitivity": self.profile.technical_sensitivity,
                 "sentiment_sensitivity": self.profile.sentiment_sensitivity,
             }
+            # Plan 014: this cohort reads only ITS pages of the daily newspaper.
+            # The full digest is removed so differential exposure is real — the
+            # FOMO trader must not see the macro column it canonically ignores.
+            # (Scenario/MM/GT agents serialize the full context and see it all.)
+            full_digest = context_data.pop("newspaper_digest", None)
+            if full_digest is not None:
+                from ai.config.simulation_config import PERSONALITY_NEWSPAPER_SECTIONS
+
+                sections = PERSONALITY_NEWSPAPER_SECTIONS.get(self.profile.type, ())
+                slice_ = {
+                    theme: full_digest[theme]
+                    for theme in sections
+                    if full_digest.get(theme) is not None
+                }
+                context_data["newspaper_sections"] = slice_ or None
+            else:
+                # null = no paper today — missing data, not a quiet news day.
+                context_data["newspaper_sections"] = None
             prompt = build_personality_prompt(
                 json.dumps(context_data, ensure_ascii=False)
             )

@@ -23,6 +23,10 @@ YOU RECEIVE:
    Any of rsi / market_stats may be null -> ignore it, never guess a value. The sentiment
    fields (overall_/trader_/bitcoin_/fed_/politics_sentiment) may also be null -> no sentiment
    measurement that day; treat null as missing data, never as a neutral 0.0.
+   newspaper_digest: today's paper condensed per theme. The social_pulse theme tells you what
+   the CROWD is loudly positioned around — retail attention concentrated on one narrative is
+   exactly what a liquidity hunt feeds on. May be null (whole field or any theme) -> missing
+   data, never a quiet day.
 2. A "Population behavior summary" line with these exact fields:
    Buy pressure (%), Sell pressure (%), Hold (%), Capital flow (-1..+1), Dominant emotion
    (greed/fear/uncertainty/neutral), Net bias (bullish/bearish/neutral), and — when available —
