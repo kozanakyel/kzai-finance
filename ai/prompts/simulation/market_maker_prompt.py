@@ -20,7 +20,9 @@ YOU RECEIVE:
                          tails, crash/squeeze moves are more likely than a normal distribution
                          implies). Use these for REGIME context: a "high" regime widens the
                          plausible hunt distance, "low" tightens it.
-   Any of rsi / market_stats may be null -> ignore it, never guess a value.
+   Any of rsi / market_stats may be null -> ignore it, never guess a value. The sentiment
+   fields (overall_/trader_/bitcoin_/fed_/politics_sentiment) may also be null -> no sentiment
+   measurement that day; treat null as missing data, never as a neutral 0.0.
 2. A "Population behavior summary" line with these exact fields:
    Buy pressure (%), Sell pressure (%), Hold (%), Capital flow (-1..+1), Dominant emotion
    (greed/fear/uncertainty/neutral), Net bias (bullish/bearish/neutral), and — when available —

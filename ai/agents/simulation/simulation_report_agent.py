@@ -140,7 +140,13 @@ class SimulationReportAgent:
             parts.append(f"{game_theory.trap_type.value.replace('_', ' ')} materializes")
         if market_maker.risk_to_strategy:
             parts.append(market_maker.risk_to_strategy)
-        if context.ml_prediction == "UP" and context.overall_sentiment < -0.3:
+        # overall_sentiment is None when no sentiment row exists — missing data
+        # cannot diverge from anything, so the divergence clause needs a value.
+        if (
+            context.ml_prediction == "UP"
+            and context.overall_sentiment is not None
+            and context.overall_sentiment < -0.3
+        ):
             parts.append("sentiment diverges further from technical signal")
         return "; ".join(parts) if parts else "Major regime change in macro or technical structure"
 

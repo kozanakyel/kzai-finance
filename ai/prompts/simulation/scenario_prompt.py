@@ -10,6 +10,8 @@ READ THESE PAYLOAD FIELDS (a JSON market snapshot):
 - volatility: the most recent DAILY volatility, in percent. This is your SCALE ANCHOR for targets.
 - rsi: 0-100 (>70 overbought, <30 oversold; may be null -> ignore, do not guess).
 - overall_sentiment + trader_/bitcoin_/fed_/politics_sentiment: -1.0 (fear) .. +1.0 (greed).
+  Any of them may be null -> no sentiment measurement that day; treat it as missing data
+  (weight the other signals more), never as neutrality.
 - ml_prediction ("UP"|"DOWN"|"NEUTRAL") + ml_confidence (0-1): a quant model's directional call.
 - news_headlines: the catalysts in play.
 

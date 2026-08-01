@@ -21,7 +21,9 @@ YOU RECEIVE:
    volatility is the LATEST BAR's intraday range %; market_stats.realized_vol_pct is the
    close-to-close daily sigma over the whole window, alongside vol_regime ("low"/"normal"/"high")
    and excess_kurtosis (>0 = fat tails, so violent trap resolutions are more likely than normal).
-   Any of rsi / market_stats may be null -> ignore it, never guess a value.
+   Any of rsi / market_stats may be null -> ignore it, never guess a value. The sentiment
+   fields may also be null -> no sentiment measurement that day; treat null as missing data,
+   never as a neutral 0.0.
 2. A "Population behavior" line: Net bias (+ strength 0-1), Buy pressure (%), Sell pressure (%),
    Capital flow (-1..+1), Emotion (greed/fear/uncertainty/neutral), and — when available —
    Herding as two numbers in -1..+1:

@@ -23,4 +23,5 @@ The Pydantic data contracts that flow between simulation agents (context → sce
 2. **No LLM imports** — schemas must not import from `ai/agents/` or `ai/services/`.
 3. **Enums inherit `(str, Enum)`** so they serialize correctly to JSON.
 4. **`disclaimer` fields are always required** — agents must populate them, including on fallback paths.
-5. **Statistics are nullable, never invented.** Any field derived from `core/analytics` (`rsi`, `market_stats.*`, the herding fields) defaults to `None` and stays `None` when the window is too short. Never substitute `0.0` — zero is a measurement, null is the absence of one.
+5. **Statistics are nullable, never invented.** Any field derived from `core/analytics` (`rsi`, `market_stats.*`, the herding fields) defaults to `None` and stays `None` when the window is too short. The same applies to the five `SimulationContext` sentiment fields: they are `float | None` and stay `None` when the day has no sentiment row. Never substitute `0.0` — zero is a measurement, null is the absence of one.
+6. **`SimulationContext.warnings` discloses a degraded context.** `build_simulation_context` records missing price/sentiment there; the chain copies it into `SimulationResult.warnings` so the persisted run admits its own gaps. Never build a degraded context silently.

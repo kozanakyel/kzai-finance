@@ -45,7 +45,9 @@ Return ONLY a JSON object with this exact structure:
 _SIM_PREAMBLE = """
 INPUT — you receive a JSON market snapshot. Fields you may use:
 - overall_sentiment, trader_sentiment, bitcoin_sentiment, fed_sentiment, politics_sentiment:
-  each scaled -1.0 (extreme fear) to +1.0 (extreme greed).
+  each scaled -1.0 (extreme fear) to +1.0 (extreme greed). Any of them may be null -> there is
+  NO sentiment measurement that day. Treat null as missing data and lean on the other signals;
+  never read it as neutral and never substitute 0.0.
 - price_change_24h_pct, price_change_7d_pct: recent momentum, in percent.
 - rsi: 0-100 (>70 overbought, <30 oversold). May be null -> ignore it, never guess a value.
 - volatility: most recent daily volatility, in percent.

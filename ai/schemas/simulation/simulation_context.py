@@ -44,12 +44,15 @@ class SimulationContext(BaseModel):
     volatility: float                   # latest bar's intraday range %, not window sigma
     rsi: Optional[float] = None         # Wilder RSI(14); None below 15 closes
     market_stats: Optional[ContextMarketStats] = None
-    overall_sentiment: float            # -1.0 to +1.0
-    politics_sentiment: float = 0.0
-    fed_sentiment: float = 0.0
-    trader_sentiment: float = 0.0
-    bitcoin_sentiment: float = 0.0
+    # Sentiment fields: -1.0 to +1.0. None = no sentiment row for the day —
+    # the absence of a measurement, never a synonym for a neutral 0.0.
+    overall_sentiment: Optional[float] = None
+    politics_sentiment: Optional[float] = None
+    fed_sentiment: Optional[float] = None
+    trader_sentiment: Optional[float] = None
+    bitcoin_sentiment: Optional[float] = None
     news_headlines: list[str] = []      # top 3-5 news headlines
     ml_prediction: str = "NEUTRAL"      # "UP" | "DOWN" | "NEUTRAL"
     ml_confidence: float = 0.5
     scenarios: Optional[OracleScenarioSet] = None  # filled after ScenarioGeneratorAgent
+    warnings: list[str] = []            # degraded-context disclosures (missing price/sentiment)
