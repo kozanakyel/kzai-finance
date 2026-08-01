@@ -1,11 +1,13 @@
-# KZAI Finance — dark navy institutional theme (matches the PDF report brand:
-# header navy #0A2342, section navy #1B4F72 in infra/reporting/pdf_renderer.py).
+# KZAI Finance — navy + teal theme, aligned with the monza marketing site
+# (../monza src/index.css @theme: bg #0b1220, panel #0f1a2e, signature teal #2dd4bf).
+# The PDF renderers keep their own print navy (#0A2342 / #1B4F72) — that is the
+# report brand, not the app brand.
 [theme]
 base = "dark"
-primaryColor = "#E6B33D"             # gold accent — interactive elements
-backgroundColor = "#0A2342"          # PDF header navy
-secondaryBackgroundColor = "#0E2F52" # cards / sidebar, one step lighter
-textColor = "#F2F5F9"
+primaryColor = "#2DD4BF"             # teal signature — interactive elements, matches website CTAs
+backgroundColor = "#0B1220"          # site background navy
+secondaryBackgroundColor = "#0F1A2E" # site panel navy — cards / sidebar
+textColor = "#E8EEFC"                # site ink
 font = "sans serif"
 
 [browser]
