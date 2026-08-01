@@ -6,19 +6,6 @@ from pydantic import BaseModel, Field
 from ai.schemas.simulation.personality import PersonalityDecision
 
 
-class DominantEmotion(str):
-    GREED = "greed"
-    FEAR = "fear"
-    UNCERTAINTY = "uncertainty"
-    NEUTRAL = "neutral"
-
-
-class NetMarketBias(str):
-    BULLISH = "bullish"
-    BEARISH = "bearish"
-    NEUTRAL = "neutral"
-
-
 class MarketPressureResult(BaseModel):
     """Aggregated output from all personality agents — numeric market pressure."""
 
