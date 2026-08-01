@@ -6,8 +6,8 @@ import { NEWS_SOURCES, SENTIMENT_BUCKETS } from '../../data/newspaper'
  * triangulated against each other, and the resulting sentiment feeds
  * every simulated agent.
  *
- * The bottom annotation is drawn dashed on purpose — it describes planned
- * work (per-agent comprehension), not shipped behavior.
+ * The bottom annotation is drawn solid: per-archetype reading slices
+ * shipped 2026-08-01 (juve plan 014).
  */
 
 const MONO = 'JetBrains Mono, monospace'
@@ -20,18 +20,19 @@ const TRI_R = 62
 
 // COMPREHENSION_NOTE.text, wrapped by hand — SVG text does not wrap.
 const NOTE_LINES = [
-  'Each simulated participant reads the same paper at its own',
-  'comprehension level — the FOMO trader skims the headline,',
-  'the Methodical Investor reads the sourcing.',
+  'Each archetype reads only its own sections of the paper — the',
+  'FOMO trader gets the social and market pulse, the Methodical',
+  'Investor gets the macro and regulatory sourcing. The scenario,',
+  'market-maker and game-theory layers read the full six-theme digest.',
 ]
 
 export function NewspaperFlow({ className = '' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 980 410"
+      viewBox="0 0 980 424"
       className={`h-auto w-full ${className}`}
       role="img"
-      aria-label="Six independent search sources are triangulated into one daily newspaper, scored into five sentiment buckets that feed every simulated agent; a planned step lets each agent read the paper at its own comprehension level"
+      aria-label="Six independent search sources are triangulated into one daily newspaper, scored into five sentiment buckets that feed every simulated agent; each archetype reads only its own sections of the paper, while the scenario, market-maker and game-theory layers read the full six-theme digest"
     >
       {/* source → triangulation edges */}
       {SRC_YS.map((y) => (
@@ -119,13 +120,13 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
         feeds every simulated agent
       </text>
 
-      {/* ── planned: per-agent comprehension ── */}
+      {/* ── shipped 2026-08-01: per-archetype reading slices ── */}
       <g transform="translate(240 316)">
-        <rect width={440} height={86} rx={7} fill="none" stroke="#6d7299" strokeOpacity={0.5} strokeDasharray="5 5" />
+        <rect width={440} height={100} rx={7} fill="#121732" stroke="#22c55e" strokeOpacity={0.45} />
         <g transform="translate(14 -8)">
-          <rect width={44} height={16} rx={8} fill="#0a0d1f" stroke="#b6f24a" strokeOpacity={0.6} />
-          <text x={22} y={11.5} fill="#b6f24a" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
-            NEXT
+          <rect width={62} height={16} rx={8} fill="#0a0d1f" stroke="#22c55e" strokeOpacity={0.7} />
+          <text x={31} y={11.5} fill="#22c55e" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
+            SHIPPED
           </text>
         </g>
         {NOTE_LINES.map((line, i) => (

@@ -63,9 +63,9 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
     >
       {/* status pill */}
       <g transform="translate(10 12)">
-        <rect width={110} height={20} rx={10} fill="#0a0d1f" stroke="#a3a9cf" strokeOpacity={0.5} />
-        <text x={55} y={14} fill="#a3a9cf" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
-          M3 · DESIGNED
+        <rect width={110} height={20} rx={10} fill="#0a0d1f" stroke="#22c55e" strokeOpacity={0.6} />
+        <text x={55} y={14} fill="#22c55e" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700} letterSpacing="1">
+          M3 · SHIPPED
         </text>
       </g>
 
@@ -125,8 +125,8 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
         h={84}
         title="GA operators"
         lines={[
-          `tournament k=${params.tournamentK} · crossover ${params.crossover} · mutation ${params.mutation}`,
-          `population ${params.populationSize} parameter sets`,
+          `tournament k=${params.tournamentK} · crossover ${params.crossover} · mutation ${params.mutation} · elitism ${params.elitism}`,
+          `population ${params.populationSize} parameter sets · warm start`,
         ]}
       />
 
@@ -157,10 +157,10 @@ export function CalibrationLoop({ className = '' }: { className?: string }) {
         <rect x={-5} y={-5} width={350} height={84} rx={10} fill="none" stroke="#272d55" />
         <rect width={340} height={74} rx={7} fill="#121732" stroke="#f59e0b" strokeOpacity={0.45} />
         <text x={16} y={26} fill="#eef0fb" fontSize={12.5} fontFamily={SANS} fontWeight={500}>
-          Walk-forward check — disjoint window B
+          Walk-forward check — most recent 150 closes
         </text>
         <text x={16} y={46} fill="#6d7299" fontSize={9.5} fontFamily={MONO}>
-          data the winner has never seen
+          data the winner has never seen · fresh seeds
         </text>
         <text x={16} y={62} fill="#f59e0b" fontSize={9.5} fontFamily={MONO}>
           wins in-sample only ⇒ rejected

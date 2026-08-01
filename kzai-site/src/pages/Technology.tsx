@@ -6,7 +6,8 @@ import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { PipelineFlow } from '../components/diagrams/PipelineFlow'
 import { NewspaperFlow } from '../components/diagrams/NewspaperFlow'
-import { ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
+import { CADENCE_LINE, DELIVERABLES, ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
+import { DIGEST_NOTE } from '../data/newspaper'
 
 export function Technology() {
   return (
@@ -14,15 +15,15 @@ export function Technology() {
       <PageHeader
         eyebrow="Technology"
         title="How it is built"
-        lede="Three layers with an enforced dependency direction, a multi-provider price abstraction, six-source news triangulation, and a simulation chain whose math layers never call an LLM. Every one of those phrases is unpacked below."
+        lede="Four layers with an enforced dependency direction, a multi-provider price abstraction, six-source news triangulation, and a simulation chain whose math layers never call an LLM. Every one of those phrases is unpacked below."
       />
 
       <Section
         eyebrow="Architecture"
-        title="Three layers, one direction"
-        lede="Research produces the daily report, simulation produces the verdict, and validation scores them both. Data only ever flows forward — the layer that grades the results can never be touched by the layers being graded."
+        title="Four layers, one direction"
+        lede="Research produces the daily report, two engines produce the verdicts — the LLM simulation chain and the numeric population engine — and validation scores them all. Data only ever flows forward: the layer that grades the results can never be touched by the layers being graded."
       >
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           {TECH_LAYERS.map((layer, i) => (
             <Reveal key={layer.id} delay={i * 0.08} className="h-full">
               <article className="panel relative h-full overflow-hidden rounded-xl p-6">
@@ -55,6 +56,30 @@ export function Technology() {
                     </li>
                   ))}
                 </ul>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        eyebrow="Deliverables"
+        title="What a customer actually receives"
+        lede={`${CADENCE_LINE} Both documents are assembled from the same database rows the track record is scored on — so a report can never say more than the record does.`}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          {DELIVERABLES.map((d, i) => (
+            <Reveal key={d.id} delay={i * 0.08} className="h-full">
+              <article className="panel h-full rounded-xl p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-lg font-semibold text-ink">{d.title}</h3>
+                  <span className="num text-[10px] uppercase tracking-wider text-ink-faint">
+                    {d.cadence}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-dim">
+                  {d.plain}
+                </p>
               </article>
             </Reveal>
           ))}
@@ -99,8 +124,8 @@ export function Technology() {
             </div>
           </div>
           <p className="num mt-3 text-center text-xs text-ink-faint">
-            The dashed box is planned work, drawn dashed on purpose: agents
-            that read the same paper with different levels of care.
+            The green box shipped 2026-08-01: each archetype reads its own
+            slice of the paper. {DIGEST_NOTE}
           </p>
         </Reveal>
       </Section>

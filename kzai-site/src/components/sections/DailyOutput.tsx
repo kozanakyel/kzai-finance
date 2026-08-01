@@ -39,7 +39,7 @@ export function DailyOutput() {
       id="every-day"
       eyebrow="Every day"
       title="One verdict card a day. Auditable forever."
-      lede="This is what a daily SimulationResult looks like: scenarios with probabilities instead of one absolute call, and always the condition that would prove the whole read wrong."
+      lede="This is what a daily SimulationResult looks like: scenarios with probabilities instead of one absolute call, and always the condition that would prove the whole read wrong. Since 2026-08-01 every verdict also pins its horizon — a short-term bias means the next one or two daily closes, a medium-term bias means one to two weeks — so a call can never quietly stretch its own deadline."
     >
       <Reveal>
         <div className="panel mx-auto max-w-2xl rounded-xl p-6 sm:p-8">
@@ -59,6 +59,11 @@ export function DailyOutput() {
             </Row>
             <Row label="trap probability">
               <span className="num text-sm font-bold text-warn">0.34</span>
+            </Row>
+            <Row label="horizon">
+              <span className="num text-sm font-bold text-ink">
+                short-term · next 1–2 daily closes
+              </span>
             </Row>
           </div>
 

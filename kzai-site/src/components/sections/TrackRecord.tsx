@@ -1,6 +1,12 @@
 import { ArrowRight, Mail } from 'lucide-react'
 import { SITE } from '../../data/site'
-import { BASELINES, SCORING_RULES, TRACK_RECORD } from '../../data/trackRecord'
+import {
+  BASELINES,
+  ENGINE_VERSIONS,
+  RESTART_NOTE,
+  SCORING_RULES,
+  TRACK_RECORD,
+} from '../../data/trackRecord'
 import { Section } from '../layout/Section'
 import { LinkButton, RouteButton } from '../ui/Button'
 import { Reveal } from '../ui/Reveal'
@@ -51,46 +57,48 @@ export function TrackRecord() {
               Where the record stands · {TRACK_RECORD.asOf}
             </h3>
 
-            <div className="num mt-5 grid grid-cols-3 gap-4">
+            <div className="num mt-5 grid grid-cols-2 gap-4">
               <div>
-                <p className="text-3xl font-bold text-ink">{TRACK_RECORD.runs}</p>
+                <p className="text-3xl font-bold text-ink">
+                  {TRACK_RECORD.clockRestartedOn}
+                </p>
                 <p className="mt-1 text-[11px] uppercase tracking-wider text-ink-faint">
-                  runs logged
+                  clock restarted
                 </p>
               </div>
               <div>
                 <p className="text-3xl font-bold text-ink">
-                  {TRACK_RECORD.scoreableDays}
+                  {TRACK_RECORD.credibilityFloorDays} days
                 </p>
                 <p className="mt-1 text-[11px] uppercase tracking-wider text-ink-faint">
-                  scoreable days
-                </p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-ink">
-                  ~{(TRACK_RECORD.hitRate * 100).toFixed(0)}%
-                </p>
-                <p className="mt-1 text-[11px] uppercase tracking-wider text-ink-faint">
-                  directional hits
+                  credibility floor
                 </p>
               </div>
             </div>
 
+            <div className="mt-6 space-y-2">
+              {ENGINE_VERSIONS.map((v) => (
+                <p key={v.id} className="text-sm leading-relaxed text-ink-dim">
+                  <span className="num mr-2 font-bold text-ink">{v.tag}</span>
+                  {v.plain}
+                </p>
+              ))}
+            </div>
+
             <p className="mt-6 text-sm leading-relaxed text-ink-dim">
-              Six days is far below our own{' '}
-              {TRACK_RECORD.credibilityFloorDays}-day credibility floor, so we
-              call this what it is:{' '}
+              The record is being rebuilt from zero under the two engine
+              versions above. Until the new clock has at least{' '}
+              {TRACK_RECORD.credibilityFloorDays} verified days behind it, we
+              publish the restart date instead of a hit rate:{' '}
               <strong className="font-semibold text-ink">
-                a plumbing check, not a track record.
-              </strong>{' '}
-              It proves the scoring machinery works end to end — runs are
-              logged, scored and compared exactly as they will be at scale. The
-              record itself still has to be earned, one public day at a time.
+                a number without its denominator and exclusions is exactly the
+                kind of claim this product exists to replace.
+              </strong>
             </p>
 
             <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-dim">
-              If the numbers stay mediocre, they stay published. That standard
-              is the product.
+              If the numbers turn out mediocre, they stay published. That
+              standard is the product.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -106,6 +114,21 @@ export function TrackRecord() {
           </div>
         </Reveal>
       </div>
+
+      <Reveal delay={0.12}>
+        <div className="panel mt-5 rounded-xl border border-warn/30 p-6 sm:p-8">
+          <h3 className="num text-sm font-bold uppercase tracking-wider text-warn">
+            {RESTART_NOTE.title}
+          </h3>
+          <div className="mt-3 max-w-3xl space-y-3">
+            {RESTART_NOTE.paragraphs.map((p) => (
+              <p key={p} className="text-sm leading-relaxed text-ink-dim">
+                {p}
+              </p>
+            ))}
+          </div>
+        </div>
+      </Reveal>
     </Section>
   )
 }

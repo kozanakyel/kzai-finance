@@ -14,7 +14,7 @@ export function Science() {
       <PageHeader
         eyebrow="Science"
         title="From six agents to a market"
-        lede="The six archetypes are the seed, not the ceiling. The next two milestones scale them into a full numeric population, then let a genetic algorithm find the parameters that make the simulated market statistically indistinguishable from the real one. None of this is shipped yet — and saying so plainly is part of the method."
+        lede="The six archetypes are the seed, not the ceiling. In July 2026 both milestones on this page shipped: the archetypes were scaled into a full numeric population (M2, criterion met 2026-07-24), and a genetic algorithm found the parameters that make its simulated market statistically realistic — then proved them on data it never trained on (M3, 2026-07-25). The pass criteria below were declared before the results came in; that order is the method."
       />
 
       <Section
@@ -32,7 +32,7 @@ export function Science() {
       >
         <Reveal>
           <div className="mb-4">
-            <Badge tone="signature">{ENGINE.statusLabel}</Badge>
+            <Badge tone="bullish">{ENGINE.statusLabel}</Badge>
           </div>
           <div className="panel rounded-xl p-4 sm:p-7">
             <div className="overflow-x-auto">
@@ -87,7 +87,7 @@ export function Science() {
       >
         <Reveal>
           <div className="mb-4">
-            <Badge tone="neutral">{GA.statusLabel}</Badge>
+            <Badge tone="bullish">{GA.statusLabel}</Badge>
           </div>
           <div className="panel rounded-xl p-4 sm:p-7">
             <div className="overflow-x-auto">
@@ -129,7 +129,7 @@ export function Science() {
       <Section
         eyebrow="The yardstick"
         title="What &ldquo;looks real&rdquo; means"
-        lede="Realism is not a vibe — it is scored against the documented statistical signatures of real BTC, with fixed weights declared before calibration ever runs."
+        lede="Realism is not a vibe — it is scored against the documented statistical signatures of real BTC, with fixed weights declared before calibration ever runs. The walk-forward gate that enforces this is implemented and passing, not planned."
       >
         <Reveal>
           <div className="panel overflow-x-auto rounded-xl">

@@ -31,9 +31,16 @@ export const SENTIMENT_BUCKETS = [
 ] as const
 
 /**
- * Future work, drawn dashed in the diagram — not shipped, and labeled so.
+ * Shipped 2026-08-01 (juve plan 014) — drawn solid in the diagram. Each
+ * personality archetype is wired to its own slice of the daily paper.
  */
 export const COMPREHENSION_NOTE = {
-  status: 'planned' as const,
-  text: 'Each simulated participant reads the same paper at its own comprehension level — the FOMO trader skims the headline, the Methodical Investor reads the sourcing.',
+  status: 'shipped' as const,
+  text: 'Each archetype reads only its own sections of the paper — the FOMO trader gets the social and market pulse, the Methodical Investor gets the macro and regulatory sourcing — while the scenario, market-maker and game-theory layers read the full six-theme digest.',
 }
+
+/**
+ * How the paper relates to the pipeline: enrichment, never a dependency.
+ */
+export const DIGEST_NOTE =
+  'The digest has six themes, and every one of them is allowed to be empty. The paper is cache-first and never a hard dependency: if it is missing, the agents see a labeled context warning — never a fake input.'

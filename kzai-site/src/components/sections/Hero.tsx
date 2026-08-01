@@ -15,7 +15,7 @@ export function Hero() {
         <div className="py-20 sm:py-28">
           <p className="num mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-[11px] uppercase tracking-[0.16em] text-ink-dim">
             <span className="inline-block size-1.5 rounded-full bg-bullish" />
-            Phase 3A · validation layer
+            M2 + M3 shipped · launch gated on proof
           </p>
 
           <h1 className="max-w-4xl text-4xl font-semibold leading-[1.08] text-ink sm:text-5xl lg:text-6xl">

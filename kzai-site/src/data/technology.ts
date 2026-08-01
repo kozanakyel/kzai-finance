@@ -1,7 +1,8 @@
 /**
- * Content for the /technology page: the three product layers and the
- * engineering rules that keep the system honest. Each rule pairs the
- * technical term (used in the page lede) with a plain-language gloss.
+ * Content for the /technology page: the four product layers, the customer
+ * deliverables, and the engineering rules that keep the system honest.
+ * Each rule pairs the technical term (used in the page lede) with a
+ * plain-language gloss.
  */
 
 export type TechLayer = {
@@ -58,8 +59,53 @@ export const TECH_LAYERS: TechLayer[] = [
       'Append-only run log — results cannot be quietly rewritten',
       'Track-record evaluator vs. honest baselines on identical days',
       'Calibration tracking: does 70% confidence mean 70% right?',
-      'A five-page app to browse runs, scores and metrics',
+      'A nine-page app to browse runs, scores, calibrations and reports',
     ],
+  },
+  {
+    id: 'engine',
+    phase: 'M2 · M3',
+    title: 'Numeric population engine',
+    status: 'shipped',
+    plain:
+      'Scales the six archetypes into a full simulated population. Pure numpy, zero LLM calls inside the engine, fully seeded — the same inputs always produce the same market.',
+    points: [
+      'One bounded LLM call a day maps the news into parameter tilts — it can nudge the dials, never touch the math',
+      'Parameters found by genetic-algorithm search, validated walk-forward on data they never trained on',
+      'A daily $0 verdict: 64 seeded replications, published as an agreement fraction — never a single lucky run',
+    ],
+  },
+]
+
+/**
+ * Positioning line for the deliverables section: daily runs feed the record,
+ * the weekly review is what a customer actually sits down with.
+ */
+export const CADENCE_LINE =
+  'Daily runs are the data backbone; the weekly review is the customer cadence.'
+
+export type Deliverable = {
+  id: string
+  title: string
+  /** Cadence tag shown in the card, e.g. "daily · EN / TR / DE". */
+  cadence: string
+  plain: string
+}
+
+export const DELIVERABLES: Deliverable[] = [
+  {
+    id: 'daily-pdf',
+    title: 'Daily behavioral report',
+    cadence: 'daily · PDF · EN / TR / DE',
+    plain:
+      'A trilingual PDF assembled entirely from database rows — the market-maker and game-theory tables are the centerpiece, and the track record ships inside it with its baselines, denominator and exclusions. English is canonical; Turkish and German are translations of it.',
+  },
+  {
+    id: 'weekly-pdf',
+    title: 'Weekly expert review',
+    cadence: 'weekly · PDF + narrative',
+    plain:
+      'A written review of each closed week: misses are named by date, pending calls stay pending, and next week’s scenarios are published together with the conditions that would invalidate them.',
   },
 ]
 
