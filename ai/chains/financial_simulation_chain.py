@@ -38,7 +38,10 @@ logger = get_logger("ai.chains.financial_simulation")
 # phase3b-horizons pinned explicit horizons into the MM/GT prompts (short-term =
 # next 1-2 daily closes, long-term = 1-2 weeks) — before that the LLM chose its
 # own meaning of "short term" each day, so earlier biases answer a fuzzier question.
-SIMULATION_ENGINE_VERSION = "phase3b-horizons"
+# phase3b-nullsent made the five sentiment fields nullable (a missing sentiment
+# row now serializes as null instead of a fake-neutral 0.0) and taught every
+# prompt to treat null as missing data — earlier runs saw invented neutrality.
+SIMULATION_ENGINE_VERSION = "phase3b-nullsent"
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
@@ -87,8 +90,24 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
     prediction = snapshot.prediction
     warnings: list[str] = []
 
+    # None, not 0.0, when there is no sentiment row: zero is a measurement,
+    # null is the absence of one. Prompts are told to treat null as missing.
+    if latest_sentiment is None:
+        warnings.append("No sentiment data available — sentiment fields are null")
+    sentiment_fields = {
+        "overall_sentiment": latest_sentiment.overall_sentiment if latest_sentiment else None,
+        "politics_sentiment": latest_sentiment.politics_sentiment if latest_sentiment else None,
+        "fed_sentiment": latest_sentiment.fed_sentiment if latest_sentiment else None,
+        "trader_sentiment": latest_sentiment.trader_sentiment if latest_sentiment else None,
+        "bitcoin_sentiment": latest_sentiment.bitcoin_sentiment if latest_sentiment else None,
+    }
+
     if latest is None:
         warnings.append("No price data available")
+        logger.warning(
+            "degraded_simulation_context symbol=%s date=%s: %s",
+            snapshot.symbol, snapshot.report_date, "; ".join(warnings),
+        )
         return SimulationContext(
             symbol=snapshot.symbol,
             asset=symbol_to_asset(snapshot.symbol),
@@ -97,9 +116,10 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
             price_change_24h_pct=0.0,
             price_change_7d_pct=0.0,
             volatility=0.0,
-            overall_sentiment=0.0,
+            **sentiment_fields,
             ml_prediction="NEUTRAL",
             ml_confidence=0.5,
+            warnings=warnings,
         )
 
     price_change_7d = 0.0
@@ -128,14 +148,11 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
         volatility=latest.volatility,
         rsi=round(rsi, 2) if rsi is not None else None,
         market_stats=market_stats,
-        overall_sentiment=latest_sentiment.overall_sentiment if latest_sentiment else 0.0,
-        politics_sentiment=latest_sentiment.politics_sentiment if latest_sentiment else 0.0,
-        fed_sentiment=latest_sentiment.fed_sentiment if latest_sentiment else 0.0,
-        trader_sentiment=latest_sentiment.trader_sentiment if latest_sentiment else 0.0,
-        bitcoin_sentiment=latest_sentiment.bitcoin_sentiment if latest_sentiment else 0.0,
+        **sentiment_fields,
         news_headlines=news_headlines,
         ml_prediction=prediction.predicted_direction.value if prediction else "NEUTRAL",
         ml_confidence=prediction.confidence if prediction else 0.5,
+        warnings=warnings,
     )
 
 
@@ -220,6 +237,9 @@ class FinancialSimulationChain:
         )
 
         context = build_simulation_context(snapshot)
+        # Degraded-context disclosures (missing price/sentiment) must reach the
+        # persisted result, not die inside the builder.
+        warnings.extend(context.warnings)
 
         # Step 1: Generate scenarios first (used by personality agents)
         scenarios = await self._scenario_agent.run(context)

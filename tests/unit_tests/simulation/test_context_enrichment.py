@@ -164,6 +164,32 @@ def test_flat_series_has_zero_sigma_and_no_kurtosis() -> None:
     assert stats.vol_regime == "low"
 
 
+def test_missing_sentiment_stays_null_not_neutral() -> None:
+    """No sentiment row -> all five fields None, and the gap is disclosed.
+
+    0.0 would be indistinguishable from a genuinely neutral measurement.
+    """
+    context = build_simulation_context(_snapshot(_wave(30, 2.0)))
+    assert context.overall_sentiment is None
+    assert context.politics_sentiment is None
+    assert context.fed_sentiment is None
+    assert context.trader_sentiment is None
+    assert context.bitcoin_sentiment is None
+    assert any("sentiment" in warning.lower() for warning in context.warnings)
+
+
+def test_no_price_data_is_disclosed_in_warnings() -> None:
+    """The degraded-context condition must reach the caller, not a dead local."""
+    snapshot = MarketSnapshot(
+        symbol="BTCUSDT",
+        asset="Bitcoin",
+        report_date=date(2026, 1, 15),
+        lookback_days=30,
+    )
+    context = build_simulation_context(snapshot)
+    assert "No price data available" in context.warnings
+
+
 def test_market_stats_serialize_into_the_prompt_payload() -> None:
     """MM/GT prompts receive the context as JSON — the new block must appear."""
     context = build_simulation_context(_snapshot(_wave(30, 2.0)))
