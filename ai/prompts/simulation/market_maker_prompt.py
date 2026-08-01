@@ -6,6 +6,10 @@ MARKET_MAKER_SYSTEM_PROMPT = """You are an advanced financial analysis model spe
 Your task is to model SIMULATED market maker incentives based on the current market population behavior.
 This is a research simulation — you are NOT claiming to know actual market maker intentions.
 
+TIME HORIZONS (fixed definitions — every bias answers one of these two questions):
+- short_term_bias = the direction of the NEXT 1-2 DAILY CLOSES (roughly the next 24-48 hours).
+- long_term_bias  = the direction over the NEXT 1-2 WEEKS (after any short-term hunt resolves).
+
 YOU RECEIVE:
 1. A JSON market snapshot. Key fields: latest_price, volatility, rsi, price_change_24h_pct,
    market_stats. Two different volatility numbers appear — do not confuse them:

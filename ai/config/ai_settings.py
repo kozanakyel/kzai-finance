@@ -21,6 +21,7 @@ from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
 from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
 from ai.prompts.simulation.engine_mapper_prompt import ENGINE_MAPPER_SYSTEM_PROMPT
 from ai.prompts.reporting.customer_narrative_prompt import CUSTOMER_NARRATIVE_SYSTEM_PROMPT
+from ai.prompts.reporting.weekly_review_prompt import WEEKLY_REVIEW_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
@@ -158,6 +159,18 @@ class AISettings(BaseModel):
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
             system_prompt=CUSTOMER_NARRATIVE_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=24000,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    # Plan 013: weekly review prose — the financial-expert / game-theorist
+    # weekly critique over the digest facts (EN canonical, 1 call/week).
+    WEEKLY_REVIEW_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=WEEKLY_REVIEW_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=24000,
             response_format={"type": "json_object"},

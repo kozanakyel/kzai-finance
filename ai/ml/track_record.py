@@ -85,6 +85,7 @@ def evaluate_track_record(
     latest_run_only: bool = True,
     engine_version: str | None = None,
     all_engines: bool = False,
+    bias_field: str = "short",
 ) -> TrackRecordReport:
     """Score simulation runs against realized price moves.
 
@@ -97,9 +98,15 @@ def evaluate_track_record(
         engine_version: pin a specific engine. None means "the newest present".
         all_engines: score every engine together. Incomparable by construction —
             the caller is expected to warn.
+        bias_field: which stored verdict to score — "short" (final_short_term_bias,
+            the next 1-2 daily closes; judge at horizon_days=1) or "medium"
+            (final_medium_term_bias, ~1 week; judge at horizon_days=7). The caller
+            picks a horizon that matches the question the bias answered.
 
     Returns a report whose rates are None wherever nothing could be measured.
     """
+    if bias_field not in ("short", "medium"):
+        raise ValueError(f"bias_field must be 'short' or 'medium', got {bias_field!r}")
     threshold = (
         FeatureEngineer.DIRECTION_THRESHOLD if threshold_pct is None else threshold_pct
     )
@@ -144,15 +151,18 @@ def evaluate_track_record(
 
         pct_change = (future - anchor) / anchor * 100
         realized = band_direction(pct_change, threshold)
-        predicted = BIAS_TO_DIRECTION.get(
-            record.final_short_term_bias.strip().lower(), "NEUTRAL"
+        stored_bias = (
+            record.final_medium_term_bias
+            if bias_field == "medium"
+            else record.final_short_term_bias
         )
+        predicted = BIAS_TO_DIRECTION.get(stored_bias.strip().lower(), "NEUTRAL")
         days.append(
             EvaluatedDay(
                 simulation_date=record.simulation_date,
                 run_id=record.run_id,
                 predicted=predicted,
-                predicted_bias=record.final_short_term_bias,
+                predicted_bias=stored_bias,
                 realized=realized,
                 hit=predicted == realized,
                 confidence=record.final_confidence,
@@ -205,6 +215,7 @@ def evaluate_track_record(
         symbol=symbol,
         horizon_days=horizon_days,
         threshold_pct=threshold,
+        bias_field=bias_field,
         engine_versions=sorted({r.engine_version for r in scored}),
         latest_run_only=latest_run_only,
         n_runs_available=n_available,

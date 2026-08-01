@@ -1,7 +1,7 @@
 # AI ML Guide
 
 ## Scope
-In-memory XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`) and the track-record evaluator (`track_record.py`). No DB, no LLM, no external I/O. The model is trained fresh each pipeline run; the evaluator scores already-fetched rows handed to it by the caller.
+In-memory XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`), the track-record evaluator (`track_record.py`) and the weekly digest builder (`weekly_digest.py`). No DB, no LLM, no external I/O. The model is trained fresh each pipeline run; the evaluator and digest score already-fetched rows handed to them by the caller.
 
 ## Rules
 1. **No model persistence** — trained fresh each run. Do not add `model.save()` or pickle logic; the pipeline is intentionally stateless.
@@ -12,3 +12,4 @@ In-memory XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`) and the track-re
 6. **Never add DB or LLM calls here** — this module must remain pure in-memory computation. `evaluate_track_record` takes `list[SimulationRunRecord]` + `list[DailyPrice]`; the caller (`main.py evaluate`, later the Streamlit page) owns the fetching.
 7. **The evaluator never invents a rate.** Zero evaluated days means `hit_rate is None`, not `0.0` — a fabricated zero reads as "wrong every time" when the truth is "not yet scored". Same rule as `core/analytics`.
 8. **Three policies exist to stop the number flattering itself** — engine segmentation (newest `engine_version` only), one run per day (latest wins; the log is append-only and same-day runs *do* disagree), and baselines scored on the identical day set. Do not add a code path that reports a hit rate without them. Design notes: [docs/plans/005-track-record-evaluator.md](../../docs/plans/005-track-record-evaluator.md).
+9. **The horizon must match the bias it scores.** `bias_field="short"` (`final_short_term_bias`, defined in the prompts as the next 1-2 daily closes) is judged at `horizon_days=1`; `bias_field="medium"` (`final_medium_term_bias`, ~1 week) at `horizon_days=7`. `weekly_digest.build_weekly_digest` adds a weekly *view* over `evaluate_track_record` — it must never introduce a second scoring rule, and the current week's medium calls stay pending (reported, not guessed) until they realize.

@@ -163,7 +163,18 @@ GA calibrates engine parameters (fitness = stylized-facts distance; walk-forward
 
 **Observation window (2026-07-25 → M4 start) — build is paused on purpose**
 Plan 010 closed the build backlog for the core-logic + demo scope. Until the data says otherwise,
-the work is *watching*, not coding:
+the work is *watching*, not coding.
+
+> **2026-08-01 correction ([plan 012](plans/012-weekly-evaluation-theta-fix.md)).** Week one of
+> watching caught two integrity problems: (1) the daily engine forecast had adopted θ from a
+> `fake:default` smoke calibration (the only MET row) — `fetch_latest_met` now excludes fake
+> sources and `engine-numeric-v2` restarts that clock on the tuned default θ; (2) "short term"
+> was never defined in the prompts — now pinned (short = next 1–2 daily closes, long = 1–2
+> weeks), restarting the LLM clock as `phase3b-horizons`. The operating cadence is now: daily
+> runs collect, **`main.py weekly-report` scores each closed week** (short@1d day by day,
+> medium@7d resolving one week later). The 07-27 cron run died silently after start — that day
+> is lost (no-backfill); a second scheduled attempt later in the evening is cheap insurance
+> (`--skip-if-exists` makes it idempotent).
 
 - **Two track records accrue daily** via `scripts/daily_run.py`: the LLM chain (`phase3a-ws4`,
   ~$0.035/day) and the numeric engine (`engine-numeric-v1`, ~$0.005/day with the mapper). First

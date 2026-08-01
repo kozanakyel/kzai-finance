@@ -48,6 +48,15 @@ if not runs:
 llm_runs = [r for r in runs if r.engine_version == SIMULATION_ENGINE_VERSION]
 engine_runs = [r for r in runs if r.engine_version == ENGINE_FORECAST_VERSION]
 latest = (llm_runs or runs)[-1]
+if not llm_runs:
+    # An engine-version bump resets this filter to empty until the next daily
+    # run lands. Falling back is fine — doing it silently is not (plan 012).
+    st.warning(
+        f"No runs stored yet for the current engine version "
+        f"`{SIMULATION_ENGINE_VERSION}` — showing the most recent run from "
+        f"`{latest.engine_version}` instead. The next daily run starts the new "
+        f"version's record."
+    )
 
 # ── Verdict ──────────────────────────────────────────────────────────────────
 left, right = st.columns([3, 2], gap="large")

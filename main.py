@@ -193,8 +193,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     evaluate_parser.add_argument("--symbol", default=settings.default_symbol)
     evaluate_parser.add_argument(
-        "--horizon", type=int, default=1,
-        help="Days forward each verdict is judged over (default: %(default)s)",
+        "--bias", choices=("short", "medium"), default="short",
+        help="Which stored verdict to score: short = final_short_term_bias "
+             "(next 1-2 daily closes), medium = final_medium_term_bias (~1 week). "
+             "(default: %(default)s)",
+    )
+    evaluate_parser.add_argument(
+        "--horizon", type=int, default=None,
+        help="Days forward each verdict is judged over "
+             "(default: 1 for --bias short, 7 for --bias medium)",
     )
     evaluate_parser.add_argument(
         "--window", type=int, default=None,
@@ -218,6 +225,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="Mix all engine versions. Incomparable by construction — prints a warning.",
     )
     evaluate_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
+
+    weekly_parser = subparsers.add_parser(
+        "weekly-report",
+        help="Weekly evaluation digest: this week's daily verdicts scored day by day "
+             "plus the week-level medium-term calls (zero LLM cost).",
+    )
+    weekly_parser.add_argument("--symbol", default=settings.default_symbol)
+    weekly_parser.add_argument(
+        "--week-ending", type=date.fromisoformat, default=None,
+        help="Last day of the 7-day window, YYYY-MM-DD (default: yesterday, so the "
+             "digest scores a fully closed week of next-day moves)",
+    )
+    weekly_parser.add_argument(
+        "--engine", default=None,
+        help="Pin a specific engine_version (default: the newest present).",
+    )
+    weekly_parser.add_argument(
+        "--threshold", type=float, default=None,
+        help="UP/DOWN band edge in percent "
+             f"(default: FeatureEngineer.DIRECTION_THRESHOLD = {FeatureEngineer.DIRECTION_THRESHOLD})",
+    )
+    weekly_parser.add_argument(
+        "--md-out", default=None,
+        help="Markdown output path (default: outputs/weekly/<SYMBOL>/week_<END>.md)",
+    )
+    weekly_parser.add_argument(
+        "--narrative", action="store_true", default=False,
+        help="Add the financial-expert weekly review prose — spends exactly ONE "
+             "mini-class LLM call (~$0.01). Without it the report is $0.",
+    )
 
     engine_parser = subparsers.add_parser(
         "engine-realism",
@@ -414,7 +451,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
-        "analysis", "report", "simulation", "metrics", "evaluate",
+        "analysis", "report", "simulation", "metrics", "evaluate", "weekly-report",
         "engine-realism", "engine-map", "engine-calibrate", "engine-forecast",
         "customer-report",
     }:
@@ -1537,20 +1574,26 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
         print(f"No stored simulation runs for {args.symbol}. Run `main.py simulation` first.")
         return
 
+    # The horizon must match the question the bias answered: short-term bias is
+    # defined as the next 1-2 daily closes, medium-term as ~1 week.
+    horizon = args.horizon if args.horizon else (7 if args.bias == "medium" else 1)
+
     report = evaluate_track_record(
         simulations=simulations,
         prices=prices,
-        horizon_days=args.horizon,
+        horizon_days=horizon,
         threshold_pct=args.threshold,
         latest_run_only=not args.all_runs,
         engine_version=args.engine,
         all_engines=args.all_engines,
+        bias_field=args.bias,
     )
 
     _sep()
     print("  TRACK RECORD")
     _sep()
     print(f"  Symbol           : {report.symbol}")
+    print(f"  Bias scored      : {report.bias_field}-term")
     print(f"  Horizon          : {report.horizon_days}d   "
           f"Threshold: +/-{report.threshold_pct:.2f}%")
     print(f"  Engine(s) scored : {', '.join(report.engine_versions) or 'n/a'}")
@@ -1610,6 +1653,157 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
         with open(args.json_out, "w", encoding="utf-8") as handle:
             json.dump(report.model_dump(), handle, ensure_ascii=False, indent=2, default=str)
         print(f"  JSON written to {args.json_out}")
+
+
+async def handle_weekly_report_command(args: argparse.Namespace) -> None:
+    """Weekly evaluation digest. Reads the DB only — zero cost.
+
+    The weekly process: the daily cron collects runs; this command scores the
+    week. Default window ends *yesterday* so every next-day move in it has had a
+    chance to realize; this week's medium-term (7-day) calls stay pending until
+    next week's digest and are reported as such, never guessed.
+    """
+    from datetime import timedelta
+    from pathlib import Path
+
+    from ai.ml.weekly_digest import build_weekly_digest
+
+    week_ending = args.week_ending or (date.today() - timedelta(days=1))
+
+    store = DataStore()
+    await store.initialize()
+    simulations = await store.fetch_all_simulations(args.symbol)
+    prices = await store.fetch_all_prices(args.symbol)
+
+    if not simulations:
+        print(f"No stored simulation runs for {args.symbol}. Run `main.py simulation` first.")
+        return
+
+    digest = build_weekly_digest(
+        simulations=simulations,
+        prices=prices,
+        week_ending=week_ending,
+        engine_version=args.engine,
+        threshold_pct=args.threshold,
+    )
+
+    from ai.chains.weekly_report_chain import weekly_review_facts
+    from ai.ml.track_record import evaluate_track_record
+
+    cumulative = None
+    if digest.engine_version:
+        try:
+            cumulative = evaluate_track_record(
+                simulations, prices, engine_version=digest.engine_version
+            )
+        except Exception:
+            cumulative = None
+
+    # Facts are pure and $0 — they feed the behavioral-calls tables (MM/GT per
+    # day, next-week scenarios) whether or not the narrative is paid for.
+    facts = weekly_review_facts(digest, simulations, cumulative=cumulative)
+
+    review = None
+    if args.narrative:
+        from ai.chains.weekly_report_chain import generate_weekly_review
+
+        facts, review = await generate_weekly_review(
+            store, digest, simulations, cumulative=cumulative
+        )
+
+    from ai.chains.weekly_report_chain import render_weekly_markdown
+
+    markdown = render_weekly_markdown(digest, review, facts)
+    week_move = (
+        f"{digest.week_pct:+.2f}% ({digest.week_realized})"
+        if digest.week_pct is not None
+        else "pending (missing a close)"
+    )
+    calls_note = (
+        "One narrative LLM call; every figure comes from the digest."
+        if review is not None and not review.fallback
+        else "Zero LLM calls."
+    )
+
+    md_path = Path(
+        args.md_out
+        or Path("outputs") / "weekly" / digest.symbol / f"week_{digest.week_end}.md"
+    )
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # A $0 digest-only run must not clobber a narrative report already on disk:
+    # the narrative cost an LLM call and the digest numbers inside it are the
+    # same ones this run just recomputed.
+    keep_existing = (
+        review is None
+        and md_path.exists()
+        and "## Weekly review" in md_path.read_text(encoding="utf-8")
+    )
+    pdf_path = None
+    if not keep_existing:
+        md_path.write_text(markdown, encoding="utf-8")
+        # PDF alongside the MD — pure reportlab, $0. A failed render must not
+        # sink the report that already exists on disk.
+        try:
+            from infra.reporting.weekly_pdf_renderer import WeeklyPdfRenderer
+
+            pdf_path = WeeklyPdfRenderer().write_weekly(
+                digest, review, md_path.parent, facts=facts
+            )
+        except Exception as exc:
+            print(f"  WARNING: weekly PDF render failed ({exc!r}) — markdown still written")
+
+    _sep()
+    print("  WEEKLY EVALUATION DIGEST")
+    _sep()
+    print(f"  Symbol         : {digest.symbol}")
+    print(f"  Week           : {digest.week_start} -> {digest.week_end}")
+    print(f"  Engine         : {digest.engine_version or 'n/a'}")
+    print(f"  Days with runs : {len(digest.days)} of 7"
+          + (f"  ({digest.n_missed_days} missed)" if digest.n_missed_days else ""))
+    print(f"  Week move      : {week_move}")
+    _sep("-")
+    print(f"  {'Date':<12}{'short':>9}{'medium':>9}{'conf':>7}{'next-day':>16}{'hit':>5}")
+    for row in digest.days:
+        move = (
+            f"{row.next_day_pct:+.2f}% {row.next_day_realized}"
+            if row.next_day_pct is not None
+            else "pending"
+        )
+        hit = "-" if row.short_hit is None else ("OK" if row.short_hit else "X")
+        print(f"  {str(row.simulation_date):<12}{row.short_bias:>9}{row.medium_bias:>9}"
+              f"{row.confidence:>7.0%}{move:>16}{hit:>5}")
+    _sep("-")
+    if digest.short_report and digest.short_report.n_evaluated:
+        print(f"  Short-term this week : {_fmt_rate(digest.short_report.hit_rate)}"
+              f" on {digest.short_report.n_evaluated} day(s)")
+    else:
+        print("  Short-term this week : nothing scoreable yet")
+    if digest.medium_report and digest.medium_report.n_evaluated:
+        print(f"  Medium-term (7d)     : {_fmt_rate(digest.medium_report.hit_rate)}"
+              f" on {digest.medium_report.n_evaluated} day(s)")
+    else:
+        pending = (
+            digest.medium_report.n_skipped_no_realized_price if digest.medium_report else 0
+        )
+        print(f"  Medium-term (7d)     : pending ({pending} call(s) resolve next week)")
+    if review is not None:
+        _sep("-")
+        print("  WEEKLY REVIEW"
+              + ("  (template fallback — LLM unavailable)" if review.fallback else ""))
+        print(f"  {review.headline}")
+        for item in review.watch_items:
+            print(f"    watch: {item}")
+    _sep("-")
+    if keep_existing:
+        print(f"  Existing report at {md_path} already has the narrative — kept as is.")
+        print("  Re-run with --narrative to regenerate the review (1 LLM call).")
+    else:
+        print(f"  Markdown written to {md_path}")
+        if pdf_path is not None:
+            print(f"  PDF written to      {pdf_path}")
+    print(f"  {calls_note} For informational purposes only. Not financial advice.")
+    _sep()
 
 
 async def handle_customer_report_command(
@@ -1674,6 +1868,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_metrics_command(args)
     if args.command == "evaluate":
         return await handle_evaluate_command(args)
+    if args.command == "weekly-report":
+        return await handle_weekly_report_command(args)
     if args.command == "engine-realism":
         return await handle_engine_realism_command(args)
     if args.command == "engine-map":

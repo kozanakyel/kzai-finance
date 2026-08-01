@@ -530,13 +530,20 @@ class CalibrationRepository(ICalibrationRepository):
         return calibration_mapper.orm_to_domain(row) if row else None
 
     async def fetch_latest_met(self, symbol: str) -> CalibrationRunRecord | None:
-        """Newest MET run — the θ that daily flows adopt; None means default θ."""
+        """Newest MET run on real price data — the θ that daily flows adopt.
+
+        None means default θ. Runs whose ``source`` starts with ``fake:`` are
+        smoke/test artifacts calibrated against synthetic closes; adopting one
+        in production would steer the daily forecast with a θ that never saw a
+        real market, so they are excluded here no matter what their verdict says.
+        """
         stmt = (
             select(CalibrationORM)
             .where(
                 and_(
                     CalibrationORM.symbol == symbol,
                     CalibrationORM.verdict == "MET",
+                    CalibrationORM.source.notlike("fake:%"),
                 )
             )
             .order_by(
