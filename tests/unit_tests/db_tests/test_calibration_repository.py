@@ -189,6 +189,36 @@ async def test_fetch_latest_met_skips_not_met_runs() -> None:
 
 
 @pytest.mark.asyncio
+async def test_fetch_latest_met_ignores_fake_source_runs() -> None:
+    """A MET verdict earned on synthetic closes must never steer production.
+
+    Regression test for the 2026-07-25 → 08-01 incident: a `fake:default` smoke
+    run was the only MET row, so every daily engine forecast adopted a θ that
+    had never seen a real market.
+    """
+    symbol = _symbol()
+    day = date(2026, 7, 25)
+    fake_met = _record(
+        symbol, day, source="fake:default",
+        generated_at=datetime(2026, 7, 25, 14, 0, 0),   # newer than the real one
+    )
+    real_not_met = _record(symbol, day, source="binance", verdict="NOT MET")
+    try:
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.calibrations is not None
+            await uow.calibrations.upsert_many([fake_met, real_not_met])
+
+        async with SqlAlchemyUnitOfWork() as uow:
+            assert uow.calibrations is not None
+            latest_met = await uow.calibrations.fetch_latest_met(symbol)
+
+        # The fake MET is excluded and the real run is NOT MET -> default θ.
+        assert latest_met is None
+    finally:
+        await _cleanup(symbol)
+
+
+@pytest.mark.asyncio
 async def test_fetch_latest_met_returns_none_when_nothing_met() -> None:
     symbol = _symbol()
     day = date(2026, 7, 25)

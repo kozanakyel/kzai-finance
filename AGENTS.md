@@ -19,7 +19,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **Phase 1 (analysis + report):** price → news → sentiment → XGBoost prediction → web-research → report writer → Markdown/PDF artifacts.
 - **Phase 2 (simulation, optional):** a `MarketSnapshot` drives behavioral personality agents → population pressure → market-maker + game-theory analysis → `SimulationResult`.
 
-The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `metrics`, `evaluate`, `engine-realism`, and `engine-map` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
+The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `metrics`, `evaluate`, `weekly-report`, `engine-realism`, `engine-map`, `engine-calibrate`, `engine-forecast`, and `customer-report` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.

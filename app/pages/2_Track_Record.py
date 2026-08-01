@@ -29,7 +29,16 @@ st.caption(
 # ── Controls (mirror the evaluate CLI flags) ─────────────────────────────────
 symbols = get_symbols()
 symbol = st.sidebar.selectbox("Symbol", symbols, index=0)
-horizon = st.sidebar.slider("Horizon (days)", 1, 7, 1)
+bias_choice = st.sidebar.radio(
+    "Verdict scored", ["short-term (1d)", "medium-term (7d)"],
+    help="Short-term bias answers 'the next 1-2 daily closes'; medium-term "
+    "answers '~1 week'. The horizon below defaults to match — scoring a bias "
+    "against a horizon it never claimed is a category error (plan 012).",
+)
+bias_field = "medium" if bias_choice.startswith("medium") else "short"
+horizon = st.sidebar.slider(
+    "Horizon (days)", 1, 7, 7 if bias_field == "medium" else 1
+)
 all_runs = st.sidebar.toggle(
     "Score all runs per day", value=False,
     help="Default keeps the latest run per day — same-day runs genuinely disagree, "
@@ -48,6 +57,7 @@ report = get_track_record(
     latest_run_only=not all_runs,
     engine_version=None if engine_choice in ("newest only", "mix all (not comparable)") else engine_choice,
     all_engines=engine_choice == "mix all (not comparable)",
+    bias_field=bias_field,
 )
 
 if report is None:
@@ -75,7 +85,8 @@ p4.metric("Not yet scoreable", report.n_skipped_no_realized_price,
           help="No realized close yet — tomorrow's data scores today's run.")
 p5.metric("Evaluated days", report.n_evaluated)
 st.caption(f"Engines scored: {', '.join(report.engine_versions) or 'n/a'} · "
-           f"threshold ±{report.threshold_pct:.2f}% · horizon {report.horizon_days}d")
+           f"{report.bias_field}-term bias · threshold ±{report.threshold_pct:.2f}% · "
+           f"horizon {report.horizon_days}d")
 
 # ── Headline + baselines ─────────────────────────────────────────────────────
 st.divider()

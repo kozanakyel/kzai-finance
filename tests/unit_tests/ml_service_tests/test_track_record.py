@@ -39,6 +39,7 @@ def _run(
     ml_prediction: str = "NEUTRAL",
     engine: str = ENGINE,
     generated_at: datetime | None = None,
+    medium_bias: str | None = None,
 ) -> SimulationRunRecord:
     return SimulationRunRecord(
         run_id=uuid4(),
@@ -47,7 +48,7 @@ def _run(
         generated_at=generated_at or datetime(2026, 6, 1 + day_offset, 12, 0, 0),
         engine_version=engine,
         final_short_term_bias=bias,
-        final_medium_term_bias=bias,
+        final_medium_term_bias=medium_bias if medium_bias is not None else bias,
         final_confidence=confidence,
         total_buy_pressure=0.4, total_sell_pressure=0.3, total_hold_percentage=0.3,
         weighted_capital_flow=0.1, dominant_emotion="greed", net_market_bias="bullish",
@@ -246,3 +247,34 @@ def test_missing_anchor_price_falls_back_to_the_stored_latest_price() -> None:
 )
 def test_banding_boundaries_are_exclusive(pct: float, expected: str) -> None:
     assert band_direction(pct, 1.0) == expected
+
+
+def test_bias_field_medium_scores_the_medium_term_verdict() -> None:
+    # Short says bearish (a miss vs the +5% move); medium says bullish (a hit).
+    runs = [_run(0, "bearish", medium_bias="bullish")]
+    short = evaluate_track_record(runs, _prices(CLOSES), bias_field="short")
+    medium = evaluate_track_record(runs, _prices(CLOSES), bias_field="medium")
+
+    assert short.bias_field == "short"
+    assert short.hit_rate == pytest.approx(0.0)
+    assert medium.bias_field == "medium"
+    assert medium.hit_rate == pytest.approx(1.0)
+    assert medium.days[0].predicted_bias == "bullish"
+
+
+def test_bias_field_medium_with_weekly_horizon() -> None:
+    # 100 -> 106 over 5 days: the 5-day horizon realizes UP even though the
+    # first next-day move is DOWN. The medium verdict is judged on the former.
+    closes = [100.0, 98.0, 99.0, 101.0, 103.0, 106.0]
+    runs = [_run(0, "bearish", medium_bias="bullish")]
+    report = evaluate_track_record(
+        runs, _prices(closes), horizon_days=5, bias_field="medium"
+    )
+    assert report.n_evaluated == 1
+    assert report.days[0].realized == "UP"
+    assert report.hit_rate == pytest.approx(1.0)
+
+
+def test_bias_field_rejects_unknown_values() -> None:
+    with pytest.raises(ValueError):
+        evaluate_track_record([], [], bias_field="long")

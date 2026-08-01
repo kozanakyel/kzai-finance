@@ -112,6 +112,7 @@ def get_track_record(
     latest_run_only: bool = True,
     engine_version: str | None = None,
     all_engines: bool = False,
+    bias_field: str = "short",
 ) -> TrackRecordReport | None:
     """Score stored runs against realized prices — pure in-memory, zero cost.
 
@@ -128,6 +129,7 @@ def get_track_record(
         latest_run_only=latest_run_only,
         engine_version=engine_version,
         all_engines=all_engines,
+        bias_field=bias_field,
     )
 
 

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import streamlit as st
 
+from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.schemas.simulation.simulation_result import SimulationResult
 from app.components import charts
 from app.components.ui import (
@@ -42,10 +43,23 @@ if not runs:
 # Newest first; same-day runs are distinct entries — the log is append-only.
 ordered = sorted(runs, key=lambda r: (r.simulation_date, r.generated_at), reverse=True)
 labels = [
-    f"{r.simulation_date} · {r.final_short_term_bias} · run {str(r.run_id)[:8]}"
+    f"{r.simulation_date} · {r.final_short_term_bias} · {r.engine_version} "
+    f"· run {str(r.run_id)[:8]}"
     for r in ordered
 ]
-choice = st.sidebar.selectbox("Run", labels, index=0)
+# Default to the newest LLM-chain run: this page is the full behavioral
+# breakdown (personalities, MM, game theory), which a numeric-forecast row
+# cannot render — defaulting to one opened the page on a degraded view.
+default_index = next(
+    (
+        i
+        for i, r in enumerate(ordered)
+        if r.engine_version != ENGINE_FORECAST_VERSION
+        and not r.engine_version.startswith("engine-numeric")
+    ),
+    0,
+)
+choice = st.sidebar.selectbox("Run", labels, index=default_index)
 record = ordered[labels.index(choice)]
 
 try:

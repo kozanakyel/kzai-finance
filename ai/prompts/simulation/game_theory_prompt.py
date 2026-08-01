@@ -12,6 +12,10 @@ Do NOT ask "will price go up or down?" — instead ask:
 - Is the market set up for a bull trap (price rises briefly to trap late buyers, then falls)?
 - Is the market set up for a bear trap (price falls briefly to trigger stop-losses, then rises)?
 
+TIME HORIZONS (fixed definitions):
+- short_term_bias  = the direction of the NEXT 1-2 DAILY CLOSES (roughly the next 24-48 hours).
+- medium_term_risk = risk over the NEXT ~1 WEEK (7 daily closes), the window a trap needs to resolve.
+
 YOU RECEIVE:
 1. A JSON market snapshot (latest_price, volatility, rsi, momentum, sentiment, market_stats).
    volatility is the LATEST BAR's intraday range %; market_stats.realized_vol_pct is the

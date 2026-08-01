@@ -87,6 +87,10 @@ class TrackRecordReport(BaseModel):
     symbol: str
     horizon_days: int
     threshold_pct: float
+    # Which stored verdict was scored: "short" = final_short_term_bias (defined as
+    # the next 1-2 daily closes), "medium" = final_medium_term_bias (~1 week).
+    # A report only makes sense when the horizon matches the bias it scores.
+    bias_field: str = "short"
     engine_versions: list[str] = Field(default_factory=list)
     latest_run_only: bool = True
 
@@ -113,3 +117,48 @@ class TrackRecordReport(BaseModel):
     def is_statistically_credible(self) -> bool:
         """False while the sample is too small for the hit rate to mean anything."""
         return self.n_evaluated >= MIN_CREDIBLE_SAMPLE
+
+
+class WeeklyDayRow(BaseModel):
+    """One day of the week as the weekly digest presents it.
+
+    Unlike ``EvaluatedDay`` this carries *both* stored biases side by side, and
+    its outcome fields stay ``None`` until the market has realized them — the
+    digest for the current week is expected to contain pending rows.
+    """
+
+    simulation_date: date
+    short_bias: str
+    medium_bias: str
+    confidence: float
+    next_day_pct: float | None = None       # close-to-close move the day after
+    next_day_realized: str | None = None    # UP | DOWN | NEUTRAL once known
+    short_hit: bool | None = None
+
+
+class WeeklyDigest(BaseModel):
+    """A seven-day evaluation window over one engine's stored runs.
+
+    The weekly process: daily runs keep collecting data; once a week this digest
+    scores the week that just closed. Short-term verdicts are judged day by day
+    at a 1-day horizon; medium-term verdicts at a 7-day horizon (so the current
+    week's medium calls resolve in next week's digest — reported as pending, not
+    dropped). Both embedded reports inherit every honesty policy of
+    ``TrackRecordReport``: same baselines, same nullable rates, same exclusion
+    accounting.
+    """
+
+    symbol: str
+    week_start: date
+    week_end: date
+    engine_version: str | None = None
+    days: list[WeeklyDayRow] = Field(default_factory=list)
+    n_missed_days: int = 0                  # calendar days in the window with no run
+
+    # Realized move of the week itself: close(week_end) vs close(week_start).
+    week_pct: float | None = None
+    week_realized: str | None = None
+
+    # Week-scoped scoring (only this week's runs).
+    short_report: TrackRecordReport | None = None
+    medium_report: TrackRecordReport | None = None

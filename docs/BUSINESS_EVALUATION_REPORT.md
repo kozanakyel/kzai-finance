@@ -5,7 +5,7 @@
 > engineer, business manager, and customer. It also evaluates the **monza** marketing website as a
 > product-management artifact.
 >
-> **Prepared:** 2026-07-25 · **Supersedes:** [MARKET_VIABILITY_REPORT.md](MARKET_VIABILITY_REPORT.md)
+> **Prepared:** 2026-07-25 · **Supersedes:** the 2026-07-01 market viability baseline (removed 2026-08-01 — see §11; recoverable from git history)
 > (2026-07-01 — kept as the historical baseline; the delta between the two documents is itself
 > evidence of execution).
 >
@@ -609,15 +609,18 @@ expert eyes:
 
 ## 11. Decision on the old viability report
 
-Options considered for [MARKET_VIABILITY_REPORT.md](MARKET_VIABILITY_REPORT.md) (2026-07-01):
+Options considered for `MARKET_VIABILITY_REPORT.md` (2026-07-01):
 
-- **Delete** — rejected. This project's brand is an append-only track record; deleting the day-0
-  assessment would contradict the product's own philosophy, and the July→now delta (§2) is
-  marketing-grade evidence of execution.
+- **Delete** — rejected at the time (append-only philosophy).
 - **Edit in place** — rejected. Rewriting a dated assessment blurs what was known when — the same
   reason `simulation_runs` forbids overwrites.
-- **Supersede (chosen)** — the old report keeps its date and content with a banner pointing here;
-  this report owns the current view and is the living document going forward.
+- **Supersede (chosen 2026-07-25)** — the old report kept its date and content with a banner
+  pointing here.
+
+**Reversal (2026-08-01, owner's decision):** the file was removed from the docs tree to reduce
+doc clutter during the observation window. The full text remains recoverable in git history
+(any commit at or before `5b66a50`); the §2 delta table in this report preserves its key claims.
+This paragraph exists so the removal is a recorded decision, not a silent disappearance.
 
 ---
 

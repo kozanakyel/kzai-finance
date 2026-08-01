@@ -35,7 +35,10 @@ logger = get_logger("ai.chains.financial_simulation")
 # change: runs produced by different engine versions are not comparable, and the
 # track-record evaluator has to be able to segment them. WS4 rewrote the market
 # maker and game theory prompts, so anything older than this is a different engine.
-SIMULATION_ENGINE_VERSION = "phase3a-ws4"
+# phase3b-horizons pinned explicit horizons into the MM/GT prompts (short-term =
+# next 1-2 daily closes, long-term = 1-2 weeks) — before that the LLM chose its
+# own meaning of "short term" each day, so earlier biases answer a fuzzier question.
+SIMULATION_ENGINE_VERSION = "phase3b-horizons"
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric

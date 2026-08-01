@@ -36,9 +36,12 @@ from infra.libs.logger import get_logger
 
 logger = get_logger("ai.chains.engine_forecast")
 
-# Bumped whenever the forecast derivation, horizons or seed convention change:
-# rows from different versions are not comparable and the evaluator segments on it.
-ENGINE_FORECAST_VERSION = "engine-numeric-v1"
+# Bumped whenever the forecast derivation, horizons, seed convention — or the θ
+# basis — change: rows from different versions are not comparable and the
+# evaluator segments on it. v2: `fetch_latest_met` now excludes `fake:*`-source
+# calibrations, so the base θ reverted from a synthetic-data artifact (all of
+# v1's rows, 2026-07-25 → 07-31) to the realism-tuned default.
+ENGINE_FORECAST_VERSION = "engine-numeric-v2"
 
 SHORT_HORIZON_STEPS = 1
 MEDIUM_HORIZON_STEPS = 7

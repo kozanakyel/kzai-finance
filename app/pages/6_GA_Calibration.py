@@ -74,21 +74,37 @@ if not runs:
     st.stop()
 
 # ── Run selector ─────────────────────────────────────────────────────────────
+def _source_of(run: dict) -> str | None:
+    """Data source of a run, when knowable (DB rows always carry it)."""
+    return run["db_record"].source if run["db_record"] is not None else None
+
+
+def _is_synthetic(run: dict) -> bool:
+    return (_source_of(run) or "").startswith("fake:")
+
+
 with st.sidebar:
     st.subheader("Calibration runs")
     def _label(run: dict) -> str:
+        fake_mark = "  ⚠ synthetic data" if _is_synthetic(run) else ""
         if run["path"] is None:
-            return f"{run['name']}  (complete, DB record)"
+            return f"{run['name']}  (complete, DB record){fake_mark}"
         state = "complete" if run["complete"] else "in progress"
         db_mark = " ✓DB" if run["db_record"] is not None else ""
-        return f"{run['name']}  ({state}, {run['generations_logged']} gen{db_mark})"
+        return f"{run['name']}  ({state}, {run['generations_logged']} gen{db_mark}){fake_mark}"
 
     labels = {run["name"]: _label(run) for run in runs}
+    # Default to the newest run on REAL data — a fake-source smoke run must
+    # never be the first thing this page presents (the plan 012 incident).
+    default_index = next(
+        (i for i, r in enumerate(runs) if not _is_synthetic(r)), 0
+    )
     # Stable key: without it, a live run logging a new generation would reset
     # the widget to the newest run on every ~30s cache refresh.
     chosen_name = st.selectbox(
         "Run",
         [run["name"] for run in runs],
+        index=default_index,
         format_func=lambda name: labels[name],
         key="ga_run_select",
     )
@@ -118,11 +134,24 @@ if result is None:
     )
 else:
     verdict_met = result["verdict"] == "MET"
-    if verdict_met:
+    run_source = _source_of(run) or result.get("source", "")
+    if str(run_source).startswith("fake:"):
+        st.warning(
+            f"**Synthetic-data run** (`source: {run_source}`) — this calibration "
+            "never saw a real market, so its verdict says nothing about the M3 "
+            "exit criterion. Smoke/test artifact only; production θ adoption "
+            "excludes it (plan 012)."
+        )
+    if verdict_met and not str(run_source).startswith("fake:"):
         st.success(
             "**Exit criterion (M3) MET** — the calibrated θ beats the tuned "
             "default on the holdout window it never saw (fresh seeds, most "
             "recent closes)."
+        )
+    elif verdict_met:
+        st.info(
+            "**Walk-forward gate passed within the synthetic data** — reported "
+            "for completeness; it does not claim the M3 exit criterion."
         )
     else:
         st.error(
@@ -151,6 +180,7 @@ else:
         f"{result['elapsed_seconds'] / 60:.1f} min",
         help="Pure numpy + stdlib stylized facts. Zero LLM calls.",
     )
+    st.caption(f"Price-data source: `{run_source or 'unknown'}`")
 
 # ── Convergence ──────────────────────────────────────────────────────────────
 st.subheader("Convergence")
