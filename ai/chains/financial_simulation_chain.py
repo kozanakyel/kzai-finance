@@ -41,7 +41,11 @@ logger = get_logger("ai.chains.financial_simulation")
 # phase3b-nullsent made the five sentiment fields nullable (a missing sentiment
 # row now serializes as null instead of a fake-neutral 0.0) and taught every
 # prompt to treat null as missing data — earlier runs saw invented neutrality.
-SIMULATION_ENGINE_VERSION = "phase3b-nullsent"
+# phase3c-newspaper (plan 014) put the day's distilled multi-source newspaper
+# into the context, sliced per archetype — the personalities now read real,
+# differentiated news instead of 3x120 chars of summary fragments, so earlier
+# runs decided from materially thinner information.
+SIMULATION_ENGINE_VERSION = "phase3c-newspaper"
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
@@ -82,8 +86,16 @@ def _build_market_stats(closes: list[float]) -> ContextMarketStats | None:
     )
 
 
-def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
-    """Convert a MarketSnapshot into a SimulationContext for the simulation chain."""
+def build_simulation_context(
+    snapshot: MarketSnapshot,
+    newspaper_digest: dict[str, str | None] | None = None,
+) -> SimulationContext:
+    """Convert a MarketSnapshot into a SimulationContext for the simulation chain.
+
+    ``newspaper_digest`` is the day's distilled paper (plan 014) — optional by
+    design: the newspaper is enrichment, and its absence is disclosed as a
+    warning, never faked or blocked on.
+    """
     latest = snapshot.latest_price
     previous = snapshot.previous_price
     latest_sentiment = snapshot.latest_sentiment
@@ -94,6 +106,10 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
     # null is the absence of one. Prompts are told to treat null as missing.
     if latest_sentiment is None:
         warnings.append("No sentiment data available — sentiment fields are null")
+    if newspaper_digest is None:
+        warnings.append(
+            "No newspaper digest available — personalities read summary news only"
+        )
     sentiment_fields = {
         "overall_sentiment": latest_sentiment.overall_sentiment if latest_sentiment else None,
         "politics_sentiment": latest_sentiment.politics_sentiment if latest_sentiment else None,
@@ -117,6 +133,7 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
             price_change_7d_pct=0.0,
             volatility=0.0,
             **sentiment_fields,
+            newspaper_digest=newspaper_digest,
             ml_prediction="NEUTRAL",
             ml_confidence=0.5,
             warnings=warnings,
@@ -150,6 +167,7 @@ def build_simulation_context(snapshot: MarketSnapshot) -> SimulationContext:
         market_stats=market_stats,
         **sentiment_fields,
         news_headlines=news_headlines,
+        newspaper_digest=newspaper_digest,
         ml_prediction=prediction.predicted_direction.value if prediction else "NEUTRAL",
         ml_confidence=prediction.confidence if prediction else 0.5,
         warnings=warnings,
@@ -227,16 +245,25 @@ class FinancialSimulationChain:
         self._game_theorist    = GameTheoristAgent()
         self._report_agent     = SimulationReportAgent()
 
-    async def run(self, snapshot: MarketSnapshot) -> SimulationResult:
-        """Run the full simulation pipeline from a MarketSnapshot."""
+    async def run(
+        self,
+        snapshot: MarketSnapshot,
+        newspaper_digest: dict[str, str | None] | None = None,
+    ) -> SimulationResult:
+        """Run the full simulation pipeline from a MarketSnapshot.
+
+        ``newspaper_digest`` (plan 014) is optional enrichment — the caller
+        fetches/creates the day's paper via ``daily_newspaper_chain`` and passes
+        its digest; ``None`` runs exactly as before with a disclosed warning.
+        """
         warnings: list[str] = list(snapshot.warnings)
 
         logger.info(
-            "simulation_chain_start symbol=%s date=%s",
-            snapshot.symbol, snapshot.report_date,
+            "simulation_chain_start symbol=%s date=%s newspaper=%s",
+            snapshot.symbol, snapshot.report_date, newspaper_digest is not None,
         )
 
-        context = build_simulation_context(snapshot)
+        context = build_simulation_context(snapshot, newspaper_digest=newspaper_digest)
         # Degraded-context disclosures (missing price/sentiment) must reach the
         # persisted result, not die inside the builder.
         warnings.extend(context.warnings)

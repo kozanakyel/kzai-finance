@@ -13,10 +13,31 @@ def test_schema_has_expected_tables():
         "prices",
         "news",
         "sentiments",
+        "daily_newspapers",
         "simulation_runs",
         "calibration_runs",
         "vector_databases",
     }
+
+
+def test_daily_newspapers_is_a_per_day_input_table():
+    """Composite (symbol, date) PK — the OPPOSITE of the append-only run logs.
+
+    The newspaper is input data like prices/news/sentiments: re-creating a day's
+    paper overwrites it. If this ever grows a UUID PK, someone has confused it
+    with the verdict logs.
+    """
+    papers = Base.metadata.tables["daily_newspapers"]
+    assert [c.name for c in papers.primary_key] == ["symbol", "date"]
+
+
+def test_daily_newspapers_migration_exists():
+    migration = Path("alembic/versions/20260801_0005_add_daily_newspapers.py")
+    assert migration.exists()
+    content = migration.read_text(encoding="utf-8")
+    assert "op.create_table(" in content
+    assert '"daily_newspapers"' in content
+    assert 'down_revision = "20260725_0004"' in content
 
 
 def test_simulation_runs_is_an_append_only_log():

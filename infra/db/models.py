@@ -58,6 +58,31 @@ class SentimentORM(Base):
     __table_args__ = (Index("ix_sentiments_symbol_date", "symbol", "date"),)
 
 
+class DailyNewspaperORM(Base):
+    """Daily multi-source newspaper (plan 014).
+
+    A per-day INPUT table like `prices`/`news`/`sentiments`: composite
+    `(symbol, date)` PK, upsert-on-conflict. Not append-only — re-creating a
+    day's paper overwrites it.
+    """
+
+    __tablename__ = "daily_newspapers"
+
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    # {theme: condensed text | None} — None = source failed / nothing usable.
+    digest = mapped_column(JSONB, nullable=False)
+    queries = mapped_column(JSONB, nullable=False)
+    # Full NewspaperResult dump: audit trail + re-distillation source.
+    payload = mapped_column(JSONB, nullable=False)
+    warnings = mapped_column(JSONB, nullable=False)
+    sources_ok: Mapped[int] = mapped_column(Integer, nullable=False)
+    sources_total: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    __table_args__ = (Index("ix_daily_newspapers_symbol_date", "symbol", "date"),)
+
+
 class SimulationORM(Base):
     """Append-only simulation run log.
 

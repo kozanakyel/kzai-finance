@@ -66,6 +66,9 @@ from infra.libs.logger import get_logger  # noqa: E402
 # the --dry-run estimate, so an imprecise figure is harmless — but re-measure it
 # against the provider dashboard before quoting it anywhere that matters.
 ESTIMATED_USD_PER_RUN = 0.035
+# Plan 014 newspaper: 1 query-gen + 6 searches + 1 distillation. Cache-first, so
+# the 21:00 retry pays this only if the 18:05 attempt failed to store a paper.
+ESTIMATED_USD_PER_PAPER = 0.08
 
 logger = get_logger("daily_run")
 
@@ -146,12 +149,56 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Skip the daily numeric-engine forecast step (plan 010).",
     )
     parser.add_argument(
+        "--no-newspaper",
+        action="store_true",
+        help="Skip the daily newspaper step (plan 014). The simulation then runs "
+        "with newspaper_digest null (disclosed in the run's warnings).",
+    )
+    parser.add_argument(
         "--engine-no-llm",
         action="store_true",
         help="Run the engine forecast without the mapper call ($0, neutral "
         "signals - expect near-NEUTRAL verdicts).",
     )
     return parser.parse_args(argv)
+
+
+async def run_paper_one(
+    symbol: str,
+    target_date: date,
+    store: DataStore,
+) -> str:
+    """Create (or find) the day's newspaper. Returns a status string; never raises.
+
+    Runs BEFORE the simulation step so the chain reads the paper from the DB.
+    Cache-first inside the chain makes this idempotent: the 21:00 retry finds the
+    18:05 row instead of paying for six searches twice. A failure here must never
+    sink the simulation — the paper is enrichment, not a dependency.
+    """
+    from ai.chains.daily_newspaper_chain import get_or_create_daily_newspaper
+
+    started = time.monotonic()
+    try:
+        existing = await store.fetch_newspapers(symbol, target_date, target_date)
+    except Exception:  # noqa: BLE001 - checked again inside the chain
+        existing = []
+
+    paper = await get_or_create_daily_newspaper(
+        symbol, target_date, store, create_if_missing=True
+    )
+    elapsed = time.monotonic() - started
+    if paper is None:
+        logger.error("FAILED %s:paper %s after %.1fs - simulation will run without it",
+                     symbol, target_date, elapsed)
+        return "failed"
+    if existing:
+        logger.info("skip %s:paper %s - already stored (%d/%d sources)",
+                    symbol, target_date, paper.sources_ok, paper.sources_total)
+        return "skipped"
+    logger.info("ok %s:paper %s in %.1fs - %d/%d sources, distilled=%s",
+                symbol, target_date, elapsed, paper.sources_ok, paper.sources_total,
+                "distillation_failed" not in paper.warnings)
+    return "ok"
 
 
 async def run_one(
@@ -282,17 +329,31 @@ async def main_async(argv: list[str] | None = None) -> int:
             "(--date is %s)", args.date,
         )
 
+    # Papers are forward-only (they search the live web — a backdated paper is
+    # hindsight); past dates simulate from whatever paper was stored on the day.
+    paper_enabled = not args.no_newspaper and args.date == date.today()
+    if not args.no_newspaper and args.date != date.today():
+        logger.info(
+            "newspaper step skipped: papers are created forward-only (--date is %s)",
+            args.date,
+        )
+
     if args.dry_run:
         engine_note = (
             " + engine forecast (~$0.005/symbol with mapper, $0 with --engine-no-llm)"
             if engine_enabled
             else ""
         )
+        paper_note = (
+            " + newspaper (~$%.2f/symbol unless already stored)" % ESTIMATED_USD_PER_PAPER
+            if paper_enabled
+            else ""
+        )
         logger.info(
-            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each)%s. "
+            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each)%s%s. "
             "Nothing was called.",
             len(symbols), len(symbols) * ESTIMATED_USD_PER_RUN, ESTIMATED_USD_PER_RUN,
-            engine_note,
+            paper_note, engine_note,
         )
         return 0
 
@@ -301,6 +362,9 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     results: dict[str, str] = {}
     for symbol in symbols:
+        # Paper first: the simulation step reads it from the DB (cache-first).
+        if paper_enabled:
+            results[f"{symbol}:paper"] = await run_paper_one(symbol, args.date, store)
         results[symbol] = await run_one(
             symbol, args.date, args.lookback_days, store, args.skip_if_exists
         )

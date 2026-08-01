@@ -38,7 +38,7 @@ from core.analytics import (  # noqa: E402
 from core.analytics.stylized_facts import DistanceResult, StylizedFactsReport  # noqa: E402
 from core.config.settings import settings  # noqa: E402
 from core.domain.calibration_record import CalibrationRunRecord  # noqa: E402
-from core.domain.entities import DailyPrice  # noqa: E402
+from core.domain.entities import DailyNewspaper, DailyPrice  # noqa: E402
 from core.domain.evaluation import TrackRecordReport  # noqa: E402
 from core.domain.simulation_record import SimulationRunRecord  # noqa: E402
 
@@ -150,6 +150,20 @@ def get_stylized_facts(
     return recent, full, drift, latest_rsi(closes)
 
 
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading newspapers…")
+def get_newspapers(symbol: str) -> list[DailyNewspaper]:
+    """Every stored daily newspaper for the symbol, oldest first (plan 014).
+
+    Reading is $0 — papers are created only by the daily cron / `main.py
+    newspaper`, never by browsing this app.
+    """
+    from datetime import date as _date
+
+    return _run_with_fresh_store(
+        lambda store: store.fetch_newspapers(symbol, _date(2020, 1, 1), _date.today())
+    )
+
+
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading calibration runs…")
 def get_calibration_runs() -> list[CalibrationRunRecord]:
     """Every stored calibration run across all symbols, oldest first per symbol.
@@ -179,5 +193,6 @@ def clear_caches() -> None:
     get_symbols.clear()
     get_simulations.clear()
     get_prices.clear()
+    get_newspapers.clear()
     get_calibration_runs.clear()
     get_latest_met_calibration.clear()

@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
+from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
@@ -96,6 +97,18 @@ class AISettings(BaseModel):
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
             system_prompt=NEWSPAPER_QUERY_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=MIN_COMPLETION_TOKENS,
+            response_format={"type": "json_object"},
+        )
+    )
+
+    # Plan 014: the one distillation call that turns the day's raw newspaper
+    # sources into the per-theme digest the simulation context carries.
+    NEWSPAPER_DIGEST_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=NEWSPAPER_DIGEST_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},

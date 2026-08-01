@@ -47,14 +47,23 @@ async def run_daily_report_chain(
 
     if simulate:
         try:
+            from ai.chains.daily_newspaper_chain import (
+                digest_or_none,
+                get_or_create_daily_newspaper,
+            )
             from ai.chains.financial_simulation_chain import (
                 FinancialSimulationChain,
                 persist_simulation_result,
             )
             from ai.agents.report_agent import ReportAgent as _RA
             snapshot = _RA.build_market_snapshot(request, analysis_result)
+            # Read-only: a report re-run must never silently spend search money.
+            # The daily cron / `simulation` CLI are the paths that create papers.
+            paper = await get_or_create_daily_newspaper(
+                request.symbol, request.report_date, store, create_if_missing=False
+            )
             sim_chain = FinancialSimulationChain()
-            sim_result = await sim_chain.run(snapshot)
+            sim_result = await sim_chain.run(snapshot, newspaper_digest=digest_or_none(paper))
             # Append to the run log. Never raises; returns None on a failed write, so
             # a database problem cannot cost us the report we already generated.
             record = await persist_simulation_result(sim_result, store)

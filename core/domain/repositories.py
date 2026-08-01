@@ -6,7 +6,7 @@ from datetime import date
 from typing import Iterable
 
 from core.domain.calibration_record import CalibrationRunRecord
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.simulation_record import SimulationRunRecord
 
 
@@ -100,6 +100,44 @@ class ISentimentRepository(ABC):
 
     @abstractmethod
     async def fetch_all(self, symbol: str) -> list[DailySentiment]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def delete_by_date(self, symbol: str, target_date: date) -> None:
+        raise NotImplementedError
+
+
+class INewspaperRepository(ABC):
+    """Daily multi-source newspaper (plan 014) — a per-day input table.
+
+    Same shape as ``INewsRepository``: keyed by ``(symbol, date)``, upserted.
+    Re-creating a day's paper overwrites it — this is input data, not the
+    append-only verdict log.
+    """
+
+    @abstractmethod
+    async def fetch_range(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[DailyNewspaper]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_many(self, symbol: str, papers: Iterable[DailyNewspaper]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_by_date(self, symbol: str, target_date: date) -> DailyNewspaper | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest(self, symbol: str) -> DailyNewspaper | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all(self, symbol: str) -> list[DailyNewspaper]:
         raise NotImplementedError
 
     @abstractmethod
@@ -263,6 +301,23 @@ class IDataStore(ABC):
         symbol: str,
         sentiments: Iterable[DailySentiment],
     ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_newspapers(
+        self,
+        symbol: str,
+        papers: Iterable[DailyNewspaper],
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_newspapers(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[DailyNewspaper]:
         raise NotImplementedError
 
     @abstractmethod

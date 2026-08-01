@@ -20,6 +20,36 @@ from ai.schemas.simulation.personality import (
     FinancialPersonalityType,
 )
 
+# Plan 014: which pages of the daily newspaper each archetype reads.
+# Differential information exposure is a stated behavioral property of the
+# cohort, exactly like its sensitivity traits above — the FOMO trader lives in
+# the social feed, the whale reads the macro column and skips it. Keys must stay
+# on the `NEWSPAPER_THEMES` set (ai/schemas/crypto/newspaper_digest.py); a
+# section is in or out — intensity stays in the sensitivity traits.
+PERSONALITY_NEWSPAPER_SECTIONS: dict[FinancialPersonalityType, tuple[str, ...]] = {
+    FinancialPersonalityType.FOMO_TRADER: ("social_pulse", "market_analysis"),
+    FinancialPersonalityType.METHODICAL_INVESTOR: (
+        "macro_economic",
+        "technical_trading",
+        "market_analysis",
+    ),
+    FinancialPersonalityType.WHALE_ACCUMULATOR: (
+        "macro_economic",
+        "regulatory_political",
+    ),
+    FinancialPersonalityType.CAUTIOUS_INVESTOR: (
+        "regulatory_political",
+        "macro_economic",
+        "geopolitical_global",
+    ),
+    FinancialPersonalityType.SPECULATOR: ("technical_trading", "market_analysis"),
+    FinancialPersonalityType.PANIC_SELLER: (
+        "social_pulse",
+        "regulatory_political",
+        "geopolitical_global",
+    ),
+}
+
 DEFAULT_PERSONALITY_PROFILES: list[FinancialPersonalityProfile] = [
     FinancialPersonalityProfile(
         type=FinancialPersonalityType.FOMO_TRADER,

@@ -33,6 +33,20 @@ Caveat to carry forward: N = 6 *archetypes*, not 6 traders. This is archetype-le
 the M2 numeric engine supplies a real population. Decision record:
 [docs/plans/003-context-enrichment.md](../../../docs/plans/003-context-enrichment.md).
 
+## Newspaper Slices (plan 014)
+`SimulationContext.newspaper_digest` carries the day's distilled multi-source paper
+(`{theme: text | None}`, or `None` when no paper exists — missing data, never a quiet news day).
+`FinancialPersonalityAgent` **replaces** that field in its serialized payload with a per-archetype
+`newspaper_sections` slice — only the themes listed for its type in
+`ai/config/simulation_config.py::PERSONALITY_NEWSPAPER_SECTIONS`, with null themes dropped. The full
+digest is deliberately removed from personality payloads: differential information exposure (the
+FOMO trader lives in the social feed, the whale reads the macro column) is the behavioral point, and
+it only works if a cohort cannot see the pages it canonically ignores. Scenario, market-maker and
+game-theory agents serialize the full context and read the whole digest. The paper itself is created
+outside the chain by `ai/chains/daily_newspaper_chain.py` (cache-first, forward-only, never raises)
+and passed in through `FinancialSimulationChain.run(snapshot, newspaper_digest=...)`.
+Decision record: [docs/plans/014-daily-newspaper.md](../../../docs/plans/014-daily-newspaper.md).
+
 ## Engine Parameter Mapper (plan 007 — outside the chain)
 `EngineParameterMapperAgent` is **not** a step in `FinancialSimulationChain`. It is the one daily
 LLM call behind the M2 numeric engine: `SimulationContext` → four bounded

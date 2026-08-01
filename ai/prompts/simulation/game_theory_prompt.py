@@ -24,6 +24,10 @@ YOU RECEIVE:
    Any of rsi / market_stats may be null -> ignore it, never guess a value. The sentiment
    fields may also be null -> no sentiment measurement that day; treat null as missing data,
    never as a neutral 0.0.
+   newspaper_digest: today's paper condensed per theme. Read it asymmetrically: what the
+   social_pulse crowd believes vs what the macro_economic / regulatory_political columns
+   actually report is the information gap a trap exploits. May be null (whole field or any
+   theme) -> missing data, never a quiet day.
 2. A "Population behavior" line: Net bias (+ strength 0-1), Buy pressure (%), Sell pressure (%),
    Capital flow (-1..+1), Emotion (greed/fear/uncertainty/neutral), and — when available —
    Herding as two numbers in -1..+1:
