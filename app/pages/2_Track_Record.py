@@ -109,9 +109,18 @@ st.plotly_chart(
         report.baselines.persistence,
         report.baselines.persistence_n,
         report.n_evaluated,
+        report.baselines.xgboost_n,
     ),
     config={"displayModeBar": False},
 )
+if report.baselines.xgboost_n < report.n_evaluated:
+    st.caption(
+        f"XGBoost is scored on {report.baselines.xgboost_n} of "
+        f"{report.n_evaluated} days: "
+        f"{report.n_evaluated - report.baselines.xgboost_n} run(s) stored no "
+        "prediction to echo (the numeric engine trains no ML model), and a "
+        "missing prediction is excluded rather than counted as a NEUTRAL call."
+    )
 
 # ── Calibration + cumulative ─────────────────────────────────────────────────
 cal_col, cum_col = st.columns(2, gap="large")
@@ -163,7 +172,7 @@ with st.expander(f"Per-day audit trail ({len(report.days)} scored days)"):
                 "Move": f"{d.pct_change:+.2f}%",
                 "Confidence": f"{d.confidence:.0%}",
                 "Hit": "✓" if d.hit else "✗",
-                "XGBoost said": d.ml_prediction,
+                "XGBoost said": d.ml_prediction or "—",
                 "Run": str(d.run_id)[:8],
             }
             for d in sorted(report.days, key=lambda x: x.simulation_date, reverse=True)

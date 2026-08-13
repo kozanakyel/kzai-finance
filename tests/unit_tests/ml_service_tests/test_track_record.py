@@ -36,7 +36,7 @@ def _run(
     day_offset: int,
     bias: str,
     confidence: float = 0.5,
-    ml_prediction: str = "NEUTRAL",
+    ml_prediction: str | None = "NEUTRAL",
     engine: str = ENGINE,
     generated_at: datetime | None = None,
     medium_bias: str | None = None,
@@ -141,6 +141,45 @@ def test_baselines_score_on_the_identical_day_set() -> None:
     assert report.baselines.always_up == pytest.approx(2 / 3)  # 2 of 3 realized UP
     # All three baselines share the simulation's denominator.
     assert len(report.days) == 3
+    assert report.baselines.xgboost_n == 3
+
+
+def test_runs_without_an_ml_prediction_are_excluded_from_the_xgboost_baseline() -> None:
+    """A NULL prediction is no forecast — never scored as a NEUTRAL call.
+
+    Regression for the numeric-engine rows: they stored a fabricated "NEUTRAL"
+    (the `SimulationContext` placeholder), so the XGBoost baseline for
+    `engine-numeric-v1`/`v2` measured an always-NEUTRAL forecaster instead of the
+    model. Those rows now store NULL, and NULL is dropped from the denominator.
+    """
+    runs = [
+        _run(0, "bullish", ml_prediction="UP"),      # realized UP    -> ML hit
+        _run(1, "bullish", ml_prediction=None),      # realized DOWN  -> no call
+        _run(2, "neutral", ml_prediction=None),      # realized NEUTRAL -> no call
+    ]
+    report = evaluate_track_record(runs, _prices(CLOSES))
+
+    # Scored on the one day that carried a prediction, not on all three.
+    assert report.baselines.xgboost_n == 1
+    assert report.baselines.xgboost == pytest.approx(1.0)
+    # The other baselines keep the full evaluated set.
+    assert report.n_evaluated == 3
+    assert report.baselines.always_up == pytest.approx(1 / 3)
+    # Had NULL been counted as a NEUTRAL call it would have hit day 2 and the
+    # rate would be 2/3 on a denominator of 3.
+    assert report.baselines.xgboost != pytest.approx(2 / 3)
+
+
+def test_xgboost_baseline_is_none_when_no_run_carried_a_prediction() -> None:
+    """Nothing measured means None — a fabricated 0.0 reads as 'always wrong'."""
+    runs = [_run(0, "bullish", ml_prediction=None), _run(1, "bearish", ml_prediction=None)]
+    report = evaluate_track_record(runs, _prices(CLOSES))
+
+    assert report.baselines.xgboost is None
+    assert report.baselines.xgboost_n == 0
+    # The simulation itself is still fully scored.
+    assert report.n_evaluated == 2
+    assert report.hit_rate == pytest.approx(1.0)
 
 
 def test_persistence_skips_days_without_a_prior_close_and_reports_it() -> None:

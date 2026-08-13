@@ -119,8 +119,11 @@ class SimulationORM(Base):
     herding_direction: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_weighted_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    ml_prediction: Mapped[str] = mapped_column(String(10), nullable=False)
-    ml_confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    # Also nullable by design: a run with no XGBoost prediction to echo stores
+    # NULL. A fabricated "NEUTRAL" here would be scored as a real forecast by the
+    # track record's XGBoost baseline (it was, for engine-numeric-v1/v2).
+    ml_prediction: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    ml_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     latest_price: Mapped[float] = mapped_column(Float, nullable=False)
 
     payload = mapped_column(JSONB, nullable=False)

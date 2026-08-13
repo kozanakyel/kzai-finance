@@ -50,6 +50,7 @@ def _scoring_summary(report: TrackRecordReport | None) -> dict:
         "n_pending": report.n_skipped_no_realized_price,
         "baselines": {
             "xgboost": _r(report.baselines.xgboost),
+            "xgboost_n": report.baselines.xgboost_n,
             "always_up": _r(report.baselines.always_up),
             "persistence": _r(report.baselines.persistence),
         },
@@ -277,7 +278,8 @@ def render_weekly_markdown(
             lines.append(
                 f"Hit rate **{rep.hit_rate:.0%}** on {rep.n_evaluated} day(s) — "
                 f"references on the same days: XGBoost (internal ML) "
-                f"{'n/a' if rep.baselines.xgboost is None else f'{rep.baselines.xgboost:.0%}'}, "
+                f"{'n/a' if rep.baselines.xgboost is None else f'{rep.baselines.xgboost:.0%}'}"
+                f" ({rep.baselines.xgboost_n} day(s)), "
                 f"always-UP "
                 f"{'n/a' if rep.baselines.always_up is None else f'{rep.baselines.always_up:.0%}'}, "
                 f"persistence "

@@ -233,14 +233,17 @@ def baselines_bar(
     persistence: float | None,
     persistence_n: int,
     n_days: int,
+    xgboost_n: int | None = None,
 ) -> go.Figure:
     """Hit rate vs the three baselines — the validated categorical palette.
 
-    Series with no measurable rate are *omitted*, not drawn as zero.
+    Series with no measurable rate are *omitted*, not drawn as zero. Each bar
+    carries its own denominator: XGBoost and persistence can legitimately cover
+    fewer days than the simulation, and a bar without its n is not a comparison.
     """
     entries = [
         ("Simulation", simulation, f"{n_days} days"),
-        ("XGBoost", xgboost, f"{n_days} days"),
+        ("XGBoost", xgboost, f"{n_days if xgboost_n is None else xgboost_n} days"),
         ("Always-UP", always_up, f"{n_days} days"),
         ("Persistence", persistence, f"{persistence_n} days"),
     ]

@@ -96,6 +96,64 @@ async def test_use_mapper_without_context_raises() -> None:
         await _result(use_mapper=True)
 
 
+# ── Regression: the fabricated-NEUTRAL XGBoost baseline ──────────────────────
+#
+# `_build_engine_map_context` builds its MarketSnapshot without a `prediction`,
+# so `build_simulation_context` falls back to its "NEUTRAL"/0.5 placeholder. The
+# forecast used to copy that off the context onto every row, which made
+# `evaluate --engine engine-numeric-*` report an "XGBoost baseline" that was
+# really an always-NEUTRAL forecaster (every v1/v2 row, 2026-07-25 onward).
+# The echoed call must come from the caller, and stay NULL when there is none.
+
+@pytest.mark.asyncio
+async def test_ml_prediction_is_null_when_the_caller_supplies_none() -> None:
+    result = await _result()
+    assert result.ml_prediction is None
+    assert result.ml_confidence is None
+    assert result.ml_source is None
+
+    record = forecast_to_record(result)
+    assert record.ml_prediction is None
+    assert record.ml_confidence is None
+
+
+@pytest.mark.asyncio
+async def test_ml_prediction_is_the_caller_supplied_real_call() -> None:
+    result = await _result(
+        ml_prediction="UP", ml_confidence=0.72, ml_source="simulation_run:abc"
+    )
+    assert result.ml_prediction == "UP"
+    assert result.ml_confidence == pytest.approx(0.72)
+    assert result.ml_source == "simulation_run:abc"
+
+    record = forecast_to_record(result)
+    assert record.ml_prediction == "UP"
+    assert record.ml_confidence == pytest.approx(0.72)
+
+
+@pytest.mark.asyncio
+async def test_context_placeholder_never_leaks_onto_the_row() -> None:
+    """A context is only a θ-tilt input — its ML placeholder is not a forecast."""
+    from ai.schemas.simulation.simulation_context import SimulationContext
+
+    context = SimulationContext(
+        symbol="TESTUSDT",
+        asset="Test",
+        simulation_date=date(2026, 7, 25),
+        latest_price=102.0,
+        price_change_24h_pct=1.0,
+        price_change_7d_pct=2.0,
+        volatility=3.0,
+    )
+    # The placeholder the old code copied onto every row.
+    assert context.ml_prediction == "NEUTRAL"
+    assert context.ml_confidence == pytest.approx(0.5)
+
+    result = await _result(context=context, use_mapper=False)
+    assert result.ml_prediction is None
+    assert result.ml_confidence is None
+
+
 @pytest.mark.asyncio
 async def test_empty_closes_raise() -> None:
     with pytest.raises(ValueError):
