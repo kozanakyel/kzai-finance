@@ -61,7 +61,6 @@ class ModelTrainer:
                     latest_features.volume,
                     latest_features.price_change_pct,
                     latest_features.volatility,
-                    latest_features.buy_sell_ratio,
                     latest_features.politics_sentiment,
                     latest_features.fed_sentiment,
                     latest_features.trader_sentiment,
