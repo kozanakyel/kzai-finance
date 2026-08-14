@@ -44,7 +44,11 @@ class EngineForecastResult(BaseModel):
     replications: int = 0
     seed_base: int = 0
 
-    # Echoed ML view when a context was built for the mapper; the defaults mean
-    # "not this run's input", not a measurement.
-    ml_prediction: str = "NEUTRAL"
-    ml_confidence: float = 0.5
+    # The day's real XGBoost call, echoed so the row is scoreable on its own.
+    # NULL when no prediction was available to echo — the engine does not make an
+    # ML prediction, and a fabricated "NEUTRAL" here is scored by the track record
+    # as if XGBoost had really said NEUTRAL. `ml_source` records where the value
+    # came from so a row is self-describing.
+    ml_prediction: str | None = None
+    ml_confidence: float | None = None
+    ml_source: str | None = None  # e.g. "simulation_run:<uuid>" | None

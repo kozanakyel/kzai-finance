@@ -278,7 +278,7 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
             b = report.baselines
             pairs += [
                 ("Reference — XGBoost (internal ML)",
-                 "n/a" if b.xgboost is None else f"{b.xgboost:.0%}"),
+                 "n/a" if b.xgboost is None else f"{b.xgboost:.0%} (n={b.xgboost_n})"),
                 ("Reference — always-UP (naive rule)",
                  "n/a" if b.always_up is None else f"{b.always_up:.0%}"),
                 ("Reference — persistence (naive rule)",

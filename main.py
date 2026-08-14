@@ -1283,10 +1283,64 @@ async def _load_engine_map_extras(
         return [], []
 
 
+async def _load_todays_ml_prediction(
+    symbol: str, target_date: date, store: DataStore | None = None
+) -> tuple[object | None, str | None]:
+    """The day's real XGBoost call, read back off the LLM-chain run row.
+
+    The engine trains no model of its own, and re-running the analysis chain to
+    get a prediction would cost real news/sentiment money. The daily runner
+    already runs the LLM chain before the engine step, and that row echoes the
+    day's prediction — so the honest source is the row, not a fresh default.
+
+    Returns ``(PredictionResult | None, ml_source | None)``. ``None`` when no
+    same-day LLM-chain row exists (or none of them carries a prediction): the
+    caller stores NULL rather than inventing a NEUTRAL. ``engine-numeric-*`` rows
+    are excluded — they echo this same value and would be a circular source.
+    """
+    from core.domain.entities import PredictionResult, PriceDirection
+
+    try:
+        store = store or DataStore()
+        await store.initialize()
+        rows = await store.fetch_simulations(symbol, target_date, target_date)
+    except Exception as exc:  # noqa: BLE001 — best-effort enrichment, never fatal
+        print(f"  Note: same-day ML prediction unavailable ({exc!r}); "
+              f"the forecast row will store NULL.")
+        return None, None
+
+    candidates = [
+        r for r in rows
+        if not r.engine_version.startswith("engine-numeric")
+        and r.ml_prediction is not None
+    ]
+    if not candidates:
+        return None, None
+
+    latest = max(candidates, key=lambda r: r.generated_at)
+    try:
+        direction = PriceDirection(latest.ml_prediction.strip().upper())
+    except ValueError:
+        return None, None
+
+    prediction = PredictionResult(
+        prediction_date=latest.simulation_date,
+        predicted_direction=direction,
+        confidence=latest.ml_confidence if latest.ml_confidence is not None else 0.0,
+        feature_importance={},
+        explanation=(
+            f"Echoed from simulation_runs {latest.run_id} "
+            f"(engine {latest.engine_version})."
+        ),
+    )
+    return prediction, f"simulation_run:{latest.run_id}"
+
+
 async def _build_engine_map_context(
     args: argparse.Namespace,
     provider_order: list[str] | None,
     store: DataStore | None = None,
+    prediction: object | None = None,
 ) -> tuple:
     """Assemble a $0 SimulationContext from real prices + persisted rows.
 
@@ -1294,6 +1348,10 @@ async def _build_engine_map_context(
     mapper sees the same field semantics as the daily simulation chain.
     Returns (context, closes, source_name). An injected ``store`` lets the
     Streamlit app run this on its own NullPool engine (plan 008 D3).
+
+    ``prediction`` is the day's real XGBoost call. Passing it matters twice: the
+    mapper LLM reads a true quant signal instead of an invented NEUTRAL, and the
+    caller has a value worth echoing onto the persisted row.
     """
     from ai.chains.financial_simulation_chain import build_simulation_context
     from core.domain.reporting import MarketSnapshot
@@ -1321,6 +1379,7 @@ async def _build_engine_map_context(
         latest_price=prices[-1] if prices else None,
         previous_price=prices[-2] if len(prices) > 1 else None,
         latest_sentiment=sentiments[-1] if sentiments else None,
+        prediction=prediction,
     )
     context = build_simulation_context(snapshot)
     return context, [p.close for p in prices], source_name
@@ -1508,11 +1567,19 @@ async def handle_engine_forecast_command(
     store = store or DataStore()
     await store.initialize()
 
+    # The day's real XGBoost call — echoed onto the row so the track record's
+    # "XGBoost baseline" is the actual model, not this engine's own neutrality.
+    # None when today's LLM chain has not run (or had no prediction): the row
+    # then stores NULL, which the evaluator excludes from that baseline.
+    ml_prediction_result, ml_source = await _load_todays_ml_prediction(
+        args.symbol, date.today(), store=store
+    )
+
     use_mapper = not args.no_llm
     context = None
     if use_mapper:
         context, closes, source_name = await _build_engine_map_context(
-            args, provider_order, store=store
+            args, provider_order, store=store, prediction=ml_prediction_result
         )
     elif args.source == "db":
         prices, source_name = await _load_prices_from_db(
@@ -1566,6 +1633,17 @@ async def handle_engine_forecast_command(
         replications=args.replications,
         steps=args.steps,
         source=source_name,
+        ml_prediction=(
+            ml_prediction_result.predicted_direction.value
+            if ml_prediction_result is not None
+            else None
+        ),
+        ml_confidence=(
+            ml_prediction_result.confidence
+            if ml_prediction_result is not None
+            else None
+        ),
+        ml_source=ml_source,
     )
 
     _sep()
@@ -1574,6 +1652,12 @@ async def handle_engine_forecast_command(
     print(f"  Symbol           : {args.symbol}  ({source_name}, {len(closes)} closes, "
           f"latest {result.latest_price:,.2f})")
     print(f"  Theta            : {theta_source}")
+    if result.ml_prediction is None:
+        print("  XGBoost echo     : NULL — no same-day LLM-chain run to read it "
+              "from (excluded from the evaluator's XGBoost baseline)")
+    else:
+        print(f"  XGBoost echo     : {result.ml_prediction} "
+              f"({result.ml_confidence:.2f}) from {result.ml_source}")
     print(f"  Engine           : {result.replications} replications x "
           f"{result.steps} steps  (seed base {result.seed_base}; 1 step ~ 1 day)")
     if result.signals is not None:
@@ -1681,8 +1765,14 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
           f"   ({report.n_directional} days, realized-NEUTRAL excluded)")
     _sep("-")
     print("  Baselines (same evaluated days)")
-    print(f"    XGBoost        : {_fmt_rate(report.baselines.xgboost)}")
-    print(f"    Always UP      : {_fmt_rate(report.baselines.always_up)}")
+    print(f"    XGBoost        : {_fmt_rate(report.baselines.xgboost)}"
+          f"   ({report.baselines.xgboost_n} days)")
+    if report.baselines.xgboost_n < report.n_evaluated:
+        print(f"                     {report.n_evaluated - report.baselines.xgboost_n} "
+              f"day(s) excluded — the run stored no XGBoost prediction "
+              f"(the numeric engine trains no model)")
+    print(f"    Always UP      : {_fmt_rate(report.baselines.always_up)}"
+          f"   ({report.n_evaluated} days)")
     print(f"    Persistence    : {_fmt_rate(report.baselines.persistence)}"
           f"   ({report.baselines.persistence_n} days)")
     _sep("-")

@@ -41,7 +41,15 @@ logger = get_logger("ai.chains.engine_forecast")
 # evaluator segments on it. v2: `fetch_latest_met` now excludes `fake:*`-source
 # calibrations, so the base θ reverted from a synthetic-data artifact (all of
 # v1's rows, 2026-07-25 → 07-31) to the realism-tuned default.
-ENGINE_FORECAST_VERSION = "engine-numeric-v2"
+#
+# v3: the echoed `ml_prediction` is now the day's real XGBoost call (or NULL),
+# not the "NEUTRAL"/0.5 default that `build_simulation_context` invents when a
+# snapshot carries no prediction. Every v1 and v2 row (2026-07-25 → 2026-08-13)
+# stored a fabricated NEUTRAL, so `evaluate --engine engine-numeric-v1|v2`
+# reports an "XGBoost baseline" that is really an always-NEUTRAL forecaster. The
+# engine's own verdict columns are unaffected and stay comparable; the version
+# bump exists so the *baseline* column is not silently mixed across the fix.
+ENGINE_FORECAST_VERSION = "engine-numeric-v3"
 
 SHORT_HORIZON_STEPS = 1
 MEDIUM_HORIZON_STEPS = 7
@@ -70,12 +78,22 @@ async def run_engine_forecast(
     replications: int = DEFAULT_REPLICATIONS,
     steps: int = DEFAULT_STEPS,
     source: str = "",
+    ml_prediction: str | None = None,
+    ml_confidence: float | None = None,
+    ml_source: str | None = None,
 ) -> EngineForecastResult:
     """One daily forecast: (optional mapper tilt) → replicate → two horizon verdicts.
 
     ``use_mapper=True`` requires a ``context`` and spends exactly one LLM call
     (~$0.005); the mapper never raises — a bad LLM day degrades to ``base_theta``
     with ``mapper_fallback=True`` recorded. Everything else is $0 numpy.
+
+    ``ml_prediction``/``ml_confidence`` are the day's real XGBoost call, supplied
+    by the caller (the engine runs no ML model of its own). They are **not** read
+    off ``context``: ``build_simulation_context`` substitutes "NEUTRAL"/0.5 when a
+    snapshot carries no prediction, and echoing that default onto the row turned
+    the track record's XGBoost baseline into an always-NEUTRAL forecaster. Left
+    unset, they stay NULL — unmeasured stays NULL.
     """
     if not closes:
         raise ValueError("run_engine_forecast needs at least one real close")
@@ -125,8 +143,9 @@ async def run_engine_forecast(
         steps=steps,
         replications=replications,
         seed_base=base,
-        ml_prediction=context.ml_prediction if context is not None else "NEUTRAL",
-        ml_confidence=context.ml_confidence if context is not None else 0.5,
+        ml_prediction=ml_prediction,
+        ml_confidence=ml_confidence,
+        ml_source=ml_source,
     )
 
 
@@ -144,6 +163,9 @@ def forecast_to_record(result: EngineForecastResult) -> SimulationRunRecord:
       engine has states, not emotions — no LLM pretended otherwise);
     * ``capital_weighted_herding`` — None: the engine does not measure the
       headcount-vs-capital split, and unmeasured stays NULL.
+    * ``ml_prediction``/``ml_confidence`` — the day's real XGBoost call passed in
+      by the caller, or None. The engine runs no ML model, so there is nothing to
+      invent here; the evaluator's XGBoost baseline skips NULL rows.
     """
     short = result.short
     if short.mean_excess_demand > 0:

@@ -20,7 +20,7 @@ This is not a sentiment score from social media. It is a structured simulation o
 
 KZAI Finance is a modular, production-grade system that produces Bloomberg-style daily financial reports for cryptocurrency assets. For each report, the system:
 
-1. Fetches OHLCV price data via a multi-provider abstraction (Binance → yfinance → CCXT fallback)
+1. Fetches OHLCV price data via a multi-provider abstraction (yfinance → Binance → CCXT fallback)
 2. Gathers breaking news via Perplexity Sonar (real-time web)
 3. Scores sentiment across 5 buckets using a calibrated LLM
 4. Trains an XGBoost classifier to predict next-day price direction

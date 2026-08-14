@@ -193,7 +193,7 @@ class CustomerPdfRenderer:
                 (ui["track_hit"], self._fmt(track.hit_rate, 3)),
                 (ui["track_directional"], f"{self._fmt(track.directional_hit_rate, 3)} (n={track.n_directional})"),
                 (ui["track_days"], f"{track.n_evaluated} (of {track.n_runs_available} runs)"),
-                (ui["track_baseline_xgb"], self._fmt(track.baselines.xgboost, 3)),
+                (ui["track_baseline_xgb"], f"{self._fmt(track.baselines.xgboost, 3)} (n={track.baselines.xgboost_n})"),
                 (ui["track_baseline_up"], self._fmt(track.baselines.always_up, 3)),
                 (ui["track_baseline_persistence"], f"{self._fmt(track.baselines.persistence, 3)} (n={track.baselines.persistence_n})"),
                 (ui["track_excluded"], excluded),
@@ -355,8 +355,9 @@ class CustomerPdfRenderer:
         if run is not None:
             chips.append((ui["verdict_llm"], f"{run.final_short_term_bias} · {self._fmt(run.final_confidence)}",
                           _BIAS_COLORS.get(run.final_short_term_bias, "#666666")))
-            chips.append((ui["verdict_ml"], f"{run.ml_prediction} · {self._fmt(run.ml_confidence)}",
-                          _BIAS_COLORS.get(run.ml_prediction, "#666666")))
+            if run.ml_prediction is not None:
+                chips.append((ui["verdict_ml"], f"{run.ml_prediction} · {self._fmt(run.ml_confidence)}",
+                              _BIAS_COLORS.get(run.ml_prediction, "#666666")))
         eng = bundle.engine_run
         if eng is not None:
             short = (eng.payload or {}).get("short") or {}

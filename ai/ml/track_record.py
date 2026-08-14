@@ -242,6 +242,10 @@ def _score_baselines(
     """Three reference forecasters, scored on exactly the days above.
 
     * **XGBoost** — the `ml_prediction` echoed onto the row when the run was made.
+      Scored only over days that carry one: a run with no prediction to echo
+      stores NULL, and counting NULL as a NEUTRAL call would measure the row's
+      own default instead of the model. The covered day count is reported as
+      `xgboost_n`.
     * **always-UP** — the null hypothesis of a bull market.
     * **persistence** — the naive forecast: the next move repeats the last one.
       It needs the close one horizon *before* the evaluated day, so it can cover
@@ -250,7 +254,8 @@ def _score_baselines(
     if not days:
         return BaselineScores()
 
-    ml_hits = sum(1 for d in days if d.ml_prediction.strip().upper() == d.realized)
+    ml_days = [d for d in days if d.ml_prediction is not None]
+    ml_hits = sum(1 for d in ml_days if d.ml_prediction.strip().upper() == d.realized)
     up_hits = sum(1 for d in days if d.realized == "UP")
 
     persistence_hits = 0
@@ -266,8 +271,9 @@ def _score_baselines(
             persistence_hits += 1
 
     return BaselineScores(
-        xgboost=_rate(ml_hits, len(days)),
+        xgboost=_rate(ml_hits, len(ml_days)),
         always_up=_rate(up_hits, len(days)),
         persistence=_rate(persistence_hits, persistence_n),
         persistence_n=persistence_n,
+        xgboost_n=len(ml_days),
     )
