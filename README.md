@@ -4,6 +4,15 @@
 > Combines real-time market data, LLM-driven research, XGBoost prediction, professional report generation,
 > and a full behavioral-finance simulation engine — all in a single automated pipeline.
 
+> [!IMPORTANT]
+> **Measured outcome: the prediction layer does not work.** Scored against 32 days of
+> real BTC closes, the simulation's directional verdict hit **23.3%** where "say NEUTRAL
+> every day" hit **56.7%**, and none of its behavioural aggregates (buy pressure, herding,
+> capital flow) correlate with subsequent returns. This repository is published as a
+> **negative result with the instrumentation that produced it**, not as a working signal
+> product. See **[Measured Results — and Why the Prediction Layer Failed](#measured-results--and-why-the-prediction-layer-failed)**
+> before reading the claims below.
+
 ---
 
 ## Vision: AI Agents That Think Like Market Participants
@@ -12,7 +21,12 @@ Traditional quant models ask *what will happen* based on price patterns. KZAI Fi
 
 Phase 2 introduces a **Financial Market Simulation Engine** — a multi-agent system that models six distinct behavioral archetypes of market participants, each with calibrated population shares and capital weights. These agents reason independently about the same market conditions and their aggregated decisions produce a measurable **Market Pressure Index** — a quantitative signal of buy/sell/hold intent weighted by economic influence.
 
-This is not a sentiment score from social media. It is a structured simulation of **economic behavior under uncertainty**, grounded in behavioral finance and game theory. The result is a richer, more defensible market view: not just what the indicators say, but what rational and irrational actors are likely to do — and why.
+This is not a sentiment score from social media. It is a structured simulation of **economic behavior under uncertainty**, grounded in behavioral finance and game theory. The intent was a richer, more defensible market view: not just what the indicators say, but what rational and irrational actors are likely to do — and why.
+
+> **That intent was not realised.** The Market Pressure Index described above was measured
+> against realized returns and carries no forward information (r ≈ −0.10, p = 0.60). The
+> architecture below is documented as built; its measured performance is documented in
+> [Measured Results](#measured-results--and-why-the-prediction-layer-failed). Read both.
 
 ---
 
@@ -1035,6 +1049,150 @@ Test infrastructure:
 | Market maker | `gpt-5-mini` (JSON mode) | OpenAI |
 | Population aggregator | No LLM — pure math | Local |
 | Simulation report | No LLM — weighted vote | Local |
+
+---
+
+## Measured Results — and Why the Prediction Layer Failed
+
+Everything above describes what was **built**. This section describes what it **did**, measured
+against real BTC closes. Full audit with methodology: [`docs/notes/2026-08-14-reality-audit.md`](docs/notes/2026-08-14-reality-audit.md).
+
+**Window:** 2026-07-13 → 2026-08-13 · 31 LLM-chain runs, 19 numeric-engine runs, ±1% direction band.
+Every verdict was written to an append-only log *before* its outcome existed — no backfill, no hindsight.
+
+### The market being predicted
+
+32 days · mean daily return **+0.028%** · daily σ 1.34% · **59% of days closed inside ±1%** ·
+total move over the window **+0.62%**. A flat, range-bound month — the hardest regime for a
+directional system, and one where "always NEUTRAL" is a very strong strategy.
+
+### Directional accuracy
+
+| Predictor | Short bias @ 1 day (n=30) | Medium bias @ 7 days (n=24) |
+| :--- | :--- | :--- |
+| **The simulation** | **23.3%** | **16.7%** |
+| always-NEUTRAL | **56.7%** | 25.0% |
+| XGBoost (the throwaway baseline) | 36.7% | 29.2% |
+| persistence | 33.3% | 25.0% |
+| always-UP | 20.0% | 37.5% |
+
+The simulation finished **last against every baseline, at both horizons, in both prompt versions**
+(`phase3a-ws4` 11.1%, `phase3c-newspaper` 41.7% — the latter only because 75% of its days were
+neutral; against its own contemporaneous baselines it still lost).
+
+**The numeric engine's 61.1% is not a result.** It emitted `NEUTRAL` on all 18 scored days — a
+constant, matching the always-NEUTRAL baseline exactly. Its medium-term output was the opposite
+constant (`BULLISH` ×12) and scored **0/12**.
+
+### Do the behavioural aggregates carry information?
+
+21 correlation tests (7 signals × 3 horizons) against forward returns. **None significant**; best
+p = 0.092, where pure noise across 21 tests would be expected to produce a minimum p ≈ 0.05.
+
+| Signal | r @ 1d | r @ 7d |
+| :--- | :--- | :--- |
+| `weighted_capital_flow` | −0.099 | −0.211 |
+| `total_buy_pressure` | +0.060 | +0.037 |
+| `herding_direction` | −0.090 | −0.217 |
+| `capital_weighted_herding` | −0.131 | −0.214 |
+
+Capital flow and both herding gauges carry the **wrong sign**. The conceptual core of the product —
+capital-weighted pressure and crowd-vs-capital divergence — has no measurable relationship with what
+the market subsequently did.
+
+### Game theory and confidence
+
+- **Trap calls:** 1 of 8 high-conviction calls (p ≥ 0.60) resolved in the called direction. Bull traps
+  were followed by a *positive* mean return, bear traps by a *negative* one — backwards on average.
+- **Confidence is inverted:** every call made above 0.2 confidence was wrong — **0 for 16**. If true
+  accuracy were even 33%, P(0/16) ≈ 0.0015. Low-confidence calls scored 50% only because they are
+  NEUTRAL calls in a mostly-neutral market.
+
+### Why it failed — three diagnosed causes
+
+**1. Two of six agents are constants, including the heaviest one.**
+Across 31 runs with zero fallbacks:
+
+| Archetype | Action distribution |
+| :--- | :--- |
+| `methodical_investor` | **HOLD 100%** |
+| `whale_accumulator` | **HOLD 97%** · BUY 3% |
+| `panic_seller` | SELL 65% · HOLD 35% |
+| `cautious_investor` | HOLD 58% · SELL 42% |
+| `fomo_trader` | HOLD 45% · BUY 39% · SELL 16% |
+| `speculator` | HOLD 61% · BUY 26% · SELL 13% |
+
+Since `market_impact = capital_share × confidence`, the Whale carries **35% of all price
+impact** — and it has moved once in the project's entire history. The single largest weight in
+the pressure aggregate contributes almost no variance, which structurally explains the
+zero correlations above. This is an architecture defect, not a sample-size artifact.
+
+**2. The system manufactures conviction from a flat tape.**
+Ask six LLM agents "what would you do?" and they always produce an opinion; the weighted vote
+converts those opinions into a directional verdict. There is no mechanism with real probability
+mass that outputs "nothing is happening today." The system issued 16 directional calls in a month
+containing 13 directional days, distributed nearly independently of which days those were.
+More data does not fix this; only a redesign does.
+
+**3. The realism criterion was a sign test, so it passed while badly missing the magnitude.**
+The M2 exit criterion (excess kurtosis > 0, abs-ACF > 0) was met at **+0.86 against real BTC's
++6.8** — an eighth of the target — while a third stylized fact was violated in the opposite
+direction: `acf_return_1 = +0.41` against a real value of ≈0, meaning the simulated market has
+strongly predictable direction, which real markets do not. Passing on sign while failing on
+magnitude let a partially-working engine be recorded as MET.
+
+### What the GA contributed
+
+One real calibration run, verdict **NOT MET** (in-sample 2.9× better, out-of-sample 2.0× worse —
+textbook overfitting, correctly caught by the walk-forward gate). It produced exactly one durable
+finding: `imitation_strength` ranged 0.007 ↔ 0.76 across runs, i.e. **several parameters are not
+identifiable from stylized facts alone**. That finding required no further runs and is the most
+transferable thing the GA produced.
+
+### What actually worked
+
+The **measurement apparatus** — and it is the reason this section can exist:
+
+- **Append-only verdict log** (UUID PK, deliberately non-unique date index) — no published verdict
+  was ever rewritten, so the record could be audited after the fact.
+- **No-backfill rule** — news is fetched without a published-before filter, so backdating would leak
+  hindsight. Every number above is genuinely out-of-sample.
+- **Nullable statistics** — a metric with an insufficient window returns `None`, never `0.0`, so
+  "unmeasured" is distinguishable from "zero."
+- **Report-never-assert** — exit criteria live in CLI reports, not in tests, so an honest NOT MET
+  could not be silenced by editing a test.
+
+Those four decisions let an outside audit falsify the product's central claim in one afternoon,
+using the project's own data. Most systems in this category structurally cannot be audited this way.
+
+### Transferable lessons
+
+1. **Test the null before building the system.** "Always NEUTRAL" scores 57% in this market — five
+   lines of code and $0 on day one. Knowing the bar is 57% rather than 33% reframes the entire
+   product thesis before 178 modules exist.
+2. **LLMs always have an opinion.** Any architecture that asks a model "what would you do?" and
+   aggregates will manufacture conviction from noise. The "no signal" branch needs real mass and
+   must be tested explicitly.
+3. **Validate intermediate layers, not just final output.** A five-line query on day three would
+   have caught the Methodical Investor's 100%-HOLD constancy. Instead it ran for a month, weighted
+   at 30% of capital.
+4. **Complexity is not information.** Nine LLM calls, 384 agents, 29 genes, six archetypes — and
+   r ≈ 0.1 against reality. The simplest component in the system (XGBoost, 9 features) is the most
+   accurate one in it.
+5. **Build the scoreboard before the model.** Persisting verdicts append-only before there was
+   anything worth persisting is why the truth arrived in 25 days instead of after two years of
+   narrative.
+6. **Small samples can't support a good number or a bad one — but they do support structural
+   findings.** The 23.3% hit rate is noisy. "The whale never moves" and "0 for 16 confident calls"
+   are not.
+7. **Pre-register magnitudes, not just signs.** A criterion that only checks direction will pass a
+   model that is off by 8×.
+
+### Status
+
+The prediction product is not viable on this evidence and no accuracy claim should be made from
+this repository. What stands is the architecture, the instrumentation, and a measured negative
+result — published in full, including the parts that are unflattering.
 
 ---
 
