@@ -33,7 +33,11 @@ class Settings(BaseSettings):
 
     # Price data provider order (first that succeeds wins)
     # Supported values: "binance", "yfinance", "ccxt", "ccxt_kraken", etc.
-    price_provider_order: list[str] = ["binance", "yfinance", "ccxt"]
+    # yfinance leads: it needs no API key, and the stylized facts it yields match
+    # Binance to ~1.7% (see infra/services/providers/AGENTS.md). The one thing it
+    # cannot supply is the taker buy/sell split — which is why the XGBoost feature
+    # set no longer depends on it.
+    price_provider_order: list[str] = ["yfinance", "binance", "ccxt"]
 
     # Database
     supabase_connection_string: str = Field(

@@ -42,7 +42,10 @@ class EvaluatedDay(BaseModel):
     realized: str           # "UP" | "DOWN" | "NEUTRAL"
     hit: bool
     confidence: float
-    ml_prediction: str
+    # None when the run had no XGBoost prediction to echo (the numeric engine
+    # trains no model). Such days are dropped from the XGBoost baseline rather
+    # than counted as a NEUTRAL call it never made.
+    ml_prediction: str | None = None
     pct_change: float       # close-to-close % move over the horizon
 
 
@@ -79,6 +82,10 @@ class BaselineScores(BaseModel):
     # Persistence needs a prior realized day, so it can cover fewer days than
     # the others. Reported rather than silently absorbed.
     persistence_n: int = 0
+    # XGBoost is scored only on days whose run actually echoed a prediction.
+    # Numeric-engine rows carry none, so this is legitimately smaller than
+    # `n_evaluated` — reported for the same reason `persistence_n` is.
+    xgboost_n: int = 0
 
 
 class TrackRecordReport(BaseModel):

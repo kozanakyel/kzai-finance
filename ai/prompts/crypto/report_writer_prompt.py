@@ -85,7 +85,6 @@ FEATURE_LABELS = {
     "volume": "trading volume",
     "price_change_pct": "daily price momentum",
     "volatility": "intraday volatility",
-    "buy_sell_ratio": "aggressive buy versus sell flow",
     "politics_sentiment": "US politics sentiment",
     "fed_sentiment": "Federal Reserve sentiment",
     "trader_sentiment": "trader and institutional positioning sentiment",

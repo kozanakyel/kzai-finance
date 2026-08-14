@@ -147,6 +147,7 @@ def _track_summary(track: TrackRecordReport | None) -> dict | None:
             "always_up": _r(track.baselines.always_up, 3),
             "persistence": _r(track.baselines.persistence, 3),
             "persistence_n": track.baselines.persistence_n,
+            "xgboost_n": track.baselines.xgboost_n,
         },
         "statistically_credible": track.is_statistically_credible,
     }
@@ -230,10 +231,14 @@ def narrative_facts(bundle: CustomerReportBundle) -> dict:
             "invalidation_condition": payload.get("invalidation_condition", ""),
             "risk_warning": payload.get("risk_warning", ""),
         }
-        facts["ml_prediction"] = {
-            "direction": run.ml_prediction,
-            "confidence": _r(run.ml_confidence),
-        }
+        facts["ml_prediction"] = (
+            {
+                "direction": run.ml_prediction,
+                "confidence": _r(run.ml_confidence),
+            }
+            if run.ml_prediction is not None
+            else None
+        )
     else:
         facts["llm_simulation"] = None
         facts["ml_prediction"] = None

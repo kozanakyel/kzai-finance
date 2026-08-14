@@ -66,16 +66,26 @@ with left:
         latest.final_confidence,
         f"{symbol} · {latest.simulation_date} · short-term",
     )
+    ml_call = (
+        direction_badge(latest.ml_prediction)
+        if latest.ml_prediction is not None
+        else "<b>no call</b>"
+    )
     st.markdown(
         f"medium-term {bias_badge(latest.final_medium_term_bias)} · "
         f"crowd emotion {emotion_badge(latest.dominant_emotion)} · "
-        f"XGBoost says {direction_badge(latest.ml_prediction)}",
+        f"XGBoost says {ml_call}",
         unsafe_allow_html=True,
     )
     sim_dir = {"bullish": "UP", "bearish": "DOWN", "neutral": "NEUTRAL"}[
         latest.final_short_term_bias.lower()
     ]
-    if sim_dir == latest.ml_prediction.upper():
+    if latest.ml_prediction is None:
+        st.caption(
+            "This run stored no XGBoost prediction, so there is nothing to "
+            "compare against today."
+        )
+    elif sim_dir == latest.ml_prediction.upper():
         st.caption("Simulation and the ML baseline **agree** today.")
     else:
         st.caption(

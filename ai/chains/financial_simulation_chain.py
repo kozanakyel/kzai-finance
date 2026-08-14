@@ -110,6 +110,14 @@ def build_simulation_context(
         warnings.append(
             "No newspaper digest available — personalities read summary news only"
         )
+    if prediction is None:
+        # The context's ml_prediction/ml_confidence fields are non-nullable, so
+        # they read "NEUTRAL"/0.5 here. That is a placeholder, not a model call —
+        # disclose it rather than let a downstream reader score it as one.
+        warnings.append(
+            "No XGBoost prediction available — ml_prediction/ml_confidence are "
+            "placeholder defaults, not a model call"
+        )
     sentiment_fields = {
         "overall_sentiment": latest_sentiment.overall_sentiment if latest_sentiment else None,
         "politics_sentiment": latest_sentiment.politics_sentiment if latest_sentiment else None,

@@ -100,7 +100,9 @@ provider = create_price_provider()
 bars: list[OHLCVBar] = await provider.get_ohlcv("BTCUSDT", "1d", start, end)
 ```
 
-Default provider order: `Binance → yfinance → CCXT` (configured via `settings.price_provider_order`).
+Default provider order: `yfinance → Binance → CCXT` (configured via `settings.price_provider_order`). yfinance leads because it needs no API key and matches Binance's stylized facts to ~1.7%.
+
+**A feature must mean the same thing whichever provider supplied the bar.** `buy_sell_ratio` is *not* an XGBoost input: only Binance exposes the taker split, and `PriceAgent` writes a neutral `1.0` for the others where Binance writes a measured ~0.5 — the column encoded provider identity, not market behaviour. It is still stored and still shown in reports.
 
 ---
 
