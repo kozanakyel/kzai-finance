@@ -1,7 +1,9 @@
 # infra/services/providers — Price Data Provider Layer
 
 ## Purpose
-Implements `IFinancialDataProvider` (defined in `core/interfaces/financial_data_provider.py`): resilient, multi-source OHLCV acquisition with automatic fallback (Binance → yfinance → CCXT by default, ordered by `settings.price_provider_order`). The `FallbackDataProvider` tries providers in order and raises `ExternalAPIError` only when all fail.
+Implements `IFinancialDataProvider` (defined in `core/interfaces/financial_data_provider.py`): resilient, multi-source OHLCV acquisition with automatic fallback (yfinance → Binance → CCXT by default, ordered by `settings.price_provider_order`). The `FallbackDataProvider` tries providers in order and raises `ExternalAPIError` only when all fail.
+
+**yfinance leads by default** — it needs no API key and its stylized facts track Binance to ~1.7% (table below). Binance stays in the chain as the second source.
 
 ## Interface Contract
 - **All providers accept Binance-format symbols** (e.g. `"BTCUSDT"`) and convert internally via `normalize_symbol()`. Callers never handle provider-specific symbol formats.
@@ -28,10 +30,18 @@ Measured on BTCUSDT over 400 daily bars (2026-07-19) — the stylized facts that
 | `yfinance` | no | 2.215 % | 7.18 | — | `None` |
 
 Provider-induced spread is ~1.7 % on kurtosis and ~1.5 % on ACF. **The only feature
-actually lost without Binance is the taker buy/sell split.** Be aware of the
-consequence: `PriceAgent` writes `buy_sell_ratio=1.0` when the split is missing while
-Binance writes ~0.5, so a `daily_prices` table populated from mixed providers carries an
-inconsistent feature scale for the XGBoost model.
+actually lost without Binance is the taker buy/sell split.** `PriceAgent` writes
+`buy_sell_ratio=1.0` when the split is missing while Binance writes ~0.5, so a
+`daily_prices` table populated from mixed providers carries an inconsistent scale on
+that one column.
+
+**That column is therefore no longer an XGBoost input.** With yfinance leading, keeping
+it would have trained the model on provider identity rather than on market behaviour.
+`buy_sell_ratio` is still fetched, still stored on `DailyPrice`/`DailyFeatures`, and
+still rendered in the reports — it is simply absent from `ModelTrainer.FEATURE_NAMES`.
+Historical `daily_prices` rows were left exactly as recorded; the mixed scale lives on
+in storage and is harmless there. Every remaining feature means the same thing whichever
+provider supplied the bar.
 
 ## Rules
 1. **Only `core/` dependencies.** Never import from `ai/` or from other `infra/services/` modules.

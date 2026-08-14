@@ -62,7 +62,6 @@ class FeatureEngineer:
                     item.volume,
                     item.price_change_pct,
                     item.volatility,
-                    item.buy_sell_ratio,
                     item.politics_sentiment,
                     item.fed_sentiment,
                     item.trader_sentiment,
@@ -83,12 +82,20 @@ class FeatureEngineer:
 
     @staticmethod
     def get_feature_names() -> list[str]:
+        """The model's input columns, in fixed index-sensitive order.
+
+        ``buy_sell_ratio`` is deliberately absent. Only Binance exposes the taker
+        buy/sell split; yfinance and CCXT return nothing, and ``PriceAgent`` then
+        writes a neutral ``1.0`` where Binance writes a measured ~0.5. Feeding
+        that column to XGBoost trains it on the provider identity rather than on
+        market behaviour, so with yfinance leading the chain the column is kept as
+        stored data (reports still show it) but is no longer a model input.
+        """
         return [
             "close",
             "volume",
             "price_change_pct",
             "volatility",
-            "buy_sell_ratio",
             "politics_sentiment",
             "fed_sentiment",
             "trader_sentiment",

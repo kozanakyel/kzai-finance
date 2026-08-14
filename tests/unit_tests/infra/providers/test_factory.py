@@ -51,5 +51,5 @@ def test_unknown_provider_raises() -> None:
 
 def test_default_reads_from_settings() -> None:
     p = create_price_provider()
-    # Default settings has ["binance", "yfinance", "ccxt"] → should be FallbackDataProvider
+    # Default settings has ["yfinance", "binance", "ccxt"] → should be FallbackDataProvider
     assert isinstance(p, FallbackDataProvider)
