@@ -247,7 +247,7 @@ and LLM keys live in `.env` (`OPENAI_API_KEY`, `TAVILY_API_KEY`,
 > 📄 **[When Six Agents Always Have an Opinion: an Honest Negative Result from
 > an LLM-Based Behavioral Market Simulation](https://github.com/kozanakyel/kzai-finance/blob/main/docs/paper/kzai-v1-postmortem-v1.0.pdf)**
 > — Uğur Akyel, KZAI Finance, report v1.0, 2026-08-15.
-> Source: [`docs/paper/main.typ`](docs/paper/main.typ) (Typst).
+> PDF: [`docs/paper/kzai-v1-postmortem-v1.0.pdf`](docs/paper/kzai-v1-postmortem-v1.0.pdf)
 
 **What the numbers said.** Over the 31-run observation window
 (2026-07-13 → 08-13) the directional verdict scored **23.3%** at one day
