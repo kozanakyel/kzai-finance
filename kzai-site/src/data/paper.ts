@@ -1,11 +1,11 @@
 /**
  * The v1 post-mortem paper — the single source of truth for its title,
- * links and headline numbers, so they cannot drift between the pages that
+ * link and headline numbers, so they cannot drift between the pages that
  * cite them. Source: juve/docs/paper/main.typ and
  * juve/docs/notes/2026-08-14-reality-audit.md.
  *
- * The PDF is served by this site from public/paper/ — same origin, no
- * dependency on GitHub being up.
+ * The PDF is hosted on Supabase public storage — the GitHub repo is
+ * private, so there is no public GitHub link to offer.
  */
 
 export const PAPER = {
@@ -17,10 +17,8 @@ export const PAPER = {
   version: 'report v1.0',
   publishedOn: '2026-08-15',
   window: '2026-07-13 → 2026-08-13',
-  /** Served from public/, so Netlify matches the real file before the SPA fallback. */
-  pdfPath: '/paper/kzai-v1-postmortem-v1.0.pdf',
-  githubUrl:
-    'https://github.com/kozanakyel/kzai-finance/blob/main/docs/paper/kzai-v1-postmortem-v1.0.pdf',
+  pdfUrl:
+    'https://gumcnueyyxpmruwymehz.supabase.co/storage/v1/object/public/articles/kzai-v1-postmortem-v1.0.pdf',
 } as const
 
 /**

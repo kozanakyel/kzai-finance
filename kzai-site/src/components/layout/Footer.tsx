@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ExternalLink, FileText, Mail } from 'lucide-react'
+import { FileText, Mail } from 'lucide-react'
 import { NAV, SITE } from '../../data/site'
 import { PAPER } from '../../data/paper'
 import { Container } from './Container'
@@ -47,22 +47,13 @@ export function Footer() {
                 Research
               </p>
               <a
-                href={PAPER.pdfPath}
+                href={PAPER.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
               >
                 <FileText size={14} className="mt-0.5 shrink-0" />
                 Read the paper: the v1 post-mortem (PDF)
-              </a>
-              <a
-                href={PAPER.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
-              >
-                <ExternalLink size={14} className="mt-0.5 shrink-0" />
-                Paper on GitHub
               </a>
             </nav>
           </div>

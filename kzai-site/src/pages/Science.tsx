@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, FileText } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
@@ -49,21 +49,12 @@ export function Science() {
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <LinkButton
-                href={PAPER.pdfPath}
+                href={PAPER.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <FileText size={15} />
                 Read the paper · PDF
-              </LinkButton>
-              <LinkButton
-                href={PAPER.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="ghost"
-              >
-                <ExternalLink size={15} />
-                View on GitHub
               </LinkButton>
             </div>
           </article>
