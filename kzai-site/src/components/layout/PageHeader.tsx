@@ -13,7 +13,7 @@ export function PageHeader({
   return (
     <section className="relative overflow-hidden border-b border-line/60">
       <div className="grid-bg pointer-events-none absolute inset-0 opacity-30" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_30%_0%,rgba(30,58,138,0.4),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_30%_0%,rgba(194,118,79,0.08),transparent_70%)]" />
       <Container className="relative">
         <div className="max-w-3xl py-16 sm:py-24">
           <p className="num mb-3 text-xs uppercase tracking-[0.2em] text-signature">

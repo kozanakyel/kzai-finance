@@ -4,11 +4,11 @@ type Tone = 'neutral' | 'accent' | 'signature' | 'bullish' | 'bearish' | 'warn'
 
 const TONES: Record<Tone, string> = {
   neutral: 'border-line bg-panel-2 text-ink-dim',
-  accent: 'border-accent/40 bg-accent/10 text-accent-soft',
-  signature: 'border-signature/40 bg-signature/10 text-signature',
-  bullish: 'border-bullish/40 bg-bullish/10 text-bullish',
-  bearish: 'border-bearish/40 bg-bearish/10 text-bearish',
-  warn: 'border-warn/40 bg-warn/10 text-warn',
+  accent: 'border-accent/50 bg-transparent text-accent',
+  signature: 'border-signature/50 bg-transparent text-signature',
+  bullish: 'border-bullish/50 bg-transparent text-bullish',
+  bearish: 'border-bearish/50 bg-transparent text-bearish',
+  warn: 'border-warn/50 bg-transparent text-warn',
 }
 
 export function Badge({
@@ -22,7 +22,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider ${TONES[tone]} ${className}`}
+      className={`num inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider ${TONES[tone]} ${className}`}
     >
       {children}
     </span>

@@ -129,10 +129,11 @@ export const PERSONALITIES: Personality[] = [
   },
 ]
 
+/** Editorial ink-and-terracotta palette — matches the paper theme tokens. */
 export const TONE_HEX: Record<Personality['tone'], string> = {
-  bearish: '#ef4444',
-  bullish: '#22c55e',
-  accent: '#6366f1',
-  warn: '#f59e0b',
-  neutral: '#a3a9cf',
+  bearish: '#a4462b',
+  bullish: '#4a7c47',
+  accent: '#57554c',
+  warn: '#c2764f',
+  neutral: '#8a887f',
 }

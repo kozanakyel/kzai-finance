@@ -5,12 +5,12 @@ type Variant = 'primary' | 'ghost'
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'border-signature bg-signature text-on-signature hover:bg-signature-soft hover:border-signature-soft',
-  ghost: 'border-line bg-transparent text-ink-dim hover:text-ink hover:border-ink-faint',
+    'border-ink bg-ink text-paper hover:bg-signature hover:border-signature hover:text-on-signature',
+  ghost: 'border-[#cfccc2] bg-transparent text-ink-dim hover:text-ink hover:border-ink',
 }
 
 const BASE =
-  'num inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors'
+  'num inline-flex items-center gap-2 border px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors'
 
 export function LinkButton({
   children,

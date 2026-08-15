@@ -1,15 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#0a0d1f" />
-  <g fill="none" stroke="#b6f24a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M25 26 V74" />
-    <path d="M25 50 L45 26" />
-    <path d="M25 50 L45 74" />
-    <polyline points="57,28 77,28 57,72 77,72" stroke-width="7.5" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#14140f" />
+  <g stroke="#c2764f" fill="none" stroke-linecap="round">
+    <path d="M50,57 C36,58 29,50 31.5,41.5 C34,33 41,30 41,24 C41,17 34,13.5 26,16" stroke-width="3.2" />
+    <path d="M27,12.6 C30.5,7 34,4.5 39,4.6" stroke-width="2.4" />
+    <path d="M12.5,18.6 C8.5,22 8.5,27.5 11.5,30.5" stroke-width="1.6" />
+    <path d="M39.5,25 L45.5,20.5 M35,36.5 L41.5,35.5" stroke-width="2" />
+    <path d="M50,57 C55.5,56 58.5,52 58,47.5" stroke-width="2" />
   </g>
-  <g fill="#b6f24a">
-    <circle cx="57" cy="28" r="5.4" />
-    <circle cx="77" cy="28" r="5.4" />
-    <circle cx="57" cy="72" r="5.4" />
-    <circle cx="77" cy="72" r="5.4" />
-  </g>
+  <path d="M26.5,11.6 L9.5,16.8 L26.5,21.4 Z" fill="#c2764f" />
+  <circle cx="22.2" cy="16.4" r="1.5" fill="#14140f" />
 </svg>

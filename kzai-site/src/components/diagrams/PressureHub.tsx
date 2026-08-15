@@ -26,8 +26,8 @@ export function PressureHub({ className = '' }: { className?: string }) {
     >
       <defs>
         <linearGradient id="hub-arc" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#22c55e" />
+          <stop offset="0%" stopColor="#a4462b" />
+          <stop offset="100%" stopColor="#4a7c47" />
         </linearGradient>
       </defs>
 
@@ -57,16 +57,16 @@ export function PressureHub({ className = '' }: { className?: string }) {
               width={NODE_W}
               height={NODE_H}
               rx={7}
-              fill="#121732"
-              stroke="#272d55"
+              fill="#faf9f4"
+              stroke="#dcd8cc"
             />
             <rect width={3} height={NODE_H} rx={1.5} fill={color} />
             <text
               x={16}
               y={20}
-              fill="#eef0fb"
+              fill="#14140f"
               fontSize={13}
-              fontFamily="Inter, sans-serif"
+              fontFamily="Helvetica Neue, Helvetica, Arial, sans-serif"
               fontWeight={500}
             >
               {p.label}
@@ -74,7 +74,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
             <text
               x={16}
               y={36}
-              fill="#6d7299"
+              fill="#8a887f"
               fontSize={11}
               fontFamily="JetBrains Mono, monospace"
             >
@@ -100,11 +100,11 @@ export function PressureHub({ className = '' }: { className?: string }) {
         cx={HUB_X}
         cy={HUB_Y}
         r={HUB_R + 14}
-        fill="#0a0d1f"
-        stroke="#272d55"
+        fill="#f2f1ec"
+        stroke="#dcd8cc"
         strokeDasharray="3 6"
       />
-      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#121732" stroke="#272d55" />
+      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#faf9f4" stroke="#dcd8cc" />
       <circle
         cx={HUB_X}
         cy={HUB_Y}
@@ -119,7 +119,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y - 18}
-        fill="#6d7299"
+        fill="#8a887f"
         fontSize={9.5}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -130,7 +130,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y + 12}
-        fill="#eef0fb"
+        fill="#14140f"
         fontSize={27}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -141,7 +141,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
       <text
         x={HUB_X}
         y={HUB_Y + 32}
-        fill="#6d7299"
+        fill="#8a887f"
         fontSize={10}
         textAnchor="middle"
         fontFamily="JetBrains Mono, monospace"
@@ -152,12 +152,12 @@ export function PressureHub({ className = '' }: { className?: string }) {
       {/* hub → verdict */}
       <path
         d={`M${HUB_X + HUB_R + 18},${HUB_Y} L${HUB_X + 148},${HUB_Y}`}
-        stroke="#272d55"
+        stroke="#dcd8cc"
         strokeWidth={2}
       />
       <path
         d={`M${HUB_X + 142},${HUB_Y - 5} l7,5 -7,5 z`}
-        fill="#6366f1"
+        fill="#a4462b"
       />
 
       {/* verdict card */}
@@ -166,13 +166,13 @@ export function PressureHub({ className = '' }: { className?: string }) {
           width={310}
           height={168}
           rx={9}
-          fill="#121732"
-          stroke="#272d55"
+          fill="#faf9f4"
+          stroke="#dcd8cc"
         />
         <text
           x={18}
           y={26}
-          fill="#6d7299"
+          fill="#8a887f"
           fontSize={9.5}
           fontFamily="JetBrains Mono, monospace"
           letterSpacing="1.5"
@@ -183,29 +183,29 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={18}
           y={58}
-          fill="#22c55e"
-          fontSize={22}
-          fontFamily="Space Grotesk Variable, sans-serif"
-          fontWeight={600}
+          fill="#4a7c47"
+          fontSize={26}
+          fontFamily="Instrument Serif, Georgia, serif"
+          fontWeight={400}
         >
           bullish
         </text>
         <text
           x={18}
           y={76}
-          fill="#6d7299"
+          fill="#8a887f"
           fontSize={10.5}
           fontFamily="JetBrains Mono, monospace"
         >
           short-term bias · confidence 0.71
         </text>
 
-        <line x1={18} y1={92} x2={292} y2={92} stroke="#272d55" />
+        <line x1={18} y1={92} x2={292} y2={92} stroke="#dcd8cc" />
 
         <text
           x={18}
           y={114}
-          fill="#a3a9cf"
+          fill="#6b6a63"
           fontSize={11}
           fontFamily="JetBrains Mono, monospace"
         >
@@ -214,7 +214,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={292}
           y={114}
-          fill="#22c55e"
+          fill="#4a7c47"
           fontSize={11}
           textAnchor="end"
           fontFamily="JetBrains Mono, monospace"
@@ -225,7 +225,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={18}
           y={134}
-          fill="#a3a9cf"
+          fill="#6b6a63"
           fontSize={11}
           fontFamily="JetBrains Mono, monospace"
         >
@@ -234,7 +234,7 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={292}
           y={134}
-          fill="#ef4444"
+          fill="#a4462b"
           fontSize={11}
           textAnchor="end"
           fontFamily="JetBrains Mono, monospace"
@@ -245,9 +245,9 @@ export function PressureHub({ className = '' }: { className?: string }) {
         <text
           x={18}
           y={155}
-          fill="#f59e0b"
+          fill="#a4462b"
           fontSize={10}
-          fontFamily="Inter, sans-serif"
+          fontFamily="Helvetica Neue, Helvetica, Arial, sans-serif"
         >
           crowd and capital on opposite sides
         </text>

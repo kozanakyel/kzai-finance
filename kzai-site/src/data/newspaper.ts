@@ -21,13 +21,14 @@ export const NEWS_SOURCES: NewsSource[] = [
   { id: 'xai-x', label: 'xAI X', strength: 'social pulse' },
 ]
 
-/** The five sentiment buckets scored from the paper, with display hexes. */
+/** The five sentiment buckets scored from the paper, with display hexes
+    from the editorial ink-and-terracotta palette. */
 export const SENTIMENT_BUCKETS = [
-  { id: 'macro', label: 'macro', hex: '#6366f1' },
-  { id: 'regulatory', label: 'regulatory', hex: '#a3a9cf' },
-  { id: 'market', label: 'market', hex: '#22c55e' },
-  { id: 'geopolitical', label: 'geopolitical', hex: '#f59e0b' },
-  { id: 'social', label: 'social', hex: '#ef4444' },
+  { id: 'macro', label: 'macro', hex: '#57554c' },
+  { id: 'regulatory', label: 'regulatory', hex: '#8a887f' },
+  { id: 'market', label: 'market', hex: '#4a7c47' },
+  { id: 'geopolitical', label: 'geopolitical', hex: '#c2764f' },
+  { id: 'social', label: 'social', hex: '#a4462b' },
 ] as const
 
 /**
