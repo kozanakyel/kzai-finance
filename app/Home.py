@@ -18,7 +18,6 @@ from app.components.ui import (
     verdict_card,
     zero_cost_footer,
 )
-from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from app.services import get_simulations, get_symbols, get_track_record
 
@@ -42,11 +41,10 @@ if not runs:
     zero_cost_footer()
     st.stop()
 
-# The flagship card is pinned to the LLM simulation chain's engine version:
-# without the pin, the first daily numeric-engine forecast (its own
-# engine_version, tiny sample) would silently take over this page (plan 010 D6).
+# The flagship card is pinned to the LLM simulation chain's engine version, so
+# historical rows from retired engine versions (e.g. engine-numeric-*) can
+# never silently take over this page (plan 010 D6).
 llm_runs = [r for r in runs if r.engine_version == SIMULATION_ENGINE_VERSION]
-engine_runs = [r for r in runs if r.engine_version == ENGINE_FORECAST_VERSION]
 latest = (llm_runs or runs)[-1]
 if not llm_runs:
     # An engine-version bump resets this filter to empty until the next daily
@@ -91,16 +89,6 @@ with left:
         st.caption(
             "Simulation and the ML baseline **disagree** today — "
             "the Track Record page shows who has been right."
-        )
-    if engine_runs:
-        eng = engine_runs[-1]
-        agree = eng.final_short_term_bias == latest.final_short_term_bias
-        st.caption(
-            f"Numeric engine (M3) · {eng.simulation_date} "
-            f"{bias_badge(eng.final_short_term_bias)} at {eng.final_confidence:.0%} "
-            f"replication agreement — "
-            f"{'**agrees** with' if agree else '**differs** from'} the LLM verdict.",
-            unsafe_allow_html=True,
         )
 
 with right:

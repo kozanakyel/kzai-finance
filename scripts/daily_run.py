@@ -144,21 +144,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Report what would run, and the estimated cost, without spending anything.",
     )
     parser.add_argument(
-        "--no-engine",
-        action="store_true",
-        help="Skip the daily numeric-engine forecast step (plan 010).",
-    )
-    parser.add_argument(
         "--no-newspaper",
         action="store_true",
         help="Skip the daily newspaper step (plan 014). The simulation then runs "
         "with newspaper_digest null (disclosed in the run's warnings).",
-    )
-    parser.add_argument(
-        "--engine-no-llm",
-        action="store_true",
-        help="Run the engine forecast without the mapper call ($0, neutral "
-        "signals - expect near-NEUTRAL verdicts).",
     )
     return parser.parse_args(argv)
 
@@ -252,64 +241,6 @@ async def run_one(
     return "ok"
 
 
-async def run_engine_one(
-    symbol: str,
-    target_date: date,
-    store: DataStore,
-    skip_if_exists: bool,
-    use_mapper: bool,
-) -> str:
-    """Run and persist one symbol's numeric-engine forecast. Never raises.
-
-    ~$0 (one optional ~$0.005 mapper call). Uses the latest MET calibrated theta
-    from `calibration_runs` when one exists; the CLI handler records the theta
-    source honestly either way.
-    """
-    from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
-    from main import handle_engine_forecast_command
-
-    if skip_if_exists:
-        existing = await store.fetch_simulations(symbol, target_date, target_date)
-        engine_rows = [r for r in existing if r.engine_version == ENGINE_FORECAST_VERSION]
-        if engine_rows:
-            logger.info("skip %s:engine %s - %d forecast(s) already stored",
-                        symbol, target_date, len(engine_rows))
-            return "skipped"
-
-    started = time.monotonic()
-    try:
-        args = argparse.Namespace(
-            symbol=symbol,
-            window=400,
-            source="db",
-            provider_order=None,
-            replications=64,
-            steps=30,
-            no_llm=not use_mapper,
-            params_file=None,
-            no_persist=False,
-            json_out=None,
-        )
-        await handle_engine_forecast_command(args, store=store)
-    except Exception as exc:  # noqa: BLE001 - the engine step must not sink the run
-        logger.error("FAILED %s:engine %s after %.1fs: %r",
-                     symbol, target_date, time.monotonic() - started, exc)
-        return "failed"
-
-    # persist_engine_forecast swallows write errors by design — confirm the row.
-    rows = await store.fetch_simulations(symbol, target_date, target_date)
-    engine_rows = [r for r in rows if r.engine_version == ENGINE_FORECAST_VERSION]
-    elapsed = time.monotonic() - started
-    if not engine_rows:
-        logger.error("%s:engine %s ran (%.1fs) but nothing was persisted",
-                     symbol, target_date, elapsed)
-        return "ran-but-not-persisted"
-
-    logger.info("ok %s:engine %s in %.1fs - %d forecast(s) now stored",
-                symbol, target_date, elapsed, len(engine_rows))
-    return "ok"
-
-
 async def main_async(argv: list[str] | None = None) -> int:
     from dotenv import load_dotenv
 
@@ -322,13 +253,6 @@ async def main_async(argv: list[str] | None = None) -> int:
     logger.info("daily_run start date=%s symbols=%s lookback=%d log=%s",
                 args.date, ",".join(symbols), args.lookback_days, log_path)
 
-    engine_enabled = not args.no_engine and args.date == date.today()
-    if not args.no_engine and args.date != date.today():
-        logger.info(
-            "engine forecast step skipped: it forecasts from today's data only "
-            "(--date is %s)", args.date,
-        )
-
     # Papers are forward-only (they search the live web — a backdated paper is
     # hindsight); past dates simulate from whatever paper was stored on the day.
     paper_enabled = not args.no_newspaper and args.date == date.today()
@@ -339,21 +263,16 @@ async def main_async(argv: list[str] | None = None) -> int:
         )
 
     if args.dry_run:
-        engine_note = (
-            " + engine forecast (~$0.005/symbol with mapper, $0 with --engine-no-llm)"
-            if engine_enabled
-            else ""
-        )
         paper_note = (
             " + newspaper (~$%.2f/symbol unless already stored)" % ESTIMATED_USD_PER_PAPER
             if paper_enabled
             else ""
         )
         logger.info(
-            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each)%s%s. "
+            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each)%s. "
             "Nothing was called.",
             len(symbols), len(symbols) * ESTIMATED_USD_PER_RUN, ESTIMATED_USD_PER_RUN,
-            paper_note, engine_note,
+            paper_note,
         )
         return 0
 
@@ -368,17 +287,8 @@ async def main_async(argv: list[str] | None = None) -> int:
         results[symbol] = await run_one(
             symbol, args.date, args.lookback_days, store, args.skip_if_exists
         )
-        if engine_enabled:
-            results[f"{symbol}:engine"] = await run_engine_one(
-                symbol,
-                args.date,
-                store,
-                args.skip_if_exists,
-                use_mapper=not args.engine_no_llm,
-            )
 
-    # Engine-forecast entries are ~$0; only LLM-chain runs count toward spend.
-    ran = sum(1 for s, v in results.items() if v == "ok" and not s.endswith(":engine"))
+    ran = sum(1 for v in results.values() if v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]
     logger.info(
         "daily_run done - %s | ran=%d est. spend $%.2f",

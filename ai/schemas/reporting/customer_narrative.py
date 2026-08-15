@@ -17,7 +17,6 @@ class CustomerNarrative(BaseModel):
     # Must discuss the market-maker and game-theory analyses explicitly —
     # they are the report's centerpiece (plan 011 §1).
     simulation_reading: str = ""
-    engine_reading: str = ""
     observations: list[str] = Field(default_factory=list)
     # Research observations, never trade signals ("not financial advice").
     recommendations: list[str] = Field(default_factory=list)

@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import streamlit as st
 
-from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.schemas.simulation.simulation_result import SimulationResult
 from app.components import charts
 from app.components.ui import (
@@ -54,8 +53,7 @@ default_index = next(
     (
         i
         for i, r in enumerate(ordered)
-        if r.engine_version != ENGINE_FORECAST_VERSION
-        and not r.engine_version.startswith("engine-numeric")
+        if not r.engine_version.startswith("engine-numeric")
     ),
     0,
 )

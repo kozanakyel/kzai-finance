@@ -37,7 +37,6 @@ from core.analytics import (  # noqa: E402
 )
 from core.analytics.stylized_facts import DistanceResult, StylizedFactsReport  # noqa: E402
 from core.config.settings import settings  # noqa: E402
-from core.domain.calibration_record import CalibrationRunRecord  # noqa: E402
 from core.domain.entities import DailyNewspaper, DailyPrice  # noqa: E402
 from core.domain.evaluation import TrackRecordReport  # noqa: E402
 from core.domain.simulation_record import SimulationRunRecord  # noqa: E402
@@ -164,35 +163,9 @@ def get_newspapers(symbol: str) -> list[DailyNewspaper]:
     )
 
 
-@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading calibration runs…")
-def get_calibration_runs() -> list[CalibrationRunRecord]:
-    """Every stored calibration run across all symbols, oldest first per symbol.
-
-    The GA dashboard merges these with the local `outputs/calibration/` file scan
-    (plan 010 D8) — DB rows are the deploy-independent record, files add live
-    in-progress runs and the convergence log.
-    """
-
-    async def work(store: Any) -> list[CalibrationRunRecord]:
-        records: list[CalibrationRunRecord] = []
-        for symbol in await store.list_calibration_symbols():
-            records.extend(await store.fetch_all_calibrations(symbol))
-        return records
-
-    return _run_with_fresh_store(work)
-
-
-@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading calibrated θ…")
-def get_latest_met_calibration(symbol: str) -> CalibrationRunRecord | None:
-    """Newest MET calibration for the symbol — the θ daily flows adopt."""
-    return _run_with_fresh_store(lambda store: store.fetch_latest_met_calibration(symbol))
-
-
 def clear_caches() -> None:
     """Drop all cached reads — call after the Run page persists a new row."""
     get_symbols.clear()
     get_simulations.clear()
     get_prices.clear()
     get_newspapers.clear()
-    get_calibration_runs.clear()
-    get_latest_met_calibration.clear()

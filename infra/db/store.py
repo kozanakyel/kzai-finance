@@ -6,7 +6,6 @@ from typing import Iterable
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from core.domain.calibration_record import CalibrationRunRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
 from core.domain.simulation_record import SimulationRunRecord
@@ -159,50 +158,3 @@ class DataStore(IDataStore):
             assert uow.prices is not None
             rows = await uow.prices.fetch_all(symbol)
         return rows
-
-    async def upsert_calibrations(
-        self,
-        records: Iterable[CalibrationRunRecord],
-    ) -> None:
-        await self._ensure_initialized()
-        items = list(records)
-        async with self.uow_factory() as uow:
-            assert uow.calibrations is not None
-            await uow.calibrations.upsert_many(items)
-
-    async def fetch_calibrations(
-        self,
-        symbol: str,
-        start_date: date,
-        end_date: date,
-    ) -> list[CalibrationRunRecord]:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.calibrations is not None
-            rows = await uow.calibrations.fetch_range(symbol, start_date, end_date)
-        return rows
-
-    async def fetch_all_calibrations(self, symbol: str) -> list[CalibrationRunRecord]:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.calibrations is not None
-            rows = await uow.calibrations.fetch_all(symbol)
-        return rows
-
-    async def fetch_latest_met_calibration(
-        self,
-        symbol: str,
-    ) -> CalibrationRunRecord | None:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.calibrations is not None
-            row = await uow.calibrations.fetch_latest_met(symbol)
-        return row
-
-    async def list_calibration_symbols(self) -> list[str]:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.calibrations is not None
-            symbols = await uow.calibrations.list_symbols()
-        return symbols
-

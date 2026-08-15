@@ -642,7 +642,7 @@ Hill tail indices, RSI, and the drift distance between the two windows. Real BTC
 — crashes are heavier than pumps.
 
 The same `stylized_facts_distance()` becomes the realism score of the numeric
-population engine (M2) and the fitness function of the genetic calibrator (M3).
+population engine (M2).
 Design notes: [docs/plans/001-stylized-facts-foundation.md](docs/plans/001-stylized-facts-foundation.md).
 
 The simulation reads the same module: every run now carries a real RSI(14), the window's
@@ -720,47 +720,19 @@ The report scores the engine's simulated returns against real closes with the sa
 (excess kurtosis > 0, positive `|r|`-autocorrelation at lags 1–20) honestly. With the
 realism-tuned default parameters it reads **MET** (kurtosis +0.86, all four abs-ACF lags
 positive, verified on four independent seed sets); the report still names the largest gap
-contributors — kurtosis magnitude and short-lag ACF overshoot — which are the M3 GA's targets.
-The 29 bounded genes in `ai/engine/parameters.py` (`GENE_SPECS`)
-are the chromosome the M3 genetic calibrator searches (see **GA Calibration** below).
+contributors — kurtosis magnitude and short-lag ACF overshoot.
 Design notes: [docs/plans/006-population-engine.md](docs/plans/006-population-engine.md).
 
-The engine stays blind to the news on purpose — the **daily parameter mapper** conditions it:
-
-```bash
-python main.py engine-map --symbol BTCUSDT
-python main.py engine-map --symbol BTCUSDT --signals "{\"crowd_excitement\": 0.8, \"news_shock\": 0.6}"
-```
-
-One cheap LLM call reads today's context (sentiment, momentum, headlines, regime) into four
-bounded behavioral signals — crowd excitement, directional bias, news shock, uncertainty — and a
-pure deterministic mapping tilts the tuned parameters, clipped to the gene bounds. Neutral
-signals reproduce the defaults exactly, any LLM failure falls back to them, and `--signals`
-bypasses the LLM entirely ($0). The report prints the signals, the rationale, the genes that
-moved, and the mapped-vs-default-vs-real statistics side by side.
-Design notes: [docs/plans/007-llm-parameter-mapper.md](docs/plans/007-llm-parameter-mapper.md).
-
-### GA Calibration (M3)
-
-A pure-numpy genetic algorithm searches the full 29-gene θ space against real closes —
-fitness is the same `stylized_facts_distance`, minimized over 10 fixed-seed replications per
-candidate (common random numbers, so fitness is deterministic and cacheable). Tournament
-selection (k=2), uniform crossover (0.7), bounds-scaled gaussian mutation (0.05), elitism (2),
-and a warm start from the tuned default. A **walk-forward gate** then re-scores the winner
-against the default on the most recent 150 closes — a window and seed set the GA never saw.
-**Zero LLM calls, zero cost.**
-
-```bash
-python main.py engine-calibrate --symbol BTCUSDT
-python main.py engine-realism --symbol BTCUSDT --params-file outputs/calibration/<run>/theta.json
-```
-
-Each run streams `outputs/calibration/<run>/generations.jsonl` while it converges (the app's
-GA Calibration page watches it live) and finishes with `theta.json` (the calibrated θ, loadable
-via `--params-file`) and `result.json` (config, gene deltas, walk-forward report, and the M3
-exit-criterion verdict — **MET or NOT MET, published either way**). The tuned defaults in
-`EngineParams` stay pinned: a calibrated θ is an explicit artifact, adopted deliberately.
-Design notes: [docs/plans/009-ga-calibration.md](docs/plans/009-ga-calibration.md).
+> **Removed 2026-08-15:** the GA calibrator (M3, plan 009), the daily LLM parameter mapper
+> (plan 007), the engine playground page (plan 008), and the daily numeric forecast
+> (plan 010) were cut after the measured audit — the daily verdict was a constant and the
+> GA's one real run overfit its window while showing the parameters are not identifiable
+> from stylized facts alone. Details in
+> [Measured Results](#measured-results--and-why-the-prediction-layer-failed) and
+> [docs/notes/2026-08-14-reality-audit.md](docs/notes/2026-08-14-reality-audit.md).
+> The engine's remaining role is exactly this section: simulate a population, compare its
+> statistics to real closes, report the result. Historical `engine-numeric-*` rows and the
+> two `calibration_runs` rows stay in the DB — append-only logs are never rewritten.
 
 ### Streamlit App (demo / validation surface)
 
@@ -778,8 +750,6 @@ explicit confirm-gated click, and only two pages have one:
 | **Track Record** | `TrackRecordReport` rendered honest: provenance/exclusions first, baselines on the identical day set, calibration, candles with ✓/✗ verdicts, and the 30-day caveat |
 | **Market Metrics** | Stylized facts recent-vs-full, fat-tail histogram, regime drift ($0, zero LLM) |
 | **Run Simulation** | Runs the full LLM simulation chain and persists it (~$0.035, confirm-gated). Today only — backdating is refused for the same hindsight reason as `daily_run.py` |
-| **Population Engine** | The plan-008 playground: $0 sandbox where signal + θ sliders drive the pure-numpy engine live (price paths, crowd-state evolution, herding, realism vs real closes); one confirm-gated ~$0.005 click maps today's context onto the sliders. Fully ephemeral — nothing persisted |
-| **GA Calibration** | The plan-009 dashboard: $0 reader over `outputs/calibration/` — live convergence while a CLI run streams, walk-forward verdict badge, calibrated-vs-default fitness on both windows, per-metric contribution bars, gene deltas, copyable calibrated θ. Launches nothing (calibrations are CLI-only) |
 
 The app layer (`app/`) imports `ai`/`infra`/`core`; nothing imports it back.
 

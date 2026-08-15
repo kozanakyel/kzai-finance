@@ -4,31 +4,36 @@ Pure-numpy market simulator (plan 006, M2). Six archetype cohorts of
 representative agents with Pareto-distributed capital move through a shared
 6-state behavioral machine; capital-weighted excess demand drives an
 asymmetric price-impact update. Scored against real prices by
-`core.analytics.stylized_facts_distance` (the realism score / M3 GA fitness).
+`core.analytics.stylized_facts_distance` (the realism score).
+
+> **Scope note (2026-08-15).** The M3 GA calibrator, the plan 007 LLM
+> parameter mapper, and the plan 010 daily numeric forecast were removed
+> after the measured audit (`docs/notes/2026-08-14-reality-audit.md`): the
+> forecast was a constant (NEUTRAL on all 18 scored days) and the GA's one
+> real run overfit its window (NOT MET) while showing its parameters are not
+> identifiable from stylized facts alone. What remains is the engine's
+> original and only validated job: simulate a population and report how
+> closely its output statistics match a real return series
+> (`main.py engine-realism`). Historical `engine-numeric-*` rows in
+> `simulation_runs` and the two `calibration_runs` rows are retained —
+> append-only logs are never rewritten.
 
 ## Invariants (non-negotiable)
 
 1. **Zero LLM, zero network, zero I/O.** Nothing in this package may call a
    service, read a file, or touch the DB. The daily LLM chain
-   (`ai/agents/simulation/`) is a sibling, not a caller. The plan 007 mapper
-   feeds θ in from outside: `parameter_mapping.py` here is the pure
-   deterministic signals→θ tilt (imports only a schema), and the LLM half
-   lives entirely in `ai/{agents,services,prompts}/simulation/`. The M3 GA
-   (`calibration/`, plan 009) inherits this whole list; its one sanctioned
-   seam is the `on_generation` **callback** on `calibrate()` — the
-   `engine-calibrate` CLI handler passes a closure that appends the jsonl
-   generation log, so all file writing stays at the caller.
-2. **Every public function takes an explicit `seed`.** Determinism is a GA
-   requirement: same `(params, structure, seed)` → identical output, always.
+   (`ai/agents/simulation/`) is a sibling, not a caller.
+2. **Every public function takes an explicit `seed`.** Same
+   `(params, structure, seed)` → identical output, always.
 3. **numpy never escapes.** Public DTOs (`EngineRunResult`, `RealismReport`)
    carry python floats only (`.tolist()` / `float()` at the boundary) so
-   results are JSON-safe for the Streamlit playground (plan 008).
-4. **The chromosome is pinned.** `GENE_SPECS` + `to_vector`/`from_vector` in
-   `parameters.py` are the M3 GA contract; `test_parameters.py` pins length,
+   results stay JSON-safe.
+4. **The parameter vector is pinned.** `GENE_SPECS` + `to_vector`/`from_vector`
+   in `parameters.py` remain the θ contract; `test_parameters.py` pins length,
    order, and bounds. Adding/removing/reordering a gene must break that test.
-5. **Genes vs structure.** GA-calibratable values live on `EngineParams`
-   (bounded genes); fixed configuration lives on `EngineStructure`. Never move
-   a field between them casually — it changes the GA search space.
+5. **Parameters vs structure.** Bounded behavioral values live on
+   `EngineParams`; fixed configuration lives on `EngineStructure`. Never move
+   a field between them casually.
 6. **Matrices are generated, never hand-written.** All six per-archetype
    transition matrices derive from the one `BASE_*` template × profile traits
    (`ai/config/simulation_config.py`) × trend/herding signals. Do not add
@@ -37,25 +42,18 @@ asymmetric price-impact update. Scored against real prices by
    (row-stochasticity, determinism, conservation, boundedness). Whether the
    engine reproduces fat tails is judged by `main.py engine-realism` — an
    honest NOT MET must never be silenced by editing a test.
-8. **No numpy mirror of `core/analytics` yet** (plan 006 D7). The engine calls
-   `compute_stylized_facts` as-is; if the M3 GA becomes fitness-bound, add the
-   mirror here, pinned to core's output by an equality test.
+8. **No numpy mirror of `core/analytics`** (plan 006 D7). The engine calls
+   `compute_stylized_facts` as-is.
 
 ## Files
 
 | File | Contents |
 | :-- | :-- |
-| `parameters.py` | `AgentState`, `STATE_ORDER`, `ARCHETYPE_ORDER`, `EngineParams` (θ, ~29 genes), `EngineStructure`, `GENE_SPECS`, `to_vector`/`from_vector` |
+| `parameters.py` | `AgentState`, `STATE_ORDER`, `ARCHETYPE_ORDER`, `EngineParams` (θ, ~29 parameters), `EngineStructure`, `GENE_SPECS`, `to_vector`/`from_vector` |
 | `population_engine.py` | base template constants, `build_transition_matrices`, `sample_population`, `price_impact`, `run`, `replicate`, `realism`, DTOs |
-| `parameter_mapping.py` | plan 007: `signals_to_params()` — deterministic, clipped tilt of θ from `EngineParameterSignals`; identity at neutral (for any `base` θ); never touches shares or memory windows |
-| `forecast.py` | plan 010: `derive_forecast()` — pure replication-distribution math (`EngineForecast` DTO). Agreement fractions over N seeded runs, ties → NEUTRAL. **No `ai.ml` import** — the UP/DOWN `threshold_pct` is passed in by the chain layer (`FeatureEngineer.DIRECTION_THRESHOLD` stays the single source of truth). Persistence lives outside, in `ai/chains/engine_forecast_chain.py` |
-| `calibration/genetic_calibrator.py` | plan 009 (M3): `GAConfig`, `calibrate()` (tournament k=2 · uniform crossover 0.7 · gaussian mutation 0.05 · elitism 2 · warm start from the tuned default · common-random-number fitness cache), `evaluate_theta()`, `split_windows()`, `walk_forward_check()`, `gene_deltas()`. Deliberately **not** re-exported from `ai.engine` — import `ai.engine.calibration` |
 
 Tests: `tests/unit_tests/engine/` (all seeded, zero-LLM, zero-network).
-CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42` (`--params-file <theta.json>` loads a calibrated θ)
-Mapped run: `venv/Scripts/python.exe main.py engine-map --symbol BTCUSDT` (one LLM call; `--signals {...}` = $0)
-Calibration: `venv/Scripts/python.exe main.py engine-calibrate --symbol BTCUSDT` ($0; writes `outputs/calibration/<run>/{generations.jsonl,theta.json,result.json}` and persists the verdict to `calibration_runs`; the M3 exit criterion — calibrated θ beats the default *out-of-sample* — is judged here, never in a test)
-Daily forecast: `venv/Scripts/python.exe main.py engine-forecast --symbol BTCUSDT` (plan 010: latest MET θ + one mapper call → 64-replication verdict persisted to `simulation_runs` under `engine-numeric-v1`; `--no-llm` = $0)
+CLI: `venv/Scripts/python.exe main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42` (`--params-file <theta.json>` loads a stored θ)
 
 ## Tuning note (realism iteration, 2026-07-24 — exit criterion MET)
 

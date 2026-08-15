@@ -17,13 +17,11 @@ from ai.chains.customer_report_chain import (
     build_customer_bundle,
     narrative_facts,
 )
-from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from ai.schemas.reporting.customer_narrative import CustomerNarrative
 from ai.services.reporting.customer_report_translation_service import (
     CustomerReportTranslationService,
 )
-from core.domain.calibration_record import CalibrationRunRecord
 from core.domain.entities import DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 
@@ -80,44 +78,12 @@ def _llm_run(day: date, generated_hour: int = 12) -> SimulationRunRecord:
     )
 
 
-def _engine_run(day: date) -> SimulationRunRecord:
-    return SimulationRunRecord(
-        symbol=SYMBOL, simulation_date=day,
-        generated_at=datetime(day.year, day.month, day.day, 13),
-        engine_version=ENGINE_FORECAST_VERSION,
-        final_short_term_bias="bearish", final_medium_term_bias="neutral",
-        final_confidence=0.55, total_buy_pressure=0.4, total_sell_pressure=0.45,
-        total_hold_percentage=0.15, weighted_capital_flow=-0.05,
-        dominant_emotion="fundamentalist", net_market_bias="bearish",
-        herding_intensity=0.3, herding_direction=-0.2,
-        ml_prediction="UP", ml_confidence=0.7, latest_price=95_000.0,
-        payload={
-            "short": {"direction": "DOWN", "confidence": 0.55, "n_replications": 64},
-            "medium": {"direction": "NEUTRAL", "confidence": 0.4, "n_replications": 64},
-            "theta_source": "calibration_run:abc",
-        },
-    )
-
-
-def _calibration() -> CalibrationRunRecord:
-    return CalibrationRunRecord(
-        symbol=SYMBOL, calibration_date=TODAY - timedelta(days=1),
-        generated_at=datetime(2026, 7, 24, 3), calibrator_version="ga-v1",
-        source="db", window=400, holdout=150, closes_loaded=550,
-        elapsed_seconds=1200.0, ga_seed=7, engine_seed=11,
-        best_fitness=1.2, default_fitness=2.4,
-        calibrated_oos_fitness=1.5, default_oos_fitness=2.1,
-        verdict="MET", run_dir="20260724_ga",
-    )
-
-
 class FakeStore:
     """Just the read surface build_customer_bundle touches."""
 
-    def __init__(self, prices, sims, calibration, sentiments):
+    def __init__(self, prices, sims, sentiments):
         self._prices = prices
         self._sims = sims
-        self._calibration = calibration
         self._sentiments = sentiments
 
     async def fetch_all_prices(self, symbol):
@@ -126,24 +92,19 @@ class FakeStore:
     async def fetch_all_simulations(self, symbol):
         return self._sims
 
-    async def fetch_latest_met_calibration(self, symbol):
-        return self._calibration
-
     async def fetch_sentiments(self, symbol, start_date, end_date):
         return [s for s in self._sentiments if start_date <= s.date <= end_date]
 
 
 def _full_store() -> FakeStore:
     prices = [_price(TODAY - timedelta(days=i), 90_000 + 100 * i) for i in range(40, -1, -1)]
-    sims = [_llm_run(TODAY - timedelta(days=i)) for i in range(5)] + [
-        _engine_run(TODAY - timedelta(days=i)) for i in range(3)
-    ]
+    sims = [_llm_run(TODAY - timedelta(days=i)) for i in range(5)]
     sentiment = DailySentiment(
         date=TODAY, politics_sentiment=0.1, fed_sentiment=-0.2,
         trader_sentiment=0.3, bitcoin_sentiment=0.4, overall_sentiment=0.2,
         raw_news="raw", explanation="Sentiment improved on ETF inflows.",
     )
-    return FakeStore(prices, sims, _calibration(), [sentiment])
+    return FakeStore(prices, sims, [sentiment])
 
 
 # ── Bundle assembly ──────────────────────────────────────────────────────────
@@ -152,27 +113,23 @@ async def test_bundle_full_store():
     bundle = await build_customer_bundle(_full_store(), SYMBOL)
     assert bundle.report_date == TODAY
     assert bundle.simulation_run is not None
-    assert bundle.engine_run is not None
-    assert bundle.calibration is not None
     assert bundle.latest_sentiment is not None
     assert bundle.missing == []
-    # engine rows never leak into the LLM history and vice versa
     assert all(r.engine_version == SIMULATION_ENGINE_VERSION for r in bundle.recent_llm_runs)
-    assert all(r.engine_version == ENGINE_FORECAST_VERSION for r in bundle.recent_engine_runs)
 
 
 async def test_bundle_one_run_per_day_latest_wins():
     early = _llm_run(TODAY, generated_hour=8)
     late = _llm_run(TODAY, generated_hour=20)
-    store = FakeStore([_price(TODAY, 95_000.0)], [early, late], None, [])
+    store = FakeStore([_price(TODAY, 95_000.0)], [early, late], [])
     bundle = await build_customer_bundle(store, SYMBOL)
     assert len(bundle.recent_llm_runs) == 1
     assert bundle.simulation_run.run_id == late.run_id
 
 
 async def test_bundle_empty_store_names_whats_missing():
-    bundle = await build_customer_bundle(FakeStore([], [], None, []), SYMBOL)
-    for section in ("llm_simulation", "numeric_engine", "calibration", "sentiment", "prices"):
+    bundle = await build_customer_bundle(FakeStore([], [], []), SYMBOL)
+    for section in ("llm_simulation", "sentiment", "prices"):
         assert section in bundle.missing
     facts = narrative_facts(bundle)
     assert facts["llm_simulation"] is None
@@ -187,9 +144,6 @@ async def test_narrative_facts_quote_stored_values():
     sim = facts["llm_simulation"]
     assert sim["market_maker"]["crowded_side"] == "long"
     assert sim["game_theory"]["trap_type"] == "bull_trap"
-    assert facts["numeric_engine"]["n_replications"] == 64
-    assert facts["numeric_engine"]["direction"] == "DOWN"
-    assert facts["calibration"]["verdict"] == "MET"
     # herding stays nullable — never coerced to 0.0
     assert sim["capital_weighted_herding"] == -0.1
     tr = facts["track_record"]
@@ -274,8 +228,8 @@ def test_glossary_selects_only_present_terms():
 def test_glossary_language_fallback():
     from infra.reporting.customer_glossary import select_glossary
 
-    tr = select_glossary(["genetic algorithm calibration"], "tr")
-    assert tr and "Genetik" in tr[0][0]
+    tr = select_glossary(["herding intensity"], "tr")
+    assert tr and tr[0][0]
 
 
 # ── Chart + PDF smoke test (real matplotlib + reportlab, tmp output) ─────────
@@ -288,7 +242,7 @@ async def test_pdf_smoke(tmp_path):
     charts = CustomerChartBuilder().build(bundle, tmp_path)
     assert {c.key for c in charts} == {
         "price_volume", "pressure_herding", "verdict_strip",
-        "scenarios", "sentiment_dims", "ga_fitness",
+        "scenarios", "sentiment_dims",
     }
     for chart in charts:
         assert chart.path.exists() and chart.path.stat().st_size > 0

@@ -8,10 +8,8 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.domain.calibration_record import CalibrationRunRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
-    ICalibrationRepository,
     INewsRepository,
     INewspaperRepository,
     IPriceRepository,
@@ -21,7 +19,6 @@ from core.domain.repositories import (
 from core.domain.simulation_record import SimulationRunRecord
 from core.exceptions.errors import NotFoundError
 from infra.db.mappers import (
-    calibration_mapper,
     news_mapper,
     newspaper_mapper,
     price_mapper,
@@ -29,7 +26,6 @@ from infra.db.mappers import (
     simulation_mapper,
 )
 from infra.db.models import (
-    CalibrationORM,
     DailyNewspaperORM,
     NewsORM,
     PriceORM,
@@ -525,174 +521,6 @@ class SimulationRepository(ISimulationRepository):
         rows = result.scalars().all()
         if not rows:
             raise NotFoundError(f"Simulation runs not found: {symbol}/{target_date}")
-        for row in rows:
-            await self._session.delete(row)
-        await self._session.flush()
-
-
-class CalibrationRepository(ICalibrationRepository):
-    """Append-only GA calibration log — same guarantees as `SimulationRepository`.
-
-    Ordering is always `(calibration_date, generated_at)`; the conflict target is
-    `run_id` alone, so re-persisting the same record is idempotent while a new
-    calibration of the same day appends a second row.
-    """
-
-    def __init__(self, session: AsyncSession):
-        self._session = session
-
-    async def fetch_range(
-        self,
-        symbol: str,
-        start_date: date,
-        end_date: date,
-    ) -> list[CalibrationRunRecord]:
-        stmt = (
-            select(CalibrationORM)
-            .where(
-                and_(
-                    CalibrationORM.symbol == symbol,
-                    CalibrationORM.calibration_date >= start_date,
-                    CalibrationORM.calibration_date <= end_date,
-                )
-            )
-            .order_by(
-                CalibrationORM.calibration_date.asc(),
-                CalibrationORM.generated_at.asc(),
-            )
-        )
-        result = await self._session.execute(stmt)
-        return [calibration_mapper.orm_to_domain(r) for r in result.scalars().all()]
-
-    async def upsert_many(self, records: Iterable[CalibrationRunRecord]) -> None:
-        """Insert runs, updating only on an identical `run_id` (append-only log)."""
-        rows = [calibration_mapper.domain_to_orm_dict(record) for record in records]
-        if not rows:
-            return
-
-        stmt = insert(CalibrationORM).values(rows)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=[CalibrationORM.run_id],
-            set_={
-                "symbol": stmt.excluded.symbol,
-                "calibration_date": stmt.excluded.calibration_date,
-                "generated_at": stmt.excluded.generated_at,
-                "calibrator_version": stmt.excluded.calibrator_version,
-                "source": stmt.excluded.source,
-                "window": stmt.excluded.window,
-                "holdout": stmt.excluded.holdout,
-                "closes_loaded": stmt.excluded.closes_loaded,
-                "elapsed_seconds": stmt.excluded.elapsed_seconds,
-                "ga_seed": stmt.excluded.ga_seed,
-                "engine_seed": stmt.excluded.engine_seed,
-                "best_fitness": stmt.excluded.best_fitness,
-                "default_fitness": stmt.excluded.default_fitness,
-                "calibrated_oos_fitness": stmt.excluded.calibrated_oos_fitness,
-                "default_oos_fitness": stmt.excluded.default_oos_fitness,
-                "verdict": stmt.excluded.verdict,
-                "run_dir": stmt.excluded.run_dir,
-                "best_params": stmt.excluded.best_params,
-                "payload": stmt.excluded.payload,
-            },
-        )
-        await self._session.execute(stmt)
-
-    async def fetch_by_date(
-        self,
-        symbol: str,
-        target_date: date,
-    ) -> list[CalibrationRunRecord]:
-        """All runs for that day, oldest first — a day may hold several."""
-        stmt = (
-            select(CalibrationORM)
-            .where(
-                and_(
-                    CalibrationORM.symbol == symbol,
-                    CalibrationORM.calibration_date == target_date,
-                )
-            )
-            .order_by(CalibrationORM.generated_at.asc())
-        )
-        result = await self._session.execute(stmt)
-        return [calibration_mapper.orm_to_domain(r) for r in result.scalars().all()]
-
-    async def fetch_latest(self, symbol: str) -> CalibrationRunRecord | None:
-        stmt = (
-            select(CalibrationORM)
-            .where(CalibrationORM.symbol == symbol)
-            .order_by(
-                CalibrationORM.calibration_date.desc(),
-                CalibrationORM.generated_at.desc(),
-            )
-            .limit(1)
-        )
-        result = await self._session.execute(stmt)
-        row = result.scalars().first()
-        return calibration_mapper.orm_to_domain(row) if row else None
-
-    async def fetch_latest_met(self, symbol: str) -> CalibrationRunRecord | None:
-        """Newest MET run on real price data — the θ that daily flows adopt.
-
-        None means default θ. Runs whose ``source`` starts with ``fake:`` are
-        smoke/test artifacts calibrated against synthetic closes; adopting one
-        in production would steer the daily forecast with a θ that never saw a
-        real market, so they are excluded here no matter what their verdict says.
-        """
-        stmt = (
-            select(CalibrationORM)
-            .where(
-                and_(
-                    CalibrationORM.symbol == symbol,
-                    CalibrationORM.verdict == "MET",
-                    CalibrationORM.source.notlike("fake:%"),
-                )
-            )
-            .order_by(
-                CalibrationORM.calibration_date.desc(),
-                CalibrationORM.generated_at.desc(),
-            )
-            .limit(1)
-        )
-        result = await self._session.execute(stmt)
-        row = result.scalars().first()
-        return calibration_mapper.orm_to_domain(row) if row else None
-
-    async def fetch_all(self, symbol: str) -> list[CalibrationRunRecord]:
-        stmt = (
-            select(CalibrationORM)
-            .where(CalibrationORM.symbol == symbol)
-            .order_by(
-                CalibrationORM.calibration_date.asc(),
-                CalibrationORM.generated_at.asc(),
-            )
-        )
-        result = await self._session.execute(stmt)
-        return [calibration_mapper.orm_to_domain(r) for r in result.scalars().all()]
-
-    async def list_symbols(self) -> list[str]:
-        """Distinct symbols with at least one stored calibration, alphabetical."""
-        stmt = (
-            select(CalibrationORM.symbol).distinct().order_by(CalibrationORM.symbol.asc())
-        )
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def delete_by_date(self, symbol: str, target_date: date) -> None:
-        """Delete every run for that day.
-
-        Only for test cleanup and explicit corrections — the log is append-only in
-        normal operation.
-        """
-        stmt = select(CalibrationORM).where(
-            and_(
-                CalibrationORM.symbol == symbol,
-                CalibrationORM.calibration_date == target_date,
-            )
-        )
-        result = await self._session.execute(stmt)
-        rows = result.scalars().all()
-        if not rows:
-            raise NotFoundError(f"Calibration runs not found: {symbol}/{target_date}")
         for row in rows:
             await self._session.delete(row)
         await self._session.flush()

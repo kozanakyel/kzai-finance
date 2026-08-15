@@ -134,7 +134,13 @@ class SimulationORM(Base):
 
 
 class CalibrationORM(Base):
-    """Append-only GA calibration run log.
+    """Append-only GA calibration run log — RETAINED, NO LONGER WRITTEN.
+
+    The genetic algorithm was removed on 2026-08-15 (see
+    `docs/notes/2026-08-14-reality-audit.md`). This model is kept so the table
+    and its two historical rows survive — the README cites the NOT MET verdict
+    they hold — and so Alembic autogenerate does not propose dropping a table
+    that still exists. No application code reads or writes it.
 
     Same shape of guarantee as `simulation_runs`: the PK is a per-run UUID and the
     `(symbol, calibration_date)` index is deliberately NON-UNIQUE, so re-calibrating

@@ -39,7 +39,6 @@ class CustomerChartBuilder:
             self._verdict_strip,
             self._scenarios,
             self._sentiment_dims,
-            self._ga_fitness,
         )
         artifacts: list[ChartArtifact] = []
         for build_one in builders:
@@ -174,36 +173,31 @@ class CustomerChartBuilder:
 
     def _verdict_strip(self, bundle, charts_dir: Path, plt) -> ChartArtifact | None:
         llm = {r.simulation_date: r for r in bundle.recent_llm_runs[-14:]}
-        eng = {r.simulation_date: r for r in bundle.recent_engine_runs[-14:]}
-        days = sorted(set(llm) | set(eng))
+        days = sorted(llm)
         if not days:
             return None
 
-        fig, ax = plt.subplots(figsize=(7.2, 1.9))
+        fig, ax = plt.subplots(figsize=(7.2, 1.4))
         ax.set_facecolor("white")
         for i, day in enumerate(days):
-            for row, source in ((1, llm), (0, eng)):
-                run = source.get(day)
-                color = _BIAS_COLORS.get(run.final_short_term_bias, GRAY) if run else "#F0F2F5"
-                ax.add_patch(plt.Rectangle((i, row), 0.92, 0.92, color=color, alpha=0.95 if run else 1.0))
-            a, b = llm.get(day), eng.get(day)
-            if a and b and a.final_short_term_bias == b.final_short_term_bias:
-                ax.plot(i + 0.46, 2.25, marker="o", markersize=3.5, color=NAVY)
+            run = llm.get(day)
+            color = _BIAS_COLORS.get(run.final_short_term_bias, GRAY) if run else "#F0F2F5"
+            ax.add_patch(plt.Rectangle((i, 0), 0.92, 0.92, color=color, alpha=0.95 if run else 1.0))
         ax.set_xlim(-0.2, len(days))
-        ax.set_ylim(-0.1, 2.6)
-        ax.set_yticks([0.46, 1.46])
-        ax.set_yticklabels(["Numeric engine", "LLM simulation"], fontsize=8, color=SLATE)
+        ax.set_ylim(-0.1, 1.4)
+        ax.set_yticks([0.46])
+        ax.set_yticklabels(["LLM simulation"], fontsize=8, color=SLATE)
         ax.set_xticks([i + 0.46 for i in range(len(days))])
         ax.set_xticklabels([d.strftime("%m-%d") for d in days], fontsize=6.5, color=SLATE, rotation=45)
         for spine in ax.spines.values():
             spine.set_visible(False)
         ax.tick_params(length=0)
-        ax.text(0, 2.55, "· dot = both tracks agree   green bullish / red bearish / gray neutral / light empty",
+        ax.text(0, 1.35, "green bullish / red bearish / gray neutral / light empty",
                 fontsize=6.5, color=GRAY, va="top")
 
         path = charts_dir / "verdict_strip.png"
-        self._finish(fig, ax, bundle, "Daily verdicts — LLM simulation vs numeric engine", path)
-        return ChartArtifact(key="verdict_strip", title="Verdict history", description="Last 14 days of stored verdicts for both tracks", path=path)
+        self._finish(fig, ax, bundle, "Daily verdicts — LLM simulation", path)
+        return ChartArtifact(key="verdict_strip", title="Verdict history", description="Last 14 days of stored verdicts", path=path)
 
     def _scenarios(self, bundle, charts_dir: Path, plt) -> ChartArtifact | None:
         run = bundle.simulation_run
@@ -258,30 +252,3 @@ class CustomerChartBuilder:
         path = charts_dir / "sentiment_dims.png"
         self._finish(fig, ax, bundle, f"News sentiment dimensions — {sent.date.isoformat()}", path)
         return ChartArtifact(key="sentiment_dims", title="Sentiment", description="Latest stored sentiment scores by dimension", path=path)
-
-    def _ga_fitness(self, bundle, charts_dir: Path, plt) -> ChartArtifact | None:
-        cal = bundle.calibration
-        if cal is None:
-            return None
-        groups = ["In-sample", "Out-of-sample"]
-        calibrated = [cal.best_fitness, cal.calibrated_oos_fitness]
-        default = [cal.default_fitness, cal.default_oos_fitness]
-
-        fig, ax = plt.subplots(figsize=(6.0, 2.8))
-        self._style_axis(ax)
-        x = range(len(groups))
-        width = 0.32
-        ax.bar([i - width / 2 for i in x], calibrated, width, color=NAVY, alpha=0.92, label="Calibrated θ")
-        ax.bar([i + width / 2 for i in x], default, width, color=GRAY, alpha=0.85, label="Default θ")
-        ax.set_xticks(list(x))
-        ax.set_xticklabels(groups, fontsize=8, color=SLATE)
-        ax.set_ylabel("Stylized-facts distance (lower = better)", color=SLATE, fontsize=7.5)
-        ax.legend(loc="upper left", fontsize=7, frameon=False)
-        badge_color = GREEN if cal.verdict == "MET" else AMBER
-        ax.text(0.99, 0.95, cal.verdict, transform=ax.transAxes, ha="right", va="top",
-                fontsize=10, fontweight="bold", color="white",
-                bbox=dict(boxstyle="round,pad=0.35", facecolor=badge_color, edgecolor="none"))
-
-        path = charts_dir / "ga_fitness.png"
-        self._finish(fig, ax, bundle, f"GA calibration — {cal.calibration_date.isoformat()}", path)
-        return ChartArtifact(key="ga_fitness", title="GA calibration", description="Calibrated vs default fitness, in-sample and holdout", path=path)

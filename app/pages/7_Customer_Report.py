@@ -18,8 +18,8 @@ st.set_page_config(page_title="Customer Report", page_icon="📄", layout="wide"
 st.title("📄 Customer Behavioral Report")
 st.caption(
     "Institutional-style daily PDF assembled entirely from stored runs — the LLM "
-    "simulation verdict, market-maker & game-theory tables, the numeric engine's "
-    "replication verdict, GA calibration status, and the honest track record."
+    "simulation verdict, market-maker & game-theory tables, and the honest "
+    "track record."
 )
 
 OUTPUT_ROOT = Path("outputs/customer_reports")

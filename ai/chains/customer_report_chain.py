@@ -16,7 +16,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from ai.ml.track_record import evaluate_track_record
 from ai.schemas.reporting.customer_narrative import CustomerNarrative
@@ -58,25 +57,12 @@ async def build_customer_bundle(
     llm_runs = _one_run_per_day(
         [r for r in sims if r.engine_version == SIMULATION_ENGINE_VERSION]
     )
-    engine_runs = _one_run_per_day(
-        [r for r in sims if r.engine_version == ENGINE_FORECAST_VERSION]
-    )
-
     simulation_run = llm_runs[-1] if llm_runs else None
-    engine_run = engine_runs[-1] if engine_runs else None
     if simulation_run is None:
         missing.append("llm_simulation")
-    if engine_run is None:
-        missing.append("numeric_engine")
-
-    calibration = await store.fetch_latest_met_calibration(symbol)
-    if calibration is None:
-        missing.append("calibration")
 
     if simulation_run is not None:
         report_date = simulation_run.simulation_date
-    elif engine_run is not None:
-        report_date = engine_run.simulation_date
     elif prices:
         report_date = prices[-1].date
     else:
@@ -99,22 +85,17 @@ async def build_customer_bundle(
             return None
 
     llm_track = _track(SIMULATION_ENGINE_VERSION) if llm_runs else None
-    engine_track = _track(ENGINE_FORECAST_VERSION) if engine_runs else None
-    if llm_track is None and engine_track is None:
+    if llm_track is None:
         missing.append("track_record")
 
     return CustomerReportBundle(
         symbol=symbol,
         report_date=report_date,
         simulation_run=simulation_run,
-        engine_run=engine_run,
         recent_llm_runs=llm_runs[-history_days:],
-        recent_engine_runs=engine_runs[-history_days:],
-        calibration=calibration,
         prices=prices[-price_window_days:],
         latest_sentiment=latest_sentiment,
         llm_track_record=llm_track,
-        engine_track_record=engine_track,
         missing=missing,
     )
 
@@ -243,41 +224,11 @@ def narrative_facts(bundle: CustomerReportBundle) -> dict:
         facts["llm_simulation"] = None
         facts["ml_prediction"] = None
 
-    eng = bundle.engine_run
-    if eng is not None:
-        payload = eng.payload or {}
-        short = payload.get("short") or {}
-        medium = payload.get("medium") or {}
-        facts["numeric_engine"] = {
-            "direction": short.get("direction", eng.final_short_term_bias),
-            "confidence": _r(short.get("confidence", eng.final_confidence)),
-            "n_replications": short.get("n_replications", payload.get("replications")),
-            "medium_direction": medium.get("direction", eng.final_medium_term_bias),
-            "theta_source": payload.get("theta_source", "unknown"),
-        }
-    else:
-        facts["numeric_engine"] = None
-
-    cal = bundle.calibration
-    facts["calibration"] = (
-        {
-            "verdict": cal.verdict,
-            "calibration_date": cal.calibration_date.isoformat(),
-            "best_fitness": _r(cal.best_fitness, 4),
-            "default_fitness": _r(cal.default_fitness, 4),
-            "calibrated_oos_fitness": _r(cal.calibrated_oos_fitness, 4),
-            "default_oos_fitness": _r(cal.default_oos_fitness, 4),
-        }
-        if cal is not None
-        else None
-    )
-
-    tracks = [t for t in (bundle.llm_track_record, bundle.engine_track_record) if t]
+    llm_track = bundle.llm_track_record
     facts["track_record"] = {
-        "llm": _track_summary(bundle.llm_track_record),
-        "engine": _track_summary(bundle.engine_track_record),
-        "small_sample_caveat": any(not t.is_statistically_credible for t in tracks)
-        or not tracks,
+        "llm": _track_summary(llm_track),
+        "small_sample_caveat": llm_track is None
+        or not llm_track.is_statistically_credible,
     }
     return facts
 
@@ -361,12 +312,9 @@ async def generate_customer_report(
         "llm_calls": llm_calls,
         "source_runs": {
             "llm_simulation": str(bundle.simulation_run.run_id) if bundle.simulation_run else None,
-            "numeric_engine": str(bundle.engine_run.run_id) if bundle.engine_run else None,
-            "calibration": str(bundle.calibration.run_id) if bundle.calibration else None,
         },
         "engine_versions": {
             "llm_simulation": SIMULATION_ENGINE_VERSION,
-            "numeric_engine": ENGINE_FORECAST_VERSION,
         },
         "missing": bundle.missing,
         "pdf": str(pdf_path),

@@ -12,7 +12,6 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
-from core.domain.calibration_record import CalibrationRunRecord
 from core.domain.entities import DailyPrice, DailySentiment
 from core.domain.evaluation import TrackRecordReport
 from core.domain.simulation_record import SimulationRunRecord
@@ -29,19 +28,15 @@ class CustomerReportBundle(BaseModel):
 
     # Latest run per engine track (payload = the full result the chain stored).
     simulation_run: SimulationRunRecord | None = None   # LLM chain track
-    engine_run: SimulationRunRecord | None = None       # engine-numeric-v1 track
 
     # Histories for the pressure/herding and verdict-strip charts (ascending,
     # already reduced to one run per day — latest generated_at wins).
     recent_llm_runs: list[SimulationRunRecord] = Field(default_factory=list)
-    recent_engine_runs: list[SimulationRunRecord] = Field(default_factory=list)
 
-    calibration: CalibrationRunRecord | None = None     # latest MET, if any
 
     prices: list[DailyPrice] = Field(default_factory=list)  # ascending window
     latest_sentiment: DailySentiment | None = None
 
     llm_track_record: TrackRecordReport | None = None
-    engine_track_record: TrackRecordReport | None = None
 
     missing: list[str] = Field(default_factory=list)
