@@ -1,7 +1,7 @@
 # AI ML Guide
 
 ## Scope
-In-memory XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`), the track-record evaluator (`track_record.py`) and the weekly digest builder (`weekly_digest.py`). No DB, no LLM, no external I/O. The model is trained fresh each pipeline run; the evaluator and digest score already-fetched rows handed to them by the caller.
+The track-record evaluator (`track_record.py`) and the weekly digest builder (`weekly_digest.py`). No DB, no LLM, no external I/O — both score already-fetched rows handed to them by the caller. The XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`) was removed 2026-08-15 (see `docs/notes/2026-08-14-reality-audit.md`); historical `ml_prediction` echoes on stored rows are still scored on the segments that carry them.
 
 ## Rules
 1. **No model persistence** — trained fresh each run. Do not add `model.save()` or pickle logic; the pipeline is intentionally stateless.
@@ -9,7 +9,7 @@ In-memory XGBoost pipeline (`FeatureEngineer` + `ModelTrainer`), the track-recor
 3. **The feature column order is fixed and index-sensitive** (XGBoost aligns by column position). `ModelTrainer.FEATURE_NAMES` is the single authority for both the order and the importance-dict keys — never reorder, and keep `ai/prompts` `FEATURE_LABELS` in sync with it.
 3a. **A feature must mean the same thing whichever provider supplied the bar.** `buy_sell_ratio` was dropped from the model for exactly this reason: only Binance exposes the taker split, and `PriceAgent` writes a neutral `1.0` for every other provider where Binance writes a measured ~0.5, so the column encoded provider identity rather than market behaviour. It is still populated on `DailyPrice`/`DailyFeatures` and still rendered in reports — it is just not a model input. Apply the same test before adding any new feature.
 4. **The most recent row has no label** (`next_day_direction = None`); `to_numpy()` filters it out for training and uses it as the prediction target. Don't assume every row is labeled.
-5. **`DIRECTION_THRESHOLD` is the only tunable policy knob** — change it in `FeatureEngineer`, never in calling code. `track_record.evaluate_track_record` reuses it so the simulation and the XGBoost baseline are banded by the same rule; a second threshold constant anywhere would silently score them on different labels.
+5. **`DIRECTION_THRESHOLD_PCT` is the only tunable policy knob** — it lives in `track_record.py`, never in calling code. The evaluator and the weekly digest share it; a second threshold constant anywhere would silently score them on different labels.
 6. **Never add DB or LLM calls here** — this module must remain pure in-memory computation. `evaluate_track_record` takes `list[SimulationRunRecord]` + `list[DailyPrice]`; the caller (`main.py evaluate`, later the Streamlit page) owns the fetching.
 7. **The evaluator never invents a rate.** Zero evaluated days means `hit_rate is None`, not `0.0` — a fabricated zero reads as "wrong every time" when the truth is "not yet scored". Same rule as `core/analytics`.
 8. **Three policies exist to stop the number flattering itself** — engine segmentation (newest `engine_version` only), one run per day (latest wins; the log is append-only and same-day runs *do* disagree), and baselines scored on the identical day set. Do not add a code path that reports a hit rate without them. Design notes: [docs/plans/005-track-record-evaluator.md](../../docs/plans/005-track-record-evaluator.md).

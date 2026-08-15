@@ -10,7 +10,6 @@ from datetime import date, datetime
 import pytest
 
 from ai.chains.financial_simulation_chain import (
-    SIMULATION_ENGINE_VERSION,
     persist_simulation_result,
     simulation_result_to_record,
 )
@@ -64,8 +63,6 @@ def _make_result(**overrides) -> SimulationResult:
         final_medium_term_bias="neutral",
         final_confidence=0.66,
         generated_at=datetime(2026, 7, 5, 12, 0, 0),
-        ml_prediction="UP",
-        ml_confidence=0.72,
         latest_price=95_000.0,
     )
     base.update(overrides)
@@ -102,8 +99,6 @@ def test_record_carries_the_herding_measures() -> None:
 def test_record_echoes_the_ml_baseline_fields() -> None:
     """Without these the stored row cannot be scored against XGBoost on its own."""
     record = simulation_result_to_record(_make_result())
-    assert record.ml_prediction == "UP"
-    assert record.ml_confidence == pytest.approx(0.72)
     assert record.latest_price == pytest.approx(95_000.0)
 
 
@@ -117,11 +112,6 @@ def test_unmeasured_herding_stays_null_in_the_record() -> None:
     assert record.herding_intensity is None
     assert record.herding_direction is None
     assert record.capital_weighted_herding is None
-
-
-def test_record_is_stamped_with_the_engine_version() -> None:
-    record = simulation_result_to_record(_make_result())
-    assert record.engine_version == SIMULATION_ENGINE_VERSION
 
 
 def test_each_call_mints_a_distinct_run_id() -> None:

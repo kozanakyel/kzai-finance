@@ -23,7 +23,6 @@ SECTION GUIDANCE:
 - executive_summary: 3-5 sentences. The day's overall picture: price context, the LLM simulation verdict, the numeric engine verdict, and whether they agree. Mention the headline confidence figures.
 - market_reading: 1 paragraph on price action, volume, and the stored news-sentiment assessment (the input includes the sentiment analyst's own explanation — build on it, do not contradict it).
 - simulation_reading: 2 paragraphs. MUST cover: (1) the population pressure and herding readings; (2) the market-maker incentive analysis (preferred strategy, liquidity-hunt zone, crowded side) AND the game-theory evaluation (trap type and probability, dominant group, payoff structure). These two analyses are the centerpiece of the report.
-- engine_reading: 1 paragraph on the numeric population engine's replication verdict (direction, agreement fraction with its denominator) and the GA calibration status backing it (theta source, MET/NOT MET), if provided.
 - observations: 3-5 bullet strings — the most decision-relevant tensions or agreements across the facts (e.g. LLM sim vs numeric engine divergence, crowd vs capital herding split, sentiment vs price action).
 - recommendations: 2-4 bullet strings — what a reader should MONITOR or verify (invalidation levels, crowded-side risk, sample-size caveats). Frame as monitoring guidance, not trades.
 - risk_note: 2-3 sentences of honest limitations — include the track-record sample-size caveat when the input flags it, and the standing disclaimer that all of this is simulated research, not financial advice.
@@ -40,16 +39,13 @@ JSON INPUT SCHEMA (user prompt):
     "game_theory": {"trap_type": str, "trap_probability": float, "dominant_group": str, "payoff_summary": str, "strategic_interpretation": str, "medium_term_risk": str},
     "scenarios": [{"type": str, "probability": float, "price_target_pct": float, "key_catalyst": str, "invalidation_condition": str}],
     "invalidation_condition": str, "risk_warning": str} | null,
-  "numeric_engine": {"direction": str, "confidence": float, "n_replications": int, "medium_direction": str, "theta_source": str} | null,
-  "calibration": {"verdict": str, "calibration_date": str, "best_fitness": float, "default_fitness": float, "calibrated_oos_fitness": float, "default_oos_fitness": float} | null,
   "track_record": {"llm": {...}|null, "engine": {...}|null, "small_sample_caveat": bool},
-  "ml_prediction": {"direction": str, "confidence": float} | null,
   "missing": [str]
 }}
 Null sections mean the underlying data was not persisted for this day — acknowledge the gap honestly.
 
 OUTPUT: Return ONLY valid JSON:
-{"executive_summary": str, "market_reading": str, "simulation_reading": str, "engine_reading": str,
+{"executive_summary": str, "market_reading": str, "simulation_reading": str,
  "observations": [str], "recommendations": [str], "risk_note": str}
 No markdown fences, no preamble."""
 

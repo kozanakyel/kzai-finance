@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import streamlit as st
 
-from ai.chains.engine_forecast_chain import ENGINE_FORECAST_VERSION
 from ai.schemas.simulation.simulation_result import SimulationResult
 from app.components import charts
 from app.components.ui import (
@@ -43,36 +42,24 @@ if not runs:
 # Newest first; same-day runs are distinct entries — the log is append-only.
 ordered = sorted(runs, key=lambda r: (r.simulation_date, r.generated_at), reverse=True)
 labels = [
-    f"{r.simulation_date} · {r.final_short_term_bias} · {r.engine_version} "
+    f"{r.simulation_date} · {r.final_short_term_bias} "
     f"· run {str(r.run_id)[:8]}"
     for r in ordered
 ]
-# Default to the newest LLM-chain run: this page is the full behavioral
-# breakdown (personalities, MM, game theory), which a numeric-forecast row
-# cannot render — defaulting to one opened the page on a degraded view.
-default_index = next(
-    (
-        i
-        for i, r in enumerate(ordered)
-        if r.engine_version != ENGINE_FORECAST_VERSION
-        and not r.engine_version.startswith("engine-numeric")
-    ),
-    0,
-)
-choice = st.sidebar.selectbox("Run", labels, index=default_index)
+choice = st.sidebar.selectbox("Run", labels, index=0)
 record = ordered[labels.index(choice)]
 
 try:
     result = SimulationResult.model_validate(record.payload)
 except Exception:
     st.error(
-        "This run's stored payload does not validate against the current schema "
-        f"(engine {record.engine_version}). Showing scalar columns only."
+        "This run's stored payload does not validate against the current schema. "
+        "Showing scalar columns only."
     )
     result = None
 
 st.caption(
-    f"{symbol} · {record.simulation_date} · engine {record.engine_version} · "
+    f"{symbol} · {record.simulation_date} · "
     f"generated {record.generated_at:%Y-%m-%d %H:%M} UTC · run {str(record.run_id)[:8]}"
 )
 

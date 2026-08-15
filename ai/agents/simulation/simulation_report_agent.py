@@ -85,8 +85,6 @@ class SimulationReportAgent:
             warnings=all_warnings,
             # Echoed so the persisted run can be scored against the XGBoost
             # baseline without rejoining prices or predictions.
-            ml_prediction=context.ml_prediction,
-            ml_confidence=context.ml_confidence,
             latest_price=context.latest_price,
         )
         logger.info(
@@ -140,14 +138,6 @@ class SimulationReportAgent:
             parts.append(f"{game_theory.trap_type.value.replace('_', ' ')} materializes")
         if market_maker.risk_to_strategy:
             parts.append(market_maker.risk_to_strategy)
-        # overall_sentiment is None when no sentiment row exists — missing data
-        # cannot diverge from anything, so the divergence clause needs a value.
-        if (
-            context.ml_prediction == "UP"
-            and context.overall_sentiment is not None
-            and context.overall_sentiment < -0.3
-        ):
-            parts.append("sentiment diverges further from technical signal")
         return "; ".join(parts) if parts else "Major regime change in macro or technical structure"
 
     @staticmethod

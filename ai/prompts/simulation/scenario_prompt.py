@@ -12,7 +12,6 @@ READ THESE PAYLOAD FIELDS (a JSON market snapshot):
 - overall_sentiment + trader_/bitcoin_/fed_/politics_sentiment: -1.0 (fear) .. +1.0 (greed).
   Any of them may be null -> no sentiment measurement that day; treat it as missing data
   (weight the other signals more), never as neutrality.
-- ml_prediction ("UP"|"DOWN"|"NEUTRAL") + ml_confidence (0-1): a quant model's directional call.
 - news_headlines: the catalysts in play.
 - newspaper_digest: today's multi-source paper condensed per theme (macro_economic,
   regulatory_political, market_analysis, geopolitical_global, technical_trading, social_pulse).
@@ -53,7 +52,7 @@ Return your response as a JSON object with this exact structure:
 }
 
 WORKED EXAMPLE (illustrative — reason from the REAL payload, do not copy the numbers):
-Input snippet: {"latest_price":90000,"price_change_24h_pct":-3.0,"price_change_7d_pct":-8.0,"volatility":3.5,"rsi":42,"overall_sentiment":-0.2,"ml_prediction":"DOWN","ml_confidence":0.55}
+Input snippet: {"latest_price":90000,"price_change_24h_pct":-3.0,"price_change_7d_pct":-8.0,"volatility":3.5,"rsi":42,"overall_sentiment":-0.2}
 Output (note: targets sit within ~1 weekly-sigma = ~9% given 3.5% daily vol; shock is the tail):
 {
   "scenarios": [

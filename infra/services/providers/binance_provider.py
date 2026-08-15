@@ -19,10 +19,6 @@ class BinanceDataProvider(IFinancialDataProvider):
     def provider_name(self) -> str:
         return "binance"
 
-    @property
-    def supports_buy_sell_split(self) -> bool:
-        return True
-
     def normalize_symbol(self, symbol: str) -> str:
         # Binance already uses BTCUSDT format — no conversion needed
         return symbol.strip().upper()
@@ -52,9 +48,6 @@ class BinanceDataProvider(IFinancialDataProvider):
         open_time_ms: int = kline[0]
         base_volume = float(kline[5])
         quote_volume = float(kline[7])
-        buy_base_volume = float(kline[9])
-        sell_base_volume = base_volume - buy_base_volume
-        buy_sell_ratio = buy_base_volume / base_volume if base_volume > 0 else 0.5
         num_trades = int(kline[8]) if len(kline) > 8 else None
 
         return OHLCVBar(
@@ -65,9 +58,6 @@ class BinanceDataProvider(IFinancialDataProvider):
             close=float(kline[4]),
             volume=base_volume,
             quote_volume=quote_volume,
-            buy_volume=buy_base_volume,
-            sell_volume=sell_base_volume,
-            buy_sell_ratio=buy_sell_ratio,
             num_trades=num_trades,
             provider=self.provider_name,
         )

@@ -23,23 +23,10 @@ class PriceORM(Base):
     low: Mapped[float] = mapped_column(Float, nullable=False)
     close: Mapped[float] = mapped_column(Float, nullable=False)
     volume: Mapped[float] = mapped_column(Float, nullable=False)
-    buy_volume: Mapped[float] = mapped_column(Float, nullable=False)
-    sell_volume: Mapped[float] = mapped_column(Float, nullable=False)
     price_change_pct: Mapped[float] = mapped_column(Float, nullable=False)
     volatility: Mapped[float] = mapped_column(Float, nullable=False)
-    buy_sell_ratio: Mapped[float] = mapped_column(Float, nullable=False)
 
     __table_args__ = (Index("ix_prices_symbol_date", "symbol", "date"),)
-
-
-class NewsORM(Base):
-    __tablename__ = "news"
-
-    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
-    date: Mapped[date] = mapped_column(Date, primary_key=True)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-
-    __table_args__ = (Index("ix_news_symbol_date", "symbol", "date"),)
 
 
 class SentimentORM(Base):
@@ -101,7 +88,6 @@ class SimulationORM(Base):
     symbol: Mapped[str] = mapped_column(String(20), nullable=False)
     simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
     generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    engine_version: Mapped[str] = mapped_column(String(40), nullable=False)
 
     final_short_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
     final_medium_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -119,61 +105,12 @@ class SimulationORM(Base):
     herding_direction: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_weighted_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    # Also nullable by design: a run with no XGBoost prediction to echo stores
-    # NULL. A fabricated "NEUTRAL" here would be scored as a real forecast by the
-    # track record's XGBoost baseline (it was, for engine-numeric-v1/v2).
-    ml_prediction: Mapped[str | None] = mapped_column(String(10), nullable=True)
-    ml_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     latest_price: Mapped[float] = mapped_column(Float, nullable=False)
 
     payload = mapped_column(JSONB, nullable=False)
 
     __table_args__ = (
         Index("ix_simulation_runs_symbol_date", "symbol", "simulation_date"),
-    )
-
-
-class CalibrationORM(Base):
-    """Append-only GA calibration run log.
-
-    Same shape of guarantee as `simulation_runs`: the PK is a per-run UUID and the
-    `(symbol, calibration_date)` index is deliberately NON-UNIQUE, so re-calibrating
-    appends a row instead of overwriting the earlier verdict. Do not "fix" this into
-    a composite PK — a MET/NOT-MET history that can be rewritten proves nothing.
-    """
-
-    __tablename__ = "calibration_runs"
-
-    run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
-    )
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    calibration_date: Mapped[date] = mapped_column(Date, nullable=False)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    calibrator_version: Mapped[str] = mapped_column(String(40), nullable=False)
-
-    source: Mapped[str] = mapped_column(String(40), nullable=False)
-    window: Mapped[int] = mapped_column(Integer, nullable=False)
-    holdout: Mapped[int] = mapped_column(Integer, nullable=False)
-    closes_loaded: Mapped[int] = mapped_column(Integer, nullable=False)
-    elapsed_seconds: Mapped[float] = mapped_column(Float, nullable=False)
-    ga_seed: Mapped[int] = mapped_column(Integer, nullable=False)
-    engine_seed: Mapped[int] = mapped_column(Integer, nullable=False)
-
-    best_fitness: Mapped[float] = mapped_column(Float, nullable=False)
-    default_fitness: Mapped[float] = mapped_column(Float, nullable=False)
-    calibrated_oos_fitness: Mapped[float] = mapped_column(Float, nullable=False)
-    default_oos_fitness: Mapped[float] = mapped_column(Float, nullable=False)
-
-    verdict: Mapped[str] = mapped_column(String(10), nullable=False)
-    # outputs/calibration/<run_dir> directory name — the file<->DB join key.
-    run_dir: Mapped[str | None] = mapped_column(String(80), nullable=True)
-
-    best_params = mapped_column(JSONB, nullable=False)
-    payload = mapped_column(JSONB, nullable=False)
-
-    __table_args__ = (
-        Index("ix_calibration_runs_symbol_date", "symbol", "calibration_date"),
     )
 
 

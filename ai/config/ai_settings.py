@@ -12,7 +12,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
@@ -20,7 +19,6 @@ from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
 from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROMPT
 from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
 from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
-from ai.prompts.simulation.engine_mapper_prompt import ENGINE_MAPPER_SYSTEM_PROMPT
 from ai.prompts.reporting.customer_narrative_prompt import CUSTOMER_NARRATIVE_SYSTEM_PROMPT
 from ai.prompts.reporting.weekly_review_prompt import WEEKLY_REVIEW_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
@@ -62,16 +60,6 @@ class AISettings(BaseModel):
     # Global limits
     # Max simultaneous LLM calls per batched fan-out (news / sentiment days)
     LLM_CONCURRENCY_LIMIT: int = 7
-
-    NEWS_SERVICE_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_perplexity(),
-            system_prompt=NEWS_SYSTEM_PROMPT,
-            model=PerplexityModelEnums.SONAR,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format=None,
-        )
-    )
 
     SENTIMENT_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
@@ -150,17 +138,6 @@ class AISettings(BaseModel):
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
             system_prompt=GAME_THEORY_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    # Plan 007: the one daily call that tilts the numeric engine's theta.
-    ENGINE_MAPPER_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=ENGINE_MAPPER_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},

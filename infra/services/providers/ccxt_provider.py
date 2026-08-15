@@ -36,7 +36,6 @@ class CCXTDataProvider(IFinancialDataProvider):
     """Wraps ccxt (sync) for multi-exchange OHLCV fetching via asyncio.to_thread().
 
     Default exchange is Binance public endpoints (no API key required).
-    buy_volume / sell_volume are not available from standard CCXT OHLCV endpoints.
     """
 
     def __init__(self, exchange_id: str = "binance") -> None:
@@ -58,10 +57,6 @@ class CCXTDataProvider(IFinancialDataProvider):
     @property
     def provider_name(self) -> str:
         return f"ccxt_{self._exchange_id}"
-
-    @property
-    def supports_buy_sell_split(self) -> bool:
-        return False
 
     def normalize_symbol(self, symbol: str) -> str:
         return binance_to_ccxt(symbol.strip().upper())
@@ -121,9 +116,6 @@ class CCXTDataProvider(IFinancialDataProvider):
             close=float(row[4]),
             volume=volume,
             quote_volume=volume,  # approximate; CCXT basic OHLCV has no quote vol
-            buy_volume=None,
-            sell_volume=None,
-            buy_sell_ratio=None,
             num_trades=None,
             provider=self.provider_name,
         )

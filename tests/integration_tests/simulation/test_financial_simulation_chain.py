@@ -185,8 +185,9 @@ def test_build_simulation_context_from_snapshot() -> None:
     assert isinstance(ctx, SimulationContext)
     assert ctx.symbol == "BTCUSDT"
     assert ctx.latest_price == pytest.approx(95000.0)
-    assert ctx.ml_prediction == "UP"
-    assert ctx.ml_confidence == pytest.approx(0.72)
+    # XGBoost removed 2026-08-15: the context carries no quant signal.
+    assert ctx.ml_prediction is None
+    assert ctx.ml_confidence is None
     assert ctx.overall_sentiment == pytest.approx(0.35)
     # Two closes is below every window: RSI(14) needs 15, the moments need 5.
     # Null here is the correct answer, not a gap to fill in.
@@ -203,7 +204,7 @@ def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
     )
     ctx = build_simulation_context(snapshot)
     assert ctx.latest_price == pytest.approx(0.0)
-    assert ctx.ml_prediction == "NEUTRAL"
+    assert ctx.ml_prediction is None
     assert ctx.rsi is None
     assert ctx.market_stats is None
 
@@ -252,10 +253,9 @@ async def test_simulation_chain_returns_simulation_result() -> None:
     assert isinstance(result.generated_at, datetime)
     assert isinstance(result.warnings, list)
 
-    # WS4: the result echoes its own inputs so a persisted row can be scored
-    # against the XGBoost baseline without rejoining prices or predictions.
-    assert result.ml_prediction == "UP"
-    assert result.ml_confidence == pytest.approx(0.72)
+    # XGBoost removed 2026-08-15: rows store null, never a placeholder call.
+    assert result.ml_prediction is None
+    assert result.ml_confidence is None
     assert result.latest_price == pytest.approx(95000.0)
 
     # WS4: herding is computed by the zero-LLM population agent, so it is

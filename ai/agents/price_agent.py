@@ -88,9 +88,6 @@ class PriceAgent:
         daily_prices: list[DailyPrice] = []
         for day, day_bars in sorted(daily_groups.items()):
             total_volume = sum(b.volume for b in day_bars)
-            has_buy_sell = any(b.buy_volume is not None for b in day_bars)
-            total_buy_volume = sum(b.buy_volume or 0.0 for b in day_bars) if has_buy_sell else 0.0
-            total_sell_volume = total_volume - total_buy_volume
 
             opening_price = day_bars[0].open
             closing_price = day_bars[-1].close
@@ -105,8 +102,6 @@ class PriceAgent:
                     low=low,
                     close=closing_price,
                     volume=total_volume,
-                    buy_volume=total_buy_volume,
-                    sell_volume=total_sell_volume,
                     price_change_pct=(
                         ((closing_price - opening_price) / opening_price) * 100
                         if opening_price > 0
@@ -116,12 +111,6 @@ class PriceAgent:
                         ((high - low) / opening_price) * 100
                         if opening_price > 0
                         else 0.0
-                    ),
-                    # neutral 1.0 when provider does not supply buy/sell split
-                    buy_sell_ratio=(
-                        (total_buy_volume / total_volume if total_volume > 0 else 0.5)
-                        if has_buy_sell
-                        else 1.0
                     ),
                 )
             )

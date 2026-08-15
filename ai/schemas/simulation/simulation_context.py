@@ -58,7 +58,5 @@ class SimulationContext(BaseModel):
     # swaps this field for a per-archetype `newspaper_sections` slice before
     # prompting); scenario/MM/GT agents read the full digest.
     newspaper_digest: Optional[dict[str, Optional[str]]] = None
-    ml_prediction: str = "NEUTRAL"      # "UP" | "DOWN" | "NEUTRAL"
-    ml_confidence: float = 0.5
     scenarios: Optional[OracleScenarioSet] = None  # filled after ScenarioGeneratorAgent
     warnings: list[str] = []            # degraded-context disclosures (missing price/sentiment)

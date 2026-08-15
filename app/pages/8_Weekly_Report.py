@@ -78,7 +78,6 @@ m4.metric(
     help="Baselines, exclusions and the sample caveat are in the report below — "
     "a bare hit rate is the black box this product replaces.",
 )
-st.caption(f"Engine scored: `{digest.engine_version or 'n/a'}`")
 
 st.dataframe(
     [
@@ -116,7 +115,7 @@ if st.button("Generate weekly report", type="primary", disabled=not confirmed):
     with st.status("Digest → weekly review → Markdown…", expanded=False) as status:
         try:
             cumulative = evaluate_track_record(
-                simulations, prices, engine_version=digest.engine_version
+                simulations, prices
             )
         except Exception:
             cumulative = None

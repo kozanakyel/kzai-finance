@@ -51,7 +51,6 @@ def _template_narrative(facts: dict) -> CustomerNarrative:
     symbol = facts.get("symbol", "?")
     price = facts.get("price") or {}
     sim = facts.get("llm_simulation")
-    eng = facts.get("numeric_engine")
 
     parts = [
         f"{symbol} closed at {_fmt(price.get('latest_close'))} "
@@ -62,12 +61,6 @@ def _template_narrative(facts: dict) -> CustomerNarrative:
             f"The LLM behavioral simulation reads {sim.get('short_term_bias', 'n/a')} short-term "
             f"at confidence {_fmt(sim.get('confidence'))}."
         )
-    if eng:
-        parts.append(
-            f"The numeric population engine reads {eng.get('direction', 'n/a')} "
-            f"at agreement {_fmt(eng.get('confidence'))} over {eng.get('n_replications', '?')} replications."
-        )
-
     simulation_reading = ""
     if sim:
         mm = sim.get("market_maker") or {}
@@ -83,14 +76,6 @@ def _template_narrative(facts: dict) -> CustomerNarrative:
             f"Game theory: trap type {gt.get('trap_type', 'n/a')} "
             f"at probability {_fmt(gt.get('trap_probability'))}; "
             f"dominant group {gt.get('dominant_group') or 'n/a'}."
-        )
-
-    engine_reading = ""
-    if eng:
-        engine_reading = (
-            f"The numeric engine verdict is {eng.get('direction', 'n/a')} "
-            f"(agreement {_fmt(eng.get('confidence'))} of {eng.get('n_replications', '?')} replications; "
-            f"theta source: {eng.get('theta_source', 'n/a')})."
         )
 
     missing = facts.get("missing") or []
@@ -109,7 +94,6 @@ def _template_narrative(facts: dict) -> CustomerNarrative:
             or "Sentiment commentary is not available for this date."
         ),
         simulation_reading=simulation_reading or "No LLM simulation run is stored for this date.",
-        engine_reading=engine_reading or "No numeric engine forecast is stored for this date.",
         observations=[f"Data not available: {m}" for m in missing],
         recommendations=[
             "Verify the stored invalidation conditions before relying on any single day's verdict."

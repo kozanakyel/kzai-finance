@@ -25,7 +25,7 @@ from datetime import date, timedelta
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import WeeklyDayRow, WeeklyDigest
 from core.domain.simulation_record import SimulationRunRecord
-from ai.ml.feature_engineering import FeatureEngineer
+from ai.ml.track_record import DIRECTION_THRESHOLD_PCT
 from ai.ml.track_record import band_direction, evaluate_track_record
 
 WEEK_DAYS = 7
@@ -35,40 +35,22 @@ def build_weekly_digest(
     simulations: list[SimulationRunRecord],
     prices: list[DailyPrice],
     week_ending: date,
-    engine_version: str | None = None,
     threshold_pct: float | None = None,
 ) -> WeeklyDigest:
     """Digest the seven calendar days ending on ``week_ending`` (inclusive).
 
     ``simulations`` and ``prices`` may cover any range — the digest windows them
     itself so callers can pass exactly what ``evaluate`` already fetches.
-    ``engine_version`` of None means the newest version present, mirroring
-    ``evaluate_track_record``'s segmentation default.
     """
     threshold = (
-        FeatureEngineer.DIRECTION_THRESHOLD if threshold_pct is None else threshold_pct
+        DIRECTION_THRESHOLD_PCT if threshold_pct is None else threshold_pct
     )
     week_start = week_ending - timedelta(days=WEEK_DAYS - 1)
     symbol = simulations[0].symbol if simulations else ""
 
-    in_window = [
+    week_runs = [
         r for r in simulations if week_start <= r.simulation_date <= week_ending
     ]
-    # Default engine resolves WITHIN the window: right after a version bump the
-    # globally-newest engine has no rows in a past week, and an all-runs default
-    # would score an empty digest against a week that has perfectly good data.
-    # Among in-window runs the LLM chain is preferred over the numeric forecast
-    # (`engine-numeric-*`): the daily cron runs the numeric step last, so a
-    # plain newest-run rule would silently make every weekly digest score the
-    # secondary engine instead of the flagship one.
-    if engine_version is None and in_window:
-        llm_in_window = [
-            r for r in in_window if not r.engine_version.startswith("engine-numeric")
-        ]
-        pool = llm_in_window or in_window
-        engine_version = max(pool, key=lambda r: r.generated_at).engine_version
-
-    week_runs = [r for r in in_window if r.engine_version == engine_version]
 
     # Latest run per day, matching the evaluator's policy 2.
     by_date: dict[date, SimulationRunRecord] = {}
@@ -120,7 +102,6 @@ def build_weekly_digest(
             prices,
             horizon_days=1,
             threshold_pct=threshold,
-            engine_version=engine_version,
             bias_field="short",
         )
         if week_records
@@ -132,7 +113,6 @@ def build_weekly_digest(
             prices,
             horizon_days=WEEK_DAYS,
             threshold_pct=threshold,
-            engine_version=engine_version,
             bias_field="medium",
         )
         if week_records
@@ -143,7 +123,6 @@ def build_weekly_digest(
         symbol=symbol,
         week_start=week_start,
         week_end=week_ending,
-        engine_version=engine_version,
         days=days,
         n_missed_days=WEEK_DAYS - len(days),
         week_pct=week_pct,

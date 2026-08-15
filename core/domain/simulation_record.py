@@ -27,9 +27,6 @@ class SimulationRunRecord(BaseModel):
     symbol: str
     simulation_date: date
     generated_at: datetime
-    # Bumped whenever prompts or aggregation math change: runs from different
-    # engine versions are not comparable and must be segmented by the evaluator.
-    engine_version: str
 
     # ── Final verdict ────────────────────────────────────────────────────────
     final_short_term_bias: str
@@ -50,12 +47,6 @@ class SimulationRunRecord(BaseModel):
     capital_weighted_herding: float | None = None
 
     # ── Echoed inputs, so the row is scoreable on its own ────────────────────
-    # Nullable for the same reason the herding fields are: a run that had no
-    # XGBoost prediction to echo stores NULL, never a fabricated "NEUTRAL". The
-    # evaluator scores the XGBoost baseline only over rows that actually carry
-    # one, and reports that denominator separately.
-    ml_prediction: str | None = None
-    ml_confidence: float | None = None
     latest_price: float = 0.0
 
     # Full SimulationResult.model_dump(mode="json").

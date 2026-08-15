@@ -11,7 +11,6 @@ def orm_to_domain(row: SimulationORM) -> SimulationRunRecord:
         symbol=row.symbol,
         simulation_date=row.simulation_date,
         generated_at=row.generated_at,
-        engine_version=row.engine_version,
         final_short_term_bias=row.final_short_term_bias,
         final_medium_term_bias=row.final_medium_term_bias,
         final_confidence=row.final_confidence,
@@ -24,8 +23,6 @@ def orm_to_domain(row: SimulationORM) -> SimulationRunRecord:
         herding_intensity=row.herding_intensity,
         herding_direction=row.herding_direction,
         capital_weighted_herding=row.capital_weighted_herding,
-        ml_prediction=row.ml_prediction,
-        ml_confidence=row.ml_confidence,
         latest_price=row.latest_price,
         payload=row.payload or {},
     )
@@ -38,7 +35,6 @@ def domain_to_orm_dict(record: SimulationRunRecord) -> dict:
         "symbol": record.symbol,
         "simulation_date": record.simulation_date,
         "generated_at": record.generated_at,
-        "engine_version": record.engine_version,
         "final_short_term_bias": record.final_short_term_bias,
         "final_medium_term_bias": record.final_medium_term_bias,
         "final_confidence": record.final_confidence,
@@ -51,8 +47,6 @@ def domain_to_orm_dict(record: SimulationRunRecord) -> dict:
         "herding_intensity": record.herding_intensity,
         "herding_direction": record.herding_direction,
         "capital_weighted_herding": record.capital_weighted_herding,
-        "ml_prediction": record.ml_prediction,
-        "ml_confidence": record.ml_confidence,
         "latest_price": record.latest_price,
         "payload": record.payload,
     }

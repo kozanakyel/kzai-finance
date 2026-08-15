@@ -39,13 +39,11 @@ def _run(
         symbol="TESTUSDT",
         simulation_date=START + timedelta(days=day_offset),
         generated_at=datetime(2026, 6, 1 + day_offset, 12, 0, 0),
-        engine_version=engine,
         final_short_term_bias=bias,
         final_medium_term_bias=medium_bias if medium_bias is not None else bias,
         final_confidence=0.5,
         total_buy_pressure=0.4, total_sell_pressure=0.3, total_hold_percentage=0.3,
         weighted_capital_flow=0.1, dominant_emotion="greed", net_market_bias="bullish",
-        ml_prediction="NEUTRAL",
     )
 
 
@@ -80,7 +78,7 @@ def test_runs_outside_the_window_and_other_engines_are_excluded() -> None:
     ]
     prices = [_price(i, c) for i, c in enumerate(CLOSES)]
     digest = build_weekly_digest(
-        runs, prices, week_ending=START + timedelta(days=6), engine_version=ENGINE
+        runs, prices, week_ending=START + timedelta(days=6)
     )
     assert len(digest.days) == 1
     assert digest.days[0].short_bias == "bullish"

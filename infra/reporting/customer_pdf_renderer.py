@@ -32,7 +32,6 @@ _IMAGE_SIZES = {
     "verdict_strip": (6.6, 1.75),
     "scenarios": (5.8, 2.35),
     "sentiment_dims": (5.8, 2.35),
-    "ga_fitness": (5.4, 2.5),
 }
 
 
@@ -64,7 +63,6 @@ class CustomerPdfRenderer:
             f"{bundle.report_date.isoformat()}  ·  {ui['generated_from']}: "
             + ", ".join(filter(None, [
                 str(bundle.simulation_run.run_id)[:8] if bundle.simulation_run else None,
-                str(bundle.engine_run.run_id)[:8] if bundle.engine_run else None,
             ])),
         ))
         el.append(self._spacer(8))
@@ -144,58 +142,24 @@ class CustomerPdfRenderer:
             el.append(self._para(styles["Warning"], ui["not_available"]))
         self._embed(el, chart_map, "scenarios")
 
-        # ── Numeric engine ───────────────────────────────────────────────────
-        el.append(self._heading(styles, ui["sec_engine"]))
-        el.append(self._para(styles["BodyText"], narrative.engine_reading or ui["not_available"]))
-        eng = bundle.engine_run
-        if eng is not None:
-            payload = eng.payload or {}
-            short = payload.get("short") or {}
-            medium = payload.get("medium") or {}
-            el.append(self._kv_table(styles, ui, [
-                ("Direction (short / medium)", f"{short.get('direction', eng.final_short_term_bias)} / {medium.get('direction', eng.final_medium_term_bias)}"),
-                ("Agreement", f"{self._fmt(short.get('confidence', eng.final_confidence))} of {short.get('n_replications', payload.get('replications', '?'))} replications"),
-                ("Buy / sell / hold fractions", f"{self._fmt(eng.total_buy_pressure)} / {self._fmt(eng.total_sell_pressure)} / {self._fmt(eng.total_hold_percentage)}"),
-                ("Dominant state", eng.dominant_emotion),
-                ("θ source", payload.get("theta_source", "unknown")),
-            ]))
-
-        # ── GA calibration ───────────────────────────────────────────────────
-        el.append(self._heading(styles, ui["sec_calibration"]))
-        cal = bundle.calibration
-        if cal is not None:
-            el.append(self._kv_table(styles, ui, [
-                ("Verdict / date", f"{cal.verdict} / {cal.calibration_date.isoformat()}"),
-                ("Fitness in-sample (calibrated / default)", f"{self._fmt(cal.best_fitness, 4)} / {self._fmt(cal.default_fitness, 4)}"),
-                ("Fitness holdout (calibrated / default)", f"{self._fmt(cal.calibrated_oos_fitness, 4)} / {self._fmt(cal.default_oos_fitness, 4)}"),
-                ("Window / holdout closes", f"{cal.window} / {cal.holdout}"),
-            ]))
-        else:
-            el.append(self._para(styles["Warning"], ui["not_available"]))
-        self._embed(el, chart_map, "ga_fitness")
-
         # ── Track record ─────────────────────────────────────────────────────
         el.append(self._heading(styles, ui["sec_track"]))
         any_track = False
         for label, track in (
             (ui["verdict_llm"], bundle.llm_track_record),
-            (ui["verdict_engine"], bundle.engine_track_record),
         ):
             if track is None:
                 continue
             any_track = True
-            el.append(self._subheading(styles, f"{label} — {', '.join(track.engine_versions) or 'n/a'}"))
+            el.append(self._subheading(styles, label))
             excluded = (
-                f"{track.n_runs_excluded_by_engine} / {track.n_runs_superseded} / "
+                f"{track.n_runs_superseded} / "
                 f"{track.n_skipped_no_realized_price}"
             )
             el.append(self._kv_table(styles, ui, [
                 (ui["track_hit"], self._fmt(track.hit_rate, 3)),
                 (ui["track_directional"], f"{self._fmt(track.directional_hit_rate, 3)} (n={track.n_directional})"),
                 (ui["track_days"], f"{track.n_evaluated} (of {track.n_runs_available} runs)"),
-                (ui["track_baseline_xgb"], f"{self._fmt(track.baselines.xgboost, 3)} (n={track.baselines.xgboost_n})"),
-                (ui["track_baseline_up"], self._fmt(track.baselines.always_up, 3)),
-                (ui["track_baseline_persistence"], f"{self._fmt(track.baselines.persistence, 3)} (n={track.baselines.persistence_n})"),
                 (ui["track_excluded"], excluded),
             ]))
             if not track.is_statistically_credible:
@@ -226,11 +190,10 @@ class CustomerPdfRenderer:
         # ── Glossary (only terms that appear) ────────────────────────────────
         texts = [
             narrative.executive_summary, narrative.market_reading,
-            narrative.simulation_reading, narrative.engine_reading,
+            narrative.simulation_reading,
             narrative.risk_note, " ".join(narrative.observations),
             " ".join(narrative.recommendations),
-            "genetic algorithm calibration" if cal is not None else "",
-            "herding replication agreement baseline" if (run or eng) else "",
+            "herding baseline" if run is not None else "",
             "trap liquidity crowded" if run is not None else "",
         ]
         entries = select_glossary(texts, narrative.language)
@@ -355,15 +318,6 @@ class CustomerPdfRenderer:
         if run is not None:
             chips.append((ui["verdict_llm"], f"{run.final_short_term_bias} · {self._fmt(run.final_confidence)}",
                           _BIAS_COLORS.get(run.final_short_term_bias, "#666666")))
-            if run.ml_prediction is not None:
-                chips.append((ui["verdict_ml"], f"{run.ml_prediction} · {self._fmt(run.ml_confidence)}",
-                              _BIAS_COLORS.get(run.ml_prediction, "#666666")))
-        eng = bundle.engine_run
-        if eng is not None:
-            short = (eng.payload or {}).get("short") or {}
-            direction = short.get("direction", eng.final_short_term_bias)
-            chips.append((ui["verdict_engine"], f"{direction} · {self._fmt(short.get('confidence', eng.final_confidence))}",
-                          _BIAS_COLORS.get(direction, "#666666")))
         if not chips:
             return self._para(styles["Warning"], ui["not_available"])
 

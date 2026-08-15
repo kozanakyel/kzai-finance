@@ -1,9 +1,9 @@
 """Track Record — the anti-black-box page. Reads persisted rows only ($0).
 
 Renders ``TrackRecordReport`` with everything the CLI prints: provenance
-(what was excluded and why), baselines on the identical day set, calibration,
-and the sample-size caveat. A bare accuracy number is the thing this product
-exists to replace — this page never shows one.
+(what was excluded and why), the simulation-vs-realized-move scoring,
+calibration, and the sample-size caveat. A bare accuracy number without its
+denominator is marketing — this page never shows one.
 """
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 page_setup("Track Record", "🎯")
 st.title("Track Record")
 st.caption(
-    "Every accuracy number on this page carries its baselines, its denominator, and its "
-    "exclusions — that is the point."
+    "One question per day — the simulation said X, the market then did Y. "
+    "Every number carries its denominator and its exclusions."
 )
 
 # ── Controls (mirror the evaluate CLI flags) ─────────────────────────────────
@@ -44,19 +44,10 @@ all_runs = st.sidebar.toggle(
     help="Default keeps the latest run per day — same-day runs genuinely disagree, "
     "and scoring both would double-count the day.",
 )
-engines = sorted({r.engine_version for r in get_simulations(symbol)})
-engine_choice = st.sidebar.selectbox(
-    "Engine version", ["newest only"] + engines + ["mix all (not comparable)"],
-    help="Prompt changes between engine versions make hit rates non-equivalent; "
-    "the default scores only the newest engine.",
-)
-
 report = get_track_record(
     symbol,
     horizon_days=horizon,
     latest_run_only=not all_runs,
-    engine_version=None if engine_choice in ("newest only", "mix all (not comparable)") else engine_choice,
-    all_engines=engine_choice == "mix all (not comparable)",
     bias_field=bias_field,
 )
 
@@ -67,25 +58,17 @@ if report is None:
 
 if not report.is_statistically_credible:
     credibility_caveat(report.n_evaluated, MIN_CREDIBLE_SAMPLE)
-if engine_choice == "mix all (not comparable)" and len(report.engine_versions) > 1:
-    st.error(
-        "Mixing engine versions: prompt and aggregation changes make these hit rates "
-        "non-equivalent. Read them as history, not as one number."
-    )
 
 # ── Provenance first — the exclusions ARE the feature ────────────────────────
 st.subheader("How the evaluated set was narrowed")
-p1, p2, p3, p4, p5 = st.columns(5)
+p1, p2, p3, p4 = st.columns(4)
 p1.metric("Runs available", report.n_runs_available)
-p2.metric("Excluded (engine)", report.n_runs_excluded_by_engine,
-          help="Runs from older engine versions — not comparable after prompt changes.")
-p3.metric("Superseded", report.n_runs_superseded,
+p2.metric("Superseded", report.n_runs_superseded,
           help="Older runs of a day dropped by the one-run-per-day policy.")
-p4.metric("Not yet scoreable", report.n_skipped_no_realized_price,
+p3.metric("Not yet scoreable", report.n_skipped_no_realized_price,
           help="No realized close yet — tomorrow's data scores today's run.")
-p5.metric("Evaluated days", report.n_evaluated)
-st.caption(f"Engines scored: {', '.join(report.engine_versions) or 'n/a'} · "
-           f"{report.bias_field}-term bias · threshold ±{report.threshold_pct:.2f}% · "
+p4.metric("Evaluated days", report.n_evaluated)
+st.caption(f"{report.bias_field}-term bias · threshold ±{report.threshold_pct:.2f}% · "
            f"horizon {report.horizon_days}d")
 
 # ── Headline + baselines ─────────────────────────────────────────────────────
@@ -99,28 +82,6 @@ h2.metric(
     help=f"{report.n_directional} days — realized-NEUTRAL days excluded so a flat market "
     "can't flatter a permanently-neutral forecaster.",
 )
-
-st.subheader("Against the baselines — identical day set")
-st.plotly_chart(
-    charts.baselines_bar(
-        report.hit_rate,
-        report.baselines.xgboost,
-        report.baselines.always_up,
-        report.baselines.persistence,
-        report.baselines.persistence_n,
-        report.n_evaluated,
-        report.baselines.xgboost_n,
-    ),
-    config={"displayModeBar": False},
-)
-if report.baselines.xgboost_n < report.n_evaluated:
-    st.caption(
-        f"XGBoost is scored on {report.baselines.xgboost_n} of "
-        f"{report.n_evaluated} days: "
-        f"{report.n_evaluated - report.baselines.xgboost_n} run(s) stored no "
-        "prediction to echo (the numeric engine trains no ML model), and a "
-        "missing prediction is excluded rather than counted as a NEUTRAL call."
-    )
 
 # ── Calibration + cumulative ─────────────────────────────────────────────────
 cal_col, cum_col = st.columns(2, gap="large")
@@ -172,7 +133,6 @@ with st.expander(f"Per-day audit trail ({len(report.days)} scored days)"):
                 "Move": f"{d.pct_change:+.2f}%",
                 "Confidence": f"{d.confidence:.0%}",
                 "Hit": "✓" if d.hit else "✗",
-                "XGBoost said": d.ml_prediction or "—",
                 "Run": str(d.run_id)[:8],
             }
             for d in sorted(report.days, key=lambda x: x.simulation_date, reverse=True)

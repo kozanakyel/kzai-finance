@@ -21,7 +21,6 @@ _TEXT_FIELDS = (
     "executive_summary",
     "market_reading",
     "simulation_reading",
-    "engine_reading",
     "risk_note",
 )
 _LIST_FIELDS = ("observations", "recommendations")

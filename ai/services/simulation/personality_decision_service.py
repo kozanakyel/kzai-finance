@@ -25,8 +25,6 @@ class PersonalityDecisionService:
             "price_change_24h_pct": float,
             "overall_sentiment": float,
             "news_headlines": list[str],
-            "ml_prediction": str,
-            "ml_confidence": float,
             ...
         }, ensure_ascii=False)
 

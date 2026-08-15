@@ -45,7 +45,9 @@ logger = get_logger("ai.chains.financial_simulation")
 # into the context, sliced per archetype — the personalities now read real,
 # differentiated news instead of 3x120 chars of summary fragments, so earlier
 # runs decided from materially thinner information.
-SIMULATION_ENGINE_VERSION = "phase3c-newspaper"
+# 2026-08-15 reset: engine versioning itself was retired along with the XGBoost
+# model, the numeric engine and the GA — the stored record restarted under the
+# clean schema, so there is nothing left to segment.
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
@@ -99,7 +101,6 @@ def build_simulation_context(
     latest = snapshot.latest_price
     previous = snapshot.previous_price
     latest_sentiment = snapshot.latest_sentiment
-    prediction = snapshot.prediction
     warnings: list[str] = []
 
     # None, not 0.0, when there is no sentiment row: zero is a measurement,
@@ -109,14 +110,6 @@ def build_simulation_context(
     if newspaper_digest is None:
         warnings.append(
             "No newspaper digest available — personalities read summary news only"
-        )
-    if prediction is None:
-        # The context's ml_prediction/ml_confidence fields are non-nullable, so
-        # they read "NEUTRAL"/0.5 here. That is a placeholder, not a model call —
-        # disclose it rather than let a downstream reader score it as one.
-        warnings.append(
-            "No XGBoost prediction available — ml_prediction/ml_confidence are "
-            "placeholder defaults, not a model call"
         )
     sentiment_fields = {
         "overall_sentiment": latest_sentiment.overall_sentiment if latest_sentiment else None,
@@ -142,8 +135,6 @@ def build_simulation_context(
             volatility=0.0,
             **sentiment_fields,
             newspaper_digest=newspaper_digest,
-            ml_prediction="NEUTRAL",
-            ml_confidence=0.5,
             warnings=warnings,
         )
 
@@ -176,8 +167,6 @@ def build_simulation_context(
         **sentiment_fields,
         news_headlines=news_headlines,
         newspaper_digest=newspaper_digest,
-        ml_prediction=prediction.predicted_direction.value if prediction else "NEUTRAL",
-        ml_confidence=prediction.confidence if prediction else 0.5,
         warnings=warnings,
     )
 
@@ -194,7 +183,6 @@ def simulation_result_to_record(result: SimulationResult) -> SimulationRunRecord
         symbol=result.symbol,
         simulation_date=result.simulation_date,
         generated_at=result.generated_at,
-        engine_version=SIMULATION_ENGINE_VERSION,
         final_short_term_bias=result.final_short_term_bias,
         final_medium_term_bias=result.final_medium_term_bias,
         final_confidence=result.final_confidence,
@@ -207,8 +195,6 @@ def simulation_result_to_record(result: SimulationResult) -> SimulationRunRecord
         herding_intensity=pressure.herding_intensity,
         herding_direction=pressure.herding_direction,
         capital_weighted_herding=pressure.capital_weighted_herding,
-        ml_prediction=result.ml_prediction,
-        ml_confidence=result.ml_confidence,
         latest_price=result.latest_price,
         payload=result.model_dump(mode="json"),
     )
@@ -234,8 +220,8 @@ async def persist_simulation_result(
         )
         return None
     logger.info(
-        "simulation_persisted symbol=%s date=%s run_id=%s engine=%s",
-        record.symbol, record.simulation_date, record.run_id, record.engine_version,
+        "simulation_persisted symbol=%s date=%s run_id=%s",
+        record.symbol, record.simulation_date, record.run_id,
     )
     return record
 

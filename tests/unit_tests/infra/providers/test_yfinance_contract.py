@@ -91,9 +91,6 @@ async def test_maps_frame_to_ohlcv_bars(download_calls) -> None:
     assert first.volume == pytest.approx(1000.0)
     assert first.provider == "yfinance"
     # yfinance has no taker split — these must stay None, never faked.
-    assert first.buy_volume is None
-    assert first.sell_volume is None
-    assert first.buy_sell_ratio is None
 
 
 async def test_bars_sorted_ascending(download_calls) -> None:

@@ -28,12 +28,10 @@ def _week_runs_by_day(
     simulations: list[SimulationRunRecord],
     digest: WeeklyDigest,
 ) -> dict[date, SimulationRunRecord]:
-    """Latest run per day inside the digest window, same engine as the digest."""
+    """Latest run per day inside the digest window."""
     by_day: dict[date, SimulationRunRecord] = {}
     for run in simulations:
         if not (digest.week_start <= run.simulation_date <= digest.week_end):
-            continue
-        if run.engine_version != digest.engine_version:
             continue
         held = by_day.get(run.simulation_date)
         if held is None or run.generated_at > held.generated_at:
@@ -43,17 +41,11 @@ def _week_runs_by_day(
 
 def _scoring_summary(report: TrackRecordReport | None) -> dict:
     if report is None:
-        return {"hit_rate": None, "n_evaluated": 0, "n_pending": 0, "baselines": None}
+        return {"hit_rate": None, "n_evaluated": 0, "n_pending": 0}
     return {
         "hit_rate": _r(report.hit_rate),
         "n_evaluated": report.n_evaluated,
         "n_pending": report.n_skipped_no_realized_price,
-        "baselines": {
-            "xgboost": _r(report.baselines.xgboost),
-            "xgboost_n": report.baselines.xgboost_n,
-            "always_up": _r(report.baselines.always_up),
-            "persistence": _r(report.baselines.persistence),
-        },
     }
 
 
@@ -134,18 +126,13 @@ def weekly_review_facts(
         "symbol": digest.symbol,
         "week_start": digest.week_start.isoformat(),
         "week_end": digest.week_end.isoformat(),
-        "engine_version": digest.engine_version or "unknown",
         "week_move": {"pct": _r(digest.week_pct, 2), "realized": digest.week_realized},
         # Calendar days with no stored run (cron gaps) — NOT prediction misses.
         "n_days_without_run": digest.n_missed_days,
         "days": days,
         "week_scoring": {
             "short": _scoring_summary(digest.short_report),
-            "medium": {
-                k: v
-                for k, v in _scoring_summary(digest.medium_report).items()
-                if k != "baselines"
-            },
+            "medium": _scoring_summary(digest.medium_report),
         },
         "cumulative": {
             "hit_rate": _r(cumulative.hit_rate) if cumulative else None,
@@ -169,9 +156,8 @@ def render_weekly_markdown(
 
     **The behavioral simulation is the product and leads the report** — the
     personalities' crowd read, the market-maker incentive view and the game
-    theorist's trap calls. The scoreboard (day table + reference models) is the
-    accountability appendix, not the headline: XGBoost / always-UP / persistence
-    are measuring sticks the simulation must beat, never the product itself.
+    theorist's trap calls. The scoreboard (the day table against realized
+    moves) is the accountability appendix, not the headline.
 
     Pure formatting: every number comes from the digest or verbatim from stored
     payloads (via ``facts`` = ``weekly_review_facts()`` output, $0 to compute);
@@ -183,7 +169,6 @@ def render_weekly_markdown(
     lines.append(f"# Weekly Behavioral Review — {digest.symbol}")
     lines.append("")
     lines.append(f"**Week:** {digest.week_start} → {digest.week_end}  ")
-    lines.append(f"**Engine:** `{digest.engine_version or 'n/a'}`  ")
     week_move = (
         f"{digest.week_pct:+.2f}% ({digest.week_realized})"
         if digest.week_pct is not None
@@ -242,11 +227,9 @@ def render_weekly_markdown(
             lines.append("")
 
     # ── 2. Accountability — the scoreboard the product answers to ────────────
-    lines.append("## Accountability — scored against reference models")
+    lines.append("## Accountability — scored against realized moves")
     lines.append(
-        "*The references are measuring sticks, not products: XGBoost is our own "
-        "internal ML model, always-UP and persistence are naive rules. The "
-        "simulation's claim to exist is beating them over a credible sample.*"
+        "*One question per day: the simulation said X, the market then did Y.*"
     )
     lines.append("")
     lines.append("| Date | Short bias | Medium bias | Conf | Next-day move | Hit |")
@@ -276,15 +259,7 @@ def render_weekly_markdown(
             )
         else:
             lines.append(
-                f"Hit rate **{rep.hit_rate:.0%}** on {rep.n_evaluated} day(s) — "
-                f"references on the same days: XGBoost (internal ML) "
-                f"{'n/a' if rep.baselines.xgboost is None else f'{rep.baselines.xgboost:.0%}'}"
-                f" ({rep.baselines.xgboost_n} day(s)), "
-                f"always-UP "
-                f"{'n/a' if rep.baselines.always_up is None else f'{rep.baselines.always_up:.0%}'}, "
-                f"persistence "
-                f"{'n/a' if rep.baselines.persistence is None else f'{rep.baselines.persistence:.0%}'}"
-                f" ({rep.baselines.persistence_n} day(s)). "
+                f"Hit rate **{rep.hit_rate:.0%}** on {rep.n_evaluated} day(s). "
                 f"{rep.n_skipped_no_realized_price} pending."
             )
             lines.append("")
