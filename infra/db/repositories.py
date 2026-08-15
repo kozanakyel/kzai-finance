@@ -206,7 +206,7 @@ class SentimentRepository(ISentimentRepository):
 
 
 class NewspaperRepository(INewspaperRepository):
-    """Per-day newspaper table (plan 014) — mirrors `NewsRepository`."""
+    """Per-day newspaper table (plan 014) — same upsert shape as prices/sentiments."""
 
     def __init__(self, session: AsyncSession):
         self._session = session

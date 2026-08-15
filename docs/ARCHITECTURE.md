@@ -32,13 +32,12 @@ then actually did.**
 flowchart TB
     subgraph INPUTS["Daily inputs (cache-first, per-day upserts)"]
         P["prices\nyfinance → binance → ccxt"]
-        N["news\nPerplexity Sonar"]
-        S["sentiments\n5 scores · OpenAI"]
         NP["daily newspaper\n6-source search + distill"]
+        S["sentiments\n5 scores, scored FROM the digest"]
     end
 
     subgraph CONTEXT["SimulationContext (typed, nullable-honest)"]
-        CTX["price + RSI + market stats\n5 sentiment scores\nheadlines\nnewspaper digest (per-archetype slices)\nwarnings"]
+        CTX["price + RSI + market stats\n5 sentiment scores (from the digest)\nnewspaper digest (per-archetype slices)\nwarnings"]
     end
 
     subgraph SIM["Simulation chain — 9 LLM calls"]
@@ -54,6 +53,7 @@ flowchart TB
     EVAL["evaluate / weekly-report\nverdicts vs realized closes"]
     OUT["Streamlit app · customer PDF · weekly review"]
 
+    NP --> S
     INPUTS --> CTX --> SC --> PA --> POP --> MM --> GT --> REP --> DB
     DB --> EVAL --> OUT
     P -. "realized closes" .-> EVAL
@@ -156,11 +156,6 @@ erDiagram
         float price_change_pct
         float volatility
     }
-    news {
-        string symbol PK
-        date date PK
-        text content
-    }
     sentiments {
         string symbol PK
         date date PK
@@ -204,15 +199,17 @@ erDiagram
         jsonb payload
     }
     prices ||--o{ simulation_runs : "realized closes score verdicts"
-    news ||--o{ sentiments : "scored into"
+    daily_newspapers ||--o{ sentiments : "digest scored into"
     daily_newspapers ||--o{ simulation_runs : "context input"
 ```
 
-**Removed in the 2026-08-15 reset:** `calibration_runs` (table dropped),
+**Removed in the 2026-08-15 reset:** the `calibration_runs` **and** `news`
+tables (dropped — the Perplexity news feed is replaced by the richer daily
+newspaper, and sentiment is now scored from the digest),
 `simulation_runs.engine_version` / `ml_prediction` / `ml_confidence` (columns
 dropped, old rows cleared — the record restarts under this structure),
 `prices.buy_volume` / `sell_volume` / `buy_sell_ratio` (Binance-only taker split;
-encoded provider identity, not market behavior). Input caches (prices, news,
+encoded provider identity, not market behavior). Input caches (prices,
 sentiments, newspapers) keep their rows — they are data, not claims.
 
 `simulation_runs` stays **append-only** (UUID PK, non-unique date index): a day
