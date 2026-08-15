@@ -48,6 +48,13 @@ The full audit — including why the earlier prediction layer failed — is at
 and the living architecture document with diagrams is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+📄 **The v1 post-mortem is published as a paper:**
+[*When Six Agents Always Have an Opinion: an Honest Negative Result from an
+LLM-Based Behavioral Market Simulation*](https://github.com/kozanakyel/kzai-finance/blob/main/docs/paper/kzai-v1-postmortem-v1.0.pdf)
+(PDF · report v1.0 · observation window 2026-07-13 → 2026-08-13). Summary of
+why v1 failed is in [Why v1 failed](#why-v1-failed--the-post-mortem-paper)
+below.
+
 *No accuracy claims are made in this repository. For informational purposes
 only. Not financial advice.*
 
@@ -235,18 +242,44 @@ and LLM keys live in `.env` (`OPENAI_API_KEY`, `TAVILY_API_KEY`,
 5. Agents never raise — a failed agent degrades to a disclosed fallback.
 6. Prompts live only in `ai/prompts/`; model names only in `AI_SETTINGS`.
 
-## What was measured, and what was removed
+## Why v1 failed — the post-mortem paper
 
-The observation window (2026-07-13 → 08-13) produced a genuine negative
-result: the directional verdict scored 23.3% against 56.7% for
-"always NEUTRAL", none of the behavioral aggregates correlated with forward
-returns, and the confidence signal was inverted (0/16 above 0.2). Two
-structural causes were diagnosed — two of six archetypes were near-constant
-(including the whale, which carries 35% of impact weight), and the vote had no
-real "no signal" branch. The removed components (XGBoost, numeric engine, GA)
-each failed on their own terms. Everything is documented, with methodology,
-in [the audit](docs/notes/2026-08-14-reality-audit.md); the removal decisions
-and the per-note evaluation are in
+> 📄 **[When Six Agents Always Have an Opinion: an Honest Negative Result from
+> an LLM-Based Behavioral Market Simulation](https://github.com/kozanakyel/kzai-finance/blob/main/docs/paper/kzai-v1-postmortem-v1.0.pdf)**
+> — Uğur Akyel, KZAI Finance, report v1.0, 2026-08-15.
+> Source: [`docs/paper/main.typ`](docs/paper/main.typ) (Typst).
+
+**What the numbers said.** Over the 31-run observation window
+(2026-07-13 → 08-13) the directional verdict scored **23.3%** at one day
+against **56.7%** for an always-NEUTRAL baseline — worse than doing nothing.
+None of 21 signal-to-forward-return correlations were significant, and
+confidence was *anti*-calibrated: **0 of 16** calls with stated confidence
+above 0.2 were correct.
+
+**Why it failed — the structural diagnosis.** Three causes, in order of
+weight:
+
+1. **LLM agents always have an opinion.** Asked what they think, six
+   personalities always answer, so aggregation manufactures conviction out of
+   a flat tape. The weighted vote had no structural "no signal" branch, and
+   most days of a real market *are* no signal.
+2. **The heavy agents were frozen.** The Methodical Investor chose HOLD in
+   31 of 31 runs and the Whale — 35% of all price impact — moved once. A
+   population whose largest member never acts cannot transmit information;
+   the "crowd" was effectively four small cohorts.
+3. **The bolt-ons carried nothing.** XGBoost, the numeric population engine,
+   and the GA calibration each failed on their own terms and were removed
+   rather than tuned.
+
+**What actually worked.** The measurement apparatus. Append-only persistence
+before outcomes existed, nullable-never-invented statistics, and hit rates
+that always print their denominator are what made the failure visible in 25
+days instead of after years of narrative — which is the paper's argument for
+publishing the negative result at all.
+
+The underlying data and methodology are in
+[the audit](docs/notes/2026-08-14-reality-audit.md); the removal decisions and
+the per-note evaluation are in
 [docs/notes/2026-08-13-report-notes-evaluation.md](docs/notes/2026-08-13-report-notes-evaluation.md).
 
 The stored record restarted 2026-08-15 under the clean schema, and the
