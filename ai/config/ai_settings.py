@@ -12,7 +12,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ai.prompts.crypto.news_prompt import NEWS_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
@@ -61,16 +60,6 @@ class AISettings(BaseModel):
     # Global limits
     # Max simultaneous LLM calls per batched fan-out (news / sentiment days)
     LLM_CONCURRENCY_LIMIT: int = 7
-
-    NEWS_SERVICE_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_perplexity(),
-            system_prompt=NEWS_SYSTEM_PROMPT,
-            model=PerplexityModelEnums.SONAR,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format=None,
-        )
-    )
 
     SENTIMENT_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(

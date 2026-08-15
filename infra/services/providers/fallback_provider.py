@@ -31,10 +31,6 @@ class FallbackDataProvider(IFinancialDataProvider):
     def provider_name(self) -> str:
         return "fallback[" + ",".join(p.provider_name for p in self._providers) + "]"
 
-    @property
-    def supports_buy_sell_split(self) -> bool:
-        return any(p.supports_buy_sell_split for p in self._providers)
-
     def normalize_symbol(self, symbol: str) -> str:
         return self._providers[0].normalize_symbol(symbol)
 

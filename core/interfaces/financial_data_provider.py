@@ -80,9 +80,9 @@ def binance_to_ccxt(symbol: str) -> str:
 class OHLCVBar(BaseModel):
     """Single OHLCV bar — normalized output for ALL providers.
 
-    buy_volume, sell_volume, buy_sell_ratio are None when the provider does not
-    supply taker-side volume (yfinance, basic CCXT). PriceAgent defaults these
-    to neutral values (buy_sell_ratio=1.0) when aggregating to DailyPrice.
+    Taker-split fields (buy/sell volume, buy_sell_ratio) were removed
+    2026-08-15: only Binance exposed them, so the column encoded provider
+    identity rather than market behavior.
     """
 
     timestamp: datetime
@@ -92,9 +92,6 @@ class OHLCVBar(BaseModel):
     close: float
     volume: float                     # base asset volume (e.g., BTC for BTC-USD)
     quote_volume: float               # quote asset volume (e.g., USD equivalent)
-    buy_volume: Optional[float] = None
-    sell_volume: Optional[float] = None
-    buy_sell_ratio: Optional[float] = None
     num_trades: Optional[int] = None
     provider: str                     # "binance" | "yfinance" | "ccxt"
 
@@ -140,8 +137,3 @@ class IFinancialDataProvider(ABC):
         """Identifier string used in OHLCVBar.provider and logging."""
         ...
 
-    @property
-    @abstractmethod
-    def supports_buy_sell_split(self) -> bool:
-        """True only for Binance (taker buy/sell volume is available)."""
-        ...

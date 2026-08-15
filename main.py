@@ -38,12 +38,11 @@ metrics
 
 evaluate
     Track record: scores stored simulation runs against what the market actually
-    did, next to three baselines (XGBoost, always-UP, persistence) measured on
-    the identical set of days. Reads persisted rows only — zero LLM calls.
+    did. Reads persisted rows only — zero LLM calls.
 
     python main.py evaluate --symbol BTCUSDT --horizon 1
     python main.py evaluate --symbol BTCUSDT --all-runs --window 90
-    python main.py evaluate --symbol BTCUSDT --all-engines --json-out track.json
+    python main.py evaluate --symbol BTCUSDT --json-out track.json
 
 Optional flags (all commands)
 -----------------------------
@@ -189,7 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     evaluate_parser = subparsers.add_parser(
         "evaluate",
-        help="Track record of stored simulation runs vs baselines (zero LLM cost).",
+        help="Track record of stored simulation runs vs realized moves (zero LLM cost).",
     )
     evaluate_parser.add_argument("--symbol", default=settings.default_symbol)
     evaluate_parser.add_argument(
@@ -216,14 +215,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--all-runs", action="store_true", default=False,
         help="Score every run, not just the latest of each day.",
     )
-    evaluate_parser.add_argument(
-        "--engine", default=None,
-        help="Pin a specific engine_version (default: the newest present).",
-    )
-    evaluate_parser.add_argument(
-        "--all-engines", action="store_true", default=False,
-        help="Mix all engine versions. Incomparable by construction — prints a warning.",
-    )
     evaluate_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
 
     weekly_parser = subparsers.add_parser(
@@ -236,10 +227,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--week-ending", type=date.fromisoformat, default=None,
         help="Last day of the 7-day window, YYYY-MM-DD (default: yesterday, so the "
              "digest scores a fully closed week of next-day moves)",
-    )
-    weekly_parser.add_argument(
-        "--engine", default=None,
-        help="Pin a specific engine_version (default: the newest present).",
     )
     weekly_parser.add_argument(
         "--threshold", type=float, default=None,
@@ -316,14 +303,14 @@ async def handle_analysis_command(
     _sep("-")
 
     print(
-        f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'B/S':>6} {'High':>12} {'Low':>12}"
+        f"\n{'Date':<12} {'Close':>12} {'Chg%':>7} {'Vol M':>10} {'High':>12} {'Low':>12}"
     )
     _sep("-")
     for price in prices:
         sign = "+" if price.price_change_pct >= 0 else ""
         print(
             f"{str(price.date):<12} {price.close:>12,.2f} {sign}{price.price_change_pct:>6.2f}% "
-            f"{price.volume / 1e6:>10,.1f} {price.buy_sell_ratio:>6.3f} "
+            f"{price.volume / 1e6:>10,.1f} "
             f"{price.high:>12,.2f} {price.low:>12,.2f}"
         )
 
@@ -562,7 +549,6 @@ async def handle_simulation_command(args: argparse.Namespace, store: DataStore |
     _sep("-")
     if record is not None:
         print(f"  Stored run_id    : {record.run_id}")
-        print(f"  Engine version   : {record.engine_version}")
     else:
         print("  Stored run_id    : NOT STORED — persistence failed (see logs above)")
     _sep()
@@ -725,8 +711,6 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
         horizon_days=horizon,
         threshold_pct=args.threshold,
         latest_run_only=not args.all_runs,
-        engine_version=args.engine,
-        all_engines=args.all_engines,
         bias_field=args.bias,
     )
 
@@ -737,11 +721,9 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
     print(f"  Bias scored      : {report.bias_field}-term")
     print(f"  Horizon          : {report.horizon_days}d   "
           f"Threshold: +/-{report.threshold_pct:.2f}%")
-    print(f"  Engine(s) scored : {', '.join(report.engine_versions) or 'n/a'}")
     print(f"  Run policy       : {'all runs' if args.all_runs else 'latest run per day'}")
     _sep("-")
     print(f"  Runs available   : {report.n_runs_available}")
-    print(f"  Excluded (engine): {report.n_runs_excluded_by_engine}")
     print(f"  Superseded       : {report.n_runs_superseded}")
     print(f"  Not yet scoreable: {report.n_skipped_no_realized_price}  (no realized close)")
     print(f"  Evaluated days   : {report.n_evaluated}")
@@ -750,18 +732,6 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
           f"   ({report.n_evaluated} days)")
     print(f"  Directional hit rate : {_fmt_rate(report.directional_hit_rate)}"
           f"   ({report.n_directional} days, realized-NEUTRAL excluded)")
-    _sep("-")
-    print("  Baselines (same evaluated days)")
-    print(f"    XGBoost        : {_fmt_rate(report.baselines.xgboost)}"
-          f"   ({report.baselines.xgboost_n} days)")
-    if report.baselines.xgboost_n < report.n_evaluated:
-        print(f"                     {report.n_evaluated - report.baselines.xgboost_n} "
-              f"day(s) excluded — the run stored no XGBoost prediction "
-              f"(the numeric engine trains no model)")
-    print(f"    Always UP      : {_fmt_rate(report.baselines.always_up)}"
-          f"   ({report.n_evaluated} days)")
-    print(f"    Persistence    : {_fmt_rate(report.baselines.persistence)}"
-          f"   ({report.baselines.persistence_n} days)")
     _sep("-")
     print(f"  {'Predicted bias':<18}{'n':>5}{'hits':>7}{'hit rate':>12}")
     for row in report.bias_breakdown:
@@ -786,9 +756,6 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
                   f"{('OK' if day.hit else 'X'):>5}")
 
     _sep()
-    if args.all_engines and len(report.engine_versions) > 1:
-        print("  WARNING: --all-engines mixes incomparable runs. Prompt and aggregation")
-        print("  changes between engine versions make these hit rates non-equivalent.")
     if not report.is_statistically_credible:
         print(f"  CAVEAT: {report.n_evaluated} evaluated day(s) is below the "
               f"{MIN_CREDIBLE_SAMPLE}-day minimum for a")
@@ -830,21 +797,16 @@ async def handle_weekly_report_command(args: argparse.Namespace) -> None:
         simulations=simulations,
         prices=prices,
         week_ending=week_ending,
-        engine_version=args.engine,
         threshold_pct=args.threshold,
     )
 
     from ai.chains.weekly_report_chain import weekly_review_facts
     from ai.ml.track_record import evaluate_track_record
 
-    cumulative = None
-    if digest.engine_version:
-        try:
-            cumulative = evaluate_track_record(
-                simulations, prices, engine_version=digest.engine_version
-            )
-        except Exception:
-            cumulative = None
+    try:
+        cumulative = evaluate_track_record(simulations, prices)
+    except Exception:
+        cumulative = None
 
     # Facts are pure and $0 — they feed the behavioral-calls tables (MM/GT per
     # day, next-week scenarios) whether or not the narrative is paid for.
@@ -905,7 +867,6 @@ async def handle_weekly_report_command(args: argparse.Namespace) -> None:
     _sep()
     print(f"  Symbol         : {digest.symbol}")
     print(f"  Week           : {digest.week_start} -> {digest.week_end}")
-    print(f"  Engine         : {digest.engine_version or 'n/a'}")
     print(f"  Days with runs : {len(digest.days)} of 7"
           + (f"  ({digest.n_missed_days} missed)" if digest.n_missed_days else ""))
     print(f"  Week move      : {week_move}")
@@ -958,9 +919,9 @@ async def handle_customer_report_command(
 ) -> None:
     """Customer behavioral report PDF from stored rows (plan 011).
 
-    $0 of engine/simulation work — reads simulation_runs, calibration_runs,
-    prices and sentiments, then spends exactly one narrative LLM call (plus one
-    translation call for tr/de; a failed translation ships English honestly).
+    $0 of simulation work — reads simulation_runs, prices and sentiments, then
+    spends exactly one narrative LLM call (plus one translation call for tr/de;
+    a failed translation ships English honestly).
     """
     from pathlib import Path
 

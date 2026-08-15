@@ -95,13 +95,3 @@ def test_provider_name_includes_all_children() -> None:
     assert "binance" in fp.provider_name
     assert "yfinance" in fp.provider_name
 
-
-def test_supports_buy_sell_split_true_if_any() -> None:
-    p1 = MagicMock(spec=IFinancialDataProvider)
-    p1.provider_name = "binance"
-    p1.supports_buy_sell_split = True
-    p2 = _make_provider("yfinance")
-    p2.supports_buy_sell_split = False
-
-    fp = FallbackDataProvider([p1, p2])
-    assert fp.supports_buy_sell_split is True

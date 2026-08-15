@@ -16,7 +16,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from ai.ml.track_record import evaluate_track_record
 from ai.schemas.reporting.customer_narrative import CustomerNarrative
 from core.domain.customer_report import REPORT_LANGUAGES, CustomerReportBundle
@@ -54,9 +53,7 @@ async def build_customer_bundle(
     prices = sorted(await store.fetch_all_prices(symbol), key=lambda p: p.date)
     sims = await store.fetch_all_simulations(symbol)
 
-    llm_runs = _one_run_per_day(
-        [r for r in sims if r.engine_version == SIMULATION_ENGINE_VERSION]
-    )
+    llm_runs = _one_run_per_day(sims)
     simulation_run = llm_runs[-1] if llm_runs else None
     if simulation_run is None:
         missing.append("llm_simulation")
@@ -77,14 +74,12 @@ async def build_customer_bundle(
     if not prices:
         missing.append("prices")
 
-    def _track(engine_version: str) -> TrackRecordReport | None:
+    llm_track: TrackRecordReport | None = None
+    if llm_runs:
         try:
-            return evaluate_track_record(sims, prices, engine_version=engine_version)
+            llm_track = evaluate_track_record(sims, prices)
         except Exception as exc:  # a broken evaluation must not sink the report
-            logger.warning("track_record failed for %s: %r", engine_version, exc)
-            return None
-
-    llm_track = _track(SIMULATION_ENGINE_VERSION) if llm_runs else None
+            logger.warning("track_record failed: %r", exc)
     if llm_track is None:
         missing.append("track_record")
 
@@ -123,13 +118,6 @@ def _track_summary(track: TrackRecordReport | None) -> dict | None:
         "n_runs_available": track.n_runs_available,
         "n_skipped_no_realized_price": track.n_skipped_no_realized_price,
         "horizon_days": track.horizon_days,
-        "baselines": {
-            "xgboost": _r(track.baselines.xgboost, 3),
-            "always_up": _r(track.baselines.always_up, 3),
-            "persistence": _r(track.baselines.persistence, 3),
-            "persistence_n": track.baselines.persistence_n,
-            "xgboost_n": track.baselines.xgboost_n,
-        },
         "statistically_credible": track.is_statistically_credible,
     }
 
@@ -212,17 +200,8 @@ def narrative_facts(bundle: CustomerReportBundle) -> dict:
             "invalidation_condition": payload.get("invalidation_condition", ""),
             "risk_warning": payload.get("risk_warning", ""),
         }
-        facts["ml_prediction"] = (
-            {
-                "direction": run.ml_prediction,
-                "confidence": _r(run.ml_confidence),
-            }
-            if run.ml_prediction is not None
-            else None
-        )
     else:
         facts["llm_simulation"] = None
-        facts["ml_prediction"] = None
 
     llm_track = bundle.llm_track_record
     facts["track_record"] = {
@@ -312,9 +291,6 @@ async def generate_customer_report(
         "llm_calls": llm_calls,
         "source_runs": {
             "llm_simulation": str(bundle.simulation_run.run_id) if bundle.simulation_run else None,
-        },
-        "engine_versions": {
-            "llm_simulation": SIMULATION_ENGINE_VERSION,
         },
         "missing": bundle.missing,
         "pdf": str(pdf_path),

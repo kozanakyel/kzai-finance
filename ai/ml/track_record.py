@@ -4,20 +4,10 @@ Pure, in-memory, and free: it takes already-fetched records and prices, performs
 no database or LLM I/O, and is therefore equally usable from the ``evaluate`` CLI,
 the Streamlit track-record page, and a unit test built on synthetic fixtures.
 
-Three policies do the real work here, and each exists to stop the number from
-flattering itself:
-
-1. **Engine segmentation.** Prompt and aggregation changes make runs from
-   different ``engine_version`` values incomparable. By default only the newest
-   engine present is scored, and the excluded count is reported rather than
-   quietly dropped.
-2. **One run per day.** The run log is append-only, so a day can hold several
-   runs — and in practice they disagree. Scoring all of them lets a day vote
-   twice; the default keeps the latest run (what we published last) and counts
-   the rest as superseded.
-3. **Baselines on the identical day set.** A hit rate is meaningless without
-   something to beat. XGBoost, always-UP and persistence are scored over exactly
-   the days the simulation was scored on.
+The scoring model after the 2026-08-15 reset: the simulation said X, the
+market then did Y. One policy stops the number from flattering itself —
+**one run per day**: the run log is append-only, so a day can hold several
+runs; the default keeps the latest and counts the rest as superseded.
 
 Direction banding uses ``DIRECTION_THRESHOLD_PCT`` (±1.0%), the single
 UP/DOWN/NEUTRAL rule shared by the evaluator and the weekly digest.
@@ -30,7 +20,6 @@ from datetime import timedelta
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import (
     CONFIDENCE_BUCKET_EDGES,
-    BaselineScores,
     BiasBreakdown,
     ConfidenceBucket,
     EvaluatedDay,
@@ -38,9 +27,7 @@ from core.domain.evaluation import (
 )
 from core.domain.simulation_record import SimulationRunRecord
 
-# UP/DOWN band edge in percent: a move inside +/-1.0% is NEUTRAL. Inherited
-# from the removed XGBoost feature engineering, which used the same band for
-# its training labels.
+# UP/DOWN band edge in percent: a move inside +/-1.0% is NEUTRAL.
 DIRECTION_THRESHOLD_PCT = 1.0
 
 # The simulation speaks in biases; the market realizes directions.
@@ -74,21 +61,12 @@ def _rate(hits: int, n: int) -> float | None:
     return hits / n if n else None
 
 
-def _newest_engine_version(simulations: list[SimulationRunRecord]) -> str | None:
-    """The engine version of the most recently generated run."""
-    if not simulations:
-        return None
-    return max(simulations, key=lambda r: r.generated_at).engine_version
-
-
 def evaluate_track_record(
     simulations: list[SimulationRunRecord],
     prices: list[DailyPrice],
     horizon_days: int = 1,
     threshold_pct: float | None = None,
     latest_run_only: bool = True,
-    engine_version: str | None = None,
-    all_engines: bool = False,
     bias_field: str = "short",
 ) -> TrackRecordReport:
     """Score simulation runs against realized price moves.
@@ -98,10 +76,7 @@ def evaluate_track_record(
         prices: daily closes covering the evaluated days *and* their horizons.
         horizon_days: how many days forward the verdict is judged over.
         threshold_pct: UP/DOWN band edge; defaults to `DIRECTION_THRESHOLD_PCT` (1.0%).
-        latest_run_only: keep one run per day (the latest). See policy 2 above.
-        engine_version: pin a specific engine. None means "the newest present".
-        all_engines: score every engine together. Incomparable by construction —
-            the caller is expected to warn.
+        latest_run_only: keep one run per day (the latest).
         bias_field: which stored verdict to score — "short" (final_short_term_bias,
             the next 1-2 daily closes; judge at horizon_days=1) or "medium"
             (final_medium_term_bias, ~1 week; judge at horizon_days=7). The caller
@@ -116,16 +91,9 @@ def evaluate_track_record(
     )
     symbol = simulations[0].symbol if simulations else ""
     n_available = len(simulations)
+    scored = list(simulations)
 
-    # ── Policy 1: engine segmentation ────────────────────────────────────────
-    target_engine = engine_version or _newest_engine_version(simulations)
-    if all_engines:
-        scored = list(simulations)
-    else:
-        scored = [r for r in simulations if r.engine_version == target_engine]
-    n_excluded_by_engine = n_available - len(scored)
-
-    # ── Policy 2: one run per day ────────────────────────────────────────────
+    # ── One run per day ──────────────────────────────────────────────────────
     n_superseded = 0
     if latest_run_only:
         by_date: dict[object, SimulationRunRecord] = {}
@@ -170,7 +138,6 @@ def evaluate_track_record(
                 realized=realized,
                 hit=predicted == realized,
                 confidence=record.final_confidence,
-                ml_prediction=record.ml_prediction,
                 pct_change=pct_change,
             )
         )
@@ -213,17 +180,13 @@ def evaluate_track_record(
             )
         )
 
-    baselines = _score_baselines(days, close_by_date, horizon_days, threshold)
-
     return TrackRecordReport(
         symbol=symbol,
         horizon_days=horizon_days,
         threshold_pct=threshold,
         bias_field=bias_field,
-        engine_versions=sorted({r.engine_version for r in scored}),
         latest_run_only=latest_run_only,
         n_runs_available=n_available,
-        n_runs_excluded_by_engine=n_excluded_by_engine,
         n_runs_superseded=n_superseded,
         n_skipped_no_realized_price=n_skipped,
         n_evaluated=n_evaluated,
@@ -232,52 +195,5 @@ def evaluate_track_record(
         n_directional=len(directional),
         bias_breakdown=bias_breakdown,
         calibration=buckets,
-        baselines=baselines,
         days=days,
-    )
-
-
-def _score_baselines(
-    days: list[EvaluatedDay],
-    close_by_date: dict,
-    horizon_days: int,
-    threshold: float,
-) -> BaselineScores:
-    """Three reference forecasters, scored on exactly the days above.
-
-    * **XGBoost** — the `ml_prediction` echoed onto the row when the run was made.
-      Scored only over days that carry one: a run with no prediction to echo
-      stores NULL, and counting NULL as a NEUTRAL call would measure the row's
-      own default instead of the model. The covered day count is reported as
-      `xgboost_n`.
-    * **always-UP** — the null hypothesis of a bull market.
-    * **persistence** — the naive forecast: the next move repeats the last one.
-      It needs the close one horizon *before* the evaluated day, so it can cover
-      fewer days than the others; that shortfall is reported, not hidden.
-    """
-    if not days:
-        return BaselineScores()
-
-    ml_days = [d for d in days if d.ml_prediction is not None]
-    ml_hits = sum(1 for d in ml_days if d.ml_prediction.strip().upper() == d.realized)
-    up_hits = sum(1 for d in days if d.realized == "UP")
-
-    persistence_hits = 0
-    persistence_n = 0
-    for day in days:
-        anchor = close_by_date.get(day.simulation_date)
-        previous = close_by_date.get(day.simulation_date - timedelta(days=horizon_days))
-        if anchor is None or previous is None or not previous:
-            continue
-        last_move = band_direction((anchor - previous) / previous * 100, threshold)
-        persistence_n += 1
-        if last_move == day.realized:
-            persistence_hits += 1
-
-    return BaselineScores(
-        xgboost=_rate(ml_hits, len(ml_days)),
-        always_up=_rate(up_hits, len(days)),
-        persistence=_rate(persistence_hits, persistence_n),
-        persistence_n=persistence_n,
-        xgboost_n=len(ml_days),
     )

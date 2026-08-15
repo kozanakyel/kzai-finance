@@ -68,3 +68,5 @@ logs/
 
 # outputs
 outputs/
+# Claude Code workspace (local settings, worktrees, project instructions)
+.claude/

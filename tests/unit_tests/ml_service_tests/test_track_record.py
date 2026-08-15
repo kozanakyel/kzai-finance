@@ -1,4 +1,4 @@
-"""evaluate_track_record — hit rate, calibration, and the baselines it must beat.
+"""evaluate_track_record — hit rate and calibration vs realized moves.
 
 Pure synthetic fixtures: no database, no LLM, no cost. Prices are built so every
 expected hit rate below is countable by hand.
@@ -36,7 +36,6 @@ def _run(
     day_offset: int,
     bias: str,
     confidence: float = 0.5,
-    ml_prediction: str | None = "NEUTRAL",
     engine: str = ENGINE,
     generated_at: datetime | None = None,
     medium_bias: str | None = None,
@@ -46,13 +45,11 @@ def _run(
         symbol="TESTUSDT",
         simulation_date=START + timedelta(days=day_offset),
         generated_at=generated_at or datetime(2026, 6, 1 + day_offset, 12, 0, 0),
-        engine_version=engine,
         final_short_term_bias=bias,
         final_medium_term_bias=medium_bias if medium_bias is not None else bias,
         final_confidence=confidence,
         total_buy_pressure=0.4, total_sell_pressure=0.3, total_hold_percentage=0.3,
         weighted_capital_flow=0.1, dominant_emotion="greed", net_market_bias="bullish",
-        ml_prediction=ml_prediction,
     )
 
 
@@ -94,7 +91,6 @@ def test_empty_input_reports_none_not_zero() -> None:
     assert report.n_evaluated == 0
     assert report.hit_rate is None
     assert report.directional_hit_rate is None
-    assert report.baselines.xgboost is None
     assert report.is_statistically_credible is False
 
 
@@ -127,73 +123,6 @@ def test_perfect_confidence_lands_in_the_closed_top_bucket() -> None:
 
 # ── Baselines ────────────────────────────────────────────────────────────────
 
-def test_baselines_score_on_the_identical_day_set() -> None:
-    runs = [
-        _run(0, "bullish", ml_prediction="UP"),      # realized UP
-        _run(1, "bullish", ml_prediction="UP"),      # realized DOWN
-        _run(3, "bullish", ml_prediction="DOWN"),    # realized UP
-    ]
-    report = evaluate_track_record(runs, _prices(CLOSES))
-
-    assert report.hit_rate == pytest.approx(2 / 3)
-    # XGBoost said UP,UP,DOWN against realized UP,DOWN,UP -> only day 0 hits.
-    assert report.baselines.xgboost == pytest.approx(1 / 3)
-    assert report.baselines.always_up == pytest.approx(2 / 3)  # 2 of 3 realized UP
-    # All three baselines share the simulation's denominator.
-    assert len(report.days) == 3
-    assert report.baselines.xgboost_n == 3
-
-
-def test_runs_without_an_ml_prediction_are_excluded_from_the_xgboost_baseline() -> None:
-    """A NULL prediction is no forecast — never scored as a NEUTRAL call.
-
-    Regression for the numeric-engine rows: they stored a fabricated "NEUTRAL"
-    (the `SimulationContext` placeholder), so the XGBoost baseline for
-    `engine-numeric-v1`/`v2` measured an always-NEUTRAL forecaster instead of the
-    model. Those rows now store NULL, and NULL is dropped from the denominator.
-    """
-    runs = [
-        _run(0, "bullish", ml_prediction="UP"),      # realized UP    -> ML hit
-        _run(1, "bullish", ml_prediction=None),      # realized DOWN  -> no call
-        _run(2, "neutral", ml_prediction=None),      # realized NEUTRAL -> no call
-    ]
-    report = evaluate_track_record(runs, _prices(CLOSES))
-
-    # Scored on the one day that carried a prediction, not on all three.
-    assert report.baselines.xgboost_n == 1
-    assert report.baselines.xgboost == pytest.approx(1.0)
-    # The other baselines keep the full evaluated set.
-    assert report.n_evaluated == 3
-    assert report.baselines.always_up == pytest.approx(1 / 3)
-    # Had NULL been counted as a NEUTRAL call it would have hit day 2 and the
-    # rate would be 2/3 on a denominator of 3.
-    assert report.baselines.xgboost != pytest.approx(2 / 3)
-
-
-def test_xgboost_baseline_is_none_when_no_run_carried_a_prediction() -> None:
-    """Nothing measured means None — a fabricated 0.0 reads as 'always wrong'."""
-    runs = [_run(0, "bullish", ml_prediction=None), _run(1, "bearish", ml_prediction=None)]
-    report = evaluate_track_record(runs, _prices(CLOSES))
-
-    assert report.baselines.xgboost is None
-    assert report.baselines.xgboost_n == 0
-    # The simulation itself is still fully scored.
-    assert report.n_evaluated == 2
-    assert report.hit_rate == pytest.approx(1.0)
-
-
-def test_persistence_skips_days_without_a_prior_close_and_reports_it() -> None:
-    # Day 0 has no close one horizon earlier, so persistence cannot score it.
-    runs = [_run(0, "bullish"), _run(1, "bearish"), _run(2, "neutral")]
-    report = evaluate_track_record(runs, _prices(CLOSES))
-
-    assert report.n_evaluated == 3
-    assert report.baselines.persistence_n == 2
-    # Prior moves into days 1,2: UP then DOWN. Realized: DOWN then NEUTRAL. 0 hits.
-    assert report.baselines.persistence == pytest.approx(0.0)
-
-
-# ── Policies ─────────────────────────────────────────────────────────────────
 
 def test_latest_run_wins_when_a_day_has_two_disagreeing_runs() -> None:
     """Mirrors the real 2026-07-19 pair, where two stored runs disagreed."""
@@ -211,38 +140,6 @@ def test_latest_run_wins_when_a_day_has_two_disagreeing_runs() -> None:
     assert every.n_runs_superseded == 0
     assert every.hit_rate == pytest.approx(0.5)
 
-
-def test_only_the_newest_engine_is_scored_by_default() -> None:
-    old = _run(0, "bearish", engine="phase2-mvp",
-               generated_at=datetime(2026, 6, 1, 9, 0, 0))
-    new = _run(1, "bearish", engine=ENGINE,
-               generated_at=datetime(2026, 6, 2, 9, 0, 0))
-    report = evaluate_track_record([old, new], _prices(CLOSES))
-
-    assert report.engine_versions == [ENGINE]
-    assert report.n_runs_available == 2
-    assert report.n_runs_excluded_by_engine == 1
-    assert report.n_evaluated == 1
-
-
-def test_engine_can_be_pinned_or_mixed_explicitly() -> None:
-    old = _run(0, "bullish", engine="phase2-mvp",
-               generated_at=datetime(2026, 6, 1, 9, 0, 0))
-    new = _run(1, "bearish", engine=ENGINE,
-               generated_at=datetime(2026, 6, 2, 9, 0, 0))
-    prices = _prices(CLOSES)
-
-    pinned = evaluate_track_record([old, new], prices, engine_version="phase2-mvp")
-    assert pinned.engine_versions == ["phase2-mvp"]
-    assert pinned.n_evaluated == 1
-
-    mixed = evaluate_track_record([old, new], prices, all_engines=True)
-    assert sorted(mixed.engine_versions) == sorted(["phase2-mvp", ENGINE])
-    assert mixed.n_runs_excluded_by_engine == 0
-    assert mixed.n_evaluated == 2
-
-
-# ── Horizon, threshold, missing data ─────────────────────────────────────────
 
 def test_horizon_two_scores_against_the_later_close() -> None:
     # closes[0]=100 -> closes[2]=99.75 over 2 days: -0.25% -> NEUTRAL

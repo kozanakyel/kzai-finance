@@ -45,11 +45,9 @@ logger = get_logger("ai.chains.financial_simulation")
 # into the context, sliced per archetype — the personalities now read real,
 # differentiated news instead of 3x120 chars of summary fragments, so earlier
 # runs decided from materially thinner information.
-# phase3d-noml (2026-08-15) removed the XGBoost model entirely: the context's
-# ml_prediction/ml_confidence read null and the stored echo is null, so runs
-# no longer carry a same-day quant signal or its baseline. Earlier versions
-# both fed the signal to the agents and scored against it.
-SIMULATION_ENGINE_VERSION = "phase3d-noml"
+# 2026-08-15 reset: engine versioning itself was retired along with the XGBoost
+# model, the numeric engine and the GA — the stored record restarted under the
+# clean schema, so there is nothing left to segment.
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
@@ -185,7 +183,6 @@ def simulation_result_to_record(result: SimulationResult) -> SimulationRunRecord
         symbol=result.symbol,
         simulation_date=result.simulation_date,
         generated_at=result.generated_at,
-        engine_version=SIMULATION_ENGINE_VERSION,
         final_short_term_bias=result.final_short_term_bias,
         final_medium_term_bias=result.final_medium_term_bias,
         final_confidence=result.final_confidence,
@@ -198,8 +195,6 @@ def simulation_result_to_record(result: SimulationResult) -> SimulationRunRecord
         herding_intensity=pressure.herding_intensity,
         herding_direction=pressure.herding_direction,
         capital_weighted_herding=pressure.capital_weighted_herding,
-        ml_prediction=result.ml_prediction,
-        ml_confidence=result.ml_confidence,
         latest_price=result.latest_price,
         payload=result.model_dump(mode="json"),
     )
@@ -225,8 +220,8 @@ async def persist_simulation_result(
         )
         return None
     logger.info(
-        "simulation_persisted symbol=%s date=%s run_id=%s engine=%s",
-        record.symbol, record.simulation_date, record.run_id, record.engine_version,
+        "simulation_persisted symbol=%s date=%s run_id=%s",
+        record.symbol, record.simulation_date, record.run_id,
     )
     return record
 

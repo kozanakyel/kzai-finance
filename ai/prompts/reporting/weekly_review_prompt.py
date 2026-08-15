@@ -25,7 +25,7 @@ HARD RULES:
 
 SECTION GUIDANCE:
 - headline: ONE sentence. Verdict quality first, the week's price move second (e.g. how the calls scored against the realized week).
-- week_reviewed: 1-2 paragraphs. Day by day where it matters: what was predicted (short-term bias, confidence), what the next-day move was, which days hit and which missed — misses by name and date. Include the week-scoped hit rate with its denominator and the baseline comparison exactly as given, and the sample-size caveat.
+- week_reviewed: 1-2 paragraphs. Day by day where it matters: what was predicted (short-term bias, confidence), what the next-day move was, which days hit and which missed — misses by name and date. Include the week-scoped hit rate with its denominator exactly as given, and the sample-size caveat.
 - behavioral_story: 1-2 paragraphs. The week's behavioral arc from the stored daily calls: which side was crowded, what trap types were called at what probabilities, whether those setups resolved or failed within the week, and what the market-maker incentive view implied versus what happened.
 - next_week_outlook: 1 paragraph + reference to the scenarios. Built ONLY from the latest stored run's scenarios, market-maker view, game-theory read and invalidation conditions. Present probabilities as the simulation's stored scenario weights, each with its invalidation condition.
 - watch_items: 3-5 bullet strings — concrete things to monitor next week (pending medium-term calls resolving, the crowded side, invalidation levels, missed cron days, sample-size floors).
@@ -34,7 +34,6 @@ SECTION GUIDANCE:
 JSON INPUT SCHEMA (user prompt):
 {"facts": {
   "symbol": str, "week_start": "YYYY-MM-DD", "week_end": "YYYY-MM-DD",
-  "engine_version": str,
   "week_move": {"pct": float|null, "realized": str|null},
   "n_days_without_run": int,
   "days": [{"date": str, "short_bias": str, "medium_bias": str, "confidence": float,

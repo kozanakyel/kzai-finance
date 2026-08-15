@@ -90,8 +90,8 @@ def test_simulation_result_warnings_default_empty() -> None:
 
 # ── WS4: echoed ML fields + herding defaults ─────────────────────────────────
 
-def test_ml_echo_fields_default_to_null() -> None:
-    """Null, not a placeholder NEUTRAL: no model call means no verdict (2026-08-15)."""
+def test_echo_fields_default_safely() -> None:
+    """Echoed price defaults to 0.0 for pre-reset payload compatibility."""
     result = SimulationResult(
         symbol="BTCUSDT",
         simulation_date=date.today(),
@@ -103,13 +103,11 @@ def test_ml_echo_fields_default_to_null() -> None:
         final_medium_term_bias="neutral",
         final_confidence=0.5,
     )
-    assert result.ml_prediction is None
-    assert result.ml_confidence is None
     assert result.latest_price == pytest.approx(0.0)
 
 
-def test_ml_echo_fields_survive_a_json_round_trip() -> None:
-    """The track-record evaluator reads these back out of a persisted payload."""
+def test_echo_fields_survive_a_json_round_trip() -> None:
+    """The evaluator reads these back out of a persisted payload."""
     result = SimulationResult(
         symbol="BTCUSDT",
         simulation_date=date(2026, 1, 15),
@@ -120,13 +118,9 @@ def test_ml_echo_fields_survive_a_json_round_trip() -> None:
         final_short_term_bias="bullish",
         final_medium_term_bias="bullish",
         final_confidence=0.7,
-        ml_prediction="UP",
-        ml_confidence=0.72,
         latest_price=95_000.0,
     )
     restored = SimulationResult.model_validate(result.model_dump(mode="json"))
-    assert restored.ml_prediction == "UP"
-    assert restored.ml_confidence == pytest.approx(0.72)
     assert restored.latest_price == pytest.approx(95_000.0)
 
 

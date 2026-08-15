@@ -6,7 +6,7 @@ from typing import Iterable
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
+from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
@@ -50,25 +50,6 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.prices is not None
             await uow.prices.upsert_many(symbol, items)
-
-    async def fetch_news(
-        self,
-        symbol: str,
-        start_date: date,
-        end_date: date,
-    ) -> list[NewsItem]:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.news is not None
-            rows = await uow.news.fetch_range(symbol, start_date, end_date)
-        return rows
-
-    async def upsert_news(self, symbol: str, items: Iterable[NewsItem]) -> None:
-        await self._ensure_initialized()
-        news_items = list(items)
-        async with self.uow_factory() as uow:
-            assert uow.news is not None
-            await uow.news.upsert_many(symbol, news_items)
 
     async def fetch_sentiments(
         self,

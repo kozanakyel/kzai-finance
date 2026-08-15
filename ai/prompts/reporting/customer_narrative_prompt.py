@@ -40,7 +40,6 @@ JSON INPUT SCHEMA (user prompt):
     "scenarios": [{"type": str, "probability": float, "price_target_pct": float, "key_catalyst": str, "invalidation_condition": str}],
     "invalidation_condition": str, "risk_warning": str} | null,
   "track_record": {"llm": {...}|null, "engine": {...}|null, "small_sample_caveat": bool},
-  "ml_prediction": {"direction": str, "confidence": float} | null,
   "missing": [str]
 }}
 Null sections mean the underlying data was not persisted for this day — acknowledge the gap honestly.

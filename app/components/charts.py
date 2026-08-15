@@ -226,62 +226,6 @@ def scenario_bars(scenarios) -> go.Figure:
 
 # ── Track record ─────────────────────────────────────────────────────────────
 
-def baselines_bar(
-    simulation: float | None,
-    xgboost: float | None,
-    always_up: float | None,
-    persistence: float | None,
-    persistence_n: int,
-    n_days: int,
-    xgboost_n: int | None = None,
-) -> go.Figure:
-    """Hit rate vs the three baselines — the validated categorical palette.
-
-    Series with no measurable rate are *omitted*, not drawn as zero. Each bar
-    carries its own denominator: XGBoost and persistence can legitimately cover
-    fewer days than the simulation, and a bar without its n is not a comparison.
-    """
-    entries = [
-        ("Simulation", simulation, f"{n_days} days"),
-        ("XGBoost", xgboost, f"{n_days if xgboost_n is None else xgboost_n} days"),
-        ("Always-UP", always_up, f"{n_days} days"),
-        ("Persistence", persistence, f"{persistence_n} days"),
-    ]
-    drawn = [(name, val, sub) for name, val, sub in entries if val is not None]
-    fig = go.Figure(
-        go.Bar(
-            x=[name for name, _, _ in drawn],
-            y=[val for _, val, _ in drawn],
-            marker=dict(
-                color=[CATEGORICAL[name] for name, _, _ in drawn],
-                line=dict(color=SURFACE, width=2),
-            ),
-            text=[f"{val:.0%}" for _, val, _ in drawn],
-            textposition="outside",
-            textfont=dict(color=INK, size=13),
-            customdata=[sub for _, _, sub in drawn],
-            hovertemplate="%{x}: %{y:.1%} (%{customdata})<extra></extra>",
-            width=0.55,
-        )
-    )
-    fig.add_hline(y=0.5, line_dash="dot", line_color=INK_MUTED, opacity=0.6,
-                  annotation_text="coin flip", annotation_font_color=INK_MUTED)
-    fig.update_layout(
-        **base_layout(
-            height=320,
-            showlegend=False,
-            yaxis=dict(range=[0, 1.08], tickformat=".0%"),
-        ),
-    )
-    missing = [name for name, val, _ in entries if val is None]
-    if missing:
-        fig.add_annotation(
-            text=f"not measurable: {', '.join(missing)}",
-            xref="paper", yref="paper", x=1, y=1.08, showarrow=False,
-            font=dict(size=11, color=INK_MUTED),
-        )
-    return fig
-
 
 def calibration_chart(buckets) -> go.Figure:
     """Mean confidence vs observed accuracy per bucket; y=x is perfect calibration.

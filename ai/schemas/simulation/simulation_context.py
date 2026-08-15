@@ -58,9 +58,5 @@ class SimulationContext(BaseModel):
     # swaps this field for a per-archetype `newspaper_sections` slice before
     # prompting); scenario/MM/GT agents read the full digest.
     newspaper_digest: Optional[dict[str, Optional[str]]] = None
-    # The XGBoost model was removed 2026-08-15; these stay for schema
-    # stability and read null — prompts treat null as missing information.
-    ml_prediction: str | None = None    # "UP" | "DOWN" | "NEUTRAL" | null
-    ml_confidence: float | None = None
     scenarios: Optional[OracleScenarioSet] = None  # filled after ScenarioGeneratorAgent
     warnings: list[str] = []            # degraded-context disclosures (missing price/sentiment)

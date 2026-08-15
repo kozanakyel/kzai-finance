@@ -2,7 +2,7 @@
 
 Subclasses ``CustomerPdfRenderer`` for the navy institutional styling and the
 table helpers; its own layout: week header, verdict-quality chips, the
-day-by-day scoring table, week-scoped short/medium evaluation with baselines,
+day-by-day scoring table, week-scoped short/medium evaluation,
 and the expert review prose. English only (the weekly review is EN canonical).
 Rendering is pure reportlab — $0, no LLM.
 """
@@ -47,7 +47,6 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
         el.append(self._para(
             styles["MetaText"],
             f"Week {digest.week_start.isoformat()} → {digest.week_end.isoformat()}  ·  "
-            f"engine {digest.engine_version or 'n/a'}",
         ))
         el.append(self._spacer(8))
         el.append(self._week_chips(digest, styles, ui))
@@ -120,12 +119,10 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
                     el.append(self._para(styles["BodyText"], f"• {item}"))
 
         # ── 2. Accountability — the scoreboard the product answers to ────────
-        el.append(self._heading(styles, "Accountability — scored against reference models"))
+        el.append(self._heading(styles, "Accountability — scored against realized moves"))
         el.append(self._para(
             styles["MetaText"],
-            "The references are measuring sticks, not products: XGBoost is our own "
-            "internal ML model, always-UP and persistence are naive rules. The "
-            "simulation's claim to exist is beating them over a credible sample.",
+            "One question per day: the simulation said X, the market then did Y.",
         ))
         el.append(self._spacer(4))
         rows = [["Date", "Short bias", "Medium bias", "Conf.", "Next-day move", "Hit"]]
@@ -143,9 +140,9 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
         el.append(self._grid_table(styles, rows, [78, 72, 78, 48, 136, 60]))
         el.append(self._spacer(4))
         self._scoring_block(el, styles, ui, "Short-term verdicts (judged at 1 day)",
-                            digest.short_report, with_baselines=True)
+                            digest.short_report)
         self._scoring_block(el, styles, ui, "Medium-term verdicts (judged at 7 days)",
-                            digest.medium_report, with_baselines=False)
+                            digest.medium_report)
         el.append(self._para(
             styles["Warning"],
             f"One week is far below the {MIN_CREDIBLE_SAMPLE}-day credibility floor — "
@@ -258,7 +255,6 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
         ui: dict,
         title: str,
         report: TrackRecordReport | None,
-        with_baselines: bool,
     ) -> None:
         el.append(self._subheading(styles, title))
         if report is None or report.n_evaluated == 0:
@@ -274,15 +270,5 @@ class WeeklyPdfRenderer(CustomerPdfRenderer):
             ("Hit rate", f"{report.hit_rate:.0%} on {report.n_evaluated} day(s)"),
             ("Pending", f"{report.n_skipped_no_realized_price} verdict(s)"),
         ]
-        if with_baselines:
-            b = report.baselines
-            pairs += [
-                ("Reference — XGBoost (internal ML)",
-                 "n/a" if b.xgboost is None else f"{b.xgboost:.0%} (n={b.xgboost_n})"),
-                ("Reference — always-UP (naive rule)",
-                 "n/a" if b.always_up is None else f"{b.always_up:.0%}"),
-                ("Reference — persistence (naive rule)",
-                 "n/a" if b.persistence is None else f"{b.persistence:.0%} (n={b.persistence_n})"),
-            ]
         el.append(self._kv_table(styles, ui, pairs))
         el.append(self._spacer(4))

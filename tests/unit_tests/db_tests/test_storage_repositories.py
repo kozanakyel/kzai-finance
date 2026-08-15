@@ -6,9 +6,9 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from core.domain.entities import DailyPrice, DailySentiment, NewsItem
+from core.domain.entities import DailyPrice, DailySentiment
 from core.exceptions.errors import NotFoundError
-from infra.db.models import NewsORM, PriceORM, SentimentORM
+from infra.db.models import PriceORM, SentimentORM
 from infra.db.uow import SqlAlchemyUnitOfWork
 
 
@@ -134,12 +134,6 @@ async def test_price_repo_fetch_by_date_returns_none_for_missing(price_repo):
 
 
 @pytest.mark.asyncio
-async def test_news_repo_fetch_by_date_returns_none_for_missing(news_repo):
-    result = await news_repo.fetch_by_date("NONEXISTENT", date(2000, 1, 1))
-    assert result is None
-
-
-@pytest.mark.asyncio
 async def test_sentiment_repo_fetch_by_date_returns_none_for_missing(sentiment_repo):
     result = await sentiment_repo.fetch_by_date("NONEXISTENT", date(2000, 1, 1))
     assert result is None
@@ -158,12 +152,6 @@ async def test_price_repo_delete_by_date_raises_not_found(price_repo):
 
 
 @pytest.mark.asyncio
-async def test_news_repo_delete_by_date_raises_not_found(news_repo):
-    with pytest.raises(NotFoundError):
-        await news_repo.delete_by_date("NONEXISTENT", date(2000, 1, 1))
-
-
-@pytest.mark.asyncio
 async def test_sentiment_repo_delete_by_date_raises_not_found(sentiment_repo):
     with pytest.raises(NotFoundError):
         await sentiment_repo.delete_by_date("NONEXISTENT", date(2000, 1, 1))
@@ -172,12 +160,6 @@ async def test_sentiment_repo_delete_by_date_raises_not_found(sentiment_repo):
 @pytest.mark.asyncio
 async def test_price_repo_fetch_all_returns_empty_for_missing(price_repo):
     result = await price_repo.fetch_all("NONEXISTENT")
-    assert result == []
-
-
-@pytest.mark.asyncio
-async def test_news_repo_fetch_all_returns_empty_for_missing(news_repo):
-    result = await news_repo.fetch_all("NONEXISTENT")
     assert result == []
 
 

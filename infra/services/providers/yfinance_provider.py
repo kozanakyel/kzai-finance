@@ -34,18 +34,13 @@ _YF_INTERVAL_MAP: dict[str, str] = {
 class YFinanceDataProvider(IFinancialDataProvider):
     """Wraps yfinance for sandbox-safe OHLCV fetching.
 
-    buy_volume, sell_volume, and buy_sell_ratio are always None (yfinance does
-    not provide taker-side volume). PriceAgent treats None buy_sell_ratio as
+    yfinance provides no taker-side volume; the pipeline uses
     neutral (1.0) when computing DailyPrice.
     """
 
     @property
     def provider_name(self) -> str:
         return "yfinance"
-
-    @property
-    def supports_buy_sell_split(self) -> bool:
-        return False
 
     def normalize_symbol(self, symbol: str) -> str:
         return binance_to_yahoo(symbol.strip().upper())
@@ -114,9 +109,6 @@ class YFinanceDataProvider(IFinancialDataProvider):
                     close=float(row.get("Close", 0) or 0),
                     volume=volume,
                     quote_volume=volume,  # yfinance volume is in base currency; approximate
-                    buy_volume=None,
-                    sell_volume=None,
-                    buy_sell_ratio=None,
                     num_trades=None,
                     provider=self.provider_name,
                 )

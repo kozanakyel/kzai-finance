@@ -21,11 +21,8 @@ class DailyPrice(BaseModel):
     low: float
     close: float
     volume: float
-    buy_volume: float
-    sell_volume: float
     price_change_pct: float
     volatility: float
-    buy_sell_ratio: float
 
 
 class NewsItem(BaseModel):
@@ -50,7 +47,6 @@ class DailyFeatures(BaseModel):
     volume: float
     price_change_pct: float
     volatility: float
-    buy_sell_ratio: float
     politics_sentiment: float
     fed_sentiment: float
     trader_sentiment: float

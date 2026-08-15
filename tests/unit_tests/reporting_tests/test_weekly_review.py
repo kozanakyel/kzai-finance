@@ -44,13 +44,11 @@ def _run(
         symbol="TESTUSDT",
         simulation_date=START + timedelta(days=day_offset),
         generated_at=datetime(2026, 6, 1 + day_offset, 12, 0, 0),
-        engine_version=engine,
         final_short_term_bias=bias,
         final_medium_term_bias=bias,
         final_confidence=0.5,
         total_buy_pressure=0.4, total_sell_pressure=0.3, total_hold_percentage=0.3,
         weighted_capital_flow=0.1, dominant_emotion="greed", net_market_bias="bullish",
-        ml_prediction="NEUTRAL",
         payload=payload or {},
     )
 
@@ -89,11 +87,10 @@ def _fixture() -> tuple:
     runs = [
         _run(0, "bullish", payload=PAYLOAD),
         _run(1, "bearish"),                       # no payload: MM/GT fields None
-        _run(2, "neutral", engine=NUMERIC_ENGINE),  # other engine: excluded
     ]
     prices = [_price(i, c) for i, c in enumerate(CLOSES)]
     digest = build_weekly_digest(
-        runs, prices, week_ending=START + timedelta(days=6), engine_version=ENGINE
+        runs, prices, week_ending=START + timedelta(days=6)
     )
     return runs, digest
 
@@ -102,8 +99,7 @@ def test_facts_quote_payload_calls_and_flag_gaps() -> None:
     runs, digest = _fixture()
     facts = weekly_review_facts(digest, runs)
 
-    assert facts["engine_version"] == ENGINE
-    assert len(facts["days"]) == 2  # numeric-engine run excluded
+    assert len(facts["days"]) == 2
     day0 = facts["days"][0]
     assert day0["trap_type"] == "bear_trap"
     assert day0["trap_probability"] == pytest.approx(0.72)
@@ -127,7 +123,7 @@ def test_facts_outlook_missing_when_no_full_payload_in_week() -> None:
     runs = [_run(0, "bullish"), _run(1, "bearish")]
     prices = [_price(i, c) for i, c in enumerate(CLOSES)]
     digest = build_weekly_digest(
-        runs, prices, week_ending=START + timedelta(days=6), engine_version=ENGINE
+        runs, prices, week_ending=START + timedelta(days=6)
     )
     facts = weekly_review_facts(digest, runs)
     assert facts["latest_outlook"] is None

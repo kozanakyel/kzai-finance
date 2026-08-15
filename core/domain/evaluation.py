@@ -1,8 +1,9 @@
 """Track-record evaluation DTOs — what the simulation predicted vs what happened.
 
-A hit rate on its own is marketing. The number only carries information next to
-the *baselines it has to beat* and the *sample size it was measured on*, which is
-why ``TrackRecordReport`` refuses to report an accuracy figure without both.
+The scoring model after the 2026-08-15 reset is deliberately plain: the
+simulation said X, the market then did Y. No baseline models, no engine
+segmentation — just verdicts against realized closes, with the denominator
+always printed and every rate nullable.
 
 Design constraints (mirrors ``core/analytics``):
 
@@ -42,10 +43,6 @@ class EvaluatedDay(BaseModel):
     realized: str           # "UP" | "DOWN" | "NEUTRAL"
     hit: bool
     confidence: float
-    # None when the run had no XGBoost prediction to echo (the numeric engine
-    # trains no model). Such days are dropped from the XGBoost baseline rather
-    # than counted as a NEUTRAL call it never made.
-    ml_prediction: str | None = None
     pct_change: float       # close-to-close % move over the horizon
 
 
@@ -69,25 +66,6 @@ class ConfidenceBucket(BaseModel):
     mean_confidence: float | None = None
 
 
-class BaselineScores(BaseModel):
-    """Reference hit rates on the *identical* evaluated day set.
-
-    Scored over the same days as the simulation — a baseline measured on a
-    different denominator is not a comparison.
-    """
-
-    xgboost: float | None = None
-    always_up: float | None = None
-    persistence: float | None = None
-    # Persistence needs a prior realized day, so it can cover fewer days than
-    # the others. Reported rather than silently absorbed.
-    persistence_n: int = 0
-    # XGBoost is scored only on days whose run actually echoed a prediction.
-    # Numeric-engine rows carry none, so this is legitimately smaller than
-    # `n_evaluated` — reported for the same reason `persistence_n` is.
-    xgboost_n: int = 0
-
-
 class TrackRecordReport(BaseModel):
     """Full evaluation of a symbol's stored simulation runs."""
 
@@ -98,12 +76,10 @@ class TrackRecordReport(BaseModel):
     # the next 1-2 daily closes), "medium" = final_medium_term_bias (~1 week).
     # A report only makes sense when the horizon matches the bias it scores.
     bias_field: str = "short"
-    engine_versions: list[str] = Field(default_factory=list)
     latest_run_only: bool = True
 
     # ── Provenance: how the evaluated set was narrowed ───────────────────────
     n_runs_available: int = 0
-    n_runs_excluded_by_engine: int = 0
     n_runs_superseded: int = 0          # older runs of a day dropped by E4
     n_skipped_no_realized_price: int = 0
     n_evaluated: int = 0
@@ -117,7 +93,6 @@ class TrackRecordReport(BaseModel):
 
     bias_breakdown: list[BiasBreakdown] = Field(default_factory=list)
     calibration: list[ConfidenceBucket] = Field(default_factory=list)
-    baselines: BaselineScores = Field(default_factory=BaselineScores)
     days: list[EvaluatedDay] = Field(default_factory=list)
 
     @property
@@ -151,14 +126,12 @@ class WeeklyDigest(BaseModel):
     at a 1-day horizon; medium-term verdicts at a 7-day horizon (so the current
     week's medium calls resolve in next week's digest — reported as pending, not
     dropped). Both embedded reports inherit every honesty policy of
-    ``TrackRecordReport``: same baselines, same nullable rates, same exclusion
-    accounting.
+    ``TrackRecordReport``: same nullable rates, same exclusion accounting.
     """
 
     symbol: str
     week_start: date
     week_end: date
-    engine_version: str | None = None
     days: list[WeeklyDayRow] = Field(default_factory=list)
     n_missed_days: int = 0                  # calendar days in the window with no run
 

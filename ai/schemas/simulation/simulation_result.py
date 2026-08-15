@@ -26,13 +26,7 @@ class SimulationResult(BaseModel):
     invalidation_condition: str = ""
     risk_warning: str = ""
 
-    # Echoed from SimulationContext so a persisted run is self-describing: the
-    # track-record evaluator scores the simulation against the XGBoost baseline
-    # straight from the stored row, without rejoining prices or predictions.
-    # Nullable since the XGBoost model was removed 2026-08-15 — null means
-    # "no model call", never a placeholder verdict.
-    ml_prediction: str | None = None   # "UP" | "DOWN" | "NEUTRAL" | null
-    ml_confidence: float | None = None
+    # Echoed from SimulationContext so a persisted run is self-describing.
     latest_price: float = 0.0
     generated_at: datetime = Field(default_factory=datetime.utcnow)
     warnings: list[str] = Field(default_factory=list)

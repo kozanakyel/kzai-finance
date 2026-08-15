@@ -151,18 +151,15 @@ class CustomerPdfRenderer:
             if track is None:
                 continue
             any_track = True
-            el.append(self._subheading(styles, f"{label} — {', '.join(track.engine_versions) or 'n/a'}"))
+            el.append(self._subheading(styles, label))
             excluded = (
-                f"{track.n_runs_excluded_by_engine} / {track.n_runs_superseded} / "
+                f"{track.n_runs_superseded} / "
                 f"{track.n_skipped_no_realized_price}"
             )
             el.append(self._kv_table(styles, ui, [
                 (ui["track_hit"], self._fmt(track.hit_rate, 3)),
                 (ui["track_directional"], f"{self._fmt(track.directional_hit_rate, 3)} (n={track.n_directional})"),
                 (ui["track_days"], f"{track.n_evaluated} (of {track.n_runs_available} runs)"),
-                (ui["track_baseline_xgb"], f"{self._fmt(track.baselines.xgboost, 3)} (n={track.baselines.xgboost_n})"),
-                (ui["track_baseline_up"], self._fmt(track.baselines.always_up, 3)),
-                (ui["track_baseline_persistence"], f"{self._fmt(track.baselines.persistence, 3)} (n={track.baselines.persistence_n})"),
                 (ui["track_excluded"], excluded),
             ]))
             if not track.is_statistically_credible:
@@ -321,9 +318,6 @@ class CustomerPdfRenderer:
         if run is not None:
             chips.append((ui["verdict_llm"], f"{run.final_short_term_bias} · {self._fmt(run.final_confidence)}",
                           _BIAS_COLORS.get(run.final_short_term_bias, "#666666")))
-            if run.ml_prediction is not None:
-                chips.append((ui["verdict_ml"], f"{run.ml_prediction} · {self._fmt(run.ml_confidence)}",
-                              _BIAS_COLORS.get(run.ml_prediction, "#666666")))
         if not chips:
             return self._para(styles["Warning"], ui["not_available"])
 

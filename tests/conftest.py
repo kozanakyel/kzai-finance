@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from ai.agents.newspaper_agent import NewspaperAgent
-from ai.agents.news_agent import NewsAgent
 from ai.agents.price_agent import PriceAgent
 from ai.agents.sentiment_agent import SentimentAgent
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
@@ -198,9 +197,9 @@ async def price_repo(db_session: AsyncSession):
 
 @pytest_asyncio.fixture
 async def news_repo(db_session: AsyncSession):
-    from infra.db.repositories import NewsRepository
+    import pytest as _pytest
 
-    return NewsRepository(db_session)
+    _pytest.skip("news repository removed 2026-08-15 - newspapers are the news source")
 
 
 @pytest_asyncio.fixture
@@ -246,13 +245,11 @@ async def real_llm_agents(real_store: DataStore):
         default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value
     )
     perplexity_service = PerplexityService()
-    news_agent = NewsAgent(perplexity_service=perplexity_service, store=real_store)
     sentiment_agent = SentimentAgent(service=openai_service, store=real_store)
     try:
         yield {
             "openai_service": openai_service,
             "perplexity_service": perplexity_service,
-            "news_agent": news_agent,
             "sentiment_agent": sentiment_agent,
         }
     finally:
@@ -309,9 +306,9 @@ async def real_newspaper_agent():
 async def real_market_snapshot(
     real_price_agent: PriceAgent,
     real_llm_agents,
+    real_store: DataStore,
     integration_end_date: date,
 ):
-    news_agent: NewsAgent = real_llm_agents["news_agent"]
     sentiment_agent: SentimentAgent = real_llm_agents["sentiment_agent"]
 
     prices = await real_price_agent.fetch_and_process(
@@ -319,13 +316,11 @@ async def real_market_snapshot(
         symbol="BTCUSDT",
         end_date=integration_end_date,
     )
-    news = await news_agent.fetch_news_range(
-        end_date=integration_end_date,
-        days=4,
-        asset="BTC",
-        symbol="BTCUSDT",
-    )
-    sentiments = await sentiment_agent.analyze_all(news, symbol="BTCUSDT")
+    # Sentiments come from the DB cache (scored from stored newspapers by the
+    # daily flow); this fixture reads whatever the window already holds.
+    start = integration_end_date - timedelta(days=3)
+    sentiments = await real_store.fetch_sentiments("BTCUSDT", start, integration_end_date)
+    news = []
     return {
         "prices": prices,
         "news": news,

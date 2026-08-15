@@ -73,15 +73,6 @@ GLOSSARY: list[GlossaryEntry] = [
         },
     ),
     GlossaryEntry(
-        term_id="baselines",
-        keywords=["baseline", "always-up", "persistence", "xgboost"],
-        translations={
-            "en": ("Baselines (XGBoost / always-UP / persistence)", "Every hit rate in this report is shown next to three reference strategies scored on the identical day set: the platform's ML model, always predicting UP, and repeating yesterday's direction. A hit rate without baselines and its denominator is meaningless."),
-            "tr": ("Kıyas çizgileri (XGBoost / hep-YUKARI / süreklilik)", "Bu rapordaki her isabet oranı, aynı gün kümesi üzerinde puanlanan üç referans stratejiyle birlikte gösterilir: platformun ML modeli, hep YUKARI tahmini ve dünün yönünü tekrarlama. Kıyas çizgileri ve paydası olmayan bir isabet oranı anlamsızdır."),
-            "de": ("Baselines (XGBoost / immer-AUFWÄRTS / Persistenz)", "Jede Trefferquote in diesem Bericht steht neben drei Referenzstrategien, die auf identischer Tagesmenge bewertet werden: das ML-Modell der Plattform, stets AUFWÄRTS vorhersagen und die gestrige Richtung wiederholen. Eine Trefferquote ohne Baselines und Nenner ist bedeutungslos."),
-        },
-    ),
-    GlossaryEntry(
         term_id="trap",
         keywords=["trap", "tuzak", "falle", "bull trap", "bear trap"],
         translations={
@@ -149,7 +140,6 @@ CHROME: dict[str, dict[str, str]] = {
         "sec_risk": "Risk & Limitations",
         "sec_glossary": "Glossary",
         "verdict_llm": "LLM simulation",
-        "verdict_ml": "ML model",
         "not_available": "Not available for this date.",
         "small_sample": "Sample below the 30-evaluated-day credibility threshold — treat hit rates as provisional.",
         "fallback_note": "Narrative auto-generated from stored figures (LLM writer unavailable).",
@@ -160,10 +150,7 @@ CHROME: dict[str, dict[str, str]] = {
         "track_hit": "Hit rate",
         "track_directional": "Directional hit rate",
         "track_days": "Evaluated days",
-        "track_baseline_xgb": "Baseline — XGBoost",
-        "track_baseline_up": "Baseline — always UP",
-        "track_baseline_persistence": "Baseline — persistence",
-        "track_excluded": "Runs excluded / superseded / no realized price",
+        "track_excluded": "Runs superseded / no realized price",
     },
     "tr": {
         "report_title": "Günlük Davranışsal Piyasa Raporu",
@@ -180,7 +167,6 @@ CHROME: dict[str, dict[str, str]] = {
         "sec_risk": "Risk ve Sınırlamalar",
         "sec_glossary": "Sözlük",
         "verdict_llm": "LLM simülasyonu",
-        "verdict_ml": "ML modeli",
         "not_available": "Bu tarih için mevcut değil.",
         "small_sample": "Örneklem, 30 değerlendirilmiş gün güvenilirlik eşiğinin altında — isabet oranlarını geçici kabul edin.",
         "fallback_note": "Anlatı, kayıtlı rakamlardan otomatik üretildi (LLM yazarı kullanılamadı).",
@@ -191,10 +177,7 @@ CHROME: dict[str, dict[str, str]] = {
         "track_hit": "İsabet oranı",
         "track_directional": "Yönlü isabet oranı",
         "track_days": "Değerlendirilen gün",
-        "track_baseline_xgb": "Kıyas — XGBoost",
-        "track_baseline_up": "Kıyas — hep YUKARI",
-        "track_baseline_persistence": "Kıyas — süreklilik",
-        "track_excluded": "Hariç tutulan / yenisiyle değişen / gerçekleşen fiyatı olmayan",
+        "track_excluded": "Yenisiyle değişen / gerçekleşen fiyatı olmayan",
     },
     "de": {
         "report_title": "Täglicher Verhaltensbasierter Marktbericht",
@@ -211,7 +194,6 @@ CHROME: dict[str, dict[str, str]] = {
         "sec_risk": "Risiken & Grenzen",
         "sec_glossary": "Glossar",
         "verdict_llm": "LLM-Simulation",
-        "verdict_ml": "ML-Modell",
         "not_available": "Für dieses Datum nicht verfügbar.",
         "small_sample": "Stichprobe unter der Glaubwürdigkeitsschwelle von 30 bewerteten Tagen — Trefferquoten als vorläufig betrachten.",
         "fallback_note": "Text automatisch aus gespeicherten Zahlen erzeugt (LLM-Autor nicht verfügbar).",
@@ -222,9 +204,6 @@ CHROME: dict[str, dict[str, str]] = {
         "track_hit": "Trefferquote",
         "track_directional": "Richtungs-Trefferquote",
         "track_days": "Bewertete Tage",
-        "track_baseline_xgb": "Baseline — XGBoost",
-        "track_baseline_up": "Baseline — immer AUFWÄRTS",
-        "track_baseline_persistence": "Baseline — Persistenz",
         "track_excluded": "Ausgeschlossen / ersetzt / ohne realisierten Preis",
     },
 }

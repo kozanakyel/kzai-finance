@@ -17,7 +17,6 @@ from ai.chains.customer_report_chain import (
     build_customer_bundle,
     narrative_facts,
 )
-from ai.chains.financial_simulation_chain import SIMULATION_ENGINE_VERSION
 from ai.schemas.reporting.customer_narrative import CustomerNarrative
 from ai.services.reporting.customer_report_translation_service import (
     CustomerReportTranslationService,
@@ -41,13 +40,12 @@ def _llm_run(day: date, generated_hour: int = 12) -> SimulationRunRecord:
     return SimulationRunRecord(
         symbol=SYMBOL, simulation_date=day,
         generated_at=datetime(day.year, day.month, day.day, generated_hour),
-        engine_version=SIMULATION_ENGINE_VERSION,
         final_short_term_bias="bullish", final_medium_term_bias="neutral",
         final_confidence=0.62, total_buy_pressure=0.55, total_sell_pressure=0.25,
         total_hold_percentage=0.20, weighted_capital_flow=0.3,
         dominant_emotion="greed", net_market_bias="bullish",
         herding_intensity=0.5, herding_direction=0.5, capital_weighted_herding=-0.1,
-        ml_prediction="UP", ml_confidence=0.7, latest_price=95_000.0,
+        latest_price=95_000.0,
         payload={
             "market_maker": {
                 "short_term_bias": "bearish", "long_term_bias": "neutral",
@@ -115,7 +113,6 @@ async def test_bundle_full_store():
     assert bundle.simulation_run is not None
     assert bundle.latest_sentiment is not None
     assert bundle.missing == []
-    assert all(r.engine_version == SIMULATION_ENGINE_VERSION for r in bundle.recent_llm_runs)
 
 
 async def test_bundle_one_run_per_day_latest_wins():

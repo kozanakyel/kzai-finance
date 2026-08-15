@@ -109,7 +109,6 @@ def get_track_record(
     symbol: str,
     horizon_days: int = 1,
     latest_run_only: bool = True,
-    engine_version: str | None = None,
     all_engines: bool = False,
     bias_field: str = "short",
 ) -> TrackRecordReport | None:
@@ -126,7 +125,6 @@ def get_track_record(
         prices=get_prices(symbol),
         horizon_days=horizon_days,
         latest_run_only=latest_run_only,
-        engine_version=engine_version,
         all_engines=all_engines,
         bias_field=bias_field,
     )
