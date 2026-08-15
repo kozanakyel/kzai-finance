@@ -45,7 +45,11 @@ logger = get_logger("ai.chains.financial_simulation")
 # into the context, sliced per archetype — the personalities now read real,
 # differentiated news instead of 3x120 chars of summary fragments, so earlier
 # runs decided from materially thinner information.
-SIMULATION_ENGINE_VERSION = "phase3c-newspaper"
+# phase3d-noml (2026-08-15) removed the XGBoost model entirely: the context's
+# ml_prediction/ml_confidence read null and the stored echo is null, so runs
+# no longer carry a same-day quant signal or its baseline. Earlier versions
+# both fed the signal to the agents and scored against it.
+SIMULATION_ENGINE_VERSION = "phase3d-noml"
 
 # Provisional daily-sigma regime buckets (roadmap section 6). BTC's full-history
 # daily sigma is ~2.2%, so these bracket "normal" around it. The M2 numeric
@@ -99,7 +103,6 @@ def build_simulation_context(
     latest = snapshot.latest_price
     previous = snapshot.previous_price
     latest_sentiment = snapshot.latest_sentiment
-    prediction = snapshot.prediction
     warnings: list[str] = []
 
     # None, not 0.0, when there is no sentiment row: zero is a measurement,
@@ -109,14 +112,6 @@ def build_simulation_context(
     if newspaper_digest is None:
         warnings.append(
             "No newspaper digest available — personalities read summary news only"
-        )
-    if prediction is None:
-        # The context's ml_prediction/ml_confidence fields are non-nullable, so
-        # they read "NEUTRAL"/0.5 here. That is a placeholder, not a model call —
-        # disclose it rather than let a downstream reader score it as one.
-        warnings.append(
-            "No XGBoost prediction available — ml_prediction/ml_confidence are "
-            "placeholder defaults, not a model call"
         )
     sentiment_fields = {
         "overall_sentiment": latest_sentiment.overall_sentiment if latest_sentiment else None,
@@ -142,8 +137,6 @@ def build_simulation_context(
             volatility=0.0,
             **sentiment_fields,
             newspaper_digest=newspaper_digest,
-            ml_prediction="NEUTRAL",
-            ml_confidence=0.5,
             warnings=warnings,
         )
 
@@ -176,8 +169,6 @@ def build_simulation_context(
         **sentiment_fields,
         news_headlines=news_headlines,
         newspaper_digest=newspaper_digest,
-        ml_prediction=prediction.predicted_direction.value if prediction else "NEUTRAL",
-        ml_confidence=prediction.confidence if prediction else 0.5,
         warnings=warnings,
     )
 

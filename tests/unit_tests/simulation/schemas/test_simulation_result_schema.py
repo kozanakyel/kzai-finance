@@ -90,8 +90,8 @@ def test_simulation_result_warnings_default_empty() -> None:
 
 # ── WS4: echoed ML fields + herding defaults ─────────────────────────────────
 
-def test_ml_echo_fields_default_to_neutral() -> None:
-    """Defaults keep pre-WS4 payloads valid when WS2 replays them from JSONB."""
+def test_ml_echo_fields_default_to_null() -> None:
+    """Null, not a placeholder NEUTRAL: no model call means no verdict (2026-08-15)."""
     result = SimulationResult(
         symbol="BTCUSDT",
         simulation_date=date.today(),
@@ -103,8 +103,8 @@ def test_ml_echo_fields_default_to_neutral() -> None:
         final_medium_term_bias="neutral",
         final_confidence=0.5,
     )
-    assert result.ml_prediction == "NEUTRAL"
-    assert result.ml_confidence == pytest.approx(0.5)
+    assert result.ml_prediction is None
+    assert result.ml_confidence is None
     assert result.latest_price == pytest.approx(0.0)
 
 

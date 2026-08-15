@@ -19,7 +19,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **Phase 1 (analysis + report):** price → news → sentiment → XGBoost prediction → web-research → report writer → Markdown/PDF artifacts.
 - **Phase 2 (simulation, optional):** a `MarketSnapshot` drives behavioral personality agents → population pressure → market-maker + game-theory analysis → `SimulationResult`. Since plan 014 a daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`) enriches the context, sliced per archetype — created forward-only by the daily cron, read-only everywhere else.
 
-The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `newspaper`, `metrics`, `evaluate`, `weekly-report`, `engine-realism`, and `customer-report` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
+The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulation`, `newspaper`, `metrics`, `evaluate`, `weekly-report`, and `customer-report` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. **Adding a subcommand means adding it to the whitelist in `parse_args` too** — an unrecognised first token is silently rewritten to `analysis`, so a missing entry runs the wrong pipeline instead of erroring.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
@@ -35,8 +35,8 @@ The CLI (`main.py`) exposes `analysis`, `report` (with `--simulate`), `simulatio
 11. **`PopulationSimulationAgent` and `SimulationReportAgent` make zero LLM calls.** They are pure math/aggregation — adding an LLM call here is a design violation.
 12. **`IFinancialDataProvider` hides provider formats.** All providers accept Binance-format symbols; internal `normalize_symbol()` converts. Callers never see provider-specific formats.
 13. **Statistics are nullable, never invented.** `core/analytics` returns `None` for any metric its window is too short to support and records it in `skipped_metrics`. Do not substitute a default; downstream code must render `n/a`.
-14. **One implementation of `stylized_facts_distance`.** It is simultaneously the `metrics` drift score and the M2 engine realism score. Change it in `core/analytics/stylized_facts.py` only — see `docs/plans/001-stylized-facts-foundation.md`.
-15. **`ai/engine/` is pure numpy, zero LLM, fully seeded.** The M2 population engine never calls a service or touches the network; its realism exit criterion is *reported* by `main.py engine-realism`, never asserted in a test. The GA calibrator, LLM parameter mapper, and daily numeric forecast were **removed 2026-08-15** after the measured audit (`docs/notes/2026-08-14-reality-audit.md`); the engine's remaining job is realism comparison against real return series. See `ai/engine/AGENTS.md`.
+14. **One implementation of `stylized_facts_distance`.** It is the `metrics` drift score. Change it in `core/analytics/stylized_facts.py` only — see `docs/plans/001-stylized-facts-foundation.md`.
+15. **`ai/engine/` and the XGBoost model no longer exist.** The numeric population engine (M2), the GA calibrator (M3), the parameter mapper, the daily numeric forecast, and the XGBoost prediction pipeline were all removed 2026-08-15 after the measured audit (`docs/notes/2026-08-14-reality-audit.md`). Historical rows they wrote (`engine-numeric-*`, `ml_prediction` echoes, `calibration_runs`) are retained and still scored on their own segments — append-only logs are never rewritten.
 
 ## Simulation Ordering Constraint
 The simulation runs the market-maker agent **before** the game-theorist agent: the game theorist consumes the market maker's decision as input. The two therefore **cannot be parallelized**. Population pressure aggregation runs its six personality agents concurrently, but this market-maker → game-theorist dependency is sequential.
@@ -55,7 +55,7 @@ The simulation runs the market-maker agent **before** the game-theorist agent: t
 ## Sub-module AGENTS.md Files
 - `core/AGENTS.md` — domain model rules and layering
 - `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/reporting`, `infra/llm`)
-- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/engine`, `ai/ml`, `ai/prompts`, `ai/services/reporting`, `ai/services/simulation`, `ai/schemas/simulation`)
+- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/ml`, `ai/prompts`, `ai/services/reporting`, `ai/services/simulation`, `ai/schemas/simulation`)
 - `tests/AGENTS.md` — cost tiers and mock policy
 
 *For informational purposes only. Not financial advice.*

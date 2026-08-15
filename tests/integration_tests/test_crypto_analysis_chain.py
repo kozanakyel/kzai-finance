@@ -12,11 +12,9 @@ import pytest
 
 from ai.chains.crypto_analysis_chain import CryptoAnalysisChain
 from core.domain.entities import (
-    DailyFeatures,
     DailyPrice,
     DailySentiment,
     NewsItem,
-    PredictionResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -105,56 +103,6 @@ async def test_analyze_sentiments(chain: CryptoAnalysisChain, real_llm_agents):
 
 # ── Step 4: Features ─────────────────────────────────────────────────
 
-
-@pytest.mark.asyncio
-async def test_build_features(chain: CryptoAnalysisChain, real_llm_agents):
-    await chain.fetch_prices()
-    await chain.fetch_news()
-    await chain.analyze_sentiments()
-    features = chain.build_features()
-
-    assert features, "Expected at least one DailyFeatures record"
-    assert all(isinstance(f, DailyFeatures) for f in features)
-
-    logger.info("--- build_features results (%d rows) ---", len(features))
-    for f in features:
-        direction = f.next_day_direction.value if f.next_day_direction else "PREDICT"
-        logger.info(
-            "  %s  close=%.2f  vol=%.0f  overall=%.2f  dir=%s",
-            f.date, f.close, f.volume, f.overall_sentiment, direction,
-        )
-    print(f"\n[build_features] Built {len(features)} feature rows")
-
-
-# ── Step 5: Prediction ───────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_predict(chain: CryptoAnalysisChain, real_llm_agents):
-    await chain.fetch_prices()
-    await chain.fetch_news()
-    await chain.analyze_sentiments()
-    chain.build_features()
-    prediction = chain.predict()
-
-    assert isinstance(prediction, PredictionResult)
-
-    logger.info("--- predict result ---")
-    logger.info("  date       : %s", prediction.prediction_date)
-    logger.info("  direction  : %s", prediction.predicted_direction.value)
-    logger.info("  confidence : %.4f", prediction.confidence)
-    logger.info("  explanation: %s", prediction.explanation)
-    top5 = sorted(prediction.feature_importance.items(), key=lambda x: x[1], reverse=True)[:5]
-    for name, imp in top5:
-        logger.info("    %s: %.4f", name, imp)
-
-    print(f"\n[predict] Direction={prediction.predicted_direction.value} "
-          f"Confidence={prediction.confidence:.2%}")
-
-
-# ── Full run (end-to-end) ────────────────────────────────────────────
-
-
 @pytest.mark.asyncio
 async def test_run_full_chain(chain: CryptoAnalysisChain, real_llm_agents):
     result = await chain.run()
@@ -162,17 +110,11 @@ async def test_run_full_chain(chain: CryptoAnalysisChain, real_llm_agents):
     assert result["prices"], "prices should not be empty"
     assert result["news"], "news should not be empty"
     assert result["sentiments"], "sentiments should not be empty"
-    assert result["features"], "features should not be empty"
-    assert isinstance(result["prediction"], PredictionResult)
 
     logger.info("--- run() full chain summary ---")
     logger.info("  prices     : %d", len(result["prices"]))
     logger.info("  news       : %d", len(result["news"]))
     logger.info("  sentiments : %d", len(result["sentiments"]))
-    logger.info("  features   : %d", len(result["features"]))
-    logger.info("  prediction : %s @ %.2f%%",
-                result["prediction"].predicted_direction.value,
-                result["prediction"].confidence * 100)
     if result["warnings"]:
         for w in result["warnings"]:
             logger.info("  warning    : %s", w)
@@ -180,6 +122,4 @@ async def test_run_full_chain(chain: CryptoAnalysisChain, real_llm_agents):
     print(f"\n[run] Full chain completed — "
           f"{len(result['prices'])} prices, "
           f"{len(result['news'])} news, "
-          f"{len(result['sentiments'])} sentiments, "
-          f"{len(result['features'])} features, "
-          f"prediction={result['prediction'].predicted_direction.value}")
+          f"{len(result['sentiments'])} sentiments")

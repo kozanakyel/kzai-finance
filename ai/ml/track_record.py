@@ -19,8 +19,8 @@ flattering itself:
    something to beat. XGBoost, always-UP and persistence are scored over exactly
    the days the simulation was scored on.
 
-Direction banding reuses ``FeatureEngineer.DIRECTION_THRESHOLD`` so the
-simulation and the XGBoost baseline are judged by the same UP/DOWN/NEUTRAL rule.
+Direction banding uses ``DIRECTION_THRESHOLD_PCT`` (±1.0%), the single
+UP/DOWN/NEUTRAL rule shared by the evaluator and the weekly digest.
 """
 from __future__ import annotations
 
@@ -37,7 +37,11 @@ from core.domain.evaluation import (
     TrackRecordReport,
 )
 from core.domain.simulation_record import SimulationRunRecord
-from ai.ml.feature_engineering import FeatureEngineer
+
+# UP/DOWN band edge in percent: a move inside +/-1.0% is NEUTRAL. Inherited
+# from the removed XGBoost feature engineering, which used the same band for
+# its training labels.
+DIRECTION_THRESHOLD_PCT = 1.0
 
 # The simulation speaks in biases; the market realizes directions.
 BIAS_TO_DIRECTION: dict[str, str] = {
@@ -50,7 +54,7 @@ BIAS_ORDER: tuple[str, ...] = ("bullish", "bearish", "neutral")
 
 
 def band_direction(pct_change: float, threshold_pct: float) -> str:
-    """UP / DOWN / NEUTRAL banding — the same rule `FeatureEngineer` labels with."""
+    """UP / DOWN / NEUTRAL banding at the shared ±threshold rule."""
     if pct_change > threshold_pct:
         return "UP"
     if pct_change < -threshold_pct:
@@ -93,7 +97,7 @@ def evaluate_track_record(
         simulations: stored runs, any order. Only `symbol` consistency is assumed.
         prices: daily closes covering the evaluated days *and* their horizons.
         horizon_days: how many days forward the verdict is judged over.
-        threshold_pct: UP/DOWN band edge; defaults to `DIRECTION_THRESHOLD` (1.0%).
+        threshold_pct: UP/DOWN band edge; defaults to `DIRECTION_THRESHOLD_PCT` (1.0%).
         latest_run_only: keep one run per day (the latest). See policy 2 above.
         engine_version: pin a specific engine. None means "the newest present".
         all_engines: score every engine together. Incomparable by construction —
@@ -108,7 +112,7 @@ def evaluate_track_record(
     if bias_field not in ("short", "medium"):
         raise ValueError(f"bias_field must be 'short' or 'medium', got {bias_field!r}")
     threshold = (
-        FeatureEngineer.DIRECTION_THRESHOLD if threshold_pct is None else threshold_pct
+        DIRECTION_THRESHOLD_PCT if threshold_pct is None else threshold_pct
     )
     symbol = simulations[0].symbol if simulations else ""
     n_available = len(simulations)

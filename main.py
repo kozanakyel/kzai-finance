@@ -4,7 +4,7 @@ CLI entrypoint for analysis, report generation, and market simulation.
 Commands
 --------
 analysis
-    Price data → sentiment → XGBoost prediction printed to terminal.
+    Price data → news → sentiment printed to terminal.
 
     python main.py analysis --symbol ETHUSDT --days 7
     python main.py analysis --symbol BTCUSDT --days 30 --date 2026-05-10
@@ -80,7 +80,7 @@ from typing import Sequence
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from ai.chains.daily_report_chain import run_daily_report_chain
-from ai.ml.feature_engineering import FeatureEngineer
+from ai.ml.track_record import DIRECTION_THRESHOLD_PCT
 from ai.services.reporting.report_translation_service import ReportTranslationService
 from core.config.settings import settings
 from core.domain.reporting import DailyReportRequest
@@ -91,8 +91,6 @@ from infra.reporting.pdf_renderer import PdfRenderer
 
 DEFAULT_RECENT_WINDOW_DAYS = 90
 DEFAULT_FULL_WINDOW_DAYS = 365
-# Matches the 400-bar reference window the stylized-facts targets were measured on.
-DEFAULT_ENGINE_REAL_WINDOW_DAYS = 400
 
 
 def _sep(char: str = "=", width: int = 68) -> None:
@@ -212,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate_parser.add_argument(
         "--threshold", type=float, default=None,
         help="UP/DOWN band edge in percent "
-             f"(default: FeatureEngineer.DIRECTION_THRESHOLD = {FeatureEngineer.DIRECTION_THRESHOLD})",
+             f"(default: DIRECTION_THRESHOLD_PCT = {DIRECTION_THRESHOLD_PCT})",
     )
     evaluate_parser.add_argument(
         "--all-runs", action="store_true", default=False,
@@ -246,7 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     weekly_parser.add_argument(
         "--threshold", type=float, default=None,
         help="UP/DOWN band edge in percent "
-             f"(default: FeatureEngineer.DIRECTION_THRESHOLD = {FeatureEngineer.DIRECTION_THRESHOLD})",
+             f"(default: DIRECTION_THRESHOLD_PCT = {DIRECTION_THRESHOLD_PCT})",
     )
     weekly_parser.add_argument(
         "--md-out", default=None,
@@ -256,42 +254,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--narrative", action="store_true", default=False,
         help="Add the financial-expert weekly review prose — spends exactly ONE "
              "mini-class LLM call (~$0.01). Without it the report is $0.",
-    )
-
-    engine_parser = subparsers.add_parser(
-        "engine-realism",
-        help="Score the numeric population engine vs real prices (zero LLM cost).",
-    )
-    engine_parser.add_argument("--symbol", default=settings.default_symbol)
-    engine_parser.add_argument(
-        "--steps", type=int, default=None,
-        help="Engine steps per replication (default: EngineStructure default, 400)",
-    )
-    engine_parser.add_argument(
-        "--replications", type=int, default=10,
-        help="Independent seeded runs to average (default: %(default)s)",
-    )
-    engine_parser.add_argument(
-        "--seed", type=int, default=42,
-        help="Base seed; replication k uses seed+k (default: %(default)s)",
-    )
-    engine_parser.add_argument(
-        "--window", type=int, default=DEFAULT_ENGINE_REAL_WINDOW_DAYS,
-        help="Real-price window in days to score against (default: %(default)s)",
-    )
-    engine_parser.add_argument(
-        "--source", choices=("provider", "db"), default="provider",
-        help="Where to read real closes from (default: %(default)s)",
-    )
-    engine_parser.add_argument(
-        "--provider-order", default=None,
-        help="Comma-separated provider chain, e.g. yfinance,ccxt_kraken",
-    )
-    engine_parser.add_argument("--json-out", default=None, help="Write the report as JSON.")
-    engine_parser.add_argument(
-        "--params-file", default=None,
-        help="Load theta from a JSON file (e.g. a calibration run's theta.json) "
-             "instead of the tuned default.",
     )
 
     customer_parser = subparsers.add_parser(
@@ -320,7 +282,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "newspaper", "metrics", "evaluate",
-        "weekly-report", "engine-realism", "customer-report",
+        "weekly-report", "customer-report",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -343,8 +305,6 @@ async def handle_analysis_command(
     )
     prices = result["prices"]
     sentiments = result["sentiments"]
-    features = result["features"]
-    prediction = result["prediction"]
     warnings = result.get("warnings", [])
 
     _sep()
@@ -368,36 +328,15 @@ async def handle_analysis_command(
         )
 
     print(
-        f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6} {'Dir':<8}"
+        f"\n{'Date':<12} {'Pol':>6} {'Fed':>6} {'Trd':>6} {'BTC':>6} {'All':>6}"
     )
     _sep("-")
-    for feature in features:
-        direction = (
-            feature.next_day_direction.value
-            if feature.next_day_direction
-            else "PREDICT"
-        )
+    for sentiment in sentiments:
         print(
-            f"{str(feature.date):<12} {feature.politics_sentiment:>+6.2f} {feature.fed_sentiment:>+6.2f} "
-            f"{feature.trader_sentiment:>+6.2f} {feature.bitcoin_sentiment:>+6.2f} "
-            f"{feature.overall_sentiment:>+6.2f} {direction:<8}"
+            f"{str(sentiment.date):<12} {sentiment.politics_sentiment:>+6.2f} {sentiment.fed_sentiment:>+6.2f} "
+            f"{sentiment.trader_sentiment:>+6.2f} {sentiment.bitcoin_sentiment:>+6.2f} "
+            f"{sentiment.overall_sentiment:>+6.2f}"
         )
-
-    _sep()
-    print("  PREDICTION RESULT")
-    _sep()
-    print(f"  Date       : {prediction.prediction_date}")
-    print(f"  Direction  : {prediction.predicted_direction.value}")
-    print(f"  Confidence : {prediction.confidence:.1%}")
-    print(f"  Explanation: {prediction.explanation}")
-
-    print("\n  Top 10 Feature Importances:")
-    top10 = sorted(
-        prediction.feature_importance.items(), key=lambda item: item[1], reverse=True
-    )[:10]
-    for index, (name, importance) in enumerate(top10, start=1):
-        bar = "#" * int(importance * 40)
-        print(f"  {index:2}. {name:<30} {importance:.4f}  {bar}")
 
     if warnings:
         print("\n  Warnings:")
@@ -752,136 +691,6 @@ async def handle_metrics_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
-async def handle_engine_realism_command(args: argparse.Namespace) -> None:
-    """Score the M2 numeric population engine against real prices.
-
-    Zero LLM calls, zero cost — the engine is pure numpy and the closes come
-    through the same free path as ``metrics``. This report is where plan 006's
-    exit criterion (excess kurtosis > 0, positive abs-return ACF at lags 1–20)
-    is judged; it is deliberately never asserted in a unit test.
-    """
-    from ai.engine import EngineParams, realism, replicate
-
-    provider_order = (
-        [p.strip() for p in args.provider_order.split(",") if p.strip()]
-        if args.provider_order
-        else None
-    )
-    if args.source == "db":
-        closes, source_name = await _load_closes_from_db(args.symbol, args.window)
-    else:
-        closes, source_name = await _load_closes_from_provider(
-            args.symbol, args.window, provider_order
-        )
-    if len(closes) < 2:
-        print(f"No usable price history for {args.symbol} from {source_name}.")
-        return
-
-    params_file = getattr(args, "params_file", None)
-    if params_file:
-        from pathlib import Path
-
-        try:
-            params = EngineParams.model_validate_json(
-                Path(params_file).read_text(encoding="utf-8")
-            )
-        except (OSError, ValueError) as exc:
-            print(f"Could not load --params-file {params_file}: {exc}")
-            return
-        theta_source = params_file
-    else:
-        params = EngineParams()
-        theta_source = "tuned default (plan 006)"
-    seeds = [args.seed + k for k in range(args.replications)]
-    results = replicate(params, seeds=seeds, steps=args.steps)
-    report = realism(results, closes)
-
-    def _mean_metric(name: str) -> float | None:
-        values = [getattr(m, name) for m in report.model_reports]
-        present = [v for v in values if v is not None]
-        return sum(present) / len(present) if present else None
-
-    _sep()
-    print("  ENGINE REALISM — plan 006 exit-criterion report")
-    _sep()
-    print(f"  Symbol (real)    : {args.symbol}  ({source_name}, {len(closes)} closes)")
-    print(f"  Theta source     : {theta_source}")
-    print(f"  Replications     : {len(results)}  (seeds {seeds[0]}..{seeds[-1]})")
-    print(f"  Steps per run    : {results[0].steps}")
-    mean_elapsed = sum(r.elapsed_ms for r in results) / len(results)
-    print(f"  Engine speed     : {mean_elapsed:.1f} ms/run")
-    _sep("-")
-    print(f"  {'Metric':<28}{'engine (mean)':>16}{'real':>12}")
-    _sep("-")
-    metric_rows = [
-        ("std_return (daily sigma)", "std_return", 5),
-        ("excess_kurtosis", "excess_kurtosis", 3),
-        ("acf_return_1", "acf_return_1", 3),
-        ("acf_abs_1", "acf_abs_1", 3),
-        ("acf_abs_5", "acf_abs_5", 3),
-        ("acf_abs_10", "acf_abs_10", 3),
-        ("acf_abs_20", "acf_abs_20", 3),
-        ("volatility_clustering", "volatility_clustering_score", 3),
-        ("hill_right (pump tail)", "hill_right", 3),
-        ("hill_left (crash tail)", "hill_left", 3),
-    ]
-    for label, name, digits in metric_rows:
-        print(
-            f"  {label:<28}{_fmt_metric(_mean_metric(name), digits):>16}"
-            f"{_fmt_metric(getattr(report.real_report, name), digits):>12}"
-        )
-    _sep("-")
-    print(f"  Realism distance (mean)      : {report.mean_distance:.4f}"
-          f"   [0 = identical fingerprint]")
-    worst = sorted(
-        (c for d in report.distances for c in d.contributions),
-        key=lambda c: c.contribution,
-        reverse=True,
-    )
-    seen: set[str] = set()
-    print("  Largest gap contributors:")
-    for c in worst:
-        if c.metric in seen:
-            continue
-        seen.add(c.metric)
-        print(f"    {c.metric:<24} engine={c.model_value:<10.4f} "
-              f"real={c.real_value:<10.4f} contrib={c.contribution:.4f}")
-        if len(seen) == 3:
-            break
-    _sep("-")
-    kurtosis_ok = (
-        report.mean_excess_kurtosis is not None and report.mean_excess_kurtosis > 0
-    )
-    acf_values = list(report.mean_acf_abs.values())
-    acf_ok = all(v is not None and v > 0 for v in acf_values)
-    print(f"  Exit criterion — excess kurtosis > 0        : "
-          f"{'MET' if kurtosis_ok else 'NOT MET'}"
-          f"  (mean {_fmt_metric(report.mean_excess_kurtosis, 3)})")
-    print(f"  Exit criterion — abs-ACF > 0 at lags 1/5/10/20: "
-          f"{'MET' if acf_ok else 'NOT MET'}")
-    if not (kurtosis_ok and acf_ok):
-        print("  NOT MET is an honest result, not a bug — iterate on "
-              "imitation_strength / herding_threshold (plan 006 §8).")
-    _sep()
-    print("  Zero LLM calls. For informational purposes only. Not financial advice.")
-    _sep()
-
-    if args.json_out:
-        payload = {
-            "symbol": args.symbol,
-            "source": source_name,
-            "closes_loaded": len(closes),
-            "replications": len(results),
-            "steps": results[0].steps,
-            "seeds": seeds,
-            "params": params.model_dump(),
-            "report": report.model_dump(),
-        }
-        with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2, default=str)
-        print(f"  JSON written to {args.json_out}")
-
-
 def _fmt_rate(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
@@ -1210,8 +1019,6 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_evaluate_command(args)
     if args.command == "weekly-report":
         return await handle_weekly_report_command(args)
-    if args.command == "engine-realism":
-        return await handle_engine_realism_command(args)
     if args.command == "customer-report":
         return await handle_customer_report_command(args)
     return await handle_analysis_command(args)

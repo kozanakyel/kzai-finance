@@ -25,7 +25,7 @@ from datetime import date, timedelta
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import WeeklyDayRow, WeeklyDigest
 from core.domain.simulation_record import SimulationRunRecord
-from ai.ml.feature_engineering import FeatureEngineer
+from ai.ml.track_record import DIRECTION_THRESHOLD_PCT
 from ai.ml.track_record import band_direction, evaluate_track_record
 
 WEEK_DAYS = 7
@@ -46,7 +46,7 @@ def build_weekly_digest(
     ``evaluate_track_record``'s segmentation default.
     """
     threshold = (
-        FeatureEngineer.DIRECTION_THRESHOLD if threshold_pct is None else threshold_pct
+        DIRECTION_THRESHOLD_PCT if threshold_pct is None else threshold_pct
     )
     week_start = week_ending - timedelta(days=WEEK_DAYS - 1)
     symbol = simulations[0].symbol if simulations else ""

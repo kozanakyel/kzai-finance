@@ -14,15 +14,10 @@ from langsmith import traceable
 from ai.agents.news_agent import NewsAgent
 from ai.agents.price_agent import PriceAgent
 from ai.agents.sentiment_agent import SentimentAgent
-from ai.ml.feature_engineering import FeatureEngineer
-from ai.ml.trainer import ModelTrainer
 from core.domain.entities import (
-    DailyFeatures,
     DailyPrice,
     DailySentiment,
     NewsItem,
-    PredictionResult,
-    PriceDirection,
 )
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
@@ -32,10 +27,12 @@ logger = get_logger("ai.chains.crypto_analysis")
 
 
 class CryptoAnalysisChain:
-    """OOP pipeline: prices → news → sentiment → features → prediction.
+    """OOP pipeline: prices → news → sentiment.
 
     Each pipeline step is an independent method, making the chain easy
-    to test and extend without touching the overall orchestration.
+    to test and extend without touching the overall orchestration. The
+    XGBoost feature/prediction steps were removed 2026-08-15 (see
+    docs/notes/2026-08-14-reality-audit.md).
     """
 
     def __init__(
@@ -54,8 +51,6 @@ class CryptoAnalysisChain:
         self.prices: list[DailyPrice] = []
         self.news: list[NewsItem] = []
         self.sentiments: list[DailySentiment] = []
-        self.features: list[DailyFeatures] = []
-        self.prediction: PredictionResult | None = None
 
     # ------------------------------------------------------------------
     # Individual pipeline steps
@@ -95,59 +90,6 @@ class CryptoAnalysisChain:
         logger.info({"message": "sentiments_analyzed", "count": len(self.sentiments)})
         return self.sentiments
 
-    def build_features(self) -> list[DailyFeatures]:
-        """Step 4: Build feature matrix from prices + sentiments (in-memory)."""
-        engineer = FeatureEngineer()
-        self.features = engineer.build_feature_matrix(self.prices, self.sentiments)
-        logger.info({"message": "features_built", "count": len(self.features)})
-        return self.features
-
-    def predict(self) -> PredictionResult:
-        """Step 5: Train XGBoost model and produce a prediction."""
-        engineer = FeatureEngineer()
-        trainer = ModelTrainer()
-        latest_features = self.features[-1] if self.features else None
-
-        try:
-            if latest_features is None:
-                raise ValueError("insufficient overlapping price and sentiment history")
-            X, y, _ = engineer.to_numpy(self.features)
-            if X.size == 0:
-                raise ValueError(
-                    "not enough labeled rows to train the prediction model"
-                )
-            if len(set(y.tolist())) < 2:
-                raise ValueError("insufficient class diversity for reliable training")
-            self.prediction = trainer.train_and_predict(X, y, latest_features)
-            logger.info(
-                {
-                    "message": "prediction_done",
-                    "direction": self.prediction.predicted_direction.value,
-                    "confidence": round(self.prediction.confidence, 4),
-                }
-            )
-        except Exception as exc:
-            warning = f"Prediction unavailable or low-confidence: {exc}"
-            self.warnings.append(warning)
-            logger.warning(
-                {
-                    "message": "prediction_fallback",
-                    "symbol": self.symbol,
-                    "error": str(exc),
-                }
-            )
-            self.prediction = PredictionResult(
-                prediction_date=(
-                    latest_features.date if latest_features else self.end_date
-                ),
-                predicted_direction=PriceDirection.NEUTRAL,
-                confidence=0.0,
-                feature_importance={name: 0.0 for name in trainer.FEATURE_NAMES},
-                explanation=warning,
-            )
-
-        return self.prediction
-
     # ------------------------------------------------------------------
     # Full orchestration
     # ------------------------------------------------------------------
@@ -172,15 +114,11 @@ class CryptoAnalysisChain:
         await self.fetch_prices()
         await self.fetch_news()
         await self.analyze_sentiments()
-        self.build_features()
-        self.predict()
 
         return {
             "prices": self.prices,
             "news": self.news,
             "sentiments": self.sentiments,
-            "features": self.features,
-            "prediction": self.prediction,
             "warnings": self.warnings,
         }
 

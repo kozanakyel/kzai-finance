@@ -11,7 +11,7 @@ import streamlit as st
 from app.components import charts
 from app.components.ui import (
     bias_badge,
-    direction_badge,
+
     emotion_badge,
     na,
     page_setup,
@@ -64,31 +64,22 @@ with left:
         latest.final_confidence,
         f"{symbol} · {latest.simulation_date} · short-term",
     )
-    ml_call = (
-        direction_badge(latest.ml_prediction)
-        if latest.ml_prediction is not None
-        else "<b>no call</b>"
-    )
     st.markdown(
         f"medium-term {bias_badge(latest.final_medium_term_bias)} · "
-        f"crowd emotion {emotion_badge(latest.dominant_emotion)} · "
-        f"XGBoost says {ml_call}",
+        f"crowd emotion {emotion_badge(latest.dominant_emotion)}",
         unsafe_allow_html=True,
     )
-    sim_dir = {"bullish": "UP", "bearish": "DOWN", "neutral": "NEUTRAL"}[
-        latest.final_short_term_bias.lower()
-    ]
-    if latest.ml_prediction is None:
+    # XGBoost was removed 2026-08-15; historical runs that stored an ML echo
+    # still show the comparison, new runs simply don't have one.
+    if latest.ml_prediction is not None:
+        sim_dir = {"bullish": "UP", "bearish": "DOWN", "neutral": "NEUTRAL"}[
+            latest.final_short_term_bias.lower()
+        ]
+        agree = sim_dir == latest.ml_prediction.upper()
         st.caption(
-            "This run stored no XGBoost prediction, so there is nothing to "
-            "compare against today."
-        )
-    elif sim_dir == latest.ml_prediction.upper():
-        st.caption("Simulation and the ML baseline **agree** today.")
-    else:
-        st.caption(
-            "Simulation and the ML baseline **disagree** today — "
-            "the Track Record page shows who has been right."
+            f"XGBoost said {latest.ml_prediction} on this run — "
+            f"{'**agrees**' if agree else '**disagrees**'} with the simulation. "
+            "(Historical echo; the model is no longer part of the pipeline.)"
         )
 
 with right:

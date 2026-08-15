@@ -37,8 +37,7 @@ KZAI Finance is a modular, production-grade system that produces Bloomberg-style
 1. Fetches OHLCV price data via a multi-provider abstraction (yfinance → Binance → CCXT fallback)
 2. Gathers breaking news via Perplexity Sonar (real-time web)
 3. Scores sentiment across 5 buckets using a calibrated LLM
-4. Trains an XGBoost classifier to predict next-day price direction
-5. Researches live web evidence via OpenAI search + Tavily + BrightData
+4. Researches live web evidence via OpenAI search + Tavily + BrightData
 6. Generates institutional-quality narrative sections via gpt-5-mini
 7. Renders professional PDF and Markdown reports with 5 charts
 8. *(Optional)* Runs a behavioral-finance simulation: 6 personality agents + game theory + market maker → `SimulationResult`
@@ -641,8 +640,6 @@ Hill tail indices, RSI, and the drift distance between the two windows. Real BTC
 365 days scores excess kurtosis ≈ 6.9, `acf_abs_1` ≈ 0.20, Hill right 4.25 / left 3.18
 — crashes are heavier than pumps.
 
-The same `stylized_facts_distance()` becomes the realism score of the numeric
-population engine (M2).
 Design notes: [docs/plans/001-stylized-facts-foundation.md](docs/plans/001-stylized-facts-foundation.md).
 
 The simulation reads the same module: every run now carries a real RSI(14), the window's
@@ -702,37 +699,21 @@ duplicate rather than overwriting.
 returns articles written *after* it. That hindsight would leak into the sentiment feature and
 inflate the very hit rate this project exists to report honestly. Score days forward only.
 
-### Numeric Population Engine (M2)
+### Numeric Population Engine (M2) — removed
 
-A pure-numpy market simulator under `ai/engine/` — six archetype cohorts of representative agents
-with Pareto-distributed capital (α ≈ 1.2) move through a shared 6-state behavioral machine
-(watching → accumulating → fomo-buying → holding → exiting → panic-selling); their capital-weighted
-excess demand drives an asymmetric price-impact update (crashes steeper than rallies). Fully
-seeded and deterministic, ~100 ms per 400-step run. **Zero LLM calls, zero cost.**
-
-```bash
-python main.py engine-realism --symbol BTCUSDT --replications 10 --seed 42
-python main.py engine-realism --symbol BTCUSDT --steps 400 --json-out engine.json
-```
-
-The report scores the engine's simulated returns against real closes with the same
-`stylized_facts_distance()` used by `metrics` — and prints the M2 exit criterion verdict
-(excess kurtosis > 0, positive `|r|`-autocorrelation at lags 1–20) honestly. With the
-realism-tuned default parameters it reads **MET** (kurtosis +0.86, all four abs-ACF lags
-positive, verified on four independent seed sets); the report still names the largest gap
-contributors — kurtosis magnitude and short-lag ACF overshoot.
-Design notes: [docs/plans/006-population-engine.md](docs/plans/006-population-engine.md).
-
-> **Removed 2026-08-15:** the GA calibrator (M3, plan 009), the daily LLM parameter mapper
-> (plan 007), the engine playground page (plan 008), and the daily numeric forecast
-> (plan 010) were cut after the measured audit — the daily verdict was a constant and the
-> GA's one real run overfit its window while showing the parameters are not identifiable
-> from stylized facts alone. Details in
+> **Removed 2026-08-15.** The pure-numpy 384-agent population engine (plan 006), the GA
+> calibrator (M3, plan 009), the daily LLM parameter mapper (plan 007), the engine
+> playground page (plan 008), and the daily numeric forecast (plan 010) were all cut
+> after the measured audit. The engine's realism criterion had read MET, but it was a
+> *sign* test — passed at an eighth of the real kurtosis (+0.86 vs +6.8) while a third
+> stylized fact (`acf_return_1 ≈ +0.41` vs real ≈ 0) was badly violated — and its daily
+> forecast was a constant. The GA's one real run overfit its window while showing the
+> parameters are not identifiable from stylized facts alone. Details in
 > [Measured Results](#measured-results--and-why-the-prediction-layer-failed) and
 > [docs/notes/2026-08-14-reality-audit.md](docs/notes/2026-08-14-reality-audit.md).
-> The engine's remaining role is exactly this section: simulate a population, compare its
-> statistics to real closes, report the result. Historical `engine-numeric-*` rows and the
-> two `calibration_runs` rows stay in the DB — append-only logs are never rewritten.
+> Historical `engine-numeric-*` rows and the two `calibration_runs` rows stay in the DB —
+> append-only logs are never rewritten. The code survives in git history
+> (plans 006–010 in `docs/plans/` document it end-to-end).
 
 ### Streamlit App (demo / validation surface)
 
@@ -1012,7 +993,7 @@ Test infrastructure:
 | Fast inference | `llama-3.3-70b-versatile` | Groq |
 | Newspaper queries | `gpt-5-mini` (JSON mode) | OpenAI |
 | Newspaper search | `compound-mini` / `sonar` / `grok-4-1-fast` | Groq / Perplexity / xAI |
-| Direction prediction | XGBoost classifier | Local |
+| Direction prediction | *(removed 2026-08-15 — see Measured Results)* | — |
 | Personality agents (×6) | `gpt-5-mini` (JSON mode) | OpenAI |
 | Scenario generator | `gpt-5-mini` (JSON mode) | OpenAI |
 | Game theorist | `gpt-5-mini` (JSON mode) | OpenAI |
