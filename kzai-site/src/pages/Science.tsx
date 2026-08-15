@@ -1,135 +1,79 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ExternalLink, FileText } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
-import { RouteButton } from '../components/ui/Button'
+import { LinkButton, RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
-import { PopulationScale } from '../components/diagrams/PopulationScale'
-import { CalibrationLoop } from '../components/diagrams/CalibrationLoop'
-import { ENGINE, GA, STYLIZED_TARGETS } from '../data/science'
+import { PAPER, PAPER_NUMBERS } from '../data/paper'
+import { APPARATUS, CAUSES, FINDINGS, HIT_RATES, REMOVED } from '../data/science'
 
 export function Science() {
   return (
     <>
       <PageHeader
         eyebrow="Science"
-        title="From six agents to a market"
-        lede="The six archetypes are the seed, not the ceiling. In July 2026 both milestones on this page shipped: the archetypes were scaled into a full numeric population (M2, criterion met 2026-07-24), and a genetic algorithm found the parameters that make its simulated market statistically realistic — then proved them on data it never trained on (M3, 2026-07-25). The pass criteria below were declared before the results came in; that order is the method."
+        title="An honest negative result"
+        lede="The mission is realism, not prediction: make a simulated crowd behave measurably like a real one, and publish the scoring either way. The first observation window (2026-07-13 → 2026-08-13, 31 runs) is now scored, and the result is unambiguously negative. This page is the result, the diagnosis, and the paper — numbers first, denominators attached."
       />
 
       <Section
-        wide
-        eyebrow="Population engine"
-        title="Thousands of participants, zero LLM calls per step"
-        lede={
-          <>
-            The current simulation asks six agents what they would do. The
-            engine goes further: it <em>generates a population</em> from those
-            six archetypes and lets it trade. Prices emerge from who buys and
-            who sells — not from a model told what prices do.
-          </>
-        }
+        eyebrow="The paper"
+        title="Read the v1 post-mortem"
+        lede="Everything on this page, with methodology, figures and the raw audit tables behind it."
       >
         <Reveal>
-          <div className="mb-4">
-            <Badge tone="bullish">{ENGINE.statusLabel}</Badge>
-          </div>
-          <div className="panel rounded-xl p-4 sm:p-7">
-            <div className="overflow-x-auto">
-              <div className="min-w-[900px]">
-                <PopulationScale />
-              </div>
+          <article className="panel rounded-xl border border-signature/40 p-6 sm:p-8">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge tone="signature">{PAPER.version}</Badge>
+              <span className="num text-xs uppercase tracking-wider text-ink-faint">
+                published {PAPER.publishedOn} · window {PAPER.window}
+              </span>
             </div>
-          </div>
-          <p className="num mt-3 text-center text-xs text-ink-faint">
-            Dot size = capital. The color mix follows the archetype population
-            shares; the size distribution follows the power law real holder
-            data shows.
-          </p>
+            <h3 className="mt-4 max-w-3xl text-xl font-semibold leading-snug text-ink sm:text-2xl">
+              {PAPER.title}
+            </h3>
+            <p className="num mt-3 text-sm text-ink-dim">
+              {PAPER.author} · {PAPER.affiliation}
+            </p>
+            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-dim">
+              Six capital-weighted LLM investor archetypes, an adversarial
+              market maker and a game theorist, reasoning daily over a curated
+              six-source newspaper — audited against realized closes after 31
+              runs. Directional accuracy {PAPER_NUMBERS.hitRate} at one day
+              against {PAPER_NUMBERS.neutralBaseline} for an always-NEUTRAL
+              baseline, {PAPER_NUMBERS.correlations} signal correlations
+              significant, confidence anti-calibrated. The paper argues the
+              honestly instrumented negative result is the actual
+              contribution: the apparatus that falsified the product&rsquo;s
+              central claim is the only component that unambiguously worked.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <LinkButton
+                href={PAPER.pdfPath}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText size={15} />
+                Read the paper · PDF
+              </LinkButton>
+              <LinkButton
+                href={PAPER.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="ghost"
+              >
+                <ExternalLink size={15} />
+                View on GitHub
+              </LinkButton>
+            </div>
+          </article>
         </Reveal>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ENGINE.facts.map((fact, i) => (
-            <Reveal key={fact.id} delay={i * 0.06} className="h-full">
-              <article className="panel h-full rounded-xl p-6">
-                <h3 className="num text-sm font-bold uppercase tracking-wider text-ink">
-                  {fact.term}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-ink-dim">
-                  {fact.plain}
-                </p>
-                {fact.formula && (
-                  <p className="num mt-3 rounded-lg bg-panel-2 px-3 py-2 text-sm text-signature-soft">
-                    {fact.formula}
-                  </p>
-                )}
-              </article>
-            </Reveal>
-          ))}
-          <Reveal delay={ENGINE.facts.length * 0.06} className="h-full">
-            <article className="panel h-full rounded-xl border border-signature/40 p-6">
-              <h3 className="num text-sm font-bold uppercase tracking-wider text-signature">
-                The exit criterion
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-ink-dim">
-                {ENGINE.exitCriterion}
-              </p>
-            </article>
-          </Reveal>
-        </div>
       </Section>
 
       <Section
-        wide
-        eyebrow="Calibration"
-        title="A genetic algorithm finds the market's parameters"
-        lede="Hand-tuning fifteen coupled parameters is guesswork dressed up as judgment. Instead, a genetic algorithm breeds candidate parameter sets and keeps the ones whose simulated markets look statistically real — then a walk-forward check throws away anything that only wins on the data it trained on."
-      >
-        <Reveal>
-          <div className="mb-4">
-            <Badge tone="bullish">{GA.statusLabel}</Badge>
-          </div>
-          <div className="panel rounded-xl p-4 sm:p-7">
-            <div className="overflow-x-auto">
-              <div className="min-w-[900px]">
-                <CalibrationLoop />
-              </div>
-            </div>
-          </div>
-          <p className="num mt-3 text-center text-xs text-ink-faint">
-            The engine runs in milliseconds, so thousands of candidate markets
-            cost nothing. The GA never touches an LLM.
-          </p>
-        </Reveal>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          <Reveal className="h-full">
-            <article className="panel h-full rounded-xl p-6">
-              <h3 className="num text-sm font-bold uppercase tracking-wider text-ink">
-                Fitness is realism
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-ink-dim">
-                {GA.fitnessGloss}
-              </p>
-            </article>
-          </Reveal>
-          <Reveal delay={0.06} className="h-full">
-            <article className="panel h-full rounded-xl p-6">
-              <h3 className="num text-sm font-bold uppercase tracking-wider text-ink">
-                Overfitting is rejected by design
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-ink-dim">
-                {GA.walkForwardGloss}
-              </p>
-            </article>
-          </Reveal>
-        </div>
-      </Section>
-
-      <Section
-        eyebrow="The yardstick"
-        title="What &ldquo;looks real&rdquo; means"
-        lede="Realism is not a vibe — it is scored against the documented statistical signatures of real BTC, with fixed weights declared before calibration ever runs. The walk-forward gate that enforces this is implemented and passing, not planned."
+        eyebrow="The measured result"
+        title="Worse than doing nothing"
+        lede="Over the 31-run window the market was dead flat — 19 of 32 days closed inside the ±1% scoring band, so 'say NEUTRAL every day' scored 56.7%. Any claim of skill had to clear that bar. The simulation finished last."
       >
         <Reveal>
           <div className="panel overflow-x-auto rounded-xl">
@@ -137,41 +81,146 @@ export function Science() {
               <thead>
                 <tr className="border-b border-line text-ink-faint">
                   <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">
-                    Metric
+                    Predictor
                   </th>
                   <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">
-                    Real BTC
+                    Hit rate @ 1 day
                   </th>
                   <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">
-                    Weight
-                  </th>
-                  <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">
-                    In plain language
+                    Note
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {STYLIZED_TARGETS.map((row) => (
-                  <tr key={row.metric} className="border-b border-line/50 last:border-0">
-                    <td className="px-5 py-4 font-medium text-ink">{row.metric}</td>
-                    <td className="num px-5 py-4 text-signature-soft">{row.real}</td>
-                    <td className="num px-5 py-4 text-ink-dim">{row.weight}</td>
-                    <td className="px-5 py-4 leading-relaxed text-ink-dim">{row.plain}</td>
+                {HIT_RATES.map((row) => (
+                  <tr
+                    key={row.predictor}
+                    className={`border-b border-line/50 last:border-0 ${
+                      row.isSimulation ? 'bg-panel-2/60' : ''
+                    }`}
+                  >
+                    <td className="px-5 py-4 font-medium text-ink">
+                      {row.predictor}
+                    </td>
+                    <td
+                      className={`num px-5 py-4 font-bold ${
+                        row.isSimulation ? 'text-bearish' : 'text-ink-dim'
+                      }`}
+                    >
+                      {row.atOneDay}
+                    </td>
+                    <td className="px-5 py-4 leading-relaxed text-ink-dim">
+                      {row.note}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+          <p className="num mt-3 text-xs text-ink-faint">
+            Short-term bias at the 1-day horizon, all prompt versions pooled,
+            ±1% band. At 7 days the simulation scored 16.7% (4/24) against a
+            best baseline of 37.5%.
+          </p>
+        </Reveal>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          {FINDINGS.map((f, i) => (
+            <Reveal key={f.id} delay={i * 0.06} className="h-full">
+              <article className="panel h-full rounded-xl p-6">
+                <p className="num text-3xl font-bold text-ink">{f.stat}</p>
+                <p className="num mt-1 text-xs uppercase tracking-wider text-ink-faint">
+                  {f.label}
+                </p>
+                <p className="mt-4 text-sm leading-relaxed text-ink-dim">
+                  {f.plain}
+                </p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        eyebrow="The diagnosis"
+        title="Why it failed — structurally, not statistically"
+        lede="Small-sample caveats are real: n=30, one regime, one asset. What survives them is a pattern with a mechanism. Three causes, in order of weight."
+      >
+        <div className="grid gap-5 lg:grid-cols-3">
+          {CAUSES.map((c, i) => (
+            <Reveal key={c.id} delay={i * 0.08} className="h-full">
+              <article className="panel relative h-full overflow-hidden rounded-xl p-6">
+                <span
+                  aria-hidden
+                  className="num pointer-events-none absolute -right-2 -top-4 text-7xl font-bold text-ink/5"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="text-lg font-semibold leading-snug text-ink">
+                  {c.title}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-ink-dim">
+                  {c.plain}
+                </p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        eyebrow="The reset"
+        title="What was removed on 2026-08-15"
+        lede="Core = the simulation, nothing else. These were live, shipped components — deleted because a measured audit showed they carried no information, not because they were unfinished. Saying that out loud is the point: the removal is the story."
+      >
+        <div className="space-y-4">
+          {REMOVED.map((r, i) => (
+            <Reveal key={r.id} delay={i * 0.05}>
+              <article className="panel flex flex-col gap-2 rounded-xl p-5 sm:flex-row sm:items-baseline sm:gap-6">
+                <h3 className="num shrink-0 text-sm font-bold text-ink sm:w-64">
+                  {r.name}
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-dim">
+                  {r.verdict}
+                </p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        eyebrow="What actually worked"
+        title="The measurement apparatus"
+        lede={APPARATUS.lede}
+      >
+        <Reveal>
+          <div className="panel rounded-xl border border-signature/40 p-6 sm:p-8">
+            <ul className="space-y-3">
+              {APPARATUS.points.map((point) => (
+                <li
+                  key={point}
+                  className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-dim"
+                >
+                  <span className="mt-1.5 inline-block size-1.5 shrink-0 rounded-full bg-signature" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 border-t border-line/60 pt-5 text-sm leading-relaxed text-ink">
+              {APPARATUS.closing}
+            </p>
           </div>
         </Reveal>
 
         <Reveal delay={0.15}>
           <div className="mt-12 flex flex-wrap items-center gap-3">
             <RouteButton to="/roadmap" variant="ghost">
-              Where M2 and M3 sit in the plan
+              What the audit pointed to next
               <ArrowRight size={15} />
             </RouteButton>
             <RouteButton to="/technology" variant="ghost">
-              What is already shipped
+              What the simulation core is now
               <ArrowRight size={15} />
             </RouteButton>
           </div>

@@ -15,13 +15,13 @@ export function Technology() {
       <PageHeader
         eyebrow="Technology"
         title="How it is built"
-        lede="Four layers with an enforced dependency direction, a multi-provider price abstraction, six-source news triangulation, and a simulation chain whose math layers never call an LLM. Every one of those phrases is unpacked below."
+        lede="Since the 2026-08-15 reset the system is one thing: the daily simulation. Three layers with an enforced dependency direction, a multi-provider price abstraction, six-source news triangulation, and a simulation chain whose math layers never call an LLM. Every one of those phrases is unpacked below."
       />
 
       <Section
         eyebrow="Architecture"
-        title="Four layers, one direction"
-        lede="Research produces the daily report, two engines produce the verdicts — the LLM simulation chain and the numeric population engine — and validation scores them all. Data only ever flows forward: the layer that grades the results can never be touched by the layers being graded."
+        title="Three layers, one direction"
+        lede="The input layer writes the day's newspaper, the simulation chain produces the verdict, and the scoring layer grades it against the next real close. Data only ever flows forward: the layer that grades the results can never be touched by the layers being graded."
       >
         <div className="grid gap-5 sm:grid-cols-2">
           {TECH_LAYERS.map((layer, i) => (
@@ -64,8 +64,8 @@ export function Technology() {
 
       <Section
         eyebrow="Deliverables"
-        title="What a customer actually receives"
-        lede={`${CADENCE_LINE} Both documents are assembled from the same database rows the track record is scored on — so a report can never say more than the record does.`}
+        title="What comes out of it"
+        lede={`${CADENCE_LINE} Both documents are assembled from the same database rows the record is scored on — so a report can never say more than the record does.`}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           {DELIVERABLES.map((d, i) => (

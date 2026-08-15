@@ -95,8 +95,8 @@ export function DailyOutput() {
           </p>
 
           <p className="num mt-5 text-center text-[11px] text-ink-faint">
-            logged to an append-only run log · scored in public against honest
-            baselines
+            logged to an append-only run log · scored against the next real
+            close, denominator attached
           </p>
         </div>
       </Reveal>

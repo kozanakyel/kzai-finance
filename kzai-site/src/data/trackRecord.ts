@@ -1,88 +1,57 @@
 /**
  * Single source of truth for the public track-record framing, so it cannot
- * drift between sections. The clock restarted 2026-08-01 (see RESTART_NOTE);
- * per juve's non-negotiable rule, no hit rate or run count appears anywhere
- * without its baselines, denominator and exclusions — so until the new clock
- * has verified days behind it, the site shows the restart date, not a number.
+ * drift between sections. The stored record restarted 2026-08-15 under the
+ * clean post-reset schema (see RESTART_NOTE); per juve's non-negotiable
+ * rule, no hit rate or run count appears anywhere without its baselines,
+ * denominator and exclusions — so until the new clock has verified days
+ * behind it, the site shows the restart date and the closed v1 window's
+ * published result, not a live number.
  */
 
 export const TRACK_RECORD = {
-  /** The day both engine track-record clocks restarted. */
-  clockRestartedOn: '2026-08-01',
+  /** The day the stored record restarted under the clean schema. */
+  clockRestartedOn: '2026-08-15',
   /** Days of history required before anything is called a track record. */
   credibilityFloorDays: 30,
   asOf: 'August 2026',
 } as const
 
-export type EngineVersion = {
-  id: string
-  /** The engine version tag, exactly as it appears in the run log. */
-  tag: string
-  plain: string
-}
-
-/** The engine versions the restarted record is segmented by. */
-export const ENGINE_VERSIONS: EngineVersion[] = [
-  {
-    id: 'llm-chain',
-    tag: 'phase3c-newspaper',
-    plain: 'the LLM simulation chain — six agents, market maker, game theory',
-  },
-  {
-    id: 'numeric',
-    tag: 'engine-numeric-v2',
-    plain: 'the numeric population engine — 64 seeded replications a day',
-  },
-]
+/**
+ * The closed v1 observation window — published, not buried. These numbers
+ * are the site's proof that the scoring machinery means what it says.
+ * Source: the 2026-08-14 reality audit and the v1 post-mortem paper.
+ */
+export const V1_RECORD = {
+  window: '2026-07-13 → 2026-08-13',
+  runs: 31,
+  hitRate: '23.3%',
+  hitRateDetail: '7 of 30 one-day calls',
+  neutralBaseline: '56.7%',
+  confidenceLine:
+    '0 of 16 calls with stated confidence above 0.2 were correct',
+} as const
 
 /**
- * The honest story behind the reset. This callout is the product: a track
+ * The honest story behind the resets. This callout is the product: a track
  * record you can trust is one whose exclusions are named out loud.
  */
 export const RESTART_NOTE = {
-  title: 'Why the clock restarted',
+  title: 'Why the clock restarted — twice',
   paragraphs: [
-    'In late July we found that a smoke-test calibration — parameters explicitly labeled fake, run only to test the plumbing — was being picked up as if it were a real calibration, and had steered the numeric engine’s daily forecasts from July 25 to July 31.',
-    'Those days were excluded, the selection bug was fixed so fake-labeled runs can never be chosen again, and both track-record clocks were reset to August 1, 2026. The earlier July sample — 8 runs, 6 scoreable days, ~50% directional hits against the same honest baselines — is retired with them: it was a plumbing check under older engine versions, and it stays labeled as one.',
-    'Finding the contamination, excluding it, and saying so in public is not damage control. It is the scoring machinery working exactly as designed.',
+    'The smaller reset came first. In late July we found that a smoke-test calibration — parameters explicitly labeled fake — had steered the numeric engine’s forecasts for a week. Those days were excluded, the selection bug was fixed, and the clocks were reset to August 1.',
+    'The larger reset is the one that matters. On 2026-08-14 every stored verdict was audited against realized closes, and the result was unambiguous: 23.3% directional accuracy against 56.7% for an always-NEUTRAL baseline, no significant signal in any behavioral aggregate, and an anti-calibrated confidence score. On 2026-08-15 the project was cut back to the simulation core, the failed components were removed, the full negative result was published as a paper, and the stored record restarted from zero under the clean schema.',
+    'Finding the failure, publishing it with its denominators, and restarting in public is not damage control. It is the scoring machinery working exactly as designed — and it is the only reason the failure took 25 days to surface instead of years.',
   ],
 } as const
 
-export type Baseline = {
-  id: string
-  label: string
-  plain: string
-}
-
 /**
- * The honest baselines every simulation call is scored against — on the
- * identical day set, one run per day.
+ * How the restarted record is scored. Deliberately minimal: one question
+ * per day, one lazy baseline that the v1 window proved is the real bar.
  */
-export const BASELINES: Baseline[] = [
-  {
-    id: 'xgboost',
-    label: 'XGBoost',
-    plain:
-      'Our own machine-learning model. If the simulation cannot beat our own simpler model, we say so.',
-  },
-  {
-    id: 'always-up',
-    label: 'Always-UP',
-    plain:
-      'A strategy that just says "up" every single day. In a bull market it looks brilliant — which is exactly why it must be shown.',
-  },
-  {
-    id: 'persistence',
-    label: 'Persistence',
-    plain:
-      'Assumes tomorrow repeats today. The classic naive forecast that many paid services quietly fail to beat.',
-  },
-]
-
 export const SCORING_RULES = [
-  'Every model is scored on the identical set of days — no cherry-picking.',
-  'One run per day, logged to an append-only record. Nothing is re-run or deleted.',
-  'Every verdict names its horizon: a short-term call is scored at 1 day, a medium-term call at 7.',
-  'Calibration is reported: when we say 70% confidence, we track whether we are right about 70% of the time.',
-  'No accuracy number is published without its baselines, denominator and exclusions.',
+  'One question per day: the simulation said X, the market then did Y — scored at the next real close, ±1% band, horizons pinned (short-term = 1 day, medium-term = 7).',
+  'One run per day, logged append-only. Re-running a day adds a visible row; nothing is rewritten or deleted. Missed days stay missed — backfilling would leak hindsight.',
+  'Always-NEUTRAL prints beside every number. The v1 window taught us it is the number to beat — it scored 56.7% while the simulation scored 23.3%.',
+  'Confidence calibration is scored, not assumed: when the system says 0.7, we publish whether 0.7-confidence calls are actually right more often.',
+  'No hit rate appears without its denominator and its exclusions, and below 30 scored days every surface says the sample is not credible.',
 ] as const

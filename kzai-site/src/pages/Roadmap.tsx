@@ -1,4 +1,4 @@
-import { Check, Lock } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
@@ -9,17 +9,17 @@ import { SITE } from '../data/site'
 
 const STATUS_BADGE: Record<
   MilestoneStatus,
-  { tone: 'bullish' | 'signature' | 'neutral'; label: string }
+  { tone: 'bullish' | 'signature' | 'warn'; label: string }
 > = {
   shipped: { tone: 'bullish', label: 'shipped' },
-  next: { tone: 'signature', label: 'in progress' },
-  gated: { tone: 'neutral', label: 'gated' },
+  reset: { tone: 'warn', label: 'the reset' },
+  next: { tone: 'signature', label: 'up next' },
 }
 
 const DOT: Record<MilestoneStatus, string> = {
   shipped: 'bg-bullish',
+  reset: 'bg-warn',
   next: 'bg-signature',
-  gated: 'bg-ink-faint',
 }
 
 export function Roadmap() {
@@ -27,14 +27,14 @@ export function Roadmap() {
     <>
       <PageHeader
         eyebrow="Roadmap"
-        title="Six months, dated and gated"
-        lede="What has shipped, what has not, and the trigger conditions for every product bet. Validation comes first — monetization follows proof, not the other way round."
+        title="What shipped, what failed, what's next"
+        lede="The timeline pivots on 2026-08-15: the first observation window was scored, the result was negative, the components that carried no information were removed, and the record restarted from zero. The forward line is not a product plan — it is the audit's diagnosis, converted into five ordered development priorities."
       />
 
       <Section
         eyebrow="Timeline"
-        title="Validation before monetization"
-        lede="Each step below either has shipped, has a statistical success criterion, or sits behind an explicit gate. Nothing on this page is a promise of returns — it is a build order."
+        title="Realism before anything else"
+        lede="Each step below either has shipped, is the reset itself, or is one of the five priorities the post-mortem pointed to. Nothing on this page is a promise of returns — every step is scored the same way: against what the market actually did, on an append-only record, published either way."
       >
         <ol className="relative ml-2 border-l border-line/60 pl-8 sm:ml-4">
           {MILESTONES.map((m, i) => {
@@ -45,10 +45,14 @@ export function Roadmap() {
                   <span
                     aria-hidden
                     className={`absolute -left-[38.5px] top-1.5 size-2.5 rounded-full ${DOT[m.status]} ${
-                      m.status === 'next' ? 'ring-4 ring-signature/20' : ''
+                      m.status === 'reset' ? 'ring-4 ring-warn/20' : ''
                     }`}
                   />
-                  <div className="panel rounded-xl p-6">
+                  <div
+                    className={`panel rounded-xl p-6 ${
+                      m.status === 'reset' ? 'border border-warn/30' : ''
+                    }`}
+                  >
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="num text-xs uppercase tracking-[0.16em] text-signature">
                         {m.label}
@@ -62,29 +66,15 @@ export function Roadmap() {
                       {m.body}
                     </p>
 
-                    {m.criterion && (
+                    {m.outcome && (
                       <p className="mt-4 flex max-w-2xl items-start gap-2.5 rounded-md border border-line bg-panel-2 px-4 py-3 text-sm leading-relaxed text-ink">
                         <Check
                           size={15}
                           className="mt-0.5 shrink-0 text-signature"
                           aria-hidden
                         />
-                        {m.criterion}
+                        {m.outcome}
                       </p>
-                    )}
-
-                    {m.gate && (
-                      <div className="mt-4 max-w-2xl rounded-md border border-line bg-panel-2 px-4 py-3">
-                        <p className="num flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-faint">
-                          <Lock size={11} aria-hidden />
-                          does not start until
-                        </p>
-                        <ul className="num mt-2 space-y-1 text-sm text-ink">
-                          {m.gate.map((g) => (
-                            <li key={g}>{g}</li>
-                          ))}
-                        </ul>
-                      </div>
                     )}
                   </div>
                 </li>

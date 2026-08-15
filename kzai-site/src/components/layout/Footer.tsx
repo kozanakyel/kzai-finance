@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { Mail } from 'lucide-react'
+import { ExternalLink, FileText, Mail } from 'lucide-react'
 import { NAV, SITE } from '../../data/site'
+import { PAPER } from '../../data/paper'
 import { Container } from './Container'
 import { Wordmark } from './Wordmark'
 
@@ -12,9 +13,9 @@ export function Footer() {
           <div className="max-w-sm">
             <Wordmark />
             <p className="mt-4 text-sm leading-relaxed text-ink-dim">
-              {SITE.tagline}. Six behavioral archetypes, game theory and
-              market-maker incentives, scored in public against honest
-              baselines.
+              {SITE.tagline}. Realism, not prediction: a research vehicle whose
+              goal is to make a simulated crowd behave measurably like a real
+              one — with the scoring published either way.
             </p>
             <a
               href={`mailto:${SITE.contactEmail}`}
@@ -25,20 +26,46 @@ export function Footer() {
             </a>
           </div>
 
-          <nav className="flex flex-col gap-3">
-            <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">
-              Pages
-            </p>
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="text-sm text-ink-dim transition-colors hover:text-ink"
+          <div className="flex flex-wrap gap-14">
+            <nav className="flex flex-col gap-3">
+              <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">
+                Pages
+              </p>
+              {NAV.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="text-sm text-ink-dim transition-colors hover:text-ink"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <nav className="flex max-w-xs flex-col gap-3">
+              <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">
+                Research
+              </p>
+              <a
+                href={PAPER.pdfPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
               >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+                <FileText size={14} className="mt-0.5 shrink-0" />
+                Read the paper: the v1 post-mortem (PDF)
+              </a>
+              <a
+                href={PAPER.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
+              >
+                <ExternalLink size={14} className="mt-0.5 shrink-0" />
+                Paper on GitHub
+              </a>
+            </nav>
+          </div>
         </div>
 
         <div className="border-t border-line/60 py-6">
@@ -46,8 +73,9 @@ export function Footer() {
             {SITE.disclaimer}
           </p>
           <p className="mt-2 text-xs text-ink-faint">
-            KZAI Finance sells simulation, research and reports — never buy/sell
-            signals, personalized advice or guaranteed returns.
+            KZAI Finance publishes simulation research, scoring and
+            post-mortems — never buy/sell signals, personalized advice or
+            implied returns.
           </p>
         </div>
       </Container>

@@ -1,11 +1,10 @@
-import { ArrowRight, Mail } from 'lucide-react'
-import { SITE } from '../../data/site'
+import { ArrowRight, FileText } from 'lucide-react'
+import { PAPER } from '../../data/paper'
 import {
-  BASELINES,
-  ENGINE_VERSIONS,
   RESTART_NOTE,
   SCORING_RULES,
   TRACK_RECORD,
+  V1_RECORD,
 } from '../../data/trackRecord'
 import { Section } from '../layout/Section'
 import { LinkButton, RouteButton } from '../ui/Button'
@@ -17,7 +16,7 @@ export function TrackRecord() {
       id="track-record"
       eyebrow="Proof, not promises"
       title="We publish the score even while it's embarrassing"
-      lede="Anyone can claim an accuracy number. KZAI's bet is different: score every daily call in public, against baselines designed to be hard to beat, and call nothing a track record before it has earned the name."
+      lede="Anyone can claim an accuracy number. KZAI's first observation window ended in a measured negative result — and instead of burying it, we published it as a paper, removed what failed, and restarted the record from zero. That standard is the product."
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <Reveal className="h-full">
@@ -36,18 +35,6 @@ export function TrackRecord() {
                 </li>
               ))}
             </ul>
-
-            <h4 className="num mt-7 text-xs uppercase tracking-[0.16em] text-ink-faint">
-              Scored against
-            </h4>
-            <div className="mt-3 space-y-3">
-              {BASELINES.map((b) => (
-                <p key={b.id} className="text-sm leading-relaxed text-ink-dim">
-                  <span className="num mr-2 font-bold text-ink">{b.label}</span>
-                  {b.plain}
-                </p>
-              ))}
-            </div>
           </div>
         </Reveal>
 
@@ -63,7 +50,7 @@ export function TrackRecord() {
                   {TRACK_RECORD.clockRestartedOn}
                 </p>
                 <p className="mt-1 text-[11px] uppercase tracking-wider text-ink-faint">
-                  clock restarted
+                  record restarted
                 </p>
               </div>
               <div>
@@ -76,38 +63,46 @@ export function TrackRecord() {
               </div>
             </div>
 
-            <div className="mt-6 space-y-2">
-              {ENGINE_VERSIONS.map((v) => (
-                <p key={v.id} className="text-sm leading-relaxed text-ink-dim">
-                  <span className="num mr-2 font-bold text-ink">{v.tag}</span>
-                  {v.plain}
-                </p>
-              ))}
+            <div className="mt-6 rounded-md border border-line bg-panel-2 px-4 py-3">
+              <p className="num text-[10px] uppercase tracking-wider text-ink-faint">
+                the closed v1 window · {V1_RECORD.window}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-dim">
+                <span className="num font-bold text-bearish">
+                  {V1_RECORD.hitRate}
+                </span>{' '}
+                directional accuracy at one day ({V1_RECORD.hitRateDetail})
+                against{' '}
+                <span className="num font-bold text-ink">
+                  {V1_RECORD.neutralBaseline}
+                </span>{' '}
+                for always-NEUTRAL, over {V1_RECORD.runs} runs.{' '}
+                {V1_RECORD.confidenceLine}. Published in full, denominators
+                attached.
+              </p>
             </div>
 
-            <p className="mt-6 text-sm leading-relaxed text-ink-dim">
-              The record is being rebuilt from zero under the two engine
-              versions above. Until the new clock has at least{' '}
+            <p className="mt-5 flex-1 text-sm leading-relaxed text-ink-dim">
+              Until the new clock has at least{' '}
               {TRACK_RECORD.credibilityFloorDays} verified days behind it, we
               publish the restart date instead of a hit rate:{' '}
               <strong className="font-semibold text-ink">
                 a number without its denominator and exclusions is exactly the
-                kind of claim this product exists to replace.
+                kind of claim this project exists to replace.
               </strong>
             </p>
 
-            <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-dim">
-              If the numbers turn out mediocre, they stay published. That
-              standard is the product.
-            </p>
-
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <LinkButton href={`mailto:${SITE.contactEmail}`}>
-                <Mail size={15} />
-                Get in touch
+              <LinkButton
+                href={PAPER.pdfPath}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FileText size={15} />
+                Read the post-mortem
               </LinkButton>
-              <RouteButton to="/roadmap" variant="ghost">
-                See the roadmap
+              <RouteButton to="/science" variant="ghost">
+                The full result
                 <ArrowRight size={15} />
               </RouteButton>
             </div>

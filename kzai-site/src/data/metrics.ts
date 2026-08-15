@@ -56,7 +56,7 @@ export const METRICS: MetricExplainer[] = [
     plain:
       'How strongly the simulation stands behind its own bias, from 0 to 1. It falls when the agents disagree or the evidence is mixed.',
     why:
-      'A verdict you can size risk with. A 0.71-confidence read and a 0.51-confidence read should never be treated the same.',
+      'Because it has to earn trust: in the v1 window this score was anti-calibrated — 0 of 16 calls above 0.2 were correct — which is why calibration is now scored and published rather than assumed.',
   },
   {
     id: 'trap-probability',

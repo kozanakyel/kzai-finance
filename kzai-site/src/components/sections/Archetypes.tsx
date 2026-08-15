@@ -82,11 +82,11 @@ export function Archetypes() {
       <Reveal delay={0.2}>
         <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3">
           <p className="text-sm leading-relaxed text-ink-dim">
-            These six are not the end state — they are the seed of a generated
-            population.
+            In the first observation window, two of these six minds turned out
+            to be constants — the audit that found it is published in full.
           </p>
           <RouteButton to="/science" variant="ghost">
-            See the population engine
+            Read the post-mortem
             <ArrowRight size={15} />
           </RouteButton>
         </div>

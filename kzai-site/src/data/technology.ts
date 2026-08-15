@@ -1,8 +1,8 @@
 /**
- * Content for the /technology page: the four product layers, the customer
- * deliverables, and the engineering rules that keep the system honest.
- * Each rule pairs the technical term (used in the page lede) with a
- * plain-language gloss.
+ * Content for the /technology page: the three live layers of the
+ * post-reset system, the deliverables, and the engineering rules that keep
+ * it honest. Source of truth: juve/README.md and juve/docs/ARCHITECTURE.md
+ * as of the 2026-08-15 reset — core = the simulation, nothing else.
  */
 
 export type TechLayer = {
@@ -16,73 +16,60 @@ export type TechLayer = {
 
 export const TECH_LAYERS: TechLayer[] = [
   {
-    id: 'report',
-    phase: 'Phase 1',
-    title: 'Research pipeline',
+    id: 'input',
+    phase: 'Input',
+    title: 'The daily newspaper',
     status: 'shipped',
     plain:
-      'Turns raw market data into a cited, readable daily report — the kind of research desk output that usually sits behind an institutional paywall.',
+      'Every day the system writes itself a six-theme newspaper and derives the day’s sentiment from it. The paper is the population’s information diet — and each archetype reads only its own pages of it.',
     points: [
-      'Price history through a multi-provider abstraction',
-      'News triangulated across six independent sources',
-      'Social sentiment scoring',
-      'An XGBoost model as the statistical anchor',
-      'Compiled to Markdown and PDF with every claim cited',
+      'Six themed queries route 1:1 to six independent search tools',
+      'One distillation call compresses the results into six nullable sections',
+      'Five daily sentiment scores, derived from the digest and stored',
+      'Forward-only and cache-first: a backdated search would leak hindsight',
+      'Per-archetype slices — the FOMO trader literally cannot see the macro column',
     ],
   },
   {
     id: 'simulation',
-    phase: 'Phase 2',
-    title: 'Behavioral simulation',
+    phase: 'Simulation',
+    title: 'The simulation chain',
     status: 'shipped',
     plain:
-      'Simulates the people in the market instead of curve-fitting the price. Six archetypes reason about the same day, and their capital-weighted decisions become measurable pressure.',
+      'Nine LLM calls a day, ~$0.12 per symbol. Six archetypes reason in character over their slice of the paper, and two adversarial layers interrogate what the crowd just did.',
     points: [
       'A scenario oracle: 3–5 probability-weighted futures set the stage',
       'Six personality agents with documented behavioral biases',
-      'Population pressure: votes weighted by capital, not headcount',
-      'Two herding gauges — by people and by money',
-      'Market-maker layer: liquidity hunt zones and the crowded side',
-      'Game-theory layer: trap type, trap probability, and who profits',
-      'Output: bias, confidence, trap probability, invalidation condition',
+      'Population pressure: votes weighted by capital, not headcount — pure math, no LLM',
+      'Two herding gauges — by people and by money — and their divergence',
+      'Market-maker layer: where is the crowd exposed, where would liquidity get hunted',
+      'Game-theory layer: who profits if price moves each way — who is walking into a trap',
+      'A weighted final vote — zero LLM calls — produces bias, confidence, trap probability and an invalidation condition',
     ],
   },
   {
-    id: 'validation',
-    phase: 'Phase 3A',
-    title: 'Validation layer',
+    id: 'scoring',
+    phase: 'Scoring',
+    title: 'Persistence and scoring',
     status: 'shipped',
     plain:
-      'The layer that keeps everything above it honest. Every daily run is logged, scored against baselines, and checked against the statistical signatures of real markets.',
+      'The layer that keeps the other two honest. Five tables, two shapes: inputs are per-day upserts, verdicts are append-only — a published verdict is never rewritten.',
     points: [
-      'Stylized-facts metrics: fat tails, volatility clustering',
-      'Append-only run log — results cannot be quietly rewritten',
-      'Track-record evaluator vs. honest baselines on identical days',
-      'Calibration tracking: does 70% confidence mean 70% right?',
-      'A nine-page app to browse runs, scores, calibrations and reports',
-    ],
-  },
-  {
-    id: 'engine',
-    phase: 'M2 · M3',
-    title: 'Numeric population engine',
-    status: 'shipped',
-    plain:
-      'Scales the six archetypes into a full simulated population. Pure numpy, zero LLM calls inside the engine, fully seeded — the same inputs always produce the same market.',
-    points: [
-      'One bounded LLM call a day maps the news into parameter tilts — it can nudge the dials, never touch the math',
-      'Parameters found by genetic-algorithm search, validated walk-forward on data they never trained on',
-      'A daily $0 verdict: 64 seeded replications, published as an agreement fraction — never a single lucky run',
+      'Five tables: prices, sentiments, daily_newspapers, simulation_runs, vector_databases',
+      'simulation_runs is append-only — re-running a day adds a row, never rewrites one',
+      'Every verdict is scored against the next real close, ±1% band, at 1-day and 7-day horizons',
+      'Hit rates always print their denominator; below 30 scored days every surface says the sample is not credible',
+      'Missed days stay missed — backfill would leak hindsight',
     ],
   },
 ]
 
 /**
  * Positioning line for the deliverables section: daily runs feed the record,
- * the weekly review is what a customer actually sits down with.
+ * the weekly review is what a reader actually sits down with.
  */
 export const CADENCE_LINE =
-  'Daily runs are the data backbone; the weekly review is the customer cadence.'
+  'Daily runs are the data backbone; the weekly review is the reading cadence.'
 
 export type Deliverable = {
   id: string
@@ -98,11 +85,11 @@ export const DELIVERABLES: Deliverable[] = [
     title: 'Daily behavioral report',
     cadence: 'daily · PDF · EN / TR / DE',
     plain:
-      'A trilingual PDF assembled entirely from database rows — the market-maker and game-theory tables are the centerpiece, and the track record ships inside it with its baselines, denominator and exclusions. English is canonical; Turkish and German are translations of it.',
+      'A trilingual PDF assembled entirely from database rows — the same rows the record is scored on, so the report can never say more than the record does. English is canonical; Turkish and German are translations of it.',
   },
   {
     id: 'weekly-pdf',
-    title: 'Weekly expert review',
+    title: 'Weekly review',
     cadence: 'weekly · PDF + narrative',
     plain:
       'A written review of each closed week: misses are named by date, pending calls stay pending, and next week’s scenarios are published together with the conditions that would invalidate them.',
@@ -124,25 +111,25 @@ export const ENGINEERING_RULES: EngineeringRule[] = [
     id: 'dependency-direction',
     term: 'Enforced dependency direction',
     plain:
-      'Data flows one way: ingestion → simulation → validation. No layer can reach back and adjust the layer that feeds it — so results can never quietly influence their own inputs.',
+      'Data flows one way: ingestion → simulation → scoring. No layer can reach back and adjust the layer that feeds it — so results can never quietly influence their own inputs.',
   },
   {
     id: 'price-abstraction',
     term: 'Multi-provider price abstraction',
     plain:
-      'Prices come through an interchangeable provider layer. If one exchange API lies, lags or dies, the pipeline keeps running on the others.',
+      'Prices come through an interchangeable provider layer that runs key-free. If one source lies, lags or dies, the pipeline keeps running on the others.',
   },
   {
     id: 'news-triangulation',
     term: 'Six-source news triangulation',
     plain:
-      'The news read is built from six independent outlets, so no single publication — or its editorial mood — decides what the agents believe happened.',
+      'The daily paper is built from six independent search tools, so no single publication — or its editorial mood — decides what the agents believe happened.',
   },
   {
     id: 'no-llm-math',
     term: 'Math layers never call an LLM',
     plain:
-      'Pressure, herding and trap math are deterministic code. A language model may phrase the report — it cannot bend the numbers. Same inputs, same result, every time.',
+      'Pressure aggregation and the final weighted vote are deterministic code. A language model may phrase the reasoning — it cannot bend the numbers. Every verdict is reproducible from its stored inputs.',
     featured: true,
   },
 ]

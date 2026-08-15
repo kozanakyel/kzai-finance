@@ -1,7 +1,7 @@
 /**
  * The complete daily simulation chain for the /technology "full chain"
- * diagram. Source of truth: juve/README.md (Simulation Pipeline +
- * Simulation Data Flow) and juve/docs/ROADMAP.md §3.
+ * diagram. Source of truth: juve/README.md ("The daily flow") and
+ * juve/docs/ARCHITECTURE.md.
  *
  * `kind` drives the AGENT / MATH tag on each diagram stage. Every stage is
  * an agent in the codebase; the tag separates the ones that reason through
@@ -29,7 +29,7 @@ export const STAGES: Record<string, PipelineStage> = {
   snapshot: {
     id: 'snapshot',
     label: 'Market Snapshot',
-    sub: 'prices · sentiment · XGBoost',
+    sub: 'prices · RSI · sentiment',
     kind: 'data',
   },
   oracle: {

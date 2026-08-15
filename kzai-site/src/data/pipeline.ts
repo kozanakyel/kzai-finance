@@ -61,6 +61,6 @@ export const PIPELINE: PipelineStep[] = [
     plain:
       'The result is a directional bias with a confidence score, a trap probability, and — always — the condition that would prove it wrong.',
     detail:
-      'The verdict is a weighted vote — 40% population pressure, 35% game theory, 25% market maker — logged to an append-only record and scored against honest baselines.',
+      'The verdict is a weighted vote — 40% population pressure, 35% game theory, 25% market maker — with zero LLM calls, logged to an append-only record and scored against the next real close.',
   },
 ]

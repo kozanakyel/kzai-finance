@@ -7,7 +7,7 @@ const PAINS = [
     icon: EyeOff,
     title: 'Black-box signals',
     pain: 'Every signal service claims an accuracy number. Almost none lets you audit it — the misses vanish, the denominator is a secret.',
-    answer: 'A public track record, scored against honest baselines, misses included.',
+    answer: 'A public, append-only record — misses included, denominators attached, and the failed v1 window published as a paper.',
   },
   {
     icon: Fish,

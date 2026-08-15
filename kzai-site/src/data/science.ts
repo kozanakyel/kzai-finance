@@ -1,129 +1,177 @@
 /**
- * Content for the /science page: the M2 numeric population engine and the
- * M3 genetic-algorithm calibrator. Source of truth: juve/docs/ROADMAP.md,
- * juve plans 006 and 009 (engine + GA implementation), and
- * juve/docs/plans/001-stylized-facts-foundation.md (real-BTC reference
- * values and default fitness weights).
+ * Content for the /science page: the v1 post-mortem. Source of truth:
+ * juve/docs/paper/main.typ, juve/docs/notes/2026-08-14-reality-audit.md
+ * (methodology + raw numbers) and juve/README.md.
  *
- * Both milestones are shipped: the M2 realism criterion was met 2026-07-24
- * (verified on four seed bases) and the M3 calibration passed its
- * walk-forward gate 2026-07-25. Status fields are part of the content on
- * purpose — keep them in lockstep with the juve run log.
+ * The rule this page lives by: every number keeps its denominator, and the
+ * baselines print next to the result they embarrass.
  */
 
-export type EngineFact = {
-  id: string
-  term: string
-  plain: string
-  /** Optional inline formula, rendered in mono. */
-  formula?: string
-}
-
-export const ENGINE = {
-  status: 'shipped' as const,
-  statusLabel: 'M2 · criterion met, 2026-07-24',
-  /** Per-personality Markov states, in transition order. */
-  markovStates: [
-    'watching',
-    'accumulating',
-    'fomo',
-    'holding',
-    'exiting',
-    'panic_sell',
-  ],
-  facts: [
-    {
-      id: 'markov',
-      term: 'One state machine per personality',
-      plain:
-        'Every simulated participant walks a Markov chain — watching, accumulating, fomo, holding, exiting, panic-selling — with transition odds set by its archetype. The FOMO trader and the Whale see the same market and move through it very differently.',
-    },
-    {
-      id: 'pareto',
-      term: 'Capital follows a power law',
-      plain:
-        'Wealth is drawn from a Pareto distribution (α ≈ 1.5): a handful of participants hold most of the money, exactly as on-chain holder data shows. Price impact concentrates where the capital is.',
-    },
-    {
-      id: 'price-update',
-      term: 'Excess demand moves price',
-      plain:
-        'Each step, buyers minus sellers sets the price update — with asymmetric impact coefficients, because real markets fall harder than they rise — plus noise to keep it honest.',
-      formula: 'p(t+1) = p(t) · (1 + a(D − S)) + δ',
-    },
-    {
-      id: 'herding',
-      term: 'Imitation-threshold herding',
-      plain:
-        'Participants copy their neighbors once enough of them move — the mechanism behind cascades and capitulation. This is the single most important lever for making the simulated market look real.',
-    },
-    {
-      id: 'llm-role',
-      term: 'The LLM sets the stage, never the steps',
-      plain:
-        'One cheap language-model call maps the day’s news and sentiment into engine parameters. After that the engine runs in pure numerics — millions of steps, zero LLM calls, milliseconds per run.',
-    },
-  ] as EngineFact[],
-  exitCriterion:
-    'Success is a statistic, not a screenshot: the engine must reproduce fat tails (excess kurtosis > 0) and volatility clustering (positive abs-return autocorrelation at lags 1–20) — the documented signatures of real markets. Met 2026-07-24, verified on four independent seed bases.',
-}
-
-export const GA = {
-  status: 'shipped' as const,
-  statusLabel: 'M3 · calibrated, walk-forward validated',
-  params: {
-    genes: '~15 bounded parameters',
-    populationSize: 50,
-    tournamentK: 2,
-    crossover: 0.7,
-    mutation: 0.05,
-    elitism: 2,
-    replications: 10,
-  },
-  geneExamples:
-    'population and capital shares, Markov transition perturbations, impact coefficients, herding threshold, memory windows, noise',
-  fitnessGloss:
-    'Fitness is the normalized distance between the simulated market’s statistical fingerprint and real BTC’s — smaller is more realistic. Every candidate is scored on the same fixed random seeds, so luck cannot masquerade as fitness.',
-  walkForwardGloss:
-    'The winning parameter set is re-tested on the most recent 150 daily closes — data it has never seen, with fresh seeds. If it only wins on the data it trained on, it is rejected. This gate is implemented and passing, not planned; the calibrated parameters are persisted as an explicit artifact.',
-}
-
-export type StylizedTarget = {
-  metric: string
-  real: string
-  weight: string
-  plain: string
+export type HitRateRow = {
+  predictor: string
+  /** Hit rate at the one-day horizon, with denominator where it exists. */
+  atOneDay: string
+  note: string
+  /** Highlight the simulation's own row. */
+  isSimulation?: boolean
 }
 
 /**
- * The fitness targets: real-BTC reference values (365-day window) and the
- * default fitness weights, from juve/docs/plans/001.
+ * Directional accuracy over the 31-run window, short-term bias at one day
+ * (n=30 scoreable), all prompt versions pooled — audit §1.
  */
-export const STYLIZED_TARGETS: StylizedTarget[] = [
+export const HIT_RATES: HitRateRow[] = [
   {
-    metric: 'Excess kurtosis',
-    real: '≈ 6.9',
-    weight: '0.30',
-    plain:
-      'Fat tails — extreme days happen far more often than a bell curve allows.',
+    predictor: 'The simulation',
+    atOneDay: '23.3% (7/30)',
+    note: 'Nine LLM calls a day, six archetypes, two adversarial layers.',
+    isSimulation: true,
   },
   {
-    metric: 'ACF |returns|, lag 1',
-    real: '≈ 0.20',
-    weight: '0.20',
-    plain: 'Volatility clustering — wild days follow wild days.',
+    predictor: 'Always-NEUTRAL',
+    atOneDay: '56.7%',
+    note: 'Say "nothing happens" every day. The laziest possible strategy — and the number to beat in a flat month.',
   },
   {
-    metric: 'Std of daily returns',
-    real: '≈ 0.022',
-    weight: '0.20',
-    plain: 'The base level of daily volatility the engine must match.',
+    predictor: 'XGBoost',
+    atOneDay: '36.7%',
+    note: 'The throwaway baseline model — and the best-performing model in the whole system.',
   },
   {
-    metric: 'Hill tail index, right / left',
-    real: '4.25 / 3.18',
-    weight: '0.075 each',
-    plain:
-      'Crashes are heavier-tailed than pumps — downside risk is not a mirror of upside.',
+    predictor: 'Persistence',
+    atOneDay: '33.3%',
+    note: 'Assume tomorrow repeats today.',
+  },
+  {
+    predictor: 'Always-UP',
+    atOneDay: '20.0%',
+    note: 'Say "up" every day.',
   },
 ]
+
+export type Finding = {
+  id: string
+  /** The number, rendered large. */
+  stat: string
+  label: string
+  plain: string
+}
+
+/** The audit findings beyond the headline hit rate. */
+export const FINDINGS: Finding[] = [
+  {
+    id: 'correlations',
+    stat: '0 / 21',
+    label: 'signal correlations significant',
+    plain:
+      'Every stored behavioral aggregate — capital flow, buy pressure, both herding gauges, confidence — was tested against forward returns at three horizons. Nothing was significant, and the best p-value (0.092) is almost exactly what pure noise produces across 21 tests. Capital flow and herding even carried the wrong sign.',
+  },
+  {
+    id: 'confidence',
+    stat: '0 / 16',
+    label: 'confident calls correct',
+    plain:
+      'Confidence was anti-calibrated: every single call with stated confidence above 0.2 was wrong. Low-confidence calls were right half the time — because they co-occurred with NEUTRAL, and neutrality was common. Confidence rose exactly when the system committed to a direction, which is exactly where it failed.',
+  },
+  {
+    id: 'frozen',
+    stat: '31 / 31',
+    label: 'runs where the Methodical Investor chose HOLD',
+    plain:
+      'Two of six minds were constants. The Methodical Investor never once deviated from HOLD; the Whale — 35% of all price impact — moved once. A population whose largest member never acts cannot transmit information: every pressure aggregate ever stored was missing its biggest source of variance.',
+  },
+  {
+    id: 'overcalling',
+    stat: '16',
+    label: 'directional calls in a 59%-neutral month',
+    plain:
+      'The market moved beyond ±1% on only 13 of 32 days, yet the system issued 16 directional calls — distributed almost independently of what happened. It manufactured signal from a flat tape.',
+  },
+]
+
+export type Cause = {
+  id: string
+  title: string
+  plain: string
+}
+
+/** The structural diagnosis, in order of weight — paper §6. */
+export const CAUSES: Cause[] = [
+  {
+    id: 'always-an-opinion',
+    title: 'LLM agents always have an opinion',
+    plain:
+      'Ask six language-model personalities what they think and they will answer, every day, flat tape or not. Aggregation then converts those opinions into a directional verdict. The weighted vote had no structural "no signal" branch — and most days of a real market are no signal. More data does not fix this; a redesign might.',
+  },
+  {
+    id: 'frozen-heavies',
+    title: 'The heavy agents were frozen',
+    plain:
+      'The two archetypes carrying roughly 65% of the capital weight between them barely acted, for the entire history of the project. A five-line query on day three would have caught it; instead it ran for a month inside a nine-call chain. This is an architecture bug, not sampling noise.',
+  },
+  {
+    id: 'bolt-ons',
+    title: 'The bolt-ons carried nothing',
+    plain:
+      'XGBoost, the numeric population engine and the genetic-algorithm calibration each failed on their own terms — a constant forecast, a NOT-MET calibration, a baseline that outscored the product. They were removed rather than tuned.',
+  },
+]
+
+export type RemovedComponent = {
+  id: string
+  name: string
+  verdict: string
+}
+
+/**
+ * What the 2026-08-15 reset removed. These were live components, deleted
+ * after a measured audit — not unfinished ideas quietly dropped.
+ */
+export const REMOVED: RemovedComponent[] = [
+  {
+    id: 'xgboost',
+    name: 'XGBoost prediction model',
+    verdict:
+      '36.7% at one day — the best model in the system, and still worse than doing nothing. Removed with its echo in every record.',
+  },
+  {
+    id: 'numeric-engine',
+    name: 'Numeric population engine',
+    verdict:
+      'Its daily forecast was a constant: NEUTRAL on all 18 short-term days (exactly the always-NEUTRAL baseline), the opposite constant at 7 days (0/12). A constant presented as a second opinion is worse than no second opinion.',
+  },
+  {
+    id: 'ga',
+    name: 'Genetic-algorithm calibration',
+    verdict:
+      'One real run, honestly reported NOT MET, never repeated. Its one durable insight — the parameters are not identifiable from stylized facts alone — was extracted; further runs would have produced parameter sets nobody ships.',
+  },
+  {
+    id: 'versioning',
+    name: 'Engine versioning',
+    verdict:
+      'With one engine left there is nothing to segment. The clean restarted record replaces the version tags.',
+  },
+  {
+    id: 'news-feed',
+    name: 'Standalone news feed',
+    verdict:
+      'Superseded by the six-theme daily newspaper — one input layer instead of two paid ones.',
+  },
+]
+
+/**
+ * The component that unambiguously worked: the measurement apparatus.
+ * It is the argument for publishing a negative result at all.
+ */
+export const APPARATUS = {
+  lede: 'The failure was visible in 25 days instead of after years of narrative, because the scoreboard was built before there was anything worth scoring.',
+  points: [
+    'Append-only persistence: every verdict was stored before its outcome existed. Re-running a day adds a visible row; it can never overwrite one.',
+    'No backfill: the pipeline refuses to research a past date, because a search run today about last Tuesday returns articles written after last Tuesday. Gaps stay gaps.',
+    'Nullable, never invented: a missing input becomes a disclosed warning on the run record — not a fabricated neutral.',
+    'Denominators always printed: no hit rate appears anywhere without its n, its baselines and its exclusions.',
+  ],
+  closing:
+    'The audit that killed the product was a straight join of stored verdicts against realized closes — an afternoon of work on the project’s own data, with no possibility of hindsight. Most systems in this category structurally cannot be audited that way. That, not any model output, is the asset.',
+} as const
