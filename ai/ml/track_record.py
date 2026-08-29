@@ -14,15 +14,19 @@ UP/DOWN/NEUTRAL rule shared by the evaluator and the weekly digest.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import timedelta
 
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import (
     CONFIDENCE_BUCKET_EDGES,
+    MIN_MINORITY_SHARE,
+    MIN_VARIANCE_SAMPLE,
+    ArchetypeVariance,
     BiasBreakdown,
     ConfidenceBucket,
     EvaluatedDay,
+    SignalVariance,
     TrackRecordReport,
 )
 from core.domain.simulation_record import SimulationRunRecord
@@ -59,6 +63,75 @@ def _confidence_bucket_index(confidence: float) -> int:
 def _rate(hits: int, n: int) -> float | None:
     """Nullable rate — an unmeasured rate is None, never 0.0."""
     return hits / n if n else None
+
+
+def _degenerate(dominant_share: float, n: int) -> bool | None:
+    """Is a spread effectively constant? None while the sample is too small."""
+    if n < MIN_VARIANCE_SAMPLE:
+        return None
+    return (1.0 - dominant_share) < MIN_MINORITY_SHARE
+
+
+def _signal_variance(field_name: str, values: list[str]) -> SignalVariance:
+    """Spread of one verdict field across the scored runs.
+
+    Counting only. Blank and whitespace-only labels are dropped rather than
+    counted as a value of their own — an unset field is missing data, not a
+    fourth bias.
+    """
+    cleaned = [v.strip().lower() for v in values if v and v.strip()]
+    if not cleaned:
+        return SignalVariance(field_name=field_name)
+
+    counts = Counter(cleaned)
+    dominant_value, dominant_n = counts.most_common(1)[0]
+    share = dominant_n / len(cleaned)
+    return SignalVariance(
+        field_name=field_name,
+        n=len(cleaned),
+        distinct_values=len(counts),
+        dominant_value=dominant_value,
+        dominant_share=share,
+        is_degenerate=_degenerate(share, len(cleaned)),
+    )
+
+
+def _archetype_variance(records: list[SimulationRunRecord]) -> list[ArchetypeVariance]:
+    """Per-cohort action spread, read out of each run's stored payload.
+
+    ``payload`` is a plain dict by design (``core`` may not import ``ai``), so
+    every hop is defensive: a run written before the decisions were persisted, or
+    one whose payload was truncated, contributes nothing instead of raising. The
+    cohorts are reported in first-seen order so the list is stable across runs.
+    """
+    actions: dict[str, list[str]] = defaultdict(list)
+    for record in records:
+        pressure = record.payload.get("market_pressure") or {}
+        for decision in pressure.get("decisions") or []:
+            if not isinstance(decision, dict):
+                continue
+            archetype = decision.get("personality_type")
+            action = decision.get("action")
+            if not archetype or not action:
+                continue
+            actions[str(archetype)].append(str(action).strip().upper())
+
+    variances: list[ArchetypeVariance] = []
+    for archetype, taken in actions.items():
+        counts = Counter(taken)
+        dominant_action, dominant_n = counts.most_common(1)[0]
+        share = dominant_n / len(taken)
+        variances.append(
+            ArchetypeVariance(
+                archetype=archetype,
+                n=len(taken),
+                distinct_actions=len(counts),
+                dominant_action=dominant_action,
+                dominant_share=share,
+                is_degenerate=_degenerate(share, len(taken)),
+            )
+        )
+    return variances
 
 
 def evaluate_track_record(
@@ -196,4 +269,19 @@ def evaluate_track_record(
         bias_breakdown=bias_breakdown,
         calibration=buckets,
         days=days,
+        # Measured over the runs that survived deduplication, not only the ones
+        # a realized price could score: a verdict that never varies is degenerate
+        # whether or not the market has caught up to it yet.
+        bias_variance=_signal_variance(
+            f"final_{bias_field}_term_bias",
+            [
+                (
+                    record.final_medium_term_bias
+                    if bias_field == "medium"
+                    else record.final_short_term_bias
+                )
+                for record in scored
+            ],
+        ),
+        archetype_variance=_archetype_variance(scored),
     )

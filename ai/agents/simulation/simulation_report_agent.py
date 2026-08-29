@@ -15,6 +15,10 @@ from infra.libs.logger import get_logger
 
 logger = get_logger("ai.agents.simulation.report")
 
+#: The only bias labels the weighted vote can read. Order is presentation-only —
+#: it must never decide a tie (see `_weighted_bias_vote`).
+VALID_BIASES: tuple[str, ...] = ("bullish", "bearish", "neutral")
+
 
 class SimulationReportAgent:
     """Compiles outputs from all simulation agents into a final SimulationResult.
@@ -41,14 +45,14 @@ class SimulationReportAgent:
         market_maker: MarketMakerDecision,
         warnings: list[str] | None = None,
     ) -> SimulationResult:
-        final_short_term = self._weighted_bias_vote(
+        final_short_term, short_unknown = self._weighted_bias_vote(
             [
                 (market_pressure.net_market_bias, 0.40),
                 (game_theory.short_term_bias, 0.35),
                 (market_maker.short_term_bias, 0.25),
             ]
         )
-        final_medium_term = self._weighted_bias_vote(
+        final_medium_term, medium_unknown = self._weighted_bias_vote(
             [
                 (market_pressure.net_market_bias, 0.25),
                 (game_theory.short_term_bias, 0.20),
@@ -68,6 +72,16 @@ class SimulationReportAgent:
         degraded = self._fallback_warning(market_pressure)
         if degraded:
             all_warnings.append(degraded)
+        unparsed = self._unparsed_bias_warning(short_unknown + medium_unknown)
+        if unparsed:
+            all_warnings.append(unparsed)
+            logger.warning(
+                {
+                    "message": "unparsed_bias_label",
+                    "response": ", ".join(sorted(set(short_unknown + medium_unknown))),
+                    "ai_service": "SimulationReportAgent",
+                }
+            )
 
         result = SimulationResult(
             symbol=context.symbol,
@@ -119,13 +133,55 @@ class SimulationReportAgent:
         )
 
     @staticmethod
-    def _weighted_bias_vote(bias_weights: list[tuple[str, float]]) -> str:
-        scores = {"bullish": 0.0, "bearish": 0.0, "neutral": 0.0}
+    def _unparsed_bias_warning(unknown: list[str]) -> str:
+        """Disclose vote labels the aggregator could not read.
+
+        A dropped label is a *silent* loss of a weighted opinion: the vote still
+        returns a verdict, computed from whatever survived. The run has to admit
+        that, the same way a degraded population does.
+        """
+        if not unknown:
+            return ""
+        labels = ", ".join(repr(u) for u in sorted(set(unknown)))
+        return (
+            f"Unreadable bias label(s) {labels} were dropped from the weighted vote. "
+            f"Expected one of {', '.join(VALID_BIASES)}. The verdict below was decided "
+            f"by the remaining votes only — treat its direction as unsupported."
+        )
+
+    @staticmethod
+    def _weighted_bias_vote(
+        bias_weights: list[tuple[str, float]],
+    ) -> tuple[str, list[str]]:
+        """Weighted vote over bias labels → (verdict, unreadable labels).
+
+        Two rules earn their keep here, both learned from runs 2026-08-15..28
+        where this returned "bullish" twelve times out of twelve:
+
+        1. **A tie never yields a direction.** The old implementation ended in
+           ``max(scores, key=...)``, which returns the *first* key at the maximum
+           — and "bullish" was first in the dict literal. So bullish won every
+           tie, including the all-zero tie that happens when nothing parses. A
+           tie means the voters disagree; the honest reading of that is neutral.
+        2. **An unreadable label is reported, not swallowed.** ``"up"``, ``"long"``
+           or ``"positive"`` from a drifting LLM schema used to vanish silently
+           and leave a confident verdict standing on no votes at all.
+        """
+        scores = {bias: 0.0 for bias in VALID_BIASES}
+        unknown: list[str] = []
+
         for bias, weight in bias_weights:
-            b = bias.lower()
-            if b in scores:
-                scores[b] += weight
-        return max(scores, key=lambda k: scores[k])
+            label = str(bias or "").strip().lower()
+            if label in scores:
+                scores[label] += weight
+            else:
+                unknown.append(str(bias))
+
+        top = max(scores.values())
+        # Float tolerance: 0.35 + 0.25 must compare equal to 0.60.
+        leaders = [b for b in VALID_BIASES if scores[b] >= top - 1e-9]
+        verdict = leaders[0] if len(leaders) == 1 else "neutral"
+        return verdict, unknown
 
     @staticmethod
     def _derive_invalidation(
