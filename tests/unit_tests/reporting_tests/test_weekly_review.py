@@ -13,7 +13,7 @@ import pytest
 
 from ai.agents.reporting.weekly_review_agent import WeeklyReviewAgent
 from ai.chains.weekly_report_chain import weekly_review_facts
-from ai.ml.weekly_digest import build_weekly_digest
+from ai.evaluation.weekly_digest import build_weekly_digest
 from ai.schemas.reporting.weekly_review import WeeklyReview
 from core.domain.entities import DailyPrice
 from core.domain.simulation_record import SimulationRunRecord

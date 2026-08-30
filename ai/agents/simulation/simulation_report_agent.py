@@ -97,8 +97,8 @@ class SimulationReportAgent:
             risk_warning=risk_warning,
             generated_at=datetime.utcnow(),
             warnings=all_warnings,
-            # Echoed so the persisted run can be scored against the XGBoost
-            # baseline without rejoining prices or predictions.
+            # Echoed so the persisted run is scoreable on its own, without
+            # rejoining prices.
             latest_price=context.latest_price,
         )
         logger.info(

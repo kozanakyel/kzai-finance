@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.ml.track_record import band_direction, evaluate_track_record
+from ai.evaluation.track_record import band_direction, evaluate_track_record
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 from core.domain.simulation_record import SimulationRunRecord

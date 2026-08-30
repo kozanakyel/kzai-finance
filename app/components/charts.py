@@ -7,10 +7,6 @@ Color rules (dataviz-validated, do not eyeball new colors):
 * **Semantic** (polarity/status): ``BULL``/``BEAR``/``NEUTRAL`` — used wherever a
   color *means* direction (donut, candles, gauges, bias chips). Checked >= 3:1
   against the navy surface (bear 4.13:1 is the floor case).
-* **Categorical** (identity): ``CATEGORICAL`` — exactly the baselines bar chart's
-  four series, in fixed order (simulation, xgboost, always-up, persistence).
-  Validated on ``#0A2342``: lightness band, chroma, CVD ΔE 8.5 worst pair,
-  normal-vision 16.1, contrast — all pass. Never reorder, never cycle.
 * Text always wears text colors (``INK``/``INK_MUTED``), never a series color.
 
 Nullable inputs follow the repo-wide rule: ``None`` renders as "n/a", never 0.
@@ -37,29 +33,6 @@ NEUTRAL = "#8B94A3"
 BIAS_COLORS = {"bullish": BULL, "bearish": BEAR, "neutral": NEUTRAL}
 ACTION_COLORS = {"BUY": BULL, "SELL": BEAR, "HOLD": NEUTRAL}
 EMOTION_COLORS = {"greed": BULL, "fear": BEAR, "uncertainty": GOLD, "neutral": NEUTRAL}
-
-# ── Categorical (identity) — validated fixed order, never cycled ─────────────
-CATEGORICAL = {
-    "Simulation": "#B98420",
-    "XGBoost": "#3E8CCB",
-    "Always-UP": "#1FA379",
-    "Persistence": "#B173B5",
-}
-
-# ── Engine states (plan 008) — semantic polarity, contrast-checked on #0A2342 ─
-# Buy-side wears greens, sell-side reds, inactive states stay quiet. The "hot"
-# states reuse BULL/BEAR; the "quiet" ones are dimmer variants (accumulating
-# #1E8449 3.3:1, exiting #B5564C 3.3:1, holding #3E8CCB 4.4:1 — all >= 3:1).
-# Keys follow ai/engine STATE_ORDER; a test pins the two against each other
-# without charts.py ever importing the engine.
-STATE_COLORS = {
-    "watching": NEUTRAL,
-    "accumulating": "#1E8449",
-    "fomo_buying": BULL,
-    "holding": "#3E8CCB",
-    "exiting": "#B5564C",
-    "panic_selling": BEAR,
-}
 
 FONT = dict(family="'Segoe UI', 'Helvetica Neue', sans-serif", color=INK, size=13)
 
