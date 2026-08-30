@@ -32,6 +32,20 @@ CONFIDENCE_BUCKET_EDGES: tuple[float, ...] = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 # consumers (the WS5 Streamlit page) are expected to do the same.
 MIN_CREDIBLE_SAMPLE = 30
 
+# Below this many runs, a field's spread cannot be judged either way, so the
+# degeneracy verdict stays None rather than accusing a young track record.
+MIN_VARIANCE_SAMPLE = 5
+
+# A field whose minority values hold less than this share is treated as
+# constant. Constancy is invisible to a hit rate: a predictor that never varies
+# scores exactly the base rate of whatever it names, so it looks like skill.
+# Runs 2026-08-15..28 emitted "bullish" 12 times out of 12 and, on a raw
+# next-day sign count, scored 64% — which was precisely the window's up-day
+# rate, i.e. the score a coin stuck on "up" would have posted. (Under this
+# module's own +/-1% banding the same runs score 36.4%; the point holds either
+# way, because neither number is measuring the model.)
+MIN_MINORITY_SHARE = 0.20
+
 
 class EvaluatedDay(BaseModel):
     """One scored run — the audit trail behind every aggregate in the report."""
@@ -66,6 +80,43 @@ class ConfidenceBucket(BaseModel):
     mean_confidence: float | None = None
 
 
+class SignalVariance(BaseModel):
+    """How much a verdict field actually moved across the evaluated runs.
+
+    This travels beside the hit rate for the same reason the exclusion counts do:
+    a rate cannot be read without it. A field pinned to one value is not a
+    forecaster that happened to be right at the base rate — it is a constant, and
+    no amount of accuracy makes it informative.
+
+    ``is_degenerate`` is nullable by contract (rule 11): under
+    ``MIN_VARIANCE_SAMPLE`` runs there is nothing to judge, and a fabricated
+    ``False`` would read as a clean bill of health.
+    """
+
+    field_name: str
+    n: int = 0
+    distinct_values: int = 0
+    dominant_value: str | None = None
+    dominant_share: float | None = None     # None until there is a run to share
+    is_degenerate: bool | None = None       # None while the sample is too small
+
+
+class ArchetypeVariance(BaseModel):
+    """One cohort's action spread across the evaluated runs.
+
+    A personality agent that emits a single action every run has stopped
+    responding to its inputs, whatever the market did. That is a broken cohort,
+    and it is invisible in the aggregate pressure it feeds.
+    """
+
+    archetype: str
+    n: int = 0
+    distinct_actions: int = 0
+    dominant_action: str | None = None
+    dominant_share: float | None = None
+    is_degenerate: bool | None = None
+
+
 class TrackRecordReport(BaseModel):
     """Full evaluation of a symbol's stored simulation runs."""
 
@@ -95,10 +146,28 @@ class TrackRecordReport(BaseModel):
     calibration: list[ConfidenceBucket] = Field(default_factory=list)
     days: list[EvaluatedDay] = Field(default_factory=list)
 
+    # ── Degeneracy: does anything here actually vary? ────────────────────────
+    bias_variance: SignalVariance | None = None
+    archetype_variance: list[ArchetypeVariance] = Field(default_factory=list)
+
     @property
     def is_statistically_credible(self) -> bool:
         """False while the sample is too small for the hit rate to mean anything."""
         return self.n_evaluated >= MIN_CREDIBLE_SAMPLE
+
+    @property
+    def is_degenerate(self) -> bool:
+        """True when the scored verdict never meaningfully varied.
+
+        A degenerate report's ``hit_rate`` is a base rate wearing a forecast's
+        clothes. Callers that print one must print this too.
+        """
+        return bool(self.bias_variance and self.bias_variance.is_degenerate)
+
+    @property
+    def degenerate_archetypes(self) -> list[str]:
+        """Cohorts that emitted effectively one action across the evaluated runs."""
+        return [a.archetype for a in self.archetype_variance if a.is_degenerate]
 
 
 class WeeklyDayRow(BaseModel):

@@ -732,6 +732,13 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
           f"   ({report.n_evaluated} days)")
     print(f"  Directional hit rate : {_fmt_rate(report.directional_hit_rate)}"
           f"   ({report.n_directional} days, realized-NEUTRAL excluded)")
+    # A hit rate is unreadable without the spread of the thing being scored: a
+    # verdict stuck on one value scores the base rate and looks like skill.
+    variance = report.bias_variance
+    if variance and variance.n:
+        print(f"  Verdict spread       : {variance.distinct_values} distinct value(s)"
+              f"   (dominant '{variance.dominant_value}' "
+              f"{_fmt_rate(variance.dominant_share)} of {variance.n} runs)")
     _sep("-")
     print(f"  {'Predicted bias':<18}{'n':>5}{'hits':>7}{'hit rate':>12}")
     for row in report.bias_breakdown:
@@ -756,6 +763,19 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
                   f"{('OK' if day.hit else 'X'):>5}")
 
     _sep()
+    if report.is_degenerate:
+        variance = report.bias_variance
+        print(f"  DEGENERATE: final_{report.bias_field}_term_bias was "
+              f"'{variance.dominant_value}' in {_fmt_rate(variance.dominant_share)} of")
+        print(f"  {variance.n} runs. A verdict that does not vary scores the base rate of "
+              f"whatever it")
+        print("  names, so the hit rate above measures the market, not the model.")
+    degenerate_cohorts = report.degenerate_archetypes
+    if degenerate_cohorts:
+        print(f"  DEGENERATE COHORTS: {', '.join(sorted(degenerate_cohorts))}")
+        print("  These archetypes emitted effectively one action across every run — they "
+              "have")
+        print("  stopped responding to their inputs and are dead weight in the aggregate.")
     if not report.is_statistically_credible:
         print(f"  CAVEAT: {report.n_evaluated} evaluated day(s) is below the "
               f"{MIN_CREDIBLE_SAMPLE}-day minimum for a")

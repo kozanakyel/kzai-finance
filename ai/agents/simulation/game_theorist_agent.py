@@ -7,7 +7,10 @@ from langsmith import traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.prompts.simulation.game_theory_prompt import build_game_theory_prompt
-from ai.prompts.simulation.population_summary import build_game_theory_population_summary
+from ai.prompts.simulation.population_summary import (
+    build_game_theory_population_summary,
+    build_market_maker_evidence_summary,
+)
 from ai.schemas.simulation.game_theory import GameTheoryEvaluation, TrapType
 from ai.schemas.simulation.market_maker import MarketMakerDecision
 from ai.schemas.simulation.population import MarketPressureResult
@@ -49,12 +52,7 @@ class GameTheoristAgent:
     ) -> GameTheoryEvaluation:
         try:
             population_summary = build_game_theory_population_summary(market_pressure)
-            mm_summary = (
-                f"Short-term bias: {market_maker.short_term_bias}, "
-                f"Long-term bias: {market_maker.long_term_bias}, "
-                f"Strategy: {market_maker.preferred_strategy}, "
-                f"Crowded side: {market_maker.crowded_side}"
-            )
+            mm_summary = build_market_maker_evidence_summary(market_maker)
             prompt = build_game_theory_prompt(
                 json.dumps(context.model_dump(mode="json"), ensure_ascii=False),
                 population_summary,

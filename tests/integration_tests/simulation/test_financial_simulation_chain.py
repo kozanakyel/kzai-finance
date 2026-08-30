@@ -185,9 +185,11 @@ def test_build_simulation_context_from_snapshot() -> None:
     assert isinstance(ctx, SimulationContext)
     assert ctx.symbol == "BTCUSDT"
     assert ctx.latest_price == pytest.approx(95000.0)
-    # XGBoost removed 2026-08-15: the context carries no quant signal.
-    assert ctx.ml_prediction is None
-    assert ctx.ml_confidence is None
+    # XGBoost removed 2026-08-15: the context carries no quant signal. The
+    # fields were dropped from the schema, not nulled, so absence is the
+    # assertion — an attribute reappearing means the signal crept back in.
+    assert not hasattr(ctx, "ml_prediction")
+    assert not hasattr(ctx, "ml_confidence")
     assert ctx.overall_sentiment == pytest.approx(0.35)
     # Two closes is below every window: RSI(14) needs 15, the moments need 5.
     # Null here is the correct answer, not a gap to fill in.
@@ -204,7 +206,7 @@ def test_build_simulation_context_no_price_returns_zero_defaults() -> None:
     )
     ctx = build_simulation_context(snapshot)
     assert ctx.latest_price == pytest.approx(0.0)
-    assert ctx.ml_prediction is None
+    assert not hasattr(ctx, "ml_prediction")
     assert ctx.rsi is None
     assert ctx.market_stats is None
 
@@ -253,9 +255,10 @@ async def test_simulation_chain_returns_simulation_result() -> None:
     assert isinstance(result.generated_at, datetime)
     assert isinstance(result.warnings, list)
 
-    # XGBoost removed 2026-08-15: rows store null, never a placeholder call.
-    assert result.ml_prediction is None
-    assert result.ml_confidence is None
+    # XGBoost removed 2026-08-15: the result carries no quant signal at all,
+    # so there is no field left to store a placeholder call in.
+    assert not hasattr(result, "ml_prediction")
+    assert not hasattr(result, "ml_confidence")
     assert result.latest_price == pytest.approx(95000.0)
 
     # WS4: herding is computed by the zero-LLM population agent, so it is

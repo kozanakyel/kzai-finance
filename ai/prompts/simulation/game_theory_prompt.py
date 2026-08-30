@@ -61,6 +61,7 @@ HOW TO REASON:
 
 IMPORTANT:
 - Base your analysis on the population behavior and market maker model provided.
+- The market maker model gives you its EVIDENCE — crowded side, strategy, hunt zone, the risk that would break it — and deliberately WITHHOLDS its own directional verdict. That omission is intentional: your short_term_bias must be reasoned from the trap structure, not copied from another agent's conclusion. Do not ask for it and do not assume it.
 - All analysis is SIMULATED and for research only.
 - Always include the disclaimer field, exactly as given.
 
