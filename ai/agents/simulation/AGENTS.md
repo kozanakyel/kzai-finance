@@ -60,10 +60,23 @@ Decision record: [docs/plans/007-llm-parameter-mapper.md](../../../docs/plans/00
 ## Final-Bias Synthesis
 `SimulationReportAgent` derives the final bias from a **weighted vote across population pressure, game-theory bias, and market-maker bias** (short-term, medium-term, and confidence each use their own weights). The weights are a tunable policy that lives in the agent code — treat that as the source of truth rather than copying the current percentages here.
 
+**A tie never yields a direction.** `_weighted_bias_vote` used to end in `max(scores, key=...)`, which returns the *first* key holding the maximum — and `"bullish"` was first in the dict literal, so bullish won every tie, including the all-zero tie reached when no label parsed. Ties now resolve to `neutral`, and a label outside `VALID_BIASES` is collected and disclosed in `result.warnings` instead of being silently dropped. Do not restore a tie-break that depends on declaration order.
+
+## Verdict Degeneracy (2026-08-29)
+The 12 runs of 2026-08-15..28 returned `final_short_term_bias = "bullish"` **12 times out of 12**, through a +26% rally, at a 64% hit rate that was exactly the window's up-day base rate. A constant scores the base rate of whatever it names, so accuracy alone could never have surfaced it. Four defects lined up, and each has a guard:
+
+1. **The population could not buy.** Four of six archetypes returned zero `BUY` decisions; 83% of simulated capital sat in cohorts whose BUY branch was unreachable in a trending regime. `methodical_investor` (30% of capital) gated BUY on an absolute `rsi < 35` that an uptrend never visits, and `cautious_investor` gated SELL on an OR of three conditions — one being "high volatility", ~always true in crypto — while gating BUY on an AND of three. Both now have reachable, two-sided rules. **`whale_accumulator` was left alone deliberately**: selling into a rally is the distribution this product exists to detect, not a bug.
+2. **Every BUY branch must stay reachable in the regime it will actually see.** An absolute technical threshold is a dead branch for the whole of a trend. Prefer thresholds relative to the current structure. Pinned by `tests/unit_tests/simulation/agents/test_archetype_reachability.py`.
+3. **The game theorist was anchored on the market maker.** See *Market-Maker Evidence* below.
+4. **Nothing measured constancy.** `TrackRecordReport` now carries `bias_variance` and `archetype_variance`; the `evaluate` CLI prints the verdict spread beside every hit rate and shouts when either is degenerate. A hit rate without its spread is unreadable — do not print one alone.
+
+## Market-Maker Evidence (fix B2b)
+Steps 3 and 4 stay sequential (see *Execution Order*), but the game theorist now receives the market maker's **evidence** — crowded side, strategy, hunt zone, risk to that strategy, utility score — and **not its verdict**. It used to be handed `Short-term bias: bullish` and then asked for a short-term bias of its own; across all 12 stored runs the two agreed 12/12. That is anchoring, not confirmation, and `SimulationReportAgent` went on to weight the pair as two independent voters (0.60 combined) against the population's 0.40, so one opinion outvoted the population every run. `build_market_maker_evidence_summary` owns the boundary and `WITHHELD_FROM_GAME_THEORIST` names the withheld fields. **Do not add a directional field to that summary.**
+
 ## Rules
 1. **All agents catch all exceptions and return a fallback.** No simulation agent may raise; errors append to `warnings`.
 2. **`PopulationSimulationAgent` and `SimulationReportAgent` make zero LLM calls** — pure aggregation. Adding an LLM call is a design violation.
 3. **All prompts come from `ai/prompts/`.** Never inline prompt strings in agents.
 4. **`disclaimer` fields are always non-empty**, including fallback paths.
 5. **Agents accept `SimulationContext`** as input — never raw dicts or positional price values.
-6. **`SimulationReportAgent` echoes `ml_prediction` / `ml_confidence` / `latest_price` from the context** into the result, so a persisted run is scoreable on its own. Do not drop them when editing the result construction.
+6. **`SimulationReportAgent` echoes `latest_price` from the context** into the result, so a persisted run is scoreable on its own. Do not drop it when editing the result construction. (`ml_prediction` / `ml_confidence` were echoed here until the XGBoost pipeline was removed on 2026-08-15; the fields no longer exist on `SimulationContext` or `SimulationResult`, and their absence is asserted in `tests/integration_tests/simulation/test_financial_simulation_chain.py`.)
