@@ -25,8 +25,8 @@ from datetime import date, timedelta
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import WeeklyDayRow, WeeklyDigest
 from core.domain.simulation_record import SimulationRunRecord
-from ai.ml.track_record import DIRECTION_THRESHOLD_PCT
-from ai.ml.track_record import band_direction, evaluate_track_record
+from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
+from ai.evaluation.track_record import band_direction, evaluate_track_record
 
 WEEK_DAYS = 7
 

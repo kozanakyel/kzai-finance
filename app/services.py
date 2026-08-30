@@ -29,7 +29,7 @@ from dotenv import load_dotenv
 REPO_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(REPO_ROOT / ".env", override=True)
 
-from ai.ml.track_record import evaluate_track_record  # noqa: E402
+from ai.evaluation.track_record import evaluate_track_record  # noqa: E402
 from core.analytics import (  # noqa: E402
     compute_stylized_facts,
     latest_rsi,

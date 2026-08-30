@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.ml.weekly_digest import build_weekly_digest
+from ai.evaluation.weekly_digest import build_weekly_digest
 from core.domain.entities import DailyPrice
 from core.domain.simulation_record import SimulationRunRecord
 

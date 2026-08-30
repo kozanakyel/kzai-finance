@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 import streamlit as st
 
 from ai.chains.weekly_report_chain import render_weekly_markdown
-from ai.ml.track_record import evaluate_track_record
-from ai.ml.weekly_digest import build_weekly_digest
+from ai.evaluation.track_record import evaluate_track_record
+from ai.evaluation.weekly_digest import build_weekly_digest
 from app.services import _run_with_fresh_store, get_prices, get_simulations, get_symbols
 
 st.set_page_config(page_title="Weekly Report", page_icon="🗓️", layout="wide")
