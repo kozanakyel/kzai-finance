@@ -79,7 +79,7 @@ from typing import Sequence
 from ai.agents.report_agent import ReportAgent
 from ai.chains.crypto_analysis_chain import run_crypto_analysis_chain
 from ai.chains.daily_report_chain import run_daily_report_chain
-from ai.ml.track_record import DIRECTION_THRESHOLD_PCT
+from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
 from ai.services.reporting.report_translation_service import ReportTranslationService
 from core.config.settings import settings
 from core.domain.reporting import DailyReportRequest
@@ -685,7 +685,7 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
     """Track record of stored simulation runs. Reads the DB only — zero cost."""
     from datetime import timedelta
 
-    from ai.ml.track_record import evaluate_track_record
+    from ai.evaluation.track_record import evaluate_track_record
     from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
     store = DataStore()
@@ -800,7 +800,7 @@ async def handle_weekly_report_command(args: argparse.Namespace) -> None:
     from datetime import timedelta
     from pathlib import Path
 
-    from ai.ml.weekly_digest import build_weekly_digest
+    from ai.evaluation.weekly_digest import build_weekly_digest
 
     week_ending = args.week_ending or (date.today() - timedelta(days=1))
 
@@ -821,7 +821,7 @@ async def handle_weekly_report_command(args: argparse.Namespace) -> None:
     )
 
     from ai.chains.weekly_report_chain import weekly_review_facts
-    from ai.ml.track_record import evaluate_track_record
+    from ai.evaluation.track_record import evaluate_track_record
 
     try:
         cumulative = evaluate_track_record(simulations, prices)

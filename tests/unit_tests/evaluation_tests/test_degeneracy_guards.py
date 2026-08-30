@@ -25,7 +25,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.ml.track_record import evaluate_track_record
+from ai.evaluation.track_record import evaluate_track_record
 from core.domain.entities import DailyPrice
 from core.domain.evaluation import MIN_VARIANCE_SAMPLE
 from core.domain.simulation_record import SimulationRunRecord

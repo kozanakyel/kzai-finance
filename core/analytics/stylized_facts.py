@@ -16,8 +16,8 @@ Design constraints:
 
 * ``core/`` allows no third-party dependency beyond pydantic, so everything here
   is ``math`` and plain Python. At the sizes involved (a few hundred returns,
-  20 lags) this is sub-millisecond. If the M3 GA ever becomes fitness-bound,
-  add a numpy mirror under ``ai/engine/`` and pin it to this module's output
+  20 lags) this is sub-millisecond. If a caller ever becomes fitness-bound,
+  add a numpy mirror outside ``core/`` and pin it to this module's output
   with an equality test — ``core`` stays pure.
 * Every metric is nullable. Short windows must never be papered over with a
   fabricated number: an unavailable metric is ``None`` and is recorded in

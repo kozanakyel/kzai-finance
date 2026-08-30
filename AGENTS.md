@@ -55,7 +55,7 @@ The simulation runs the market-maker agent **before** the game-theorist agent: t
 ## Sub-module AGENTS.md Files
 - `core/AGENTS.md` — domain model rules and layering
 - `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/reporting`, `infra/llm`)
-- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/ml`, `ai/prompts`, `ai/services/reporting`, `ai/services/simulation`, `ai/schemas/simulation`)
+- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/evaluation`, `ai/prompts`, `ai/services/reporting`, `ai/services/simulation`, `ai/schemas/simulation`)
 - `tests/AGENTS.md` — cost tiers and mock policy
 
 *For informational purposes only. Not financial advice.*

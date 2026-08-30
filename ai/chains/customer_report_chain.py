@@ -16,7 +16,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from ai.ml.track_record import evaluate_track_record
+from ai.evaluation.track_record import evaluate_track_record
 from ai.schemas.reporting.customer_narrative import CustomerNarrative
 from core.domain.customer_report import REPORT_LANGUAGES, CustomerReportBundle
 from core.domain.evaluation import TrackRecordReport
