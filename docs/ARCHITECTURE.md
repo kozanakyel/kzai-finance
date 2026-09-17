@@ -48,6 +48,7 @@ flowchart TB
         P36["36 persona calls (parallel, semaphore 10)\nordered triggers · caps · 3 examples\n→ trigger · action · size_pct · journal"]
         LED["Ledger (0 LLM)\ncapped order at the close · fee\nmoney conserved"]
         AGG["Aggregate (0 LLM)\n$ flows · herding ×2\nMM book takes the other side\npayoff matrix at ±3 / ±5%\nverdict: neutral unless |flow| > 1% of equity"]
+        AN["Analyst note (1 gpt-5-mini call)\nexplains the book, the matrix, the cohorts\nnever votes, never forecasts"]
     end
 
     DB[("crowd_runs · persona_days\nappend-only · UUID PK")]
@@ -55,12 +56,13 @@ flowchart TB
 
     NP --> S
     INPUTS --> INP
-    PERS --> MTM --> INP --> P36 --> LED --> AGG --> DB --> EVAL
+    PERS --> MTM --> INP --> P36 --> LED --> AGG --> AN --> DB --> EVAL
     DB -. "latest persona_days row = today's starting wallet" .-> MTM
     P -. "real closes" .-> EVAL
 ```
 
-Only the `P36` box calls a language model. Every other box is arithmetic over stored
+Only the `P36` and `AN` boxes call a language model, and `AN` may not change a number.
+Every other box is arithmetic over stored
 rows, which is why a stored day replays at $0 and why a model or prompt change is a
 controlled experiment: change one input block, replay, diff the orders.
 
@@ -361,8 +363,9 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 
 | Surface | What | Cost |
 | :--- | :--- | :--- |
-| `scripts/daily_run.py` (cron 18:05) | paper → ledgered crowd (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.11/day |
-| `main.py simulation / newspaper / metrics / evaluate / weekly-report / customer-report` | CLI | $0 except generation commands |
+| `scripts/daily_run.py` (cron 18:05) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
+| `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
+| `main.py simulation / evaluate / weekly-report / customer-report` | legacy CLI over `simulation_runs` | $0 except generation commands |
 | Streamlit app (7 pages) | Home · Dashboard · Track Record · Market Metrics · Run Simulation · Customer Report · Weekly Report · Daily Newspaper | $0 to browse; spends are confirm-gated |
 | Customer PDF (EN/TR/DE) | verdict + MM/GT tables + track record, from stored rows only | ~$0.01 |
 | Weekly review PDF/MD | scored week + expert narrative | ~$0.01/week |

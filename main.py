@@ -276,6 +276,17 @@ def build_parser() -> argparse.ArgumentParser:
     crowd_parser.add_argument("--skip-if-exists", action="store_true",
                               help="Skip days that already have a crowd run for this population.")
 
+    crowd_day_parser = subparsers.add_parser(
+        "crowd-day",
+        help="Print one stored crowd day in full: numbers, the analyst note, every person "
+             "(zero LLM cost).",
+    )
+    crowd_day_parser.add_argument("--symbol", default=settings.default_symbol)
+    crowd_day_parser.add_argument("--date", type=_parse_date, default=date.today())
+    crowd_day_parser.add_argument("--population", default="btc-v1")
+    crowd_day_parser.add_argument("--journals", action="store_true",
+                                  help="Also print every person's journal line.")
+
     crowd_eval_parser = subparsers.add_parser(
         "crowd-evaluate",
         help="Score stored crowd runs: cohort P&L, market-maker book, activity vs realized "
@@ -295,7 +306,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "newspaper", "metrics", "evaluate",
-        "weekly-report", "customer-report", "crowd", "crowd-evaluate",
+        "weekly-report", "customer-report", "crowd", "crowd-evaluate", "crowd-day",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -1053,6 +1064,80 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
     return 1 if failures else 0
 
 
+def _wrap(text: str, width: int = 88, indent: str = "    ") -> str:
+    import textwrap
+
+    return "\n".join(
+        textwrap.fill(par, width=width, initial_indent=indent, subsequent_indent=indent)
+        for par in (text or "").split("\n") if par.strip()
+    )
+
+
+async def handle_crowd_day_command(args: argparse.Namespace) -> int:
+    """One stored crowd day, printed in full. Reads the DB only - zero cost."""
+    store = DataStore()
+    await store.initialize()
+    runs = await store.fetch_crowd_runs(args.population, args.symbol, args.date, args.date)
+    if not runs:
+        print(f"No crowd run stored for {args.symbol} / {args.population} on {args.date}.")
+        return 0
+    run = runs[-1]  # newest run of the day
+    days = await store.fetch_persona_days(run.run_id)
+    market = run.payload.get("market", {})
+    sentiment = run.payload.get("sentiment", {})
+    narrative = run.payload.get("narrative") or {}
+
+    _sep()
+    print(f"  CROWD DAY  {run.symbol}  {run.simulation_date}  ({run.mode})   population={run.population_id}"
+          f"{'   [' + str(len(runs)) + ' runs stored, newest shown]' if len(runs) > 1 else ''}")
+    _sep()
+    print(f"  Close {market.get('close')}   24h {market.get('price_change_24h_pct')}%   7d {market.get('price_change_7d_pct')}%   "
+          f"RSI {market.get('rsi')}   vol {market.get('volatility')}% ({market.get('vol_regime')})")
+    print(f"  Sentiment overall {sentiment.get('overall')}  trader {sentiment.get('trader')}  bitcoin {sentiment.get('bitcoin')}  "
+          f"fed {sentiment.get('fed')}  politics {sentiment.get('politics')}")
+    print(f"  Paper sections: {', '.join(run.payload.get('newspaper_sections_present') or []) or 'none'}")
+    _sep("-")
+    print(f"  Verdict {run.verdict.upper()}   net ${run.net_flow_usd:,.0f}   gross ${run.gross_flow_usd:,.0f}   "
+          f"flow {run.flow_ratio * 100:+.2f}% of equity (margin {run.verdict_margin * 100:.0f}%)   activity {run.activity_ratio * 100:.2f}%")
+    print(f"  Heads buy/sell/hold {run.heads_buy}/{run.heads_sell}/{run.heads_hold}   herding heads {run.headcount_herding}  capital {run.capital_herding}   "
+          f"crowd equity ${run.crowd_equity_usd:,.0f}")
+    mm = run.market_maker
+    print(f"  Market-maker book: inventory {mm.inventory_btc:+.4f} BTC   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
+    print(f"  Payoff matrix (trap side: {run.trap_side}):")
+    for f in run.forced_flows:
+        print(f"    {f.shock_pct:+.0f}%  forced sell ${f.forced_sell_usd:>12,.0f} ({f.n_forced_sellers:2} people)   forced buy ${f.forced_buy_usd:>12,.0f} ({f.n_forced_buyers:2} people)")
+    print(f"  Calls {run.n_called}/{run.n_personas}  fallbacks {run.n_fallback}   cost ${run.cost_usd:.4f}")
+    for w in run.warnings:
+        print(f"  ! {w}")
+    _sep("-")
+    if narrative and not narrative.get("is_fallback"):
+        print(f"  ANALYST NOTE  ({narrative.get('model', '')})")
+        for label, key in (("Market maker", "market_maker_read"), ("Game theory", "game_theory_read"),
+                           ("The crowd", "crowd_read"), ("What changed", "what_changed")):
+            print(f"  {label}:")
+            print(_wrap(narrative.get(key, "")))
+        if narrative.get("watch_tomorrow"):
+            print("  Watch tomorrow:")
+            for cond in narrative["watch_tomorrow"]:
+                print(_wrap("- " + cond))
+        print(f"  {narrative.get('disclaimer', '')}")
+    elif narrative:
+        print(f"  ANALYST NOTE unavailable: {narrative.get('fallback_reason', '')}")
+    else:
+        print("  ANALYST NOTE: none stored for this day (written by runs after 2026-09-17).")
+    _sep("-")
+    print(f"  {'person':10}{'model':26}{'act':5}{'trigger':24}{'order $':>12}{'equity $':>13}{'pnl %':>8}  mood")
+    for d in sorted(days, key=lambda x: (x.archetype, x.persona_code)):
+        pnl = d.state_after.unrealized_pnl_pct
+        print(f"  {d.persona_code:10}{d.model[:25]:26}{d.order.side.value:5}{d.decision.trigger[:23]:24}"
+              f"{d.order.usd:>12,.0f}{d.state_after.equity_usd:>13,.0f}{(f'{pnl:+.1f}' if pnl is not None else 'n/a'):>8}  {d.state_after.mood}"
+              f"{'  [fallback]' if d.decision.is_fallback else ''}")
+        if args.journals and d.decision.journal:
+            print(_wrap(d.decision.journal, indent="      > "))
+    _sep()
+    return 0
+
+
 async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
     """Score the stored crowd runs. Reads the DB only - zero cost."""
     from ai.evaluation.crowd_record import evaluate_crowd
@@ -1136,6 +1221,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_crowd_command(args)
     if args.command == "crowd-evaluate":
         return await handle_crowd_evaluate_command(args)
+    if args.command == "crowd-day":
+        return await handle_crowd_day_command(args)
     return await handle_analysis_command(args)
 
 

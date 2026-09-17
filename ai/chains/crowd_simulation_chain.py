@@ -20,8 +20,11 @@ from ai.agents.simulation.persona_agent import PersonaAgent
 from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.chains.financial_simulation_chain import _build_market_stats
 from ai.config.ai_settings import AI_SETTINGS
-from ai.config.crowd_config import ARCHETYPE_SPECS, RETAIL_ARCHETYPES
+from ai.config.crowd_config import ARCHETYPE_SPECS, RETAIL_ARCHETYPES, estimate_cost_usd
+from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
+from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
+from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import latest_rsi
 from core.crowd import (
@@ -210,6 +213,117 @@ def sentiment_block(row: DailySentiment | None) -> dict:
     }
 
 
+# ── the analyst (explains the numbers, never votes) ──────────────────────────
+
+MAX_NOTABLE_JOURNALS = 8
+
+
+def build_analyst_payload(
+    record: CrowdRunRecord,
+    day_records: list[PersonaDayRecord],
+    digest: dict[str, str | None] | None,
+    previous: CrowdRunRecord | None,
+) -> dict:
+    """The analyst sees the ledger's numbers and one-line headlines, nothing else."""
+    by_arch: dict[str, list[PersonaDayRecord]] = {}
+    for d in day_records:
+        by_arch.setdefault(d.archetype, []).append(d)
+    cohorts = []
+    for arch in sorted(by_arch):
+        rows = by_arch[arch]
+        pnls = [r.state_after.unrealized_pnl_pct for r in rows if r.state_after.unrealized_pnl_pct is not None]
+        moods: dict[str, int] = {}
+        for r in rows:
+            moods[r.state_after.mood] = moods.get(r.state_after.mood, 0) + 1
+        cohorts.append(
+            {
+                "archetype": arch,
+                "n": len(rows),
+                "buys": sum(1 for r in rows if r.order.side == OrderSide.BUY),
+                "sells": sum(1 for r in rows if r.order.side == OrderSide.SELL),
+                "holds": sum(1 for r in rows if r.order.side == OrderSide.HOLD),
+                "equity_usd": round(sum(r.state_after.equity_usd for r in rows), 2),
+                "avg_unrealized_pnl_pct": round(sum(pnls) / len(pnls), 2) if pnls else None,
+                "moods": moods,
+            }
+        )
+    acted = [d for d in day_records if d.order.side != OrderSide.HOLD and d.decision.journal]
+    held = [d for d in day_records if d.order.side == OrderSide.HOLD and d.decision.journal]
+    notable = (acted + held)[:MAX_NOTABLE_JOURNALS]
+    market = record.payload.get("market", {})
+    sentiment = record.payload.get("sentiment", {})
+    return {
+        "date": record.simulation_date.isoformat(),
+        "symbol": record.symbol,
+        "mode": record.mode,
+        "market": market,
+        "sentiment": sentiment,
+        "newspaper_headlines": (
+            {k: headline_of(v) for k, v in digest.items() if v} if digest else None
+        ),
+        "flows": {
+            "buy_usd": record.buy_usd, "sell_usd": record.sell_usd,
+            "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
+            "crowd_equity_usd": record.crowd_equity_usd, "flow_ratio": record.flow_ratio,
+            "activity_ratio": record.activity_ratio, "heads_buy": record.heads_buy,
+            "heads_sell": record.heads_sell, "heads_hold": record.heads_hold,
+            "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
+            "verdict": record.verdict, "verdict_margin": record.verdict_margin,
+        },
+        "market_maker": {
+            "inventory_btc": round(record.market_maker.inventory_btc, 6),
+            "cash_usd": record.market_maker.cash_usd,
+            "equity_usd": record.market_maker.equity_usd,
+            "fee_income_usd": record.market_maker.fee_income_usd,
+            "equity_change_usd": round(
+                record.market_maker.equity_usd - (previous.market_maker.equity_usd if previous else 0.0), 2
+            ),
+        },
+        "forced_flows": [f.model_dump(mode="json") for f in record.forced_flows],
+        "trap_side": record.trap_side,
+        "cohorts": cohorts,
+        "notable_journals": [
+            {"code": d.persona_code, "archetype": d.archetype, "action": d.order.side.value,
+             "trigger": d.decision.trigger, "journal": d.decision.journal}
+            for d in notable
+        ],
+        "yesterday": (
+            {"date": previous.simulation_date.isoformat(), "verdict": previous.verdict,
+             "net_flow_usd": previous.net_flow_usd, "heads_buy": previous.heads_buy,
+             "heads_sell": previous.heads_sell, "heads_hold": previous.heads_hold,
+             "mm_equity_usd": previous.market_maker.equity_usd}
+            if previous else None
+        ),
+        "warnings": list(record.warnings),
+    }
+
+
+async def narrate_day(
+    record: CrowdRunRecord,
+    day_records: list[PersonaDayRecord],
+    digest: dict[str, str | None] | None,
+    previous: CrowdRunRecord | None,
+    service: CrowdAnalystService | None = None,
+) -> tuple[CrowdNarrative, float]:
+    """One analyst call. Never raises: a failed call returns an empty narrative
+    flagged ``is_fallback`` with the reason, and the day is still stored."""
+    svc = service or CrowdAnalystService(AI_SETTINGS.CROWD_ANALYST_CONFIG)
+    prompt = build_crowd_analyst_prompt(build_analyst_payload(record, day_records, digest, previous))
+    try:
+        narrative = await svc.execute(prompt)
+    except Exception as exc:  # noqa: BLE001 - the numbers are already final
+        logger.warning({"message": "crowd_analyst_failed", "date": str(record.simulation_date), "error": str(exc)[:300]})
+        return CrowdNarrative(is_fallback=True, fallback_reason=str(exc)[:200], model=svc.config.model), 0.0
+    getter = getattr(svc.config.service, "get_last_usage", None)
+    usage = (getter() if callable(getter) else None) or {}
+    cost = estimate_cost_usd(
+        f"openai:{svc.config.model}",
+        int(usage.get("input_tokens") or 0),
+        int(usage.get("output_tokens") or 0),
+    )
+    return narrative, cost
+
+
 # ── the chain ────────────────────────────────────────────────────────────────
 
 async def ensure_population(
@@ -233,8 +347,13 @@ async def run_crowd_day(
     verdict_margin: float = DEFAULT_VERDICT_MARGIN,
     impact_coefficient: float = DEFAULT_IMPACT_COEFFICIENT,
     concurrency: int | None = None,
+    narrate: bool = True,
 ) -> CrowdRunRecord | None:
-    """Run one day and append it. Returns the record, or None when the day has no close."""
+    """Run one day and append it. Returns the record, or None when the day has no close.
+
+    ``narrate`` adds the analyst's note (one gpt-5-mini call) to the row's payload
+    before it is written; the numbers never depend on it.
+    """
     mode = "live" if day == date.today() else "replay"
     warnings: list[str] = []
 
@@ -362,6 +481,21 @@ async def run_crowd_day(
             },
         }
     )
+
+    if narrate:
+        narrative, narrative_cost = await narrate_day(
+            record, day_records, digest, prev_runs[-1] if prev_runs else None
+        )
+        extra_warning = (
+            [f"Analyst note unavailable: {narrative.fallback_reason}"] if narrative.is_fallback else []
+        )
+        record = record.model_copy(
+            update={
+                "payload": {**record.payload, "narrative": narrative.model_dump(mode="json")},
+                "cost_usd": round(record.cost_usd + narrative_cost, 6),
+                "warnings": record.warnings + extra_warning,
+            }
+        )
 
     try:
         await store.append_crowd_run(record, day_records)

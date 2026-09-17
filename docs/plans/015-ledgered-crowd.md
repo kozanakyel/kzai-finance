@@ -44,8 +44,9 @@ nobody's order moves anything. An ensemble of prompts converges on the prompts.
    capital), a computed market-maker book that takes the other side and is marked
    daily, and a computed payoff matrix (forced flow at ±3% / ±5% from the personas'
    own rules). The verdict is `neutral` unless net flow clears a margin of crowd
-   equity. No LLM votes. The market-maker and game-theorist LLM narrators are not
-   part of this plan's chain.
+   equity. No LLM votes. One *analyst* call (gpt-5-mini, medium effort) writes the
+   day's note from the computed numbers only and is stored in the run's payload;
+   it explains and may not forecast or invent a figure (`crowd_analyst_prompt.py`).
 6. **Model as a variable.** Personas are stratified across a pool
    (`gpt-5-mini` low effort, `gpt-5-nano` low effort, `gpt-oss-120b`, `gpt-oss-20b`)
    so per-model behaviour can be grouped. Measured 2026-09-17: all four return
@@ -82,9 +83,8 @@ and against the market; crowd activity (gross flow / equity) against realized
 
 ## Out of scope for this plan
 
-Closed-loop pricing (the crowd's flow moving the price it sees tomorrow), LLM
-narration of the computed book and matrix, the Streamlit pages, on-chain cohort
-fractions, and the part-three commander.
+Closed-loop pricing (the crowd's flow moving the price it sees tomorrow), the
+Streamlit pages, on-chain cohort fractions, and the part-three commander.
 
 ## Files
 

@@ -17,6 +17,7 @@ from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROM
 from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
 from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROMPT
+from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
 from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
 from ai.prompts.reporting.customer_narrative_prompt import CUSTOMER_NARRATIVE_SYSTEM_PROMPT
@@ -166,6 +167,20 @@ class AISettings(BaseModel):
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=24000,
             response_format={"type": "json_object"},
+        )
+    )
+
+    # Plan 015 follow-up: the crowd analyst writes the daily note over the
+    # ledger's numbers. It explains and never votes, so it gets a real writing
+    # model at medium effort; ~$0.003/day.
+    CROWD_ANALYST_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=MIN_COMPLETION_TOKENS,
+            response_format={"type": "json_object"},
+            reasoning_effort="medium",
         )
     )
 

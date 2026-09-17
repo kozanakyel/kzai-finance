@@ -1,0 +1,111 @@
+"""Crowd analyst: payload shape, parsing, and the never-raise rule — free tier, mocked LLM."""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+from uuid import uuid4
+
+import pytest
+
+from ai.chains.crowd_simulation_chain import build_analyst_payload, narrate_day
+from ai.config.ai_settings import LLMModelServiceConfig
+from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
+from ai.schemas.simulation.crowd_narrative import FIXED_DISCLAIMER
+from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
+from core.crowd import apply_order, initial_state
+from core.domain.crowd import (
+    ArchetypeSpec,
+    CrowdRunRecord,
+    ForcedFlow,
+    MarketMakerBook,
+    OrderSide,
+    Persona,
+    PersonaDayRecord,
+    PersonaDecision,
+)
+from core.llm.interfaces import IChatCompletionModel
+
+
+class _FakeLLM(IChatCompletionModel):
+    def __init__(self, reply: str | Exception) -> None:
+        self.reply = reply
+        self.calls: list[dict[str, Any]] = []
+
+    async def create_chat_completion(self, **kwargs: Any) -> str:
+        self.calls.append(kwargs)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply
+
+    async def stream_chat_completion(self, *a, **k):  # pragma: no cover
+        yield ""
+
+    def get_last_usage(self) -> dict:
+        return {"input_tokens": 3000, "output_tokens": 700}
+
+
+def _service(reply) -> CrowdAnalystService:
+    cfg = LLMModelServiceConfig(service=_FakeLLM(reply), system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
+                                model="gpt-5-mini", max_tokens=100, response_format={"type": "json_object"},
+                                reasoning_effort="medium")
+    return CrowdAnalystService(cfg)
+
+
+def _day(run_id, code, arch, action, journal, price=50_000.0):
+    persona = Persona(population_id="t", persona_code=code, symbol="BTCUSDT", archetype=arch,
+                      model_provider="openai", model="gpt-5-nano", initial_cash_usd=10_000, initial_btc_fraction=0.5)
+    spec = ArchetypeSpec(archetype=arch, max_buy_pct_cash=90, max_sell_pct_holdings=100)
+    before = initial_state(persona, price)
+    dec = PersonaDecision(trigger="x" if action != "HOLD" else "none", action=OrderSide(action), size_pct=20 if action != "HOLD" else 0, journal=journal)
+    after, order = apply_order(before, dec, price, spec, date(2026, 9, 17))
+    return PersonaDayRecord(run_id=run_id, population_id="t", persona_code=code, symbol="BTCUSDT",
+                            simulation_date=date(2026, 9, 17), archetype=arch, model="openai:gpt-5-nano",
+                            state_before=before, decision=dec, order=order, state_after=after)
+
+
+def _run(**over) -> CrowdRunRecord:
+    base = dict(population_id="t", symbol="BTCUSDT", simulation_date=date(2026, 9, 17), close=50_000.0,
+                buy_usd=1000, sell_usd=0, net_flow_usd=1000, gross_flow_usd=1000, crowd_equity_usd=20_000,
+                flow_ratio=0.05, activity_ratio=0.05, heads_buy=1, heads_sell=0, heads_hold=1,
+                headcount_herding=0.5, capital_herding=1.0, verdict="bullish", verdict_margin=0.01,
+                market_maker=MarketMakerBook(inventory_btc=-0.02, cash_usd=1001, equity_usd=1.0),
+                forced_flows=[ForcedFlow(shock_pct=-3.0, forced_sell_usd=500, n_forced_sellers=1)],
+                trap_side="longs_exposed",
+                payload={"market": {"close": 50_000, "rsi": 55}, "sentiment": {"overall": 0.1}})
+    base.update(over)
+    return CrowdRunRecord(**base)
+
+
+def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> None:
+    run = _run()
+    days = [_day(run.run_id, "FOMO-01", "fomo_trader", "BUY", "chasing +5%"),
+            _day(run.run_id, "METH-01", "methodical_investor", "HOLD", "nothing fired")]
+    digest = {"social_pulse": "Feed is euphoric. Second sentence that must not leak.", "macro_economic": None}
+    prev = _run(verdict="neutral", net_flow_usd=0, simulation_date=date(2026, 9, 16))
+    p = build_analyst_payload(run, days, digest, prev)
+    assert p["flows"]["verdict"] == "bullish" and p["trap_side"] == "longs_exposed"
+    assert p["newspaper_headlines"] == {"social_pulse": "Feed is euphoric"}
+    assert p["yesterday"]["verdict"] == "neutral"
+    cohorts = {c["archetype"]: c for c in p["cohorts"]}
+    assert cohorts["fomo_trader"]["buys"] == 1 and cohorts["methodical_investor"]["holds"] == 1
+    assert p["notable_journals"][0]["code"] == "FOMO-01", "people who acted come first"
+    assert p["market_maker"]["equity_change_usd"] == pytest.approx(1.0 - 1.0)
+    assert "Second sentence" not in str(p)
+
+
+async def test_service_parses_and_pins_the_disclaimer() -> None:
+    svc = _service('{"market_maker_read":"book is short 0.02 BTC","game_theory_read":"longs exposed at -3%","crowd_read":"one chaser","what_changed":"first day","watch_tomorrow":"if -3%, FOMO-01 capitulation fires","disclaimer":"whatever"}')
+    n = await svc.execute("{}")
+    assert n.market_maker_read.startswith("book")
+    assert n.watch_tomorrow == ["if -3%, FOMO-01 capitulation fires"]
+    assert n.disclaimer == FIXED_DISCLAIMER
+    assert svc.config.service.calls[-1]["reasoning_effort"] == "medium"
+
+
+async def test_narrate_day_never_raises_and_prices_the_call() -> None:
+    run = _run()
+    days = [_day(run.run_id, "FOMO-01", "fomo_trader", "BUY", "in")]
+    ok, cost = await narrate_day(run, days, None, None, service=_service('{"market_maker_read":"a","game_theory_read":"b","crowd_read":"c","what_changed":"d","watch_tomorrow":[]}'))
+    assert ok.is_fallback is False and cost > 0
+    bad, cost = await narrate_day(run, days, None, None, service=_service(RuntimeError("429 no credits")))
+    assert bad.is_fallback is True and "429" in bad.fallback_reason and cost == 0.0
