@@ -31,7 +31,7 @@ class GroqService(IChatCompletionModel):
     def __init__(
         self,
         client: AsyncGroq | None = None,
-        default_model: str = settings.groq_model or GroqModelEnums.LLAMA_3_3_70B,
+        default_model: str = settings.groq_model or GroqModelEnums.GPT_OSS_120B,
     ):
         self.client = client or AsyncGroq(api_key=settings.groq_api_key)
         self.default_model = default_model

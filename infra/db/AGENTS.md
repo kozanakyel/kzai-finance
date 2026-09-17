@@ -12,3 +12,5 @@ All PostgreSQL persistence: ORM models, repositories, Unit of Work, the `DataSto
 6. **`settings.database_url` auto-prepends the `+asyncpg` driver** — pass a plain `postgresql://` connection string; the connection host lives in `.env`, not in code or docs.
 7. **Never call `create_all` in production paths** other than `DataStore.initialize()`.
 8. **Tests use `NullPool`** (via `session.py`) to prevent connection leaks against the pooled Supabase host. The database tier is opt-in: `pytest --run-db`.
+
+9. **Plan 015 tables.** `personas` is a per-population upsert table keyed `(population_id, persona_code)` — a population is minted once and reused. `crowd_runs` and `persona_days` are **append-only** exactly like `simulation_runs` (UUID PK, non-unique `(symbol, simulation_date)` index, conflict target the UUID, `on_conflict_do_nothing`). `persona_days.run_id` is a FK to `crowd_runs` with cascade; a persona's current wallet is its newest row (`fetch_latest_states` resolves same-day duplicates by the run's `generated_at`, the newest wins — the same "latest run per day" policy the evaluator uses). All three carry RLS with no policies (migration `20260917_0009`).

@@ -1,16 +1,20 @@
 """PostgreSQL repository implementations."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Iterable
+from uuid import UUID
 
 from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
+    ICrowdRunRepository,
     INewspaperRepository,
+    IPersonaRepository,
     IPriceRepository,
     ISentimentRepository,
     ISimulationRepository,
@@ -18,13 +22,17 @@ from core.domain.repositories import (
 from core.domain.simulation_record import SimulationRunRecord
 from core.exceptions.errors import NotFoundError
 from infra.db.mappers import (
+    crowd_mapper,
     newspaper_mapper,
     price_mapper,
     sentiment_mapper,
     simulation_mapper,
 )
 from infra.db.models import (
+    CrowdRunORM,
     DailyNewspaperORM,
+    PersonaDayORM,
+    PersonaORM,
     PriceORM,
     SentimentORM,
     SimulationORM,
@@ -438,3 +446,161 @@ class SimulationRepository(ISimulationRepository):
         for row in rows:
             await self._session.delete(row)
         await self._session.flush()
+
+
+# ── Plan 015: the ledgered crowd ────────────────────────────────────────────
+
+
+class PersonaRepository(IPersonaRepository):
+    """Per-population upsert table: a population is generated once and reused."""
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def fetch_population(self, population_id: str) -> list[Persona]:
+        stmt = (
+            select(PersonaORM)
+            .where(PersonaORM.population_id == population_id)
+            .order_by(PersonaORM.archetype.asc(), PersonaORM.persona_code.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.persona_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def upsert_many(self, personas: Iterable[Persona]) -> None:
+        rows = [crowd_mapper.persona_domain_to_orm_dict(p) for p in personas]
+        if not rows:
+            return
+        stmt = insert(PersonaORM).values(rows)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[PersonaORM.population_id, PersonaORM.persona_code],
+            set_={
+                k: getattr(stmt.excluded, k)
+                for k in rows[0].keys()
+                if k not in ("population_id", "persona_code")
+            },
+        )
+        await self._session.execute(stmt)
+
+    async def list_populations(self, symbol: str) -> list[str]:
+        stmt = (
+            select(PersonaORM.population_id)
+            .where(PersonaORM.symbol == symbol)
+            .distinct()
+            .order_by(PersonaORM.population_id.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [row[0] for row in result.all()]
+
+
+class CrowdRunRepository(ICrowdRunRepository):
+    """Append-only run log plus its per-persona rows. Conflict target is the UUID."""
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def append_run(
+        self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
+    ) -> None:
+        run_stmt = insert(CrowdRunORM).values([crowd_mapper.crowd_run_domain_to_orm_dict(run)])
+        run_stmt = run_stmt.on_conflict_do_nothing(index_elements=[CrowdRunORM.run_id])
+        await self._session.execute(run_stmt)
+        rows = [crowd_mapper.persona_day_domain_to_orm_dict(d) for d in persona_days]
+        if rows:
+            day_stmt = insert(PersonaDayORM).values(rows)
+            day_stmt = day_stmt.on_conflict_do_nothing(index_elements=[PersonaDayORM.id])
+            await self._session.execute(day_stmt)
+
+    async def fetch_runs(
+        self,
+        population_id: str,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[CrowdRunRecord]:
+        stmt = (
+            select(CrowdRunORM)
+            .where(
+                and_(
+                    CrowdRunORM.population_id == population_id,
+                    CrowdRunORM.symbol == symbol,
+                    CrowdRunORM.simulation_date >= start_date,
+                    CrowdRunORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(CrowdRunORM.simulation_date.asc(), CrowdRunORM.generated_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.crowd_run_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def fetch_all_runs(self, population_id: str, symbol: str) -> list[CrowdRunRecord]:
+        stmt = (
+            select(CrowdRunORM)
+            .where(
+                and_(
+                    CrowdRunORM.population_id == population_id,
+                    CrowdRunORM.symbol == symbol,
+                )
+            )
+            .order_by(CrowdRunORM.simulation_date.asc(), CrowdRunORM.generated_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.crowd_run_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def fetch_persona_days(self, run_id: UUID) -> list[PersonaDayRecord]:
+        stmt = (
+            select(PersonaDayORM)
+            .where(PersonaDayORM.run_id == run_id)
+            .order_by(PersonaDayORM.persona_code.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.persona_day_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def fetch_latest_states(
+        self,
+        population_id: str,
+        symbol: str,
+        before_date: date,
+    ) -> dict[str, PersonaDayRecord]:
+        """Each persona's newest row strictly before ``before_date``.
+
+        The newest run of the newest day wins, so a day that was run twice hands
+        the *later* run's wallets forward — the same "latest run per day" policy
+        the evaluator applies.
+        """
+        stmt = (
+            select(PersonaDayORM, CrowdRunORM.generated_at)
+            .join(CrowdRunORM, CrowdRunORM.run_id == PersonaDayORM.run_id)
+            .where(
+                and_(
+                    PersonaDayORM.population_id == population_id,
+                    PersonaDayORM.symbol == symbol,
+                    PersonaDayORM.simulation_date < before_date,
+                )
+            )
+            .order_by(PersonaDayORM.simulation_date.asc(), CrowdRunORM.generated_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        latest: dict[str, PersonaDayRecord] = {}
+        best: dict[str, tuple[date, datetime]] = {}
+        for row, generated_at in result.all():
+            key = (row.simulation_date, generated_at)
+            if row.persona_code not in best or key >= best[row.persona_code]:
+                best[row.persona_code] = key
+                latest[row.persona_code] = crowd_mapper.persona_day_orm_to_domain(row)
+        return latest
+
+    async def fetch_days_for_population(
+        self, population_id: str, symbol: str
+    ) -> list[PersonaDayRecord]:
+        stmt = (
+            select(PersonaDayORM)
+            .where(
+                and_(
+                    PersonaDayORM.population_id == population_id,
+                    PersonaDayORM.symbol == symbol,
+                )
+            )
+            .order_by(PersonaDayORM.simulation_date.asc(), PersonaDayORM.persona_code.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.persona_day_orm_to_domain(r) for r in result.scalars().all()]

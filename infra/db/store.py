@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from datetime import date
+from uuid import UUID
 from typing import Iterable
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine
@@ -138,4 +140,70 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.prices is not None
             rows = await uow.prices.fetch_all(symbol)
+        return rows
+
+    # ── Plan 015: the ledgered crowd ────────────────────────────────────────
+
+    async def fetch_personas(self, population_id: str) -> list[Persona]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.personas is not None
+            rows = await uow.personas.fetch_population(population_id)
+        return rows
+
+    async def upsert_personas(self, personas: Iterable[Persona]) -> None:
+        await self._ensure_initialized()
+        items = list(personas)
+        async with self.uow_factory() as uow:
+            assert uow.personas is not None
+            await uow.personas.upsert_many(items)
+
+    async def append_crowd_run(
+        self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
+    ) -> None:
+        await self._ensure_initialized()
+        items = list(persona_days)
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_run(run, items)
+
+    async def fetch_crowd_runs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_runs(population_id, symbol, start_date, end_date)
+        return rows
+
+    async def fetch_all_crowd_runs(self, population_id: str, symbol: str) -> list[CrowdRunRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_all_runs(population_id, symbol)
+        return rows
+
+    async def fetch_persona_days(self, run_id: UUID) -> list[PersonaDayRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_persona_days(run_id)
+        return rows
+
+    async def fetch_latest_persona_states(
+        self, population_id: str, symbol: str, before_date: date
+    ) -> dict[str, PersonaDayRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_latest_states(population_id, symbol, before_date)
+        return rows
+
+    async def fetch_population_days(
+        self, population_id: str, symbol: str
+    ) -> list[PersonaDayRecord]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_days_for_population(population_id, symbol)
         return rows

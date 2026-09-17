@@ -4,7 +4,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from datetime import date
 from typing import Iterable
+from uuid import UUID
 
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 
@@ -245,4 +247,101 @@ class IDataStore(ABC):
     @abstractmethod
     async def fetch_all_prices(self, symbol: str) -> list[DailyPrice]:
         """Full price history — the evaluator labels realized direction from it."""
+        raise NotImplementedError
+
+    # ── Plan 015: the ledgered crowd ────────────────────────────────────────
+
+    @abstractmethod
+    async def fetch_personas(self, population_id: str) -> list[Persona]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_personas(self, personas: Iterable[Persona]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_crowd_run(
+        self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_crowd_runs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all_crowd_runs(self, population_id: str, symbol: str) -> list[CrowdRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_days(self, run_id: UUID) -> list[PersonaDayRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest_persona_states(
+        self, population_id: str, symbol: str, before_date: date
+    ) -> dict[str, PersonaDayRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_population_days(
+        self, population_id: str, symbol: str
+    ) -> list[PersonaDayRecord]:
+        raise NotImplementedError
+
+
+# ── Plan 015: the ledgered crowd ────────────────────────────────────────────
+
+
+class IPersonaRepository(ABC):
+    """Who exists in a population — a per-population upsert table."""
+
+    @abstractmethod
+    async def fetch_population(self, population_id: str) -> list[Persona]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_many(self, personas: Iterable[Persona]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def list_populations(self, symbol: str) -> list[str]:
+        raise NotImplementedError
+
+
+class ICrowdRunRepository(ABC):
+    """Append-only crowd run log with its per-persona rows."""
+
+    @abstractmethod
+    async def append_run(
+        self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_runs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_all_runs(self, population_id: str, symbol: str) -> list[CrowdRunRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_days(self, run_id: UUID) -> list[PersonaDayRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest_states(
+        self, population_id: str, symbol: str, before_date: date
+    ) -> dict[str, PersonaDayRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_days_for_population(
+        self, population_id: str, symbol: str
+    ) -> list[PersonaDayRecord]:
         raise NotImplementedError

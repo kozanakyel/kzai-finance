@@ -258,6 +258,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Root directory for artifacts (default: outputs/customer_reports)",
     )
 
+    # Plan 015: the ledgered crowd.
+    crowd_parser = subparsers.add_parser(
+        "crowd",
+        help="Run the ledgered 36-person crowd for one day or a replay range (plan 015). "
+             "Papers are never created here: past days replay the paper stored on that day.",
+    )
+    crowd_parser.add_argument("--symbol", default=settings.default_symbol)
+    crowd_parser.add_argument("--date", type=_parse_date, default=date.today())
+    crowd_parser.add_argument("--replay-from", type=_parse_date, default=None,
+                              help="First day of a replay range (inclusive). Requires --replay-to.")
+    crowd_parser.add_argument("--replay-to", type=_parse_date, default=None,
+                              help="Last day of a replay range (inclusive).")
+    crowd_parser.add_argument("--population", default="btc-v1",
+                              help="Population id; minted on first use (default: %(default)s)")
+    crowd_parser.add_argument("--seed", type=int, default=42)
+    crowd_parser.add_argument("--skip-if-exists", action="store_true",
+                              help="Skip days that already have a crowd run for this population.")
+
+    crowd_eval_parser = subparsers.add_parser(
+        "crowd-evaluate",
+        help="Score stored crowd runs: cohort P&L, market-maker book, activity vs realized "
+             "moves, verdict with denominator (zero LLM cost).",
+    )
+    crowd_eval_parser.add_argument("--symbol", default=settings.default_symbol)
+    crowd_eval_parser.add_argument("--population", default="btc-v1")
+
     return parser
 
 
@@ -269,7 +295,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args_list = sys.argv[1:]
     if not args_list or args_list[0] not in {
         "analysis", "report", "simulation", "newspaper", "metrics", "evaluate",
-        "weekly-report", "customer-report",
+        "weekly-report", "customer-report", "crowd", "crowd-evaluate",
     }:
         args_list = ["analysis", *args_list]
     return build_parser().parse_args(args_list)
@@ -973,6 +999,110 @@ async def handle_customer_report_command(
     _sep()
 
 
+async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
+    """Run the ledgered crowd (plan 015) for one day or a replay range."""
+    from datetime import timedelta
+
+    from ai.chains.crowd_simulation_chain import run_crowd_day
+
+    store = store or DataStore()
+    await store.initialize()
+
+    if (args.replay_from is None) != (args.replay_to is None):
+        print("--replay-from and --replay-to must be given together")
+        return 1
+    if args.replay_from is not None:
+        if args.replay_to >= date.today():
+            print("replay range must end before today (today is a live run: use --date)")
+            return 1
+        days = [args.replay_from + timedelta(days=i) for i in range((args.replay_to - args.replay_from).days + 1)]
+    else:
+        days = [args.date]
+
+    total_cost = 0.0
+    failures = 0
+    _sep()
+    print(f"  CROWD  {args.symbol}  population={args.population}  days={len(days)}")
+    _sep()
+    for day in days:
+        if args.skip_if_exists:
+            existing = await store.fetch_crowd_runs(args.population, args.symbol, day, day)
+            if existing:
+                print(f"  {day}  skip - {len(existing)} run(s) stored")
+                continue
+        record = await run_crowd_day(args.symbol, day, store, population_id=args.population, seed=args.seed)
+        if record is None:
+            print(f"  {day}  no close stored - skipped")
+            continue
+        total_cost += record.cost_usd
+        stored = not any(w.startswith("NOT STORED") for w in record.warnings)
+        if not stored:
+            failures += 1
+        print(
+            f"  {day}  {record.mode:6} verdict={record.verdict:8} net=${record.net_flow_usd:>12,.0f} "
+            f"gross=${record.gross_flow_usd:>12,.0f} B/S/H={record.heads_buy}/{record.heads_sell}/{record.heads_hold} "
+            f"fb={record.n_fallback} mm_eq=${record.market_maker.equity_usd:>10,.0f} "
+            f"trap={record.trap_side:14} cost=${record.cost_usd:.4f}{'' if stored else '  NOT STORED'}"
+        )
+        for w in record.warnings:
+            if not w.startswith("Newspaper sections unavailable"):
+                print(f"      - {w}")
+    _sep("-")
+    print(f"  total est. cost ${total_cost:.4f}   persist failures={failures}")
+    _sep()
+    return 1 if failures else 0
+
+
+async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
+    """Score the stored crowd runs. Reads the DB only - zero cost."""
+    from ai.evaluation.crowd_record import evaluate_crowd
+
+    store = DataStore()
+    await store.initialize()
+    runs = await store.fetch_all_crowd_runs(args.population, args.symbol)
+    if not runs:
+        print(f"No stored crowd runs for {args.symbol} / {args.population}. Run `main.py crowd` first.")
+        return 0
+    days = await store.fetch_population_days(args.population, args.symbol)
+    prices = await store.fetch_all_prices(args.symbol)
+    report = evaluate_crowd(runs, days, prices)
+
+    def pct(v):
+        return "n/a" if v is None else f"{v:+.2f}%"
+
+    _sep()
+    print(f"  CROWD TRACK RECORD  {report.symbol}  population={report.population_id}")
+    _sep()
+    print(f"  Runs stored       : {report.n_runs}   days scored (latest per day): {report.n_days_scored}   modes: {report.mode_counts}")
+    print(f"  Window            : {report.first_day} -> {report.last_day}")
+    print(f"  Crowd equity      : ${report.crowd_start_equity_usd:,.0f} -> ${report.crowd_end_equity_usd:,.0f}  "
+          f"({pct(report.crowd_pnl_pct)})   buy-and-hold over the window: {pct(report.buy_and_hold_pct)}")
+    print(f"  Market maker book : P&L ${report.mm_pnl_usd:,.0f}  (fees ${report.mm_fee_income_usd:,.0f})")
+    print(f"  Est. LLM cost     : ${report.total_cost_usd:.4f}")
+    _sep("-")
+    print("  Cohort P&L (marked to real closes)")
+    print(f"  {'archetype':22}{'n':>3}{'start $':>13}{'end $':>13}{'pnl %':>9}{'buy':>6}{'sell':>6}{'hold':>6}{'fb':>4}")
+    for c in report.cohorts:
+        pnl = "n/a" if c.pnl_pct is None else f"{c.pnl_pct:.2f}"
+        print(f"  {c.archetype:22}{c.n_personas:>3}{c.start_equity_usd:>13,.0f}{c.end_equity_usd:>13,.0f}"
+              f"{pnl:>9}{c.n_buys:>6}{c.n_sells:>6}{c.n_holds:>6}{c.n_fallback:>4}")
+    _sep("-")
+    print(f"  Correlations (n={report.n_corr} days with a next close)")
+    print(f"    activity vs |next-day return| : {report.corr_activity_absret}")
+    print(f"    net flow vs next-day return   : {report.corr_flow_nextret}")
+    print(f"    implied move vs real move     : {report.corr_implied_real}")
+    _sep("-")
+    print(f"  Verdict (secondary, +/-1% band, 1 day): hit {_fmt_rate(report.verdict_hit_rate)} of n={report.verdict_n}   "
+          f"always-neutral baseline {_fmt_rate(report.neutral_baseline)}   spread {report.verdict_spread}")
+    _sep("-")
+    print("  Per model")
+    for m in report.models:
+        print(f"    {m.model:28} n={m.n_decisions:4} fallback={m.n_fallback:3} shares={m.action_shares} "
+              f"latency={m.mean_latency_s}s cost=${m.cost_usd:.4f}")
+    _sep()
+    return 0
+
+
 async def main_async(argv: Sequence[str] | None = None):
     import os
     from dotenv import load_dotenv
@@ -1002,6 +1132,10 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_weekly_report_command(args)
     if args.command == "customer-report":
         return await handle_customer_report_command(args)
+    if args.command == "crowd":
+        return await handle_crowd_command(args)
+    if args.command == "crowd-evaluate":
+        return await handle_crowd_evaluate_command(args)
     return await handle_analysis_command(args)
 
 

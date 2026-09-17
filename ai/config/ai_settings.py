@@ -33,6 +33,8 @@ class LLMModelServiceConfig(BaseModel):
     model: str
     max_tokens: int
     response_format: Any = None
+    # gpt-5 family only: 'minimal' | 'low' | 'medium' | 'high'. None = provider default.
+    reasoning_effort: str | None = None
 
     model_config = {"arbitrary_types_allowed": True}
 
@@ -167,6 +169,39 @@ class AISettings(BaseModel):
         )
     )
 
+    # ── Plan 015: persona model pool ─────────────────────────────────────────
+    # Each persona is pinned to one pool entry (its `model_key`). Configs are minted
+    # per agent by `persona_config()` so token usage is read per instance, not off
+    # a shared client that 36 concurrent calls would race on. Measured 2026-09-17:
+    # every entry returns correct JSON and the mechanically-correct trigger on real
+    # days at these settings; gpt-5 at "minimal" effort does not.
+    PERSONA_CALL_MAX_TOKENS: int = 3000
+    PERSONA_CONCURRENCY_LIMIT: int = 10
+
+    def persona_config(self, model_key: str) -> LLMModelServiceConfig:
+        provider, model = model_key.split(":", 1)
+        if provider == "openai":
+            return LLMModelServiceConfig(
+                service=_make_openai(),
+                system_prompt="",  # set per archetype by PersonaAgent
+                model=model,
+                max_tokens=self.PERSONA_CALL_MAX_TOKENS,
+                response_format={"type": "json_object"},
+                reasoning_effort="low",
+            )
+        if provider == "groq":
+            # gpt-oss-20b is parsed from text: Groq's JSON validator rejected
+            # valid answers from it under prompt ambiguity, the model itself did not.
+            json_mode = model != "openai/gpt-oss-20b"
+            return LLMModelServiceConfig(
+                service=_make_groq(),
+                system_prompt="",
+                model=model,
+                max_tokens=1200,
+                response_format={"type": "json_object"} if json_mode else None,
+            )
+        raise ValueError(f"unknown persona model provider in {model_key!r}")
+
     model_config = {"arbitrary_types_allowed": True}
 
 
@@ -180,6 +215,11 @@ def _make_perplexity():
 def _make_openai():
     from infra.llm.openai_service import OpenAIService
     return OpenAIService()
+
+
+def _make_groq():
+    from infra.llm.groq_service import GroqService
+    return GroqService()
 
 
 # Instantiate once — import this everywhere

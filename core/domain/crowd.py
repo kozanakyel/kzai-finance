@@ -1,0 +1,204 @@
+"""Domain models for the ledgered crowd (plan 015).
+
+A *persona* is one named person in a simulated market population. Unlike the six
+archetype cohorts of the original chain, a persona carries money forward: cash, BTC,
+an average entry, a P&L, a mood. The language model only ever returns an *order*;
+everything after the order is arithmetic in ``core/crowd/ledger.py``.
+
+``core`` may not import ``ai`` or ``infra``, so every model here is plain pydantic and
+the archetype behaviour that the ledger needs (size caps, forced-flow rules) travels
+as an ``ArchetypeSpec`` value object instead of being looked up.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+from enum import Enum
+from typing import Optional
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, Field
+
+
+class OrderSide(str, Enum):
+    BUY = "BUY"
+    SELL = "SELL"
+    HOLD = "HOLD"
+
+
+class ReadDepth(str, Enum):
+    FULL = "full"
+    HEADLINES = "headlines"
+
+
+class ArchetypeSpec(BaseModel):
+    """The part of an archetype the *ledger* needs — never the prompt text.
+
+    ``max_buy_pct_cash`` / ``max_sell_pct_holdings`` cap what an order may move in
+    one day regardless of what the model asked for. ``forced_sell_pct`` and
+    ``chase_pct`` drive the computed payoff matrix: the share of holdings a member
+    dumps when a shock pushes them past their loss tolerance, and the share of cash
+    a member chases with when a shock runs away from them.
+    """
+
+    archetype: str
+    max_buy_pct_cash: float = Field(ge=0.0, le=100.0)
+    max_sell_pct_holdings: float = Field(ge=0.0, le=100.0)
+    forced_sell_pct: float = Field(ge=0.0, le=100.0, default=0.0)
+    chase_pct: float = Field(ge=0.0, le=100.0, default=0.0)
+
+
+class Persona(BaseModel):
+    """One person in the population. Generated once, persisted, reused every day."""
+
+    population_id: str
+    persona_code: str            # "FOMO-03", "WHALE-01"
+    symbol: str
+    archetype: str               # FinancialPersonalityType.value
+    model_provider: str          # "openai" | "groq"
+    model: str
+    reasoning_effort: Optional[str] = None
+    traits: dict = Field(default_factory=dict)
+    # section -> "full" | "headlines". Sections absent here are not seen at all.
+    reads: dict[str, str] = Field(default_factory=dict)
+    sees_whale_alert: bool = True
+    sees_retail_chatter: bool = False
+    initial_cash_usd: float = Field(ge=0.0)
+    initial_btc_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    @property
+    def model_key(self) -> str:
+        return f"{self.model_provider}:{self.model}"
+
+
+class PersonaState(BaseModel):
+    """A wallet plus the behavioural state the ledger derives from it.
+
+    Nullable fields are null when unmeasured: ``avg_entry`` and
+    ``unrealized_pnl_pct`` are null while the person holds nothing.
+    """
+
+    cash_usd: float = Field(ge=0.0)
+    btc_units: float = Field(ge=0.0)
+    avg_entry: Optional[float] = None
+    unrealized_pnl_pct: Optional[float] = None
+    realized_pnl_usd: float = 0.0
+    equity_usd: float = 0.0
+    peak_equity_usd: float = 0.0
+    drawdown_pct: float = 0.0
+    days_in_position: int = 0
+    losing_streak: int = 0
+    regret_flag: bool = False
+    last_sale_price: Optional[float] = None
+    last_sale_date: Optional[date] = None
+    mood: str = "neutral"
+    last_actions: list[str] = Field(default_factory=list)   # newest last, max 3
+    journal: list[str] = Field(default_factory=list)        # newest last, max 5
+
+
+class PersonaDecision(BaseModel):
+    """What the model answered, validated. ``is_fallback`` marks a failed call."""
+
+    trigger: str = "none"
+    action: OrderSide = OrderSide.HOLD
+    size_pct: float = Field(ge=0.0, le=100.0, default=0.0)
+    confidence: float = Field(ge=0.0, le=1.0, default=0.0)
+    journal: str = ""
+    is_fallback: bool = False
+    fallback_reason: str = ""
+
+
+class PersonaOrder(BaseModel):
+    """The executed order after caps. Signed: positive = the person bought."""
+
+    side: OrderSide
+    usd: float = 0.0      # +bought, -sold (notional at price)
+    btc: float = 0.0      # +bought, -sold
+    price: float
+    requested_pct: float = 0.0
+    executed_pct: float = 0.0
+    capped: bool = False
+    fee_usd: float = 0.0
+
+
+class PersonaDayRecord(BaseModel):
+    """One persona on one run day: state before, what it saw, what it did, state after."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: UUID
+    population_id: str
+    persona_code: str
+    symbol: str
+    simulation_date: date
+    archetype: str
+    model: str
+    state_before: PersonaState
+    input_hash: str = ""
+    decision: PersonaDecision
+    order: PersonaOrder
+    state_after: PersonaState
+    latency_s: float = 0.0
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+
+
+class MarketMakerBook(BaseModel):
+    """The computed liquidity provider: it takes the other side of net crowd flow."""
+
+    inventory_btc: float = 0.0
+    cash_usd: float = 0.0
+    equity_usd: float = 0.0
+    fee_income_usd: float = 0.0
+
+
+class ForcedFlow(BaseModel):
+    """Payoff matrix cell: what the crowd's own rules would force at a price shock."""
+
+    shock_pct: float
+    forced_sell_usd: float = 0.0
+    forced_buy_usd: float = 0.0
+    n_forced_sellers: int = 0
+    n_forced_buyers: int = 0
+
+
+class CrowdRunRecord(BaseModel):
+    """One crowd run (one population, one symbol, one day). Append-only."""
+
+    run_id: UUID = Field(default_factory=uuid4)
+    population_id: str
+    symbol: str
+    simulation_date: date
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    mode: str = "live"                # "live" | "replay"
+    close: float
+
+    n_personas: int = 0
+    n_called: int = 0
+    n_fallback: int = 0
+
+    buy_usd: float = 0.0
+    sell_usd: float = 0.0
+    net_flow_usd: float = 0.0
+    gross_flow_usd: float = 0.0
+    crowd_equity_usd: float = 0.0
+    flow_ratio: float = 0.0            # net_flow_usd / crowd_equity_usd
+    activity_ratio: float = 0.0        # gross_flow_usd / crowd_equity_usd
+
+    heads_buy: int = 0
+    heads_sell: int = 0
+    heads_hold: int = 0
+    headcount_herding: Optional[float] = None    # (buyers - sellers) / N
+    capital_herding: Optional[float] = None      # (buy_usd - sell_usd) / gross
+    crowd_implied_move_pct: Optional[float] = None
+
+    verdict: str = "neutral"
+    verdict_margin: float = 0.0
+
+    market_maker: MarketMakerBook = Field(default_factory=MarketMakerBook)
+    forced_flows: list[ForcedFlow] = Field(default_factory=list)
+    trap_side: str = "none"            # "longs_exposed" | "shorts_exposed" | "none"
+
+    cost_usd: float = 0.0
+    warnings: list[str] = Field(default_factory=list)
+    payload: dict = Field(default_factory=dict)

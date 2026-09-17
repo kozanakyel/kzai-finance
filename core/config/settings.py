@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"
     xai_model: str = "grok-4.20-reasoning"
-    groq_model: str = "llama-3.3-70b-versatile"
+    # llama-3.3-70b-versatile was retired by Groq for non-enterprise accounts on
+    # 2026-08-16; gpt-oss-120b is the production replacement.
+    groq_model: str = "openai/gpt-oss-120b"
 
     # Pipeline defaults
     fetch_days: int = 7

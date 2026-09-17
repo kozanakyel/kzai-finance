@@ -1,4 +1,4 @@
-# KZAI — Architecture (post-reset, 2026-08-15)
+# KZAI — Architecture (reset 2026-08-15 · ledgered crowd 2026-09-17)
 
 > **We don't predict the market. We simulate the people in it.**
 > Core = the behavioral simulation. Nothing else.
@@ -7,10 +7,12 @@ This is the single living architecture document. Everything the project used to 
 (XGBoost prediction, numeric population engine, GA calibration, engine versioning,
 baseline scoring) was measured against reality and removed — the measurement is
 preserved in [notes/2026-08-14-reality-audit.md](notes/2026-08-14-reality-audit.md).
-What remains is the part that produces something no indicator can: **six behavioral
-minds reading the same day differently, an adversarial market-maker/game-theory
-read on who gets trapped, and an honest daily log compared against what the market
-then actually did.**
+What remains is the part that produces something no indicator can: **a crowd of
+named people with money, reading the same day differently, whose orders a ledger
+applies at the real close, and an honest daily log compared against what the market
+then actually did.** The six-archetype chain that ran from July to September 2026 is
+kept below as *legacy* — measured, retired from the schedule on 2026-09-17, and
+replaced by the ledgered crowd of plan 015 (`plans/015-ledgered-crowd.md`).
 
 ---
 
@@ -18,11 +20,11 @@ then actually did.**
 
 | Question | Answer |
 | :--- | :--- |
-| What is this? | A daily behavioral market simulation for BTC: six investor archetypes + market maker + game theorist reason over the same curated newspaper and market context. |
-| What does it output? | A structured `SimulationResult`: short/medium bias, confidence, buy/sell/hold pressure, capital-weighted herding, trap probability, liquidity-hunt zone, scenarios, and an invalidation condition — persisted append-only, one row per day. |
-| What is it compared against? | Realized closes, directly. Simulation said X, market did Y — that is the whole scoring model. |
+| What is this? | A daily behavioral market simulation for BTC: 36 named people minted from six archetypes, each with a wallet carried forward, reading their own pages of the curated newspaper and placing orders that a ledger applies at the real close. |
+| What does it output? | One `crowd_runs` row per day (dollar flows by heads and capital, computed market-maker book, computed payoff matrix, verdict that is neutral unless flow clears a margin) plus 36 `persona_days` rows (wallet before, hashed input, named trigger, order, wallet after). Append-only. |
+| What is it compared against? | Real closes, on money first: cohort P&L, market-maker P&L, crowd activity vs realized |move|. Direction at ±1% is secondary and always carries its denominator. |
 | What is it NOT? | Not a signal service, not a predictor, not financial advice. No accuracy claims. |
-| What does it cost? | ~$0.12/day per symbol (newspaper ~$0.08 + 9-call simulation ~$0.035). Browsing is $0. |
+| What does it cost? | ~$0.11/day per symbol (newspaper ~$0.08 + 36 persona calls ~$0.025). Browsing and replay scoring are $0. |
 
 ---
 
@@ -36,28 +38,31 @@ flowchart TB
         S["sentiments\n5 scores, scored FROM the digest"]
     end
 
-    subgraph CONTEXT["SimulationContext (typed, nullable-honest)"]
-        CTX["price + RSI + market stats\n5 sentiment scores (from the digest)\nnewspaper digest (per-archetype slices)\nwarnings"]
+    subgraph PEOPLE["personas (minted once per population)"]
+        PERS["36 people from 6 archetypes\nhead count = population share\nwallets = capital share, lognormal inside a cohort\ntraits · reading depth · model"]
     end
 
-    subgraph SIM["Simulation chain — 9 LLM calls"]
-        SC["Scenario Oracle (1)"]
-        PA["6 personality agents (6, parallel)\neach reads only ITS newspaper sections"]
-        POP["Population aggregation (0 LLM)\nmarket_impact = capital_share × confidence\nherding: headcount + capital-weighted"]
-        MM["Market Maker (1)\ncrowded side · liquidity hunt zone"]
-        GT["Game Theorist (1)\ntrap type · trap probability"]
-        REP["Report agent (0 LLM)\nweighted vote → SimulationResult"]
+    subgraph DAY["Crowd chain — one day (ai/chains/crowd_simulation_chain.py)"]
+        MTM["Mark to market (0 LLM)\nyesterday's wallet at today's close\nP&L · drawdown · streak · regret · mood"]
+        INP["Per-person input (0 LLM)\nme · market · sentiment · my_pages\nsocial · wallet · my_journal · sha256"]
+        P36["36 persona calls (parallel, semaphore 10)\nordered triggers · caps · 3 examples\n→ trigger · action · size_pct · journal"]
+        LED["Ledger (0 LLM)\ncapped order at the close · fee\nmoney conserved"]
+        AGG["Aggregate (0 LLM)\n$ flows · herding ×2\nMM book takes the other side\npayoff matrix at ±3 / ±5%\nverdict: neutral unless |flow| > 1% of equity"]
     end
 
-    DB[("simulation_runs\nappend-only · UUID PK")]
-    EVAL["evaluate / weekly-report\nverdicts vs realized closes"]
-    OUT["Streamlit app · customer PDF · weekly review"]
+    DB[("crowd_runs · persona_days\nappend-only · UUID PK")]
+    EVAL["crowd-evaluate ($0)\ncohort P&L · MM P&L\nactivity vs |move| · verdict + n"]
 
     NP --> S
-    INPUTS --> CTX --> SC --> PA --> POP --> MM --> GT --> REP --> DB
-    DB --> EVAL --> OUT
-    P -. "realized closes" .-> EVAL
+    INPUTS --> INP
+    PERS --> MTM --> INP --> P36 --> LED --> AGG --> DB --> EVAL
+    DB -. "latest persona_days row = today's starting wallet" .-> MTM
+    P -. "real closes" .-> EVAL
 ```
+
+Only the `P36` box calls a language model. Every other box is arithmetic over stored
+rows, which is why a stored day replays at $0 and why a model or prompt change is a
+controlled experiment: change one input block, replay, diff the orders.
 
 ---
 
@@ -103,7 +108,51 @@ scenario oracle, market maker, and game theorist see the whole paper.
 
 ---
 
-## 4. The simulation chain — sequence
+## 4. The crowd chain — sequence
+
+```mermaid
+sequenceDiagram
+    participant ST as store (Supabase)
+    participant CH as crowd chain
+    participant P36 as 36 PersonaAgents (parallel)
+    participant LED as core/crowd ledger + aggregate (0 LLM)
+
+    CH->>ST: personas · prices(40d) · sentiment(day) · newspaper(day)
+    CH->>ST: latest persona_days before day · latest crowd_run (MM book)
+    ST-->>CH: rows (no session held past this point)
+    CH->>LED: mark_to_market(prev state_after, close)
+    LED-->>CH: state_before per person
+    CH->>CH: build 7-block input per person (pages at reading depth, whale alert, retail chatter)
+    par each person
+        CH->>P36: system prompt (archetype) + input JSON
+        P36-->>CH: trigger · action · size_pct · confidence · journal (or HOLD is_fallback)
+    end
+    CH->>LED: apply_order(state_before, decision, close, archetype spec)
+    LED-->>CH: state_after · executed order (capped, fee)
+    CH->>LED: aggregate_flows · update_market_maker · forced_flows · verdict_from_flow
+    LED-->>CH: CrowdRunRecord
+    CH->>ST: append crowd_run + 36 persona_days (one transaction, never rewritten)
+```
+
+Three invariants carry the design:
+
+1. **No language model votes.** The verdict is net dollar flow against a margin;
+   the market maker is a book, the game theorist is a payoff matrix, both computed.
+2. **Money is conserved.** `cash + btc·price` before an order equals the same after
+   it plus the fee, on every path; caps come from the archetype spec, not the model.
+3. **Statistics are nullable, never invented.** A missing paper is `my_pages: null`
+   and a warning; a person who never traded has a null P&L; a failed call is a
+   HOLD with `is_fallback` and the error, never a silent hold.
+
+### Legacy — the six-archetype chain (not scheduled since 2026-09-17)
+
+`ai/chains/financial_simulation_chain.py` still runs by hand (`main.py simulation`)
+and its `simulation_runs` record is still scored by `main.py evaluate`. It was retired
+from the daily pipeline because its verdict was a deterministic template: the crowd
+sells → market maker "crowded short" → game theorist "bear trap" → weighted vote
+bullish 0.60 vs 0.40. Eighteen of 21 verdicts were bullish through a +20% month, and
+16 of 126 archetype decisions were buys. Its prompts (`personality_prompts.py`) are
+not used by the crowd; the crowd's people read `persona_prompts.py`.
 
 ```mermaid
 sequenceDiagram
@@ -117,27 +166,17 @@ sequenceDiagram
     participant DB as simulation_runs
 
     CTX->>SC: full context
-    SC-->>P6: 3-5 scenarios (BULL/BASE/BEAR + invalidation)
+    SC-->>P6: 3-5 scenarios
     par each archetype
-        CTX->>P6: context + its newspaper slice + its profile
-        P6-->>POP: action, confidence, capital_flow, reasoning
+        CTX->>P6: context + its newspaper slice
+        P6-->>POP: action, confidence, capital_flow
     end
-    POP->>POP: market_impact = capital_share × confidence
-    POP->>POP: herding ×2 (headcount, capital-weighted)
     POP->>MM: MarketPressureResult
-    MM-->>GT: crowded side, liquidity hunt zone, utility
-    GT-->>REP: trap type + probability, payoffs
+    MM-->>GT: crowded side, hunt zone, utility
+    GT-->>REP: trap type + probability
     REP->>REP: weighted vote (pressure .40 / GT .35 / MM .25)
-    REP->>DB: SimulationResult (append-only, never rewritten)
+    REP->>DB: SimulationResult (append-only)
 ```
-
-Two invariants carry the whole design:
-
-1. **LLMs judge, math aggregates.** The two arithmetic layers (population
-   aggregation, final vote) make zero LLM calls — a verdict is reproducible from
-   its stored inputs.
-2. **Statistics are nullable, never invented.** A missing measurement is `null`
-   plus a disclosed warning — never a fabricated neutral.
 
 ---
 
@@ -217,14 +256,95 @@ can hold multiple runs; the evaluator keeps the latest per day.
 
 ---
 
-## 6. Scoring — simulation vs reality, nothing else
+### Plan 015 tables
+
+```mermaid
+erDiagram
+    personas ||--o{ persona_days : "persona_code"
+    crowd_runs ||--o{ persona_days : "run_id"
+    personas {
+        string population_id PK
+        string persona_code PK
+        string symbol
+        string archetype
+        string model_provider
+        string model
+        jsonb traits
+        jsonb reads
+        bool sees_whale_alert
+        bool sees_retail_chatter
+        float initial_cash_usd
+        float initial_btc_fraction
+    }
+    crowd_runs {
+        uuid run_id PK
+        string population_id
+        string symbol
+        date simulation_date
+        datetime generated_at
+        string mode
+        float close
+        float buy_usd
+        float sell_usd
+        float net_flow_usd
+        float flow_ratio
+        float activity_ratio
+        int heads_buy
+        int heads_sell
+        int heads_hold
+        float headcount_herding
+        float capital_herding
+        string verdict
+        float mm_inventory_btc
+        float mm_equity_usd
+        string trap_side
+        float cost_usd
+        jsonb forced_flows
+        jsonb payload
+    }
+    persona_days {
+        uuid id PK
+        uuid run_id FK
+        string persona_code
+        date simulation_date
+        string model
+        string action
+        string trigger
+        bool is_fallback
+        float order_usd
+        float equity_after
+        string input_hash
+        float cost_usd
+        jsonb state_before
+        jsonb decision
+        jsonb state_after
+    }
+```
+
+How the tables fill on one day: `personas` is read (minted on first use and then
+constant); `prices`, `sentiments` and `daily_newspapers` are read for the day; the
+newest `persona_days` row per person before the day is read as the starting wallet;
+the newest `crowd_runs` row before the day is read as the market-maker book; after
+the persona calls, one `crowd_runs` row and 36 `persona_days` rows are appended in
+one transaction. Nothing is updated in place. A day run twice has two rows; the
+evaluator and the next day's chain both take the newest.
+
+---
+
+## 6. Scoring — money first, direction second
 
 ```mermaid
 flowchart LR
-    R[("simulation_runs")] --> E["evaluate\nbias vs realized move\n±1% band, 1d / 7d horizons"]
-    P[("prices")] -- realized closes --> E
-    E --> H["hit rate + directional rate\n+ confidence calibration buckets\n(n printed, no-credibility caveat < 30 days)"]
-    E --> W["weekly-report\nday table · misses named by date\npending stays pending · 1 narrative call"]
+    R[("crowd_runs")] --> E["crowd-evaluate\nlatest run per day"]
+    D[("persona_days")] --> E
+    P[("prices")] -- real closes --> E
+    E --> C["cohort P&L (marked to close)\nvs buy-and-hold"]
+    E --> M["market-maker book P&L\n+ fee income"]
+    E --> A["activity vs |next move|\nnet flow vs next move"]
+    E --> V["verdict at ±1% · n · spread\n· always-neutral baseline"]
+    E --> MD["per model: action shares\nfallbacks · latency · cost"]
+    L[("simulation_runs (legacy)")] --> LE["evaluate (legacy)\nbias vs realized move"]
+    P -- real closes --> LE
 ```
 
 No baselines, no model horse-race: the question each day is only *"the simulation
@@ -241,7 +361,7 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 
 | Surface | What | Cost |
 | :--- | :--- | :--- |
-| `scripts/daily_run.py` (cron 18:05 + 21:00 retry) | paper → simulation → persist | ~$0.12/day |
+| `scripts/daily_run.py` (cron 18:05) | paper → ledgered crowd (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.11/day |
 | `main.py simulation / newspaper / metrics / evaluate / weekly-report / customer-report` | CLI | $0 except generation commands |
 | Streamlit app (7 pages) | Home · Dashboard · Track Record · Market Metrics · Run Simulation · Customer Report · Weekly Report · Daily Newspaper | $0 to browse; spends are confirm-gated |
 | Customer PDF (EN/TR/DE) | verdict + MM/GT tables + track record, from stored rows only | ~$0.01 |
@@ -251,14 +371,17 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 
 ## 8. Where this goes next (direction, not commitments)
 
-1. **Fix the measured defects in the simulation itself** — the whale/methodical
-   constancy (35% of impact weight frozen) and the missing "no signal" branch in
-   the vote. These are the two diagnosed causes of the audit's negative result.
-2. **The fidelity experiment** — vary one newspaper section, hold the market
-   constant, measure which archetypes move. The per-archetype slices make this a
-   few days of work, and it converts narrated biases into measured ones.
-3. **Chain memory** — carry yesterday's stances so the simulation has state and
-   a "what changed since yesterday" delta.
-4. **Ground the archetype shares** in on-chain cohort data instead of constants.
+Plan 015 delivered the "no signal" branch, state carried day to day, and a crowd whose
+largest member acts. What remains, in order:
+
+1. **Store the social block per person** so the whale's fade-retail trigger can be
+   checked mechanically like the numeric ones.
+2. **The fidelity experiment** — replay a stored day with one newspaper section
+   removed and measure which people move. Replays are $0 under the ledger.
+3. **Closed loop** — let net flow move an internal price the crowd sees tomorrow, and
+   score it with the stylized-facts distance in `core/analytics`.
+4. **Retire the legacy chain and the Streamlit pages that read `simulation_runs`**
+   once the crowd has a longer live record, in a separate change.
+5. **Ground the archetype shares** in on-chain cohort data instead of constants.
 
 *For informational purposes only. Not financial advice.*

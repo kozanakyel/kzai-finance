@@ -1,0 +1,144 @@
+"""Ledger arithmetic (plan 015) — free tier, no I/O.
+
+The property everything rests on: money is conserved. cash + btc*price before an
+order equals cash + btc*price after it plus the fee, for every path.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+
+from core.crowd import apply_order, initial_state, mark_to_market
+from core.domain.crowd import ArchetypeSpec, OrderSide, Persona, PersonaDecision
+
+SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
+D0 = date(2026, 9, 1)
+
+
+def _persona(cash: float = 10_000.0, frac: float = 0.0) -> Persona:
+    return Persona(
+        population_id="t", persona_code="FOMO-01", symbol="BTCUSDT", archetype="fomo_trader",
+        model_provider="openai", model="gpt-5-nano", initial_cash_usd=cash, initial_btc_fraction=frac,
+    )
+
+
+def _equity(state, price):
+    return state.cash_usd + state.btc_units * price
+
+
+def test_initial_state_starts_flat_on_pnl() -> None:
+    s = initial_state(_persona(10_000, 0.4), 50_000)
+    assert s.cash_usd == pytest.approx(6_000)
+    assert s.btc_units == pytest.approx(0.08)
+    assert s.avg_entry == 50_000
+    assert s.unrealized_pnl_pct == 0.0
+    assert s.equity_usd == pytest.approx(10_000)
+
+
+def test_initial_state_all_cash_has_null_entry() -> None:
+    s = initial_state(_persona(1_000, 0.0), 50_000)
+    assert s.btc_units == 0
+    assert s.avg_entry is None
+    assert s.unrealized_pnl_pct is None
+
+
+def test_buy_conserves_money_and_sets_entry() -> None:
+    s0 = initial_state(_persona(10_000), 50_000)
+    d = PersonaDecision(trigger="momentum_chase", action=OrderSide.BUY, size_pct=50, confidence=0.8, journal="in")
+    s1, order = apply_order(s0, d, 50_000, SPEC, D0)
+    assert order.side == OrderSide.BUY
+    assert order.usd == pytest.approx(5_000)
+    assert s1.cash_usd == pytest.approx(5_000)
+    assert _equity(s1, 50_000) + order.fee_usd == pytest.approx(_equity(s0, 50_000), abs=0.01)
+    assert s1.avg_entry == pytest.approx(50_000)
+    assert s1.last_actions == ["BUY"]
+    assert s1.journal == ["in"]
+
+
+def test_buy_is_capped_by_spec() -> None:
+    spec = ArchetypeSpec(archetype="cautious_investor", max_buy_pct_cash=10, max_sell_pct_holdings=25)
+    s0 = initial_state(_persona(10_000), 50_000)
+    d = PersonaDecision(action=OrderSide.BUY, size_pct=80, journal="x")
+    s1, order = apply_order(s0, d, 50_000, spec, D0)
+    assert order.capped is True
+    assert order.executed_pct == 10
+    assert s1.cash_usd == pytest.approx(9_000)
+
+
+def test_sell_realizes_pnl_against_average_entry() -> None:
+    s0 = initial_state(_persona(10_000, 1.0), 50_000)       # 0.2 BTC at 50k
+    s_marked = mark_to_market(s0, 60_000, D0 + timedelta(days=1))
+    assert s_marked.unrealized_pnl_pct == pytest.approx(20.0)
+    d = PersonaDecision(action=OrderSide.SELL, size_pct=50, journal="trim")
+    s1, order = apply_order(s_marked, d, 60_000, SPEC, D0 + timedelta(days=1))
+    assert order.side == OrderSide.SELL
+    assert order.btc == pytest.approx(-0.1)
+    assert s1.realized_pnl_usd == pytest.approx(1_000)      # 0.1 * (60k - 50k)
+    assert s1.btc_units == pytest.approx(0.1)
+    assert s1.last_sale_price == 60_000
+    assert _equity(s1, 60_000) + order.fee_usd == pytest.approx(_equity(s_marked, 60_000), abs=0.01)
+
+
+def test_full_sell_clears_entry_and_position_counters() -> None:
+    s0 = initial_state(_persona(10_000, 0.5), 50_000)
+    d = PersonaDecision(action=OrderSide.SELL, size_pct=100, journal="out")
+    s1, _ = apply_order(s0, d, 50_000, SPEC, D0)
+    assert s1.btc_units == 0.0
+    assert s1.avg_entry is None
+    assert s1.unrealized_pnl_pct is None
+    assert s1.days_in_position == 0
+
+
+def test_hold_and_tiny_orders_do_nothing_but_journal() -> None:
+    s0 = initial_state(_persona(10.0), 50_000)              # $10 cash, below MIN_ORDER
+    d = PersonaDecision(action=OrderSide.BUY, size_pct=10, journal="tiny")
+    s1, order = apply_order(s0, d, 50_000, SPEC, D0)
+    assert order.side == OrderSide.HOLD
+    assert s1.cash_usd == s0.cash_usd
+    assert s1.journal == ["tiny"]
+
+
+def test_sell_with_nothing_held_is_a_hold() -> None:
+    s0 = initial_state(_persona(1_000, 0.0), 50_000)
+    d = PersonaDecision(action=OrderSide.SELL, size_pct=100, journal="panic")
+    _, order = apply_order(s0, d, 50_000, SPEC, D0)
+    assert order.side == OrderSide.HOLD
+
+
+def test_mark_to_market_tracks_streak_drawdown_and_mood() -> None:
+    s = initial_state(_persona(10_000, 1.0), 50_000)
+    s = mark_to_market(s, 48_000, D0 + timedelta(days=1))
+    assert s.losing_streak == 1
+    assert s.days_in_position == 1
+    s = mark_to_market(s, 46_000, D0 + timedelta(days=2))
+    assert s.losing_streak == 2
+    assert s.drawdown_pct == pytest.approx(-8.0)
+    assert s.unrealized_pnl_pct == pytest.approx(-8.0)
+    assert s.mood == "anxious"
+    s = mark_to_market(s, 47_000, D0 + timedelta(days=3))
+    assert s.losing_streak == 0
+
+
+def test_regret_flag_after_selling_before_a_rally() -> None:
+    s = initial_state(_persona(10_000, 1.0), 50_000)
+    s, _ = apply_order(s, PersonaDecision(action=OrderSide.SELL, size_pct=100, journal="out"), 50_000, SPEC, D0)
+    s = mark_to_market(s, 52_000, D0 + timedelta(days=2))   # +4% within 5 days
+    assert s.regret_flag is True
+    assert s.mood == "regretful"
+    s = mark_to_market(s, 52_000, D0 + timedelta(days=9))   # lookback expired
+    assert s.regret_flag is False
+
+
+def test_journal_and_actions_are_bounded() -> None:
+    s = initial_state(_persona(100_000), 50_000)
+    for i in range(8):
+        s, _ = apply_order(s, PersonaDecision(action=OrderSide.HOLD, journal=f"day {i}"), 50_000, SPEC, D0)
+    assert len(s.journal) == 5
+    assert s.journal[-1] == "day 7"
+    assert len(s.last_actions) == 3
+
+
+def test_price_must_be_positive() -> None:
+    with pytest.raises(ValueError):
+        initial_state(_persona(), 0)

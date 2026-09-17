@@ -5,7 +5,7 @@ import uuid as _uuid
 from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Date, DateTime, Float, Index, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy import UUID as SAUUID
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -124,3 +124,129 @@ class VectorORM(Base):
     embedding = mapped_column(Vector(1536), nullable=True)
     metadata_field = mapped_column("metadata", JSONB, nullable=True)
 
+
+
+# ── Plan 015: the ledgered crowd ────────────────────────────────────────────
+
+
+class PersonaORM(Base):
+    """Who exists in a population. Per-population upsert table (plan 015)."""
+
+    __tablename__ = "personas"
+
+    population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    persona_code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    archetype: Mapped[str] = mapped_column(String(30), nullable=False)
+    model_provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    model: Mapped[str] = mapped_column(String(60), nullable=False)
+    reasoning_effort: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    traits = mapped_column(JSONB, nullable=False)
+    reads = mapped_column(JSONB, nullable=False)
+    sees_whale_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sees_retail_chatter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    initial_btc_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (Index("ix_personas_symbol", "symbol"),)
+
+
+class CrowdRunORM(Base):
+    """Append-only crowd run log (plan 015). Same contract as `simulation_runs`:
+    UUID PK, non-unique `(symbol, simulation_date)` index, never rewritten."""
+
+    __tablename__ = "crowd_runs"
+
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    mode: Mapped[str] = mapped_column(String(10), nullable=False)
+    close: Mapped[float] = mapped_column(Float, nullable=False)
+
+    n_personas: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_called: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_fallback: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    buy_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    sell_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    net_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    gross_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    crowd_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    flow_ratio: Mapped[float] = mapped_column(Float, nullable=False)
+    activity_ratio: Mapped[float] = mapped_column(Float, nullable=False)
+
+    heads_buy: Mapped[int] = mapped_column(Integer, nullable=False)
+    heads_sell: Mapped[int] = mapped_column(Integer, nullable=False)
+    heads_hold: Mapped[int] = mapped_column(Integer, nullable=False)
+    headcount_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
+    capital_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
+    crowd_implied_move_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    verdict: Mapped[str] = mapped_column(String(10), nullable=False)
+    verdict_margin: Mapped[float] = mapped_column(Float, nullable=False)
+
+    mm_inventory_btc: Mapped[float] = mapped_column(Float, nullable=False)
+    mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    mm_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    mm_fee_income_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    trap_side: Mapped[str] = mapped_column(String(16), nullable=False)
+
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    forced_flows = mapped_column(JSONB, nullable=False)
+    warnings = mapped_column(JSONB, nullable=False)
+    payload = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_crowd_runs_symbol_date", "symbol", "simulation_date"),
+        Index("ix_crowd_runs_population_date", "population_id", "simulation_date"),
+    )
+
+
+class PersonaDayORM(Base):
+    """One persona on one run day (plan 015). Append-only; a persona's current
+    state is its latest row."""
+
+    __tablename__ = "persona_days"
+
+    id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
+    )
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    archetype: Mapped[str] = mapped_column(String(30), nullable=False)
+    model: Mapped[str] = mapped_column(String(60), nullable=False)
+
+    action: Mapped[str] = mapped_column(String(6), nullable=False)
+    trigger: Mapped[str] = mapped_column(String(40), nullable=False)
+    is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    order_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    order_btc: Mapped[float] = mapped_column(Float, nullable=False)
+    cash_after: Mapped[float] = mapped_column(Float, nullable=False)
+    btc_after: Mapped[float] = mapped_column(Float, nullable=False)
+    equity_after: Mapped[float] = mapped_column(Float, nullable=False)
+    unrealized_pnl_pct_after: Mapped[float | None] = mapped_column(Float, nullable=True)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    latency_s: Mapped[float] = mapped_column(Float, nullable=False)
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False)
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+
+    state_before = mapped_column(JSONB, nullable=False)
+    decision = mapped_column(JSONB, nullable=False)
+    order_detail = mapped_column(JSONB, nullable=False)
+    state_after = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_days_run", "run_id"),
+        Index("ix_persona_days_persona_date", "population_id", "persona_code", "simulation_date"),
+    )

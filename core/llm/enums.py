@@ -38,9 +38,14 @@ class ClaudeModelEnums(StrEnum):
 
 
 class GroqModelEnums(StrEnum):
-    # Production text models
+    # DEPRECATED 2026-08-16: Groq retired both Llama models for non-enterprise
+    # accounts (404 "does not exist or you do not have access"). Kept as names so
+    # old code paths fail loudly at the API rather than at import; do not use.
     LLAMA_3_1_8B = "llama-3.1-8b-instant"
     LLAMA_3_3_70B = "llama-3.3-70b-versatile"
+    # Preview text models (Groq warns preview models may be withdrawn at short notice)
+    QWEN_3_6_27B = "qwen/qwen3.6-27b"
+    QWEN_3_8_27B = "qwen/qwen3.8-27b"
     # OpenAI OSS on Groq
     GPT_OSS_20B = "openai/gpt-oss-20b"
     GPT_OSS_120B = "openai/gpt-oss-120b"

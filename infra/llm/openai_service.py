@@ -102,9 +102,17 @@ class OpenAIService(IChatCompletionModel):
         max_tokens: int = 8192,
         response_format: Any | None = None,
         temperature: float = 0.7,
+        reasoning_effort: str | None = None,
     ) -> str:
         resolved_model = model or self.default_model
         resolved_temperature = self._resolve_chat_temperature(resolved_model, temperature)
+        # Plan 015: persona calls run the gpt-5 family at low effort. Measured
+        # 2026-09-17: 'low' follows ordered triggers 8/8, 'minimal' 3/8.
+        effort_kw = (
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort and self._is_gpt5_family(resolved_model)
+            else {}
+        )
         response = await self.client.chat.completions.create(
             model=resolved_model,
             messages=[
@@ -116,6 +124,7 @@ class OpenAIService(IChatCompletionModel):
                 response_format if response_format is not None else NOT_GIVEN
             ),
             temperature=resolved_temperature,
+            **effort_kw,
         )
         self._usage = self._normalize_usage(getattr(response, "usage", None))
         finish_reason = response.choices[0].finish_reason if response.choices else "no_choices"

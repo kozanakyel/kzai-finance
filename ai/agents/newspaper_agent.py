@@ -9,8 +9,8 @@ all results into a NewspaperResult with full untruncated content.
     regulatory_political → Groq Compound Mini (autonomous web search)
     market_analysis      → OpenAI Web Search (GPT-5-mini)
     geopolitical_global  → Perplexity Sonar (built-in web search via chat)
-    technical_trading    → xAI Web Search (Grok 4-1-fast)
-    social_pulse         → xAI X Search  (Grok 4-1-fast + X/Twitter)
+    technical_trading    → Groq Compound (web search; was xAI Web until 2026-09-17)
+    social_pulse         → Tavily, social domains, last day (was xAI X Search until 2026-09-17)
 """
 
 from __future__ import annotations
@@ -176,8 +176,13 @@ class NewspaperAgent:
             self._search_perplexity_sonar(
                 queries.geopolitical_global or "", "geopolitical_global"
             ),
-            self._search_xai_web(queries.technical_trading or "", "technical_trading"),
-            self._search_xai_x(
+            # Plan 015 reroute (2026-09-17): xAI has returned 403 (spending limit)
+            # since 2026-08-28 and every paper since stored 4/6 sections. Groq
+            # Compound gives a structured technical picture; Tavily restricted to
+            # social domains over the last day returns same-day X/Reddit posts.
+            # The xAI methods stay in the class for when the credit returns.
+            self._search_groq_technical(queries.technical_trading or "", "technical_trading"),
+            self._search_tavily_social(
                 queries.social_pulse or "", "social_pulse", asset, report_date
             ),
             return_exceptions=False,
@@ -402,6 +407,99 @@ class NewspaperAgent:
                 query_category=category,
                 query=query,
                 content=f"[ERROR] perplexity_sonar: {exc}",
+            )
+
+    @traceable(
+        run_type="tool",
+        name="groq_technical",
+        tags=["groq_compound_search", "technical_trading"],
+        metadata={"version": "015"},
+    )
+    async def _search_groq_technical(self, query: str, category: str) -> SourceResult:
+        """Groq Compound for the technical picture (levels, RSI, funding, OI, liquidations)."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "groq_technical", "category": category}
+            )
+            result = await self.groq_service.create_compound_completion(
+                user_prompt=(
+                    query
+                    + "\n\nSearch the web and report today's technical picture for the asset: "
+                    "key support and resistance, RSI on the 4h and daily, funding rate, open interest, "
+                    "liquidation clusters, notable derivatives positioning. Cite URLs. Facts only."
+                ),
+                model=GroqModelEnums.COMPOUND,
+            )
+            parts: list[str] = [result.content]
+            if result.executed_tools:
+                parts.append("\n--- Executed Tools ---")
+                for tool in result.executed_tools:
+                    parts.append(f"[{tool.get('type', 'unknown')}] {tool.get('output', '')}")
+            return SourceResult(
+                source_name="groq_technical",
+                query_category=category,
+                query=query,
+                content="\n".join(parts),
+                raw_data={"executed_tools": result.executed_tools},
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "groq_technical", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="groq_technical",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] groq_technical: {exc}",
+            )
+
+    @traceable(
+        run_type="tool",
+        name="tavily_social",
+        tags=["tavily_search", "social_pulse"],
+        metadata={"version": "015"},
+    )
+    async def _search_tavily_social(
+        self, query: str, category: str, asset: str, report_date: str
+    ) -> SourceResult:
+        """Tavily over social domains, last day only: real same-day posts, not commentary."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "tavily_social", "category": category}
+            )
+            result = await self.tavily_service.search(
+                query=query or f"{asset} traders sentiment {report_date}",
+                search_depth="advanced",
+                topic="general",
+                max_results=10,
+                time_range="day",
+                include_domains=["x.com", "twitter.com", "reddit.com", "stocktwits.com", "bitcointalk.org"],
+                include_answer="basic",
+            )
+            parts: list[str] = []
+            if result.answer:
+                parts.append(f"Summary: {result.answer}\n")
+            for item in result.results:
+                parts.append(f"--- {item.get('title', '')} ---")
+                parts.append(f"URL: {item.get('url', '')}")
+                parts.append(item.get("raw_content") or item.get("content", ""))
+                parts.append("")
+            return SourceResult(
+                source_name="tavily_social",
+                query_category=category,
+                query=query,
+                content="\n".join(parts) or "No results found.",
+                raw_data=result.raw if hasattr(result, "raw") else None,
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "tavily_social", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="tavily_social",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] tavily_social: {exc}",
             )
 
     @traceable(

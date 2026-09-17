@@ -1,0 +1,191 @@
+"""ORM <-> domain mapping for the ledgered crowd tables (plan 015)."""
+from __future__ import annotations
+
+from core.domain.crowd import (
+    CrowdRunRecord,
+    ForcedFlow,
+    MarketMakerBook,
+    Persona,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonaOrder,
+    PersonaState,
+)
+from infra.db.models import CrowdRunORM, PersonaDayORM, PersonaORM
+
+
+# ── personas ────────────────────────────────────────────────────────────────
+
+def persona_orm_to_domain(row: PersonaORM) -> Persona:
+    return Persona(
+        population_id=row.population_id,
+        persona_code=row.persona_code,
+        symbol=row.symbol,
+        archetype=row.archetype,
+        model_provider=row.model_provider,
+        model=row.model,
+        reasoning_effort=row.reasoning_effort,
+        traits=dict(row.traits or {}),
+        reads=dict(row.reads or {}),
+        sees_whale_alert=row.sees_whale_alert,
+        sees_retail_chatter=row.sees_retail_chatter,
+        initial_cash_usd=row.initial_cash_usd,
+        initial_btc_fraction=row.initial_btc_fraction,
+        created_at=row.created_at,
+    )
+
+
+def persona_domain_to_orm_dict(p: Persona) -> dict:
+    return {
+        "population_id": p.population_id,
+        "persona_code": p.persona_code,
+        "symbol": p.symbol,
+        "archetype": p.archetype,
+        "model_provider": p.model_provider,
+        "model": p.model,
+        "reasoning_effort": p.reasoning_effort,
+        "traits": p.traits,
+        "reads": p.reads,
+        "sees_whale_alert": p.sees_whale_alert,
+        "sees_retail_chatter": p.sees_retail_chatter,
+        "initial_cash_usd": p.initial_cash_usd,
+        "initial_btc_fraction": p.initial_btc_fraction,
+        "created_at": p.created_at,
+    }
+
+
+# ── crowd_runs ──────────────────────────────────────────────────────────────
+
+def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
+    return CrowdRunRecord(
+        run_id=row.run_id,
+        population_id=row.population_id,
+        symbol=row.symbol,
+        simulation_date=row.simulation_date,
+        generated_at=row.generated_at,
+        mode=row.mode,
+        close=row.close,
+        n_personas=row.n_personas,
+        n_called=row.n_called,
+        n_fallback=row.n_fallback,
+        buy_usd=row.buy_usd,
+        sell_usd=row.sell_usd,
+        net_flow_usd=row.net_flow_usd,
+        gross_flow_usd=row.gross_flow_usd,
+        crowd_equity_usd=row.crowd_equity_usd,
+        flow_ratio=row.flow_ratio,
+        activity_ratio=row.activity_ratio,
+        heads_buy=row.heads_buy,
+        heads_sell=row.heads_sell,
+        heads_hold=row.heads_hold,
+        headcount_herding=row.headcount_herding,
+        capital_herding=row.capital_herding,
+        crowd_implied_move_pct=row.crowd_implied_move_pct,
+        verdict=row.verdict,
+        verdict_margin=row.verdict_margin,
+        market_maker=MarketMakerBook(
+            inventory_btc=row.mm_inventory_btc,
+            cash_usd=row.mm_cash_usd,
+            equity_usd=row.mm_equity_usd,
+            fee_income_usd=row.mm_fee_income_usd,
+        ),
+        forced_flows=[ForcedFlow(**f) for f in (row.forced_flows or [])],
+        trap_side=row.trap_side,
+        cost_usd=row.cost_usd,
+        warnings=list(row.warnings or []),
+        payload=dict(row.payload or {}),
+    )
+
+
+def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
+    return {
+        "run_id": r.run_id,
+        "population_id": r.population_id,
+        "symbol": r.symbol,
+        "simulation_date": r.simulation_date,
+        "generated_at": r.generated_at,
+        "mode": r.mode,
+        "close": r.close,
+        "n_personas": r.n_personas,
+        "n_called": r.n_called,
+        "n_fallback": r.n_fallback,
+        "buy_usd": r.buy_usd,
+        "sell_usd": r.sell_usd,
+        "net_flow_usd": r.net_flow_usd,
+        "gross_flow_usd": r.gross_flow_usd,
+        "crowd_equity_usd": r.crowd_equity_usd,
+        "flow_ratio": r.flow_ratio,
+        "activity_ratio": r.activity_ratio,
+        "heads_buy": r.heads_buy,
+        "heads_sell": r.heads_sell,
+        "heads_hold": r.heads_hold,
+        "headcount_herding": r.headcount_herding,
+        "capital_herding": r.capital_herding,
+        "crowd_implied_move_pct": r.crowd_implied_move_pct,
+        "verdict": r.verdict,
+        "verdict_margin": r.verdict_margin,
+        "mm_inventory_btc": r.market_maker.inventory_btc,
+        "mm_cash_usd": r.market_maker.cash_usd,
+        "mm_equity_usd": r.market_maker.equity_usd,
+        "mm_fee_income_usd": r.market_maker.fee_income_usd,
+        "trap_side": r.trap_side,
+        "cost_usd": r.cost_usd,
+        "forced_flows": [f.model_dump(mode="json") for f in r.forced_flows],
+        "warnings": list(r.warnings),
+        "payload": r.payload,
+    }
+
+
+# ── persona_days ────────────────────────────────────────────────────────────
+
+def persona_day_orm_to_domain(row: PersonaDayORM) -> PersonaDayRecord:
+    return PersonaDayRecord(
+        id=row.id,
+        run_id=row.run_id,
+        population_id=row.population_id,
+        persona_code=row.persona_code,
+        symbol=row.symbol,
+        simulation_date=row.simulation_date,
+        archetype=row.archetype,
+        model=row.model,
+        state_before=PersonaState(**row.state_before),
+        input_hash=row.input_hash,
+        decision=PersonaDecision(**row.decision),
+        order=PersonaOrder(**row.order_detail),
+        state_after=PersonaState(**row.state_after),
+        latency_s=row.latency_s,
+        tokens_in=row.tokens_in,
+        tokens_out=row.tokens_out,
+        cost_usd=row.cost_usd,
+    )
+
+
+def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
+    return {
+        "id": d.id,
+        "run_id": d.run_id,
+        "population_id": d.population_id,
+        "persona_code": d.persona_code,
+        "symbol": d.symbol,
+        "simulation_date": d.simulation_date,
+        "archetype": d.archetype,
+        "model": d.model,
+        "action": d.order.side.value,
+        "trigger": d.decision.trigger[:40],
+        "is_fallback": d.decision.is_fallback,
+        "order_usd": d.order.usd,
+        "order_btc": d.order.btc,
+        "cash_after": d.state_after.cash_usd,
+        "btc_after": d.state_after.btc_units,
+        "equity_after": d.state_after.equity_usd,
+        "unrealized_pnl_pct_after": d.state_after.unrealized_pnl_pct,
+        "input_hash": d.input_hash,
+        "latency_s": d.latency_s,
+        "tokens_in": d.tokens_in,
+        "tokens_out": d.tokens_out,
+        "cost_usd": d.cost_usd,
+        "state_before": d.state_before.model_dump(mode="json"),
+        "decision": d.decision.model_dump(mode="json"),
+        "order_detail": d.order.model_dump(mode="json"),
+        "state_after": d.state_after.model_dump(mode="json"),
+    }

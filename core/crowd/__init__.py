@@ -1,0 +1,40 @@
+"""core.crowd — pure arithmetic for the ledgered crowd (plan 015).
+
+Nothing here does I/O or calls a model. A stored day replays through these
+functions at zero cost, which is the property the whole design rests on.
+"""
+from __future__ import annotations
+
+from core.crowd.aggregate import (
+    DEFAULT_IMPACT_COEFFICIENT,
+    DEFAULT_SHOCKS_PCT,
+    DEFAULT_VERDICT_MARGIN,
+    aggregate_flows,
+    crowd_implied_move_pct,
+    forced_flows,
+    trap_side,
+    update_market_maker,
+    verdict_from_flow,
+)
+from core.crowd.ledger import (
+    DEFAULT_FEE_BPS,
+    apply_order,
+    initial_state,
+    mark_to_market,
+)
+
+__all__ = [
+    "DEFAULT_FEE_BPS",
+    "DEFAULT_IMPACT_COEFFICIENT",
+    "DEFAULT_SHOCKS_PCT",
+    "DEFAULT_VERDICT_MARGIN",
+    "aggregate_flows",
+    "apply_order",
+    "crowd_implied_move_pct",
+    "forced_flows",
+    "initial_state",
+    "mark_to_market",
+    "trap_side",
+    "update_market_maker",
+    "verdict_from_flow",
+]

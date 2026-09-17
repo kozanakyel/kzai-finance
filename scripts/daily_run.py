@@ -1,38 +1,34 @@
-"""Daily scheduled simulation runner — grows the track record hands-free.
+"""Daily scheduled runner — paper, then the ledgered crowd (plan 015).
 
-Runs the Phase 2 simulation chain once per symbol per day and appends the result
-to the append-only ``simulation_runs`` log, so ``main.py evaluate`` has forward-
-scored days to measure. Intended for Windows Task Scheduler (see ``--help``), but
-written to be run by hand first so you can watch the log.
+    newspaper (cache-first, forward-only)  ->  crowd day (36 personas, ledger, append)
 
-Why a script instead of a scheduled ``main.py simulation`` call
---------------------------------------------------------------
-A scheduler needs three things the bare CLI does not give you:
+Since 2026-09-17 this is the only daily pipeline. The six-archetype simulation
+(`main.py simulation`, `simulation_runs`) stopped being scheduled on that date:
+its verdict was a deterministic function of "did the crowd sell today?" (see
+docs/plans/015-ledgered-crowd.md and the 2026-09-17 audit). The command and its
+record still exist for the historical evaluator; they are simply no longer run.
 
-* **Multi-symbol with error isolation.** One symbol failing (LLM timeout, price
-  provider hiccup) must not stop the others — each is caught and reported.
-* **A double-spend guard.** ``--skip-if-exists`` checks the log before running.
-  The table is deliberately append-only, so a re-run does *not* overwrite; it
-  adds a second paid row for the same day. Unattended retries would quietly
-  spend money for nothing.
-* **A persisted-write check.** ``persist_simulation_result`` never raises — a
-  failed write warns and returns ``None``. A scheduled run that "succeeded"
-  while writing nothing is the exact failure this script exists to catch, so it
-  re-reads the row afterwards and reports ``ran-but-not-persisted``.
+Why a script instead of a scheduled ``main.py crowd`` call
+---------------------------------------------------------
+* **Multi-symbol with error isolation.** One symbol failing must not stop the others.
+* **A double-spend guard.** ``--skip-if-exists`` checks the crowd log before running.
+  `crowd_runs` is append-only, so a re-run adds a second paid row for the day
+  rather than overwriting it.
+* **A persisted-write check.** The chain never raises on a failed write; it returns
+  the record with a ``NOT STORED`` warning. A scheduled run that "succeeded" while
+  writing nothing is exactly the failure this script exists to catch.
 
-Backfilling is deliberately NOT supported here. The news agent passes only
-``{target_date, asset}`` to Perplexity with no published-before filter, so
-researching a past date returns articles written *after* it. That hindsight would
-leak into the sentiment feature and inflate the very hit rate this product exists
-to report honestly. Score days forward only.
+Papers are created forward-only (today only): a backdated search is hindsight.
+A past ``--date`` replays from the paper stored on that day and is labelled
+``mode = replay`` by the chain.
 
 Usage
 -----
     venv/Scripts/python.exe scripts/daily_run.py --dry-run
-    venv/Scripts/python.exe scripts/daily_run.py --symbols BTCUSDT
+    venv/Scripts/python.exe scripts/daily_run.py --skip-if-exists
     venv/Scripts/python.exe scripts/daily_run.py --symbols BTCUSDT,ETHUSDT --skip-if-exists
 
-Exit codes: 0 = every symbol ok or skipped, 1 = at least one failed.
+Exit codes: 0 = every step ok or skipped, 1 = at least one failed.
 """
 from __future__ import annotations
 
@@ -51,7 +47,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 # Task Scheduler starts processes in C:\Windows\System32, where every relative
-# path in the codebase (logs/, outputs/reports/) resolves somewhere unwritable —
+# path in the codebase (logs/, outputs/) resolves somewhere unwritable —
 # infra.libs.logger silently swallows the resulting OSError, so a scheduled run
 # would lose its file log with no error. Anchor the CWD so a scheduled run and a
 # manual one behave identically.
@@ -61,23 +57,18 @@ from core.config.settings import settings  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 from infra.libs.logger import get_logger  # noqa: E402
 
-# Rough per-run cost: ~11 mini-class LLM calls (9 simulation + 1 news + 1
-# sentiment; news/sentiment for older days come from the DB cache). Used only for
-# the --dry-run estimate, so an imprecise figure is harmless — but re-measure it
-# against the provider dashboard before quoting it anywhere that matters.
-ESTIMATED_USD_PER_RUN = 0.035
-# Plan 014 newspaper: 1 query-gen + 6 searches + 1 distillation. Cache-first, so
-# the 21:00 retry pays this only if the 18:05 attempt failed to store a paper.
+# Measured 2026-09-17 over 15 clean replay days: 36 persona calls on the mixed
+# pool (gpt-5-mini/nano at low effort, gpt-oss-120b/20b) cost $0.023-0.027/day.
+ESTIMATED_USD_PER_CROWD_DAY = 0.026
+# Plan 014 newspaper: 1 query-gen + 6 searches + 1 distillation, plus the sentiment
+# score. Cache-first, so a retry pays this only if the first attempt stored nothing.
 ESTIMATED_USD_PER_PAPER = 0.08
 
 logger = get_logger("daily_run")
 
 
 def _attach_file_log() -> Path:
-    """Send this script's output to logs/daily_run.log as well as stdout.
-
-    The scheduler runs with no console attached, so the file is the only record.
-    """
+    """Send this script's output to logs/daily_run.log as well as stdout."""
     logs_dir = REPO_ROOT / "logs"
     logs_dir.mkdir(exist_ok=True)
     path = logs_dir / "daily_run.log"
@@ -101,18 +92,18 @@ def _parse_date(value: str) -> date:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="daily_run",
-        description="Run the daily simulation for one or more symbols and persist it.",
+        description="Create the day's newspaper and run the ledgered crowd for one or more symbols.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Register with Windows Task Scheduler (PowerShell, runs 06:05 daily):\n"
-            "  schtasks /Create /TN KZAI-DailySim /SC DAILY /ST 06:05 /F /TR "
+            "Register with Windows Task Scheduler (PowerShell, runs 18:05 daily):\n"
+            "  schtasks /Create /TN KZAI-DailySim /SC DAILY /ST 18:05 /F /TR "
             "'\"%s\" \"%s\" --skip-if-exists'\n\n"
             "Inspect / run / remove it:\n"
             "  schtasks /Query  /TN KZAI-DailySim /V /FO LIST\n"
             "  schtasks /Run    /TN KZAI-DailySim\n"
             "  schtasks /Delete /TN KZAI-DailySim /F\n\n"
             "The task only fires while the machine is awake; a missed day is a gap\n"
-            "in the track record, not a corruption - the evaluator scores what exists."
+            "in the record, not a corruption - the evaluator scores what exists."
             % (
                 REPO_ROOT / "venv" / "Scripts" / "python.exe",
                 REPO_ROOT / "scripts" / "daily_run.py",
@@ -126,16 +117,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--date", type=_parse_date, default=date.today())
     parser.add_argument(
-        "--lookback-days",
-        type=int,
-        default=settings.report_default_lookback_days,
-        help="History window fed to the simulation context",
+        "--population",
+        default="btc-v1",
+        help="Crowd population id; minted on first use (default: %(default)s)",
     )
+    parser.add_argument("--seed", type=int, default=42, help="Population seed if it has to be minted")
     parser.add_argument(
         "--skip-if-exists",
         action="store_true",
-        help="Skip a symbol that already has a run stored for the date. "
-        "Recommended for scheduled use: the run log is append-only, so a "
+        help="Skip a symbol that already has a crowd run stored for the date. "
+        "Recommended for scheduled use: the crowd log is append-only, so a "
         "re-run costs money and adds a duplicate rather than overwriting.",
     )
     parser.add_argument(
@@ -146,23 +137,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--no-newspaper",
         action="store_true",
-        help="Skip the daily newspaper step (plan 014). The simulation then runs "
-        "with newspaper_digest null (disclosed in the run's warnings).",
+        help="Skip the daily newspaper step. Every persona then reads my_pages = null "
+        "(disclosed in the run's warnings).",
     )
     return parser.parse_args(argv)
 
 
-async def run_paper_one(
-    symbol: str,
-    target_date: date,
-    store: DataStore,
-) -> str:
+async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str:
     """Create (or find) the day's newspaper. Returns a status string; never raises.
 
-    Runs BEFORE the simulation step so the chain reads the paper from the DB.
-    Cache-first inside the chain makes this idempotent: the 21:00 retry finds the
-    18:05 row instead of paying for six searches twice. A failure here must never
-    sink the simulation — the paper is enrichment, not a dependency.
+    Runs BEFORE the crowd so the chain reads the paper from the DB. Cache-first
+    makes this idempotent. A failure here must never sink the crowd — the paper
+    is enrichment, not a dependency.
     """
     from ai.chains.daily_newspaper_chain import get_or_create_daily_newspaper
 
@@ -177,7 +163,7 @@ async def run_paper_one(
     )
     elapsed = time.monotonic() - started
     if paper is None:
-        logger.error("FAILED %s:paper %s after %.1fs - simulation will run without it",
+        logger.error("FAILED %s:paper %s after %.1fs - crowd will run without it",
                      symbol, target_date, elapsed)
         return "failed"
     if existing:
@@ -190,48 +176,49 @@ async def run_paper_one(
     return "ok"
 
 
-async def run_one(
+async def run_crowd_one(
     symbol: str,
     target_date: date,
-    lookback_days: int,
     store: DataStore,
+    population_id: str,
+    seed: int,
     skip_if_exists: bool,
 ) -> str:
-    """Run and persist one symbol. Returns a status string; never raises."""
-    from main import handle_simulation_command
+    """Run and persist the crowd for one day. Returns a status string; never raises."""
+    from ai.chains.crowd_simulation_chain import run_crowd_day
 
     if skip_if_exists:
-        llm_rows = await store.fetch_simulations(symbol, target_date, target_date)
-        if llm_rows:
-            logger.info(
-                "skip %s %s - %d run(s) already stored",
-                symbol,
-                target_date,
-                len(llm_rows),
-            )
+        existing = await store.fetch_crowd_runs(population_id, symbol, target_date, target_date)
+        if existing:
+            logger.info("skip %s:crowd %s - %d run(s) already stored",
+                        symbol, target_date, len(existing))
             return "skipped"
 
     started = time.monotonic()
     try:
-        args = argparse.Namespace(
-            symbol=symbol, date=target_date, lookback_days=lookback_days
+        record = await run_crowd_day(
+            symbol, target_date, store, population_id=population_id, seed=seed
         )
-        await handle_simulation_command(args, store=store)
     except Exception as exc:  # noqa: BLE001 - one symbol must not sink the rest
-        logger.error("FAILED %s %s after %.1fs: %r",
+        logger.error("FAILED %s:crowd %s after %.1fs: %r",
                      symbol, target_date, time.monotonic() - started, exc)
         return "failed"
-
-    # persist_simulation_result swallows write errors by design, so confirm the
-    # row actually landed rather than trusting the chain's return.
-    llm_rows = await store.fetch_simulations(symbol, target_date, target_date)
     elapsed = time.monotonic() - started
-    if not llm_rows:
-        logger.error("%s %s ran (%.1fs) but nothing was persisted", symbol, target_date, elapsed)
+    if record is None:
+        logger.error("%s:crowd %s has no stored close - nothing ran", symbol, target_date)
+        return "failed"
+    if any(w.startswith("NOT STORED") for w in record.warnings):
+        logger.error("%s:crowd %s ran (%.1fs) but nothing was persisted", symbol, target_date, elapsed)
         return "ran-but-not-persisted"
-
-    logger.info("ok %s %s in %.1fs - %d run(s) now stored",
-                symbol, target_date, elapsed, len(llm_rows))
+    if record.n_fallback:
+        logger.warning("%s:crowd %s - %d of %d persona calls fell back to HOLD",
+                       symbol, target_date, record.n_fallback, record.n_personas)
+    logger.info(
+        "ok %s:crowd %s (%s) in %.1fs - verdict=%s net=$%.0f gross=$%.0f B/S/H=%d/%d/%d cost=$%.4f",
+        symbol, target_date, record.mode, elapsed, record.verdict, record.net_flow_usd,
+        record.gross_flow_usd, record.heads_buy, record.heads_sell, record.heads_hold,
+        record.cost_usd,
+    )
     return "ok"
 
 
@@ -244,17 +231,15 @@ async def main_async(argv: list[str] | None = None) -> int:
     log_path = _attach_file_log()
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
 
-    logger.info("daily_run start date=%s symbols=%s lookback=%d log=%s",
-                args.date, ",".join(symbols), args.lookback_days, log_path)
+    logger.info("daily_run start date=%s symbols=%s population=%s log=%s",
+                args.date, ",".join(symbols), args.population, log_path)
 
     # Papers are forward-only (they search the live web — a backdated paper is
-    # hindsight); past dates simulate from whatever paper was stored on the day.
+    # hindsight); past dates replay from whatever paper was stored on the day.
     paper_enabled = not args.no_newspaper and args.date == date.today()
     if not args.no_newspaper and args.date != date.today():
-        logger.info(
-            "newspaper step skipped: papers are created forward-only (--date is %s)",
-            args.date,
-        )
+        logger.info("newspaper step skipped: papers are created forward-only (--date is %s)",
+                    args.date)
 
     if args.dry_run:
         paper_note = (
@@ -263,10 +248,10 @@ async def main_async(argv: list[str] | None = None) -> int:
             else ""
         )
         logger.info(
-            "DRY RUN - would run %d symbol(s), est. $%.2f total (~$%.3f each)%s. "
+            "DRY RUN - would run the crowd for %d symbol(s), est. $%.3f total (~$%.3f each)%s. "
             "Nothing was called.",
-            len(symbols), len(symbols) * ESTIMATED_USD_PER_RUN, ESTIMATED_USD_PER_RUN,
-            paper_note,
+            len(symbols), len(symbols) * ESTIMATED_USD_PER_CROWD_DAY,
+            ESTIMATED_USD_PER_CROWD_DAY, paper_note,
         )
         return 0
 
@@ -275,23 +260,22 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     results: dict[str, str] = {}
     for symbol in symbols:
-        # Paper first: the simulation step reads it from the DB (cache-first).
         if paper_enabled:
             results[f"{symbol}:paper"] = await run_paper_one(symbol, args.date, store)
-        results[symbol] = await run_one(
-            symbol, args.date, args.lookback_days, store, args.skip_if_exists
+        results[f"{symbol}:crowd"] = await run_crowd_one(
+            symbol, args.date, store, args.population, args.seed, args.skip_if_exists
         )
 
-    ran = sum(1 for v in results.values() if v == "ok")
+    ran = sum(1 for k, v in results.items() if k.endswith(":crowd") and v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]
     logger.info(
-        "daily_run done - %s | ran=%d est. spend $%.2f",
+        "daily_run done - %s | crowd days ran=%d est. spend $%.3f",
         ", ".join(f"{s}={v}" for s, v in results.items()),
         ran,
-        ran * ESTIMATED_USD_PER_RUN,
+        ran * ESTIMATED_USD_PER_CROWD_DAY,
     )
     if bad:
-        logger.error("daily_run exiting 1 - problem symbols: %s", ", ".join(bad))
+        logger.error("daily_run exiting 1 - problem steps: %s", ", ".join(bad))
         return 1
     return 0
 
