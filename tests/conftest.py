@@ -57,7 +57,7 @@ def btcusdt_test_values(integration_end_date: date) -> dict[str, object]:
         "expected_sources": {
             "tavily",
             "groq_compound",
-            "openai_web",
+            "perplexity_market",
             "perplexity_sonar",
             "groq_technical",
             "tavily_social",

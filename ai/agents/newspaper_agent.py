@@ -9,6 +9,8 @@ all results into a NewspaperResult with full untruncated content.
     regulatory_political → Groq Compound Mini (autonomous web search)
     market_analysis      → OpenAI Web Search (GPT-5-mini)
     geopolitical_global  → Perplexity Sonar (built-in web search via chat)
+    market_analysis      → Perplexity Agent API `low`, fallback OpenAI web search (2026-09-17)
+    geopolitical_global  → Perplexity Agent API `fast` (Sonar chat completions retire 2026-09-27)
     technical_trading    → Groq Compound, fallback Tavily news/day (was xAI Web until 2026-09-17)
     social_pulse         → Tavily social domains/day, fallback Perplexity Sonar social/day (was xAI X until 2026-09-17)
 """
@@ -172,7 +174,7 @@ class NewspaperAgent:
             self._search_groq_compound(
                 queries.regulatory_political or "", "regulatory_political"
             ),
-            self._search_openai_web(queries.market_analysis or "", "market_analysis"),
+            self._search_market(queries.market_analysis or "", "market_analysis"),
             self._search_perplexity_sonar(
                 queries.geopolitical_global or "", "geopolitical_global"
             ),
@@ -382,17 +384,24 @@ class NewspaperAgent:
                     "category": category,
                 }
             )
-            text = await self.perplexity_service.create_chat_completion(
-                system_prompt=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+            # Agent API (Sonar chat completions retire 2026-09-27). `fast` is one
+            # search step on the same cost band as sonar; sources are appended.
+            result = await self.perplexity_service.create_agent_response(
                 user_prompt=query,
-                model=PerplexityModelEnums.SONAR,
-                max_tokens=4096,
+                instructions=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+                preset="fast",
+                max_output_tokens=1500,
+                search_recency_filter="day",
             )
+            content = result.text
+            if result.results:
+                content += "\n\n--- Sources ---\n" + result.sources_block()
             return SourceResult(
                 source_name="perplexity_sonar",
                 query_category=category,
                 query=query,
-                content=text,
+                content=content,
+                raw_data={"model": result.model, "n_results": len(result.results), "cost_usd": result.cost_usd},
             )
         except Exception as exc:
             logger.warning(
@@ -451,6 +460,68 @@ class NewspaperAgent:
             return secondary
         return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
 
+    async def _search_market(self, query: str, category: str) -> SourceResult:
+        """market_analysis: Perplexity agent `low` (ETF flows, on-chain, derivatives), then OpenAI web.
+
+        OpenAI web search returned a meta-answer ("I can get all of that...") on
+        2026-09-17 instead of the flows; the agent `low` preset pulled 30-45
+        dated sources in the same test.
+        """
+        primary = await self._search_perplexity_market(query, category)
+        if self._is_usable(primary):
+            return primary
+        logger.warning(
+            {"message": "newspaper_fallback", "category": category,
+             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+        )
+        secondary = await self._search_openai_web(query, category)
+        if self._is_usable(secondary):
+            secondary.content = (
+                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                + secondary.content
+            )
+            return secondary
+        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+
+    @traceable(
+        run_type="tool",
+        name="perplexity_market",
+        tags=["perplexity_search", "market_analysis"],
+        metadata={"version": "015"},
+    )
+    async def _search_perplexity_market(self, query: str, category: str) -> SourceResult:
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "perplexity_market", "category": category}
+            )
+            result = await self.perplexity_service.create_agent_response(
+                user_prompt=query,
+                instructions=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+                preset="low",
+                max_output_tokens=1500,
+                search_recency_filter="day",
+            )
+            content = result.text
+            if result.results:
+                content += "\n\n--- Sources ---\n" + result.sources_block()
+            return SourceResult(
+                source_name="perplexity_market",
+                query_category=category,
+                query=query,
+                content=content,
+                raw_data={"model": result.model, "n_results": len(result.results), "cost_usd": result.cost_usd},
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "perplexity_market", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="perplexity_market",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] perplexity_market: {exc}",
+            )
+
     async def _search_technical(self, query: str, category: str) -> SourceResult:
         """technical_trading: Groq Compound, then Tavily news over the last day."""
         primary = await self._search_groq_technical(query, category)
@@ -483,24 +554,30 @@ class NewspaperAgent:
             logger.info(
                 {"message": "newspaper_search", "tool": "perplexity_social", "category": category}
             )
-            text = await self.perplexity_service.create_chat_completion(
-                system_prompt=(
+            # Agent API `low` (5 search steps) reached reddit, stocktwits and x.com
+            # posts in the 2026-09-17 test where `fast` mostly returned news sites.
+            result = await self.perplexity_service.create_agent_response(
+                user_prompt=query or f"What are {asset} traders saying on social media on {report_date}?",
+                instructions=(
                     "You report what retail crypto traders are saying on X/Twitter, Reddit, "
                     "StockTwits, YouTube and TradingView in the last 24 hours. Report the dominant "
                     "mood, the most repeated claims, notable calls, and quote or paraphrase actual "
                     "posts with their sources. Facts and quotes only, no advice, 200-300 words."
                 ),
-                user_prompt=query or f"What are {asset} traders saying on social media on {report_date}?",
-                model=PerplexityModelEnums.SONAR,
-                max_tokens=1200,
+                preset="low",
+                max_output_tokens=1200,
                 search_recency_filter="day",
                 search_domain_filter=self.SOCIAL_DOMAINS,
             )
+            content = result.text
+            if result.results:
+                content += "\n\n--- Sources ---\n" + result.sources_block()
             return SourceResult(
                 source_name="perplexity_social",
                 query_category=category,
                 query=query,
-                content=text,
+                content=content,
+                raw_data={"model": result.model, "n_results": len(result.results), "cost_usd": result.cost_usd},
             )
         except Exception as exc:
             logger.warning(

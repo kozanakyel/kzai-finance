@@ -1,6 +1,7 @@
-"""Daily scheduled runner — paper, then the ledgered crowd (plan 015).
+"""Daily scheduled runner — paper, sentiment, then the ledgered crowd (plan 015).
 
-    newspaper (cache-first, forward-only)  ->  crowd day (36 personas, ledger, append)
+    newspaper (cache-first, forward-only) -> sentiment (5 scores from the digest)
+    -> crowd day (36 personas, ledger, append)
 
 Since 2026-09-17 this is the only daily pipeline. The six-archetype simulation
 (`main.py simulation`, `simulation_runs`) stopped being scheduled on that date:
@@ -63,6 +64,8 @@ ESTIMATED_USD_PER_CROWD_DAY = 0.026
 # Plan 014 newspaper: 1 query-gen + 6 searches + 1 distillation, plus the sentiment
 # score. Cache-first, so a retry pays this only if the first attempt stored nothing.
 ESTIMATED_USD_PER_PAPER = 0.08
+# Closes refreshed each run: enough for RSI(14), the 30-day vol regime and 7-day change.
+PRICE_WINDOW_DAYS = 45
 
 logger = get_logger("daily_run")
 
@@ -176,6 +179,67 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     return "ok"
 
 
+async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> str:
+    """Refresh the price window through ``target_date``. Never raises.
+
+    The retired analysis chain used to do this; without it the crowd finds no
+    close for today and cannot run. yfinance leads (key-free), then binance,
+    then ccxt. Rows are upserted, so yesterday's partial bar is replaced by the
+    final close on the next run.
+    """
+    from ai.agents.price_agent import PriceAgent
+
+    started = time.monotonic()
+    try:
+        prices = await PriceAgent(store=store).fetch_and_process(
+            days=PRICE_WINDOW_DAYS, symbol=symbol, end_date=target_date
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.error("FAILED %s:prices %s: %r", symbol, target_date, exc)
+        return "failed"
+    have_today = any(p.date == target_date for p in prices)
+    logger.info("%s %s:prices %s in %.1fs - %d bars, today=%s", "ok" if have_today else "WARN",
+                symbol, target_date, time.monotonic() - started, len(prices), have_today)
+    return "ok" if have_today else "failed"
+
+
+async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) -> str:
+    """Score the day's five sentiment fields from the stored paper. Never raises.
+
+    This step used to live inside the retired analysis chain, so the first
+    crowd-only runner silently stopped writing `sentiments` (2026-09-16 and
+    09-17 had papers but no scores). Cache-first: a stored row is reused.
+    """
+    from ai.agents.sentiment_agent import SentimentAgent
+    from core.domain.entities import NewsItem
+
+    try:
+        cached = await store.fetch_sentiments(symbol, target_date, target_date)
+        if cached:
+            logger.info("skip %s:sentiment %s - already stored", symbol, target_date)
+            return "skipped"
+        papers = await store.fetch_newspapers(symbol, target_date, target_date)
+        if not papers:
+            logger.warning("%s:sentiment %s - no paper stored, nothing to score", symbol, target_date)
+            return "skipped"
+        sections = [f"{theme.upper()} | {text}" for theme, text in papers[-1].digest.items() if text]
+        if not sections:
+            logger.warning("%s:sentiment %s - paper has no distilled sections", symbol, target_date)
+            return "skipped"
+        started = time.monotonic()
+        rows = await SentimentAgent(store=store).analyze_all(
+            [NewsItem(date=target_date, content="\n".join(sections))], symbol=symbol
+        )
+        if not rows:
+            return "failed"
+        logger.info("ok %s:sentiment %s in %.1fs - overall=%.2f", symbol, target_date,
+                    time.monotonic() - started, rows[-1].overall_sentiment)
+        return "ok"
+    except Exception as exc:  # noqa: BLE001 - sentiment is enrichment, not a dependency
+        logger.error("FAILED %s:sentiment %s: %r", symbol, target_date, exc)
+        return "failed"
+
+
 async def run_crowd_one(
     symbol: str,
     target_date: date,
@@ -260,8 +324,11 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     results: dict[str, str] = {}
     for symbol in symbols:
+        results[f"{symbol}:prices"] = await run_prices_one(symbol, args.date, store)
         if paper_enabled:
             results[f"{symbol}:paper"] = await run_paper_one(symbol, args.date, store)
+        # Sentiment is scored from the stored paper, so it may run for past dates too.
+        results[f"{symbol}:sentiment"] = await run_sentiment_one(symbol, args.date, store)
         results[f"{symbol}:crowd"] = await run_crowd_one(
             symbol, args.date, store, args.population, args.seed, args.skip_if_exists
         )

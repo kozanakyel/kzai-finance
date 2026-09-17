@@ -8,8 +8,30 @@ from typing import Any
 from openai import AsyncOpenAI, NOT_GIVEN
 
 from core.config.settings import settings
+from core.exceptions.errors import ExternalAPIError
 from core.llm.enums import PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
+
+
+class PerplexityAgentResult:
+    """Answer text plus the sources the agent searched, from /v1/agent."""
+
+    __slots__ = ("text", "results", "model", "cost_usd")
+
+    def __init__(self, text: str, results: list[dict], model: str, cost_usd: float | None) -> None:
+        self.text = text
+        self.results = results
+        self.model = model
+        self.cost_usd = cost_usd
+
+    def sources_block(self, limit: int = 12) -> str:
+        lines = []
+        for r in self.results[:limit]:
+            title = r.get("title") or ""
+            url = r.get("url") or ""
+            date = r.get("date") or ""
+            lines.append(f"  {title} ({date}): {url}" if date else f"  {title}: {url}")
+        return "\n".join(lines)
 
 
 class PerplexityService(IChatCompletionModel):
@@ -76,6 +98,80 @@ class PerplexityService(IChatCompletionModel):
         )
         self._usage = self._normalize_usage(getattr(response, "usage", None))
         return (response.choices[0].message.content or "").strip()
+
+    # ── Agent API (plan 015 follow-up, 2026-09-17) ───────────────────────────
+    # Perplexity retires Sonar Chat Completions on 2026-09-27; /v1/agent is the
+    # replacement. It takes `input` + optional `instructions`, a `preset`
+    # (fast / low / medium / high) or a `model` (e.g. "perplexity/sonar"), and
+    # web-search filters inside a tools entry. The response is a typed `output`
+    # list; `output_text` is the answer and `search_results` items carry sources.
+    # Measured 2026-09-17: fast ~$0.006-0.013 and 6-11 s, low ~$0.008-0.011 and
+    # 14-20 s with 30-45 sources, model perplexity/sonar ~$0.005 and 10-13 s.
+    AGENT_URL = "https://api.perplexity.ai/v1/agent"
+
+    async def create_agent_response(
+        self,
+        user_prompt: str,
+        instructions: str | None = None,
+        preset: str | None = "fast",
+        model: str | None = None,
+        max_output_tokens: int = 1200,
+        search_recency_filter: str | None = None,
+        search_domain_filter: list[str] | None = None,
+        timeout_s: float = 120.0,
+    ) -> "PerplexityAgentResult":
+        import httpx
+
+        body: dict[str, Any] = {"input": user_prompt, "max_output_tokens": max_output_tokens}
+        if model:
+            body["model"] = model
+        elif preset:
+            body["preset"] = preset
+        if instructions:
+            body["instructions"] = instructions
+        filters: dict[str, Any] = {}
+        if search_recency_filter:
+            filters["search_recency_filter"] = search_recency_filter
+        if search_domain_filter:
+            filters["search_domain_filter"] = list(search_domain_filter)
+        body["tools"] = [{"type": "web_search", **({"filters": filters} if filters else {})}]
+
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            response = await client.post(
+                self.AGENT_URL,
+                json=body,
+                headers={"Authorization": f"Bearer {settings.perplexity_api_key}"},
+            )
+        if response.status_code != 200:
+            raise ExternalAPIError(
+                f"Perplexity agent HTTP {response.status_code}: {response.text[:300]}"
+            )
+        data = response.json()
+        text = data.get("output_text") or "".join(
+            part.get("text", "")
+            for item in data.get("output", [])
+            if item.get("type") == "message"
+            for part in item.get("content", [])
+        )
+        results: list[dict[str, Any]] = [
+            r
+            for item in data.get("output", [])
+            if item.get("type") == "search_results"
+            for r in item.get("results", [])
+        ]
+        usage = data.get("usage") or {}
+        cost = ((usage.get("cost") or {}).get("total_cost")) if isinstance(usage, dict) else None
+        self._usage = {
+            "input_tokens": usage.get("input_tokens"),
+            "output_tokens": usage.get("output_tokens"),
+            "total_cost_usd": cost,
+        }
+        return PerplexityAgentResult(
+            text=(text or "").strip(),
+            results=results,
+            model=str(data.get("model", "")),
+            cost_usd=float(cost) if cost is not None else None,
+        )
 
     async def stream_chat_completion(
         self,
