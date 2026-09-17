@@ -53,7 +53,16 @@ class PerplexityService(IChatCompletionModel):
         max_tokens: int = 4096,
         response_format: Any | None = None,
         temperature: float = 0.2,
+        search_recency_filter: str | None = None,
+        search_domain_filter: list[str] | None = None,
     ) -> str:
+        # Perplexity-only search controls travel in extra_body ("day" | "week" |
+        # "month" | "year"; up to ~10 domains). Left None, the request is unchanged.
+        extra: dict[str, Any] = {}
+        if search_recency_filter:
+            extra["search_recency_filter"] = search_recency_filter
+        if search_domain_filter:
+            extra["search_domain_filter"] = list(search_domain_filter)
         response = await self.client.chat.completions.create(
             model=model or self.default_model,
             messages=[
@@ -63,6 +72,7 @@ class PerplexityService(IChatCompletionModel):
             max_tokens=max_tokens,
             response_format=response_format if response_format is not None else NOT_GIVEN,
             temperature=temperature,
+            **({"extra_body": extra} if extra else {}),
         )
         self._usage = self._normalize_usage(getattr(response, "usage", None))
         return (response.choices[0].message.content or "").strip()

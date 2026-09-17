@@ -9,8 +9,8 @@ all results into a NewspaperResult with full untruncated content.
     regulatory_political → Groq Compound Mini (autonomous web search)
     market_analysis      → OpenAI Web Search (GPT-5-mini)
     geopolitical_global  → Perplexity Sonar (built-in web search via chat)
-    technical_trading    → Groq Compound (web search; was xAI Web until 2026-09-17)
-    social_pulse         → Tavily, social domains, last day (was xAI X Search until 2026-09-17)
+    technical_trading    → Groq Compound, fallback Tavily news/day (was xAI Web until 2026-09-17)
+    social_pulse         → Tavily social domains/day, fallback Perplexity Sonar social/day (was xAI X until 2026-09-17)
 """
 
 from __future__ import annotations
@@ -181,8 +181,8 @@ class NewspaperAgent:
             # Compound gives a structured technical picture; Tavily restricted to
             # social domains over the last day returns same-day X/Reddit posts.
             # The xAI methods stay in the class for when the credit returns.
-            self._search_groq_technical(queries.technical_trading or "", "technical_trading"),
-            self._search_tavily_social(
+            self._search_technical(queries.technical_trading or "", "technical_trading"),
+            self._search_social(
                 queries.social_pulse or "", "social_pulse", asset, report_date
             ),
             return_exceptions=False,
@@ -409,6 +409,156 @@ class NewspaperAgent:
                 content=f"[ERROR] perplexity_sonar: {exc}",
             )
 
+    # ------------------------------------------------------------------
+    # Fallback pairs (plan 015, 2026-09-17). A section that comes back empty or
+    # errored from its primary tool is retried once on a second tool before it
+    # is allowed to be null. xAI failed silently for three weeks and every paper
+    # stored 4/6 sections; a null section is a real cost to the people who read
+    # it, so two independent routes per fragile section is the rule now.
+    # ------------------------------------------------------------------
+
+    SOCIAL_DOMAINS = [
+        "x.com", "twitter.com", "reddit.com", "stocktwits.com",
+        "bitcointalk.org", "youtube.com", "tradingview.com",
+    ]
+    MIN_SOCIAL_RESULTS = 3
+
+    @staticmethod
+    def _is_usable(result: SourceResult, min_chars: int = 200) -> bool:
+        content = (result.content or "").strip()
+        if content.startswith("[ERROR]") or content == "No results found.":
+            return False
+        return len(content) >= min_chars
+
+    async def _search_social(
+        self, query: str, category: str, asset: str, report_date: str
+    ) -> SourceResult:
+        """social_pulse: Tavily over social domains, then Perplexity Sonar (recency=day)."""
+        primary = await self._search_tavily_social(query, category, asset, report_date)
+        n_results = (primary.raw_data or {}).get("n_results", 0) if isinstance(primary.raw_data, dict) else 0
+        if self._is_usable(primary) and n_results >= self.MIN_SOCIAL_RESULTS:
+            return primary
+        logger.warning(
+            {"message": "newspaper_fallback", "category": category,
+             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+        )
+        secondary = await self._search_perplexity_social(query, category, asset, report_date)
+        if self._is_usable(secondary):
+            secondary.content = (
+                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                + secondary.content
+            )
+            return secondary
+        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+
+    async def _search_technical(self, query: str, category: str) -> SourceResult:
+        """technical_trading: Groq Compound, then Tavily news over the last day."""
+        primary = await self._search_groq_technical(query, category)
+        if self._is_usable(primary):
+            return primary
+        logger.warning(
+            {"message": "newspaper_fallback", "category": category,
+             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+        )
+        secondary = await self._search_tavily_technical(query, category)
+        if self._is_usable(secondary):
+            secondary.content = (
+                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                + secondary.content
+            )
+            return secondary
+        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+
+    @traceable(
+        run_type="tool",
+        name="perplexity_social",
+        tags=["perplexity_search", "social_pulse"],
+        metadata={"version": "015"},
+    )
+    async def _search_perplexity_social(
+        self, query: str, category: str, asset: str, report_date: str
+    ) -> SourceResult:
+        """Perplexity Sonar restricted to social and community domains, last day."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "perplexity_social", "category": category}
+            )
+            text = await self.perplexity_service.create_chat_completion(
+                system_prompt=(
+                    "You report what retail crypto traders are saying on X/Twitter, Reddit, "
+                    "StockTwits, YouTube and TradingView in the last 24 hours. Report the dominant "
+                    "mood, the most repeated claims, notable calls, and quote or paraphrase actual "
+                    "posts with their sources. Facts and quotes only, no advice, 200-300 words."
+                ),
+                user_prompt=query or f"What are {asset} traders saying on social media on {report_date}?",
+                model=PerplexityModelEnums.SONAR,
+                max_tokens=1200,
+                search_recency_filter="day",
+                search_domain_filter=self.SOCIAL_DOMAINS,
+            )
+            return SourceResult(
+                source_name="perplexity_social",
+                query_category=category,
+                query=query,
+                content=text,
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "perplexity_social", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="perplexity_social",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] perplexity_social: {exc}",
+            )
+
+    @traceable(
+        run_type="tool",
+        name="tavily_technical",
+        tags=["tavily_search", "technical_trading"],
+        metadata={"version": "015"},
+    )
+    async def _search_tavily_technical(self, query: str, category: str) -> SourceResult:
+        """Tavily news search over the last day for the technical picture."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "tavily_technical", "category": category}
+            )
+            result = await self.tavily_service.search(
+                query=query,
+                search_depth="advanced",
+                topic="news",
+                max_results=8,
+                time_range="day",
+                include_answer="basic",
+            )
+            parts: list[str] = []
+            if result.answer:
+                parts.append(f"Summary: {result.answer}\n")
+            for item in result.results:
+                parts.append(f"--- {item.get('title', '')} ---")
+                parts.append(f"URL: {item.get('url', '')}")
+                parts.append(item.get("raw_content") or item.get("content", ""))
+                parts.append("")
+            return SourceResult(
+                source_name="tavily_technical",
+                query_category=category,
+                query=query,
+                content="\n".join(parts) or "No results found.",
+                raw_data={"n_results": len(result.results)},
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "tavily_technical", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="tavily_technical",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] tavily_technical: {exc}",
+            )
+
     @traceable(
         run_type="tool",
         name="groq_technical",
@@ -473,7 +623,7 @@ class NewspaperAgent:
                 topic="general",
                 max_results=10,
                 time_range="day",
-                include_domains=["x.com", "twitter.com", "reddit.com", "stocktwits.com", "bitcointalk.org"],
+                include_domains=self.SOCIAL_DOMAINS,
                 include_answer="basic",
             )
             parts: list[str] = []
@@ -489,7 +639,7 @@ class NewspaperAgent:
                 query_category=category,
                 query=query,
                 content="\n".join(parts) or "No results found.",
-                raw_data=result.raw if hasattr(result, "raw") else None,
+                raw_data={"n_results": len(result.results)},
             )
         except Exception as exc:
             logger.warning(
