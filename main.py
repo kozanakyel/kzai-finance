@@ -1190,6 +1190,15 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
 
 async def main_async(argv: Sequence[str] | None = None):
     import os
+    import sys as _sys
+
+    # Windows consoles default to cp1252; stored journals and notes carry real
+    # punctuation (narrow spaces, dashes). Never let a print kill a $0 command.
+    for stream in (_sys.stdout, _sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:  # noqa: BLE001 - not a real console
+            pass
     from dotenv import load_dotenv
     from langsmith import traceable, Client
 
