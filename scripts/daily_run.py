@@ -92,6 +92,22 @@ def _parse_date(value: str) -> date:
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
+def _today() -> date:
+    """Today in the project's timezone, not the machine's.
+
+    GitHub Actions runners are on UTC; without this the paper and the crowd
+    would roll over at 03:00 Istanbul time and label the wrong day. KZAI_TZ
+    defaults to Europe/Istanbul.
+    """
+    from zoneinfo import ZoneInfo
+
+    tz = os.getenv("KZAI_TZ", "Europe/Istanbul")
+    try:
+        return datetime.now(ZoneInfo(tz)).date()
+    except Exception:  # noqa: BLE001 - unknown zone name: fall back to local
+        return date.today()
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="daily_run",
@@ -118,7 +134,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=settings.default_symbol,
         help="Comma-separated Binance-style symbols (default: settings.default_symbol)",
     )
-    parser.add_argument("--date", type=_parse_date, default=date.today())
+    parser.add_argument("--date", type=_parse_date, default=None, help="Defaults to today in KZAI_TZ")
     parser.add_argument(
         "--population",
         default="btc-v1",
@@ -292,6 +308,8 @@ async def main_async(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env", override=True)
 
     args = parse_args(argv)
+    if args.date is None:
+        args.date = _today()
     log_path = _attach_file_log()
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
 
@@ -300,8 +318,9 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     # Papers are forward-only (they search the live web — a backdated paper is
     # hindsight); past dates replay from whatever paper was stored on the day.
-    paper_enabled = not args.no_newspaper and args.date == date.today()
-    if not args.no_newspaper and args.date != date.today():
+    today = _today()
+    paper_enabled = not args.no_newspaper and args.date == today
+    if not args.no_newspaper and args.date != today:
         logger.info("newspaper step skipped: papers are created forward-only (--date is %s)",
                     args.date)
 
