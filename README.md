@@ -214,6 +214,7 @@ python main.py crowd-evaluate --symbol BTCUSDT                         # $0: the
 python main.py newspaper --symbol BTCUSDT                              # ~$0.09; reading is $0
 python main.py metrics --symbol BTCUSDT                                # $0: stylized-facts statistics
 streamlit run app/Home.py                                              # $0: Today / Record / People over stored rows
+uvicorn api.main:app --port 8000                                       # $0: read-only API (bearer KZAI_API_KEY; /health is open)
 
 # the 21 historical six-archetype rows (simulation_runs) stay scoreable
 python main.py evaluate --symbol BTCUSDT                               # $0: legacy track record

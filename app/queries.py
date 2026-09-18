@@ -1,0 +1,299 @@
+"""Query and shaping layer shared by the Streamlit app and the read-only API.
+
+Streamlit-free on purpose (plan 016 stage 3): ``app/services.py`` wraps these in
+``st.cache_data`` for the pages, ``api/`` calls the ``load_*`` coroutines with a
+long-lived ``DataStore``. Nothing here calls a model; every function is either
+pure shaping over stored rows or one read through the store.
+
+Two kinds of function live here:
+
+* **Shaping** (pure): rows in, dicts / small view models out.
+* **Use-cases** (``load_*``): one ``DataStore`` in, the shape a page or endpoint
+  renders out. They are the API's service layer.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
+from core.config.settings import settings
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.entities import DailyNewspaper, DailyPrice
+from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
+
+DEFAULT_POPULATION = "btc-v1"
+DEFAULT_SYMBOL = settings.default_symbol
+
+# The analyst note's four reads, in the order `main.py crowd-day` prints them.
+NARRATIVE_SECTIONS: tuple[tuple[str, str], ...] = (
+    ("Market maker", "market_maker_read"),
+    ("Game theory", "game_theory_read"),
+    ("The crowd", "crowd_read"),
+    ("What changed", "what_changed"),
+)
+
+
+# ── Shaping: pure functions over stored rows ─────────────────────────────────
+
+def crowd_days(runs: list[CrowdRunRecord]) -> list[date]:
+    """Distinct stored days, newest first — the date picker's options."""
+    return sorted({r.simulation_date for r in runs}, reverse=True)
+
+
+def newest_run(runs: list[CrowdRunRecord]) -> CrowdRunRecord | None:
+    """The latest run of the newest day, or None when nothing is stored."""
+    scored = latest_run_per_day(runs)
+    return scored[-1] if scored else None
+
+
+def pick_day_run(runs: list[CrowdRunRecord], day: date) -> tuple[CrowdRunRecord | None, int]:
+    """The newest run stored for ``day`` and how many runs that day has (append-only)."""
+    mine = [r for r in runs if r.simulation_date == day]
+    if not mine:
+        return None, 0
+    return max(mine, key=lambda r: r.generated_at), len(mine)
+
+
+@dataclass
+class CrowdDay:
+    """One stored day as the Today page and ``/crowd/days/{date}`` show it."""
+
+    run: CrowdRunRecord
+    persona_days: list[PersonaDayRecord]
+    n_runs_stored: int                       # >1 means the day was run more than once
+    market: dict = field(default_factory=dict)
+    sentiment: dict = field(default_factory=dict)
+    narrative: dict = field(default_factory=dict)
+    sections_present: list[str] = field(default_factory=list)
+
+    @property
+    def has_note(self) -> bool:
+        return bool(self.narrative) and not self.narrative.get("is_fallback")
+
+
+def make_crowd_day(run: CrowdRunRecord, persona_days: list[PersonaDayRecord], n_runs_stored: int) -> CrowdDay:
+    payload = run.payload or {}
+    return CrowdDay(
+        run=run,
+        persona_days=persona_days,
+        n_runs_stored=n_runs_stored,
+        market=payload.get("market") or {},
+        sentiment=payload.get("sentiment") or {},
+        narrative=payload.get("narrative") or {},
+        sections_present=list(payload.get("newspaper_sections_present") or []),
+    )
+
+
+def verdict_line(run: CrowdRunRecord) -> str:
+    """One sentence for the landing page and the API's ``/crowd/latest`` summary."""
+    return (
+        f"{run.symbol} {run.simulation_date}: crowd verdict {run.verdict.upper()} "
+        f"(net flow {run.flow_ratio * 100:+.2f}% of equity, margin {run.verdict_margin * 100:.0f}%), "
+        f"heads {run.heads_buy}/{run.heads_sell}/{run.heads_hold} buy/sell/hold, "
+        f"trap side {run.trap_side.replace('_', ' ')}."
+    )
+
+
+def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
+    """The 36-person table, sorted archetype then code, as flat dicts."""
+    rows = []
+    for d in sorted(days, key=lambda x: (x.archetype, x.persona_code)):
+        after = d.state_after
+        rows.append(
+            {
+                "code": d.persona_code,
+                "archetype": d.archetype,
+                "model": d.model,
+                "action": d.order.side.value,
+                "trigger": d.decision.trigger,
+                "order_usd": round(d.order.usd, 2),
+                "requested_pct": d.decision.size_pct,
+                "executed_pct": d.order.executed_pct,
+                "capped": d.order.capped,
+                "confidence": d.decision.confidence,
+                "equity_usd": round(after.equity_usd, 2),
+                "pnl_pct": None if after.unrealized_pnl_pct is None else round(after.unrealized_pnl_pct, 2),
+                "realized_pnl_usd": round(after.realized_pnl_usd, 2),
+                "drawdown_pct": round(after.drawdown_pct, 2),
+                "mood": after.mood,
+                "fallback": d.decision.is_fallback,
+                "fallback_reason": d.decision.fallback_reason,
+                "journal": d.decision.journal,
+                "cost_usd": d.cost_usd,
+                "latency_s": d.latency_s,
+            }
+        )
+    return rows
+
+
+def payoff_rows(run: CrowdRunRecord) -> list[dict]:
+    """The computed payoff matrix, one row per price shock."""
+    return [
+        {
+            "shock_pct": f.shock_pct,
+            "forced_sell_usd": round(f.forced_sell_usd, 2),
+            "n_forced_sellers": f.n_forced_sellers,
+            "forced_buy_usd": round(f.forced_buy_usd, 2),
+            "n_forced_buyers": f.n_forced_buyers,
+        }
+        for f in sorted(run.forced_flows, key=lambda f: f.shock_pct)
+    ]
+
+
+def is_credible(report: CrowdTrackRecord) -> bool:
+    """Same floor as the legacy track record: below it the sample is plumbing, not proof."""
+    return report.n_days_scored >= MIN_CREDIBLE_SAMPLE
+
+
+@dataclass
+class EquitySeries:
+    """Aligned per-day series for the Record charts (latest run per day)."""
+
+    dates: list[date]
+    crowd_equity: list[float]
+    buy_and_hold_equity: list[float]     # crowd start equity riding the close
+    mm_equity: list[float]
+    mm_fee_income: list[float]
+    closes: list[float | None]
+
+    def as_dict(self) -> dict[str, list[Any]]:
+        return {
+            "dates": [d.isoformat() for d in self.dates],
+            "crowd_equity": self.crowd_equity,
+            "buy_and_hold_equity": self.buy_and_hold_equity,
+            "mm_equity": self.mm_equity,
+            "mm_fee_income": self.mm_fee_income,
+            "closes": self.closes,
+        }
+
+
+def equity_series(
+    runs: list[CrowdRunRecord],
+    persona_days: list[PersonaDayRecord],
+    prices: list[DailyPrice],
+) -> EquitySeries:
+    """Crowd equity, a buy-and-hold twin, and the market-maker book, day by day.
+
+    Buy-and-hold starts from the crowd's *starting* equity (the sum of every
+    persona's ``state_before`` on the first scored day) and follows the stored
+    close, so the two lines share one axis and one starting point. Days without
+    a stored close fall back to the run's own close.
+    """
+    scored = latest_run_per_day(runs)
+    if not scored:
+        return EquitySeries([], [], [], [], [], [])
+    first = scored[0]
+    kept = first.run_id
+    start_equity = sum(d.state_before.equity_usd for d in persona_days if d.run_id == kept)
+    close_by_date = {p.date: p.close for p in prices}
+    first_close = close_by_date.get(first.simulation_date, first.close)
+
+    dates, crowd, bah, mm, fees, closes = [], [], [], [], [], []
+    for r in scored:
+        close = close_by_date.get(r.simulation_date, r.close)
+        dates.append(r.simulation_date)
+        crowd.append(r.crowd_equity_usd)
+        bah.append(start_equity * close / first_close if first_close else start_equity)
+        mm.append(r.market_maker.equity_usd)
+        fees.append(r.market_maker.fee_income_usd)
+        closes.append(close)
+    return EquitySeries(dates, crowd, bah, mm, fees, closes)
+
+
+def people_rows(personas: list[Persona], latest: dict[str, PersonaDayRecord]) -> list[dict]:
+    """The roster joined to each person's newest wallet, mood and journal line."""
+    rows = []
+    for p in sorted(personas, key=lambda x: (x.archetype, x.persona_code)):
+        state = latest.get(p.persona_code)
+        after = state.state_after if state else None
+        rows.append(
+            {
+                "code": p.persona_code,
+                "archetype": p.archetype,
+                "model": p.model,
+                "reasoning_effort": p.reasoning_effort,
+                "backstory": p.traits.get("backstory", ""),
+                "loss_tolerance_pct": p.traits.get("loss_tolerance_pct"),
+                "patience_days": p.traits.get("patience_days"),
+                "leverage": p.traits.get("leverage"),
+                "reads": dict(p.reads),
+                "sees_whale_alert": p.sees_whale_alert,
+                "sees_retail_chatter": p.sees_retail_chatter,
+                "initial_cash_usd": p.initial_cash_usd,
+                "initial_btc_fraction": p.initial_btc_fraction,
+                "as_of": state.simulation_date if state else None,
+                "cash_usd": None if after is None else round(after.cash_usd, 2),
+                "btc_units": None if after is None else round(after.btc_units, 6),
+                "equity_usd": None if after is None else round(after.equity_usd, 2),
+                "pnl_pct": None if after is None or after.unrealized_pnl_pct is None
+                else round(after.unrealized_pnl_pct, 2),
+                "realized_pnl_usd": None if after is None else round(after.realized_pnl_usd, 2),
+                "mood": None if after is None else after.mood,
+                "last_actions": [] if after is None else list(after.last_actions),
+                "last_journal": (after.journal[-1] if after and after.journal else ""),
+                "days_in_position": None if after is None else after.days_in_position,
+            }
+        )
+    return rows
+
+
+def reads_summary(reads: dict[str, str]) -> str:
+    """'macro (full), social (headlines)' — the reading map as one line."""
+    if not reads:
+        return "nothing"
+    return ", ".join(f"{section} ({depth})" for section, depth in sorted(reads.items()))
+
+
+def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
+    """The paper without its raw payload: digest sections, counts, warnings."""
+    return {
+        "date": paper.date,
+        "generated_at": paper.generated_at,
+        "digest": dict(paper.digest),
+        "sections_present": sorted(k for k, v in paper.digest.items() if v),
+        "sources_ok": paper.sources_ok,
+        "sources_total": paper.sources_total,
+        "warnings": list(paper.warnings),
+    }
+
+
+# ── Use-cases: one DataStore in, one endpoint's shape out ────────────────────
+
+async def load_latest(store, population_id: str, symbol: str) -> tuple[CrowdRunRecord | None, int]:
+    """Newest run (latest of the newest day) and the number of distinct stored days."""
+    runs = await store.fetch_all_crowd_runs(population_id, symbol)
+    return newest_run(runs), len(crowd_days(runs))
+
+
+async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> CrowdDay | None:
+    """Mirror of ``main.py crowd-day``: the newest run stored for ``day`` and its rows."""
+    runs = await store.fetch_crowd_runs(population_id, symbol, day, day)
+    run, n_runs = pick_day_run(runs, day)
+    if run is None:
+        return None
+    return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs)
+
+
+async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrackRecord, EquitySeries] | None:
+    """The scored record plus the equity series behind the Record page's charts."""
+    runs = await store.fetch_all_crowd_runs(population_id, symbol)
+    if not runs:
+        return None
+    days = await store.fetch_population_days(population_id, symbol)
+    prices = await store.fetch_all_prices(symbol)
+    return evaluate_crowd(runs, days, prices), equity_series(runs, days, prices)
+
+
+async def load_people(store, population_id: str, symbol: str) -> list[dict]:
+    personas = await store.fetch_personas(population_id)
+    if not personas:
+        return []
+    latest = await store.fetch_latest_persona_states(population_id, symbol, date.max)
+    return people_rows(personas, latest)
+
+
+async def load_newspaper(store, symbol: str, day: date) -> dict[str, Any] | None:
+    papers = await store.fetch_newspapers(symbol, day, day)
+    return newspaper_view(papers[-1]) if papers else None

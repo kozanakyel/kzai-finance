@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     daily_mail_to: str = ""
     daily_mail_from: str = "KZAI Finance <daily@kzai.org>"
 
+    # Read-only API (plan 016 stage 3). One bearer key; empty = the API is closed.
+    kzai_api_key: str = ""
+    api_cors_origins: list[str] = ["https://kzai.org", "https://www.kzai.org", "http://localhost:5173"]
+    api_cache_seconds: int = 300
+
     # Model defaults
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"

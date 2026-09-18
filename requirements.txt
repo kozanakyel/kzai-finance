@@ -14,10 +14,6 @@ sqlalchemy>=2.0.27
 asyncpg>=0.29.0
 alembic>=1.13.1
 
-# Machine Learning
-xgboost>=2.0.0
-scikit-learn>=1.4.0
-
 # Utilities
 python-dotenv>=1.0.0
 requests>=2.31.0
@@ -26,6 +22,10 @@ httpx>=0.27.0
 # Streamlit demo app (app/ — reads persisted rows, $0 to browse)
 streamlit>=1.36
 plotly>=5.22
+
+# Read-only API (api/ — plan 016 stage 3)
+fastapi>=0.115
+uvicorn[standard]>=0.30
 
 # Testing
 pytest>=8.0.0

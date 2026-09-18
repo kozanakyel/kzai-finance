@@ -1,0 +1,215 @@
+"""The read-only API over a fake store. Free: no DB, no network, no model.
+
+Pins the contract the Monza site will build on: the bearer key, the shapes,
+404s that say what is missing, the cache header, CORS for the site's origin,
+and that the API package never imports Streamlit or a model client.
+"""
+from __future__ import annotations
+
+import inspect
+from datetime import date, datetime, timedelta
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api import deps as api_deps
+from api import main as api_main
+from api.main import create_app
+from core.config import settings as settings_module
+from core.domain.crowd import (
+    CrowdRunRecord,
+    ForcedFlow,
+    MarketMakerBook,
+    OrderSide,
+    Persona,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonaOrder,
+    PersonaState,
+)
+from core.domain.entities import DailyNewspaper, DailyPrice
+
+pytestmark = pytest.mark.free
+
+POP, SYM, KEY = "btc-v1", "BTCUSDT", "test-key-123"
+D1, D2 = date(2026, 9, 17), date(2026, 9, 18)
+T0 = datetime(2026, 9, 17, 15, 5)
+
+
+def _run(day, generated_at, **over) -> CrowdRunRecord:
+    base = dict(
+        population_id=POP, symbol=SYM, simulation_date=day, generated_at=generated_at, close=76_875.0,
+        verdict="bullish", verdict_margin=0.01, flow_ratio=0.093, heads_buy=14, heads_sell=11, heads_hold=11,
+        n_personas=2, n_called=2, crowd_equity_usd=10_000_000.0, trap_side="shorts_exposed",
+        market_maker=MarketMakerBook(equity_usd=-10.0), forced_flows=[ForcedFlow(shock_pct=-5, forced_sell_usd=3.0)],
+        payload={"market": {"rsi": 61.0}, "sentiment": {"overall": 0.07},
+                 "narrative": {"crowd_read": "They bought.", "is_fallback": False, "model": "gpt-5-mini"},
+                 "newspaper_sections_present": ["macro"]},
+    )
+    base.update(over)
+    return CrowdRunRecord(**base)
+
+
+def _pd(run, code, arch, equity, side=OrderSide.HOLD) -> PersonaDayRecord:
+    st = PersonaState(cash_usd=equity, btc_units=0.0, equity_usd=equity, journal=["hi <there>"])
+    return PersonaDayRecord(
+        run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM, simulation_date=run.simulation_date,
+        archetype=arch, model="openai:gpt-5-mini", state_before=st, decision=PersonaDecision(action=side, journal="j"),
+        order=PersonaOrder(side=side, price=run.close), state_after=st,
+    )
+
+
+class FakeStore:
+    """Just enough of DataStore for app/queries.py, all awaitable."""
+
+    def __init__(self):
+        self.r1 = _run(D1, T0, verdict="neutral", heads_buy=0, heads_sell=0, heads_hold=2)
+        self.r2 = _run(D2, T0 + timedelta(days=1))
+        self.days = [_pd(self.r1, "A-01", "a", 100), _pd(self.r1, "B-01", "b", 100),
+                     _pd(self.r2, "A-01", "a", 110, OrderSide.BUY), _pd(self.r2, "B-01", "b", 100)]
+        self.personas = [Persona(population_id=POP, persona_code="A-01", symbol=SYM, archetype="a",
+                                 model_provider="openai", model="gpt-5-mini", initial_cash_usd=100),
+                         Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b",
+                                 model_provider="groq", model="gpt-oss-20b", initial_cash_usd=100)]
+        self.calls = 0
+
+    async def fetch_all_crowd_runs(self, population_id, symbol):
+        self.calls += 1
+        return [self.r1, self.r2] if (population_id, symbol) == (POP, SYM) else []
+
+    async def fetch_crowd_runs(self, population_id, symbol, start, end):
+        return [r for r in [self.r1, self.r2] if start <= r.simulation_date <= end and population_id == POP]
+
+    async def fetch_persona_days(self, run_id: UUID):
+        return [d for d in self.days if d.run_id == run_id]
+
+    async def fetch_population_days(self, population_id, symbol):
+        return list(self.days)
+
+    async def fetch_all_prices(self, symbol):
+        mk = lambda d, c: DailyPrice(date=d, open=c, high=c, low=c, close=c, volume=1, price_change_pct=0, volatility=0)
+        return [mk(D1, 76_000.0), mk(D2, 76_875.0)]
+
+    async def fetch_personas(self, population_id):
+        return list(self.personas) if population_id == POP else []
+
+    async def fetch_latest_persona_states(self, population_id, symbol, before):
+        return {"A-01": self.days[2], "B-01": self.days[3]}
+
+    async def fetch_newspapers(self, symbol, start, end):
+        if start <= D2 <= end:
+            return [DailyNewspaper(date=D2, generated_at=T0, digest={"macro": "Fed held.", "social": None},
+                                   payload={"raw": "x" * 5000}, sources_ok=5, sources_total=6, warnings=["w"])]
+        return []
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(settings_module.settings, "kzai_api_key", KEY)
+    monkeypatch.setattr(settings_module.settings, "api_cache_seconds", 60)
+    monkeypatch.setattr(settings_module.settings, "api_cors_origins", ["https://kzai.org"])
+    monkeypatch.setattr(api_deps, "settings", settings_module.settings)
+    monkeypatch.setattr(api_main, "settings", settings_module.settings)
+    store = FakeStore()
+
+    async def factory():
+        return store
+
+    with TestClient(create_app(store_factory=factory)) as c:
+        c.store = store
+        yield c
+
+
+AUTH = {"Authorization": f"Bearer {KEY}"}
+
+
+def test_health_is_open_and_reports_newest_day(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok" and body["db_reachable"] is True
+    assert body["newest_day"] == "2026-09-18" and body["n_days_stored"] == 2
+    assert "Cache-Control" not in r.headers
+
+
+def test_every_data_route_needs_the_bearer_key(client):
+    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18"):
+        assert client.get(path).status_code == 401, path
+        assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
+        assert client.get(path, headers=AUTH).status_code == 200, path
+
+
+def test_unset_key_closes_the_api(client, monkeypatch):
+    monkeypatch.setattr(settings_module.settings, "kzai_api_key", "")
+    assert client.get("/crowd/latest", headers=AUTH).status_code == 503
+    assert client.get("/health").status_code == 200
+
+
+def test_latest_returns_the_newest_day_with_narrative_and_line(client):
+    body = client.get("/crowd/latest", headers=AUTH).json()
+    assert body["run"]["simulation_date"] == "2026-09-18"
+    assert body["run"]["payload"]["narrative"]["crowd_read"] == "They bought."
+    assert "BULLISH" in body["verdict_line"] and body["n_days_stored"] == 2
+
+
+def test_day_carries_people_payoff_and_note(client):
+    r = client.get("/crowd/days/2026-09-18", headers=AUTH)
+    body = r.json()
+    assert body["n_runs_stored"] == 1 and body["has_note"] is True
+    assert [p["code"] for p in body["people"]] == ["A-01", "B-01"]
+    assert body["people"][0]["action"] == "BUY" and body["people"][0]["pnl_pct"] is None
+    assert body["payoff_matrix"][0]["shock_pct"] == -5
+    assert r.headers["Cache-Control"] == "private, max-age=60"
+
+
+def test_missing_day_and_paper_are_404_with_a_reason(client):
+    r = client.get("/crowd/days/2026-01-01", headers=AUTH)
+    assert r.status_code == 404 and "2026-01-01" in r.json()["detail"]
+    assert client.get("/newspaper/2026-01-01", headers=AUTH).status_code == 404
+    assert client.get("/crowd/latest", headers=AUTH, params={"population": "nope"}).status_code == 404
+
+
+def test_record_has_denominators_credibility_and_equity_series(client):
+    body = client.get("/crowd/record", headers=AUTH).json()
+    rec = body["record"]
+    assert rec["n_days_scored"] == 2 and rec["verdict_n"] == 1 and rec["corr_activity_absret"] is None
+    assert body["is_credible"] is False and body["min_credible_sample"] == 30
+    assert body["equity"]["dates"] == ["2026-09-17", "2026-09-18"]
+    assert body["equity"]["crowd_equity"] == [10_000_000.0, 10_000_000.0]
+
+
+def test_people_join_latest_wallets(client):
+    body = client.get("/crowd/people", headers=AUTH).json()
+    assert body["as_of"] == "2026-09-18" and [p["code"] for p in body["people"]] == ["A-01", "B-01"]
+    assert body["people"][0]["equity_usd"] == 110 and body["people"][0]["last_journal"] == "hi <there>"
+
+
+def test_newspaper_omits_the_raw_payload(client):
+    body = client.get("/newspaper/2026-09-18", headers=AUTH).json()
+    assert body["digest"] == {"macro": "Fed held.", "social": None}
+    assert body["sections_present"] == ["macro"] and body["sources_ok"] == 5 and "payload" not in body
+
+
+def test_cache_absorbs_repeated_reads(client):
+    before = client.store.calls
+    client.get("/crowd/latest", headers=AUTH)
+    client.get("/crowd/latest", headers=AUTH)
+    assert client.store.calls == before + 1
+
+
+def test_cors_allows_the_site_origin_only(client):
+    ok = client.options("/crowd/latest", headers={"Origin": "https://kzai.org",
+                                                  "Access-Control-Request-Method": "GET",
+                                                  "Access-Control-Request-Headers": "authorization"})
+    assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == "https://kzai.org"
+    other = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_api_imports_no_streamlit_or_model_clients():
+    import api.deps, api.schemas  # noqa: F401
+
+    for mod in (api_main, api_deps):
+        lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
+        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.chains", "ai.agents", "infra.llm", "openai", "groq"))], lines

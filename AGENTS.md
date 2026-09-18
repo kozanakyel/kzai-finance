@@ -18,7 +18,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 ## The Product (since plan 015)
 - **Inputs:** prices → the daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`, created forward-only by the daily cron and read-only everywhere else) → sentiment.
 - **The crowd:** 36 named personas with wallets read their own slice of the paper, each returns one order, `core/crowd/` applies it and computes the verdict, the market-maker book and the payoff matrix; the analyst note explains the numbers afterwards. Stored append-only in `crowd_runs` / `persona_days`.
-- **Surfaces:** the Streamlit app (Today / Record / People) and, from plan 016 stage 3, a read-only API, both over `app/services.py`. The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
+- **Surfaces:** the Streamlit app (Today / Record / People) and the read-only API (`api/`), both over `app/queries.py` (the Streamlit cache wrapper is `app/services.py`). The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
 
 The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
 
@@ -54,6 +54,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`,
 - `core/AGENTS.md` — domain model rules and layering
 - `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/llm`)
 - `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/evaluation`, `ai/prompts`, `ai/services/simulation`, `ai/schemas/simulation`)
+- `api/AGENTS.md` — the read-only API: async only, one bearer key, serves `app/queries.py`
 - `tests/AGENTS.md` — cost tiers and mock policy
 
 *For informational purposes only. Not financial advice.*
