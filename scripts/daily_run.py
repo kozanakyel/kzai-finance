@@ -57,6 +57,7 @@ os.chdir(REPO_ROOT)
 from core.config.settings import settings  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 from infra.libs.logger import get_logger  # noqa: E402
+from infra.libs.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
 
 # Measured 2026-09-17 over 15 clean replay days: 36 persona calls on the mixed
 # pool (gpt-5-mini/nano at low effort, gpt-oss-120b/20b) cost $0.023-0.027/day.
@@ -162,6 +163,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+@traceable(run_type="chain", name="newspaper", tags=["daily_run"], process_inputs=drop_store)
 async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str:
     """Create (or find) the day's newspaper. Returns a status string; never raises.
 
@@ -195,6 +197,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     return "ok"
 
 
+@traceable(run_type="chain", name="prices", tags=["daily_run"], process_inputs=drop_store)
 async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> str:
     """Refresh the price window through ``target_date``. Never raises.
 
@@ -219,6 +222,7 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     return "ok" if have_today else "failed"
 
 
+@traceable(run_type="chain", name="sentiment", tags=["daily_run"], process_inputs=drop_store)
 async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) -> str:
     """Score the day's five sentiment fields from the stored paper. Never raises.
 
@@ -256,6 +260,7 @@ async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) ->
         return "failed"
 
 
+@traceable(run_type="chain", name="crowd", tags=["daily_run"], process_inputs=drop_store)
 async def run_crowd_one(
     symbol: str,
     target_date: date,
@@ -302,6 +307,43 @@ async def run_crowd_one(
     return "ok"
 
 
+def _trigger() -> str:
+    return "github-actions" if os.getenv("GITHUB_ACTIONS") == "true" else "local"
+
+
+@traceable(run_type="chain", name="daily_run", tags=["daily_run"], process_inputs=drop_store)
+async def run_symbol_one(
+    symbol: str,
+    target_date: date,
+    store: DataStore,
+    population_id: str,
+    seed: int,
+    skip_if_exists: bool,
+    paper_enabled: bool,
+) -> dict[str, str]:
+    """All four steps for one symbol-day under a single LangSmith root.
+
+    The root is what LangSmith bills as one trace; prices / newspaper /
+    sentiment / crowd hang under it, and the crowd step carries the 36 persona
+    calls and the analyst note. Returns the per-step status map.
+    """
+    span = get_current_run_tree()
+    if span is not None:
+        span.add_metadata({"symbol": symbol, "date": target_date.isoformat(),
+                           "population": population_id, "trigger": _trigger()})
+        span.add_tags([_trigger(), symbol])
+    results: dict[str, str] = {}
+    results["prices"] = await run_prices_one(symbol, target_date, store)
+    if paper_enabled:
+        results["paper"] = await run_paper_one(symbol, target_date, store)
+    # Sentiment is scored from the stored paper, so it may run for past dates too.
+    results["sentiment"] = await run_sentiment_one(symbol, target_date, store)
+    results["crowd"] = await run_crowd_one(
+        symbol, target_date, store, population_id, seed, skip_if_exists
+    )
+    return results
+
+
 async def main_async(argv: list[str] | None = None) -> int:
     from dotenv import load_dotenv
 
@@ -343,14 +385,10 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     results: dict[str, str] = {}
     for symbol in symbols:
-        results[f"{symbol}:prices"] = await run_prices_one(symbol, args.date, store)
-        if paper_enabled:
-            results[f"{symbol}:paper"] = await run_paper_one(symbol, args.date, store)
-        # Sentiment is scored from the stored paper, so it may run for past dates too.
-        results[f"{symbol}:sentiment"] = await run_sentiment_one(symbol, args.date, store)
-        results[f"{symbol}:crowd"] = await run_crowd_one(
-            symbol, args.date, store, args.population, args.seed, args.skip_if_exists
+        per_step = await run_symbol_one(
+            symbol, args.date, store, args.population, args.seed, args.skip_if_exists, paper_enabled
         )
+        results.update({f"{symbol}:{step}": status for step, status in per_step.items()})
 
     ran = sum(1 for k, v in results.items() if k.endswith(":crowd") and v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]

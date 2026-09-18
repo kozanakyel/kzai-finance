@@ -360,6 +360,24 @@ async def _dispose_global_engine():
     await global_engine.dispose()
 
 
+@pytest.fixture(autouse=True)
+def _no_langsmith_traces_for_free_tests(request):
+    """A bare ``pytest`` must never write traces into the production LangSmith project.
+
+    ``.env`` says ``LANGSMITH_TRACING=true`` and several modules call
+    ``load_dotenv(override=True)`` at import, so an env-var guard is not enough;
+    the tracing contextvar wins over the environment. Paid/DB tiers keep tracing
+    (a real call is worth a trace).
+    """
+    if request.node.get_closest_marker("free") is None:
+        yield
+        return
+    from langsmith.run_helpers import tracing_context
+
+    with tracing_context(enabled=False):
+        yield
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def _close_ai_settings_clients():
     """Close any AsyncOpenAI httpx clients held by AI_SETTINGS,

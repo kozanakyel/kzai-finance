@@ -18,6 +18,7 @@ from ai.prompts.simulation.persona_prompts import (
 from ai.services.simulation.persona_decision_service import PersonaDecisionService
 from core.domain.crowd import OrderSide, Persona, PersonaDecision
 from infra.libs.logger import get_logger
+from infra.libs.tracing import trace
 
 logger = get_logger("ai.agents.simulation.persona")
 
@@ -54,6 +55,33 @@ class PersonaAgent:
         self._service = service
 
     async def run(self, payload: dict) -> PersonaCallResult:
+        persona = self.persona
+        async with trace(
+            name=f"persona {persona.persona_code}",
+            run_type="chain",
+            tags=["persona", persona.archetype, persona.model_key],
+            inputs={"persona": persona.persona_code, "archetype": persona.archetype, "model": persona.model_key},
+            metadata={"persona": persona.persona_code, "archetype": persona.archetype, "model": persona.model_key},
+        ) as span:
+            result = await self._run(payload)
+            span.set(
+                outputs={
+                    "action": result.decision.action.value,
+                    "trigger": result.decision.trigger,
+                    "size_pct": result.decision.size_pct,
+                    "confidence": result.decision.confidence,
+                    "is_fallback": result.decision.is_fallback,
+                    "fallback_reason": result.decision.fallback_reason,
+                    "tokens_in": result.tokens_in,
+                    "tokens_out": result.tokens_out,
+                    "cost_usd": result.cost_usd,
+                    "latency_s": result.latency_s,
+                    "input_hash": result.input_hash,
+                }
+            )
+            return result
+
+    async def _run(self, payload: dict) -> PersonaCallResult:
         prompt = build_persona_user_prompt(payload)
         input_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         started = time.monotonic()

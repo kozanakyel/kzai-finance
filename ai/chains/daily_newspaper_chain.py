@@ -25,6 +25,7 @@ from datetime import datetime
 from core.domain.entities import DailyNewspaper
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
+from infra.libs.tracing import drop_store, traceable
 from utils.symbols import symbol_to_asset
 
 logger = get_logger("ai.chains.daily_newspaper")
@@ -92,6 +93,18 @@ async def _persist(
     return True
 
 
+def _paper_summary(paper):
+    if paper is None:
+        return {"paper": None}
+    return {
+        "date": paper.date.isoformat(), "sources_ok": paper.sources_ok, "sources_total": paper.sources_total,
+        "sections_present": sorted(k for k, v in (paper.digest or {}).items() if v),
+        "warnings": list(paper.warnings),
+    }
+
+
+@traceable(run_type="chain", name="daily_newspaper", tags=["newspaper"], process_inputs=drop_store,
+           process_outputs=_paper_summary)
 async def get_or_create_daily_newspaper(
     symbol: str,
     target_date: _date,

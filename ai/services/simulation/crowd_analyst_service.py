@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from langsmith import traceable
+from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.schemas.simulation.crowd_narrative import FIXED_DISCLAIMER, CrowdNarrative
@@ -44,6 +44,7 @@ class CrowdAnalystService:
             if self.config.reasoning_effort:
                 kwargs["reasoning_effort"] = self.config.reasoning_effort
             raw = await self.config.service.create_chat_completion(**kwargs)
+            report_llm_usage(self.config.service, self.config.model)
             parsed = json.loads(extract_json_object(raw))
             watch = parsed.get("watch_tomorrow") or []
             if isinstance(watch, str):

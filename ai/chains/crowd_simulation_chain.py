@@ -51,6 +51,7 @@ from core.domain.crowd import (
 from core.domain.entities import DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
+from infra.libs.tracing import drop_store, get_current_run_tree, traceable
 
 logger = get_logger("ai.chains.crowd_simulation")
 
@@ -297,6 +298,16 @@ def build_analyst_payload(
     }
 
 
+@traceable(
+    run_type="chain",
+    name="analyst_note",
+    tags=["crowd", "analyst"],
+    process_inputs=lambda d: {"date": str(getattr(d.get("record"), "simulation_date", "")),
+                              "n_people": len(d.get("day_records") or []),
+                              "has_previous": d.get("previous") is not None},
+    process_outputs=lambda out: {"is_fallback": out[0].is_fallback, "model": out[0].model,
+                                 "cost_usd": out[1]} if isinstance(out, tuple) else out,
+)
 async def narrate_day(
     record: CrowdRunRecord,
     day_records: list[PersonaDayRecord],
@@ -325,6 +336,8 @@ async def narrate_day(
 
 # ── the chain ────────────────────────────────────────────────────────────────
 
+@traceable(run_type="chain", name="population", tags=["crowd"], process_inputs=drop_store,
+           process_outputs=lambda ps: {"n_personas": len(ps)})
 async def ensure_population(
     store: IDataStore, population_id: str, symbol: str, seed: int = 42
 ) -> list[Persona]:
@@ -337,6 +350,25 @@ async def ensure_population(
     return personas
 
 
+def _crowd_day_summary(record):
+    if record is None:
+        return {"ran": False, "reason": "no stored close for the day"}
+    return {
+        "ran": True, "run_id": str(record.run_id), "mode": record.mode, "close": record.close,
+        "verdict": record.verdict, "verdict_margin": record.verdict_margin, "trap_side": record.trap_side,
+        "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
+        "flow_ratio": record.flow_ratio, "activity_ratio": record.activity_ratio,
+        "heads": {"buy": record.heads_buy, "sell": record.heads_sell, "hold": record.heads_hold},
+        "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
+        "market_maker": record.market_maker.model_dump(),
+        "n_personas": record.n_personas, "n_fallback": record.n_fallback,
+        "cost_usd": record.cost_usd, "warnings": record.warnings,
+        "narrative_fallback": (record.payload.get("narrative") or {}).get("is_fallback"),
+    }
+
+
+@traceable(run_type="chain", name="crowd_day", tags=["crowd"], process_inputs=drop_store,
+           process_outputs=_crowd_day_summary)
 async def run_crowd_day(
     symbol: str,
     day: date,
@@ -355,6 +387,10 @@ async def run_crowd_day(
     """
     mode = "live" if day == date.today() else "replay"
     warnings: list[str] = []
+    span = get_current_run_tree()
+    if span is not None:
+        span.add_metadata({"symbol": symbol, "date": day.isoformat(), "population": population_id, "mode": mode})
+        span.add_tags([mode])
 
     personas = await ensure_population(store, population_id, symbol, seed=seed)
     personas_by_code = {p.persona_code: p for p in personas}

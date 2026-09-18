@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 
-from langsmith import traceable
+from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import LLMModelServiceConfig
 from core.domain.crowd import OrderSide, PersonaDecision
@@ -55,6 +55,7 @@ class PersonaDecisionService:
             if self.config.reasoning_effort:
                 kwargs["reasoning_effort"] = self.config.reasoning_effort
             raw = await self.config.service.create_chat_completion(**kwargs)
+            report_llm_usage(self.config.service, self.config.model)
             parsed = json.loads(extract_json_object(raw))
             action = str(parsed.get("action", "HOLD")).strip().upper()
             if action not in OrderSide.__members__:
