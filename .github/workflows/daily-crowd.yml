@@ -16,6 +16,7 @@ on:
   schedule:
     - cron: "7 15 * * *"
     - cron: "7 18 * * *"
+    - cron: "51 15 * * *"   # TEMPORARY probe 2026-09-18: does the schedule fire at all? remove after
   workflow_dispatch:
     inputs:
       date:
