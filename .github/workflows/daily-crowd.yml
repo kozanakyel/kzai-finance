@@ -3,8 +3,9 @@ name: daily-crowd
 # The daily pipeline (prices -> paper -> sentiment -> crowd + analyst note) on a
 # fresh Ubuntu runner, so the record no longer depends on a laptop being awake.
 #
-# Two scheduled attempts a day: 18:00 and 21:00 Europe/Istanbul (UTC+3 all year,
-# so 15:00 and 18:00 UTC). The second is a retry: --skip-if-exists finds what the
+# Two scheduled attempts a day: 18:07 and 21:07 Europe/Istanbul (UTC+3 all year,
+# so 15:07 and 18:07 UTC; GitHub drops or delays top-of-the-hour crons most, so
+# never schedule at :00). The second is a retry: --skip-if-exists finds what the
 # first stored and skips it, so a clean day costs nothing twice. GitHub cron is
 # best-effort and may start a few minutes late.
 #
@@ -13,8 +14,8 @@ name: daily-crowd
 
 on:
   schedule:
-    - cron: "0 15 * * *"
-    - cron: "0 18 * * *"
+    - cron: "7 15 * * *"
+    - cron: "7 18 * * *"
   workflow_dispatch:
     inputs:
       date:
