@@ -1,0 +1,21 @@
+# api.kzai.org -> uvicorn. Caddy fetches and renews the Let's Encrypt cert on its
+# own once the A record points here; until then the plain-HTTP block on the IP
+# lets us check the deployment without a certificate.
+{
+	email kozanakyel@gmail.com
+}
+
+api.kzai.org {
+	encode zstd gzip
+	reverse_proxy api:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
+http://46.101.234.130 {
+	reverse_proxy api:8000
+}
