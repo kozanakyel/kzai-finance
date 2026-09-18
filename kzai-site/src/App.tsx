@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
 import { Home } from './pages/Home'
+import { Today } from './pages/Today'
+import { Record } from './pages/Record'
+import { People } from './pages/People'
 import { Technology } from './pages/Technology'
-import { Science } from './pages/Science'
-import { Roadmap } from './pages/Roadmap'
+import { History } from './pages/History'
 import { NotFound } from './pages/NotFound'
 
 function ScrollToTop() {
@@ -30,9 +32,14 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/today" element={<Today />} />
+          <Route path="/record" element={<Record />} />
+          <Route path="/people" element={<People />} />
           <Route path="/technology" element={<Technology />} />
-          <Route path="/science" element={<Science />} />
-          <Route path="/roadmap" element={<Roadmap />} />
+          <Route path="/history" element={<History />} />
+          {/* Old routes: Netlify answers these with a 301; this covers in-app links. */}
+          <Route path="/science" element={<Navigate to="/history" replace />} />
+          <Route path="/roadmap" element={<Navigate to="/history#next" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

@@ -1,0 +1,95 @@
+/**
+ * The History page's framing around the v1 post-mortem: where the paper
+ * sits in time, and what the audit's five priorities became. Source:
+ * juve/README.md ("History") and docs/plans/015-ledgered-crowd.md.
+ */
+
+export type HistoryEvent = {
+  id: string
+  date: string
+  title: string
+  body: string
+}
+
+export const TIMELINE: HistoryEvent[] = [
+  {
+    id: 'v1',
+    date: '2026-07-13 → 08-13',
+    title: 'v1: six agents and a vote',
+    body:
+      'Six archetype agents, a language-model market maker and game theorist, a weighted vote. 31 runs scored 23.3% at one day against a 56.7% always-neutral baseline; confidence anti-calibrated. Published as the post-mortem below; the bolt-ons were removed on 2026-08-15.',
+  },
+  {
+    id: 'second-window',
+    date: '2026-08-15 → 09-15',
+    title: 'The second window: a template verdict',
+    body:
+      'The reset chain ran 21 more days. Its verdict turned out to be a template: the crowd sells, the market maker calls it short, the game theorist calls a bear trap, the vote prints bullish 0.60 to 0.40. Eighteen of 21 days bullish through a +20% month; 16 of 126 archetype decisions were buys; the whale bought once. The structural cause: nothing in the chain had state or money.',
+  },
+  {
+    id: 'plan-015',
+    date: '2026-09-17',
+    title: 'Plan 015: the ledgered crowd',
+    body:
+      'Thirty-six named people with wallets replaced the six-archetype chain in the daily pipeline. A 33-day replay of stored papers reproduced the ordering the behavioral literature predicts for a rally — FOMO first, speculators last — without anyone telling the crowd. The live record starts 2026-09-17 from fresh wallets.',
+  },
+  {
+    id: 'plan-016',
+    date: '2026-09-18',
+    title: 'Plan 016: the old chain is deleted',
+    body:
+      'The six-archetype chain, its report and PDF renderers and their commands were removed from the codebase — about 2,800 lines. The 21 stored verdicts stay in the database and remain scoreable; the code lives in git history and its behaviour in the paper.',
+  },
+]
+
+export type AuditMapping = {
+  id: string
+  priority: string
+  pointedTo: string
+  shipped: string
+  status: 'shipped' | 'open'
+}
+
+/** The five priorities the 2026-08-14 audit pointed to, and what each became. */
+export const AUDIT_TO_CROWD: AuditMapping[] = [
+  {
+    id: 'unfreeze',
+    priority: 'Priority 1',
+    pointedTo: 'Unfreeze the heavy agents — the Methodical Investor held 31 of 31 runs, the Whale moved once.',
+    shipped:
+      'Wallets and caps. The whale is one person with the largest wallet, a loss tolerance and a patience; it accumulates and distributes on its own rules, and its action is public to everyone else the next morning.',
+    status: 'shipped',
+  },
+  {
+    id: 'no-signal',
+    priority: 'Priority 2',
+    pointedTo: 'A real "no signal" branch — the vote had no structural way to say nothing is happening.',
+    shipped:
+      'Verdict by flow with a margin. Unless net order flow clears a fixed share of crowd equity, the day is neutral. On the first live day all 36 held and the verdict was neutral.',
+    status: 'shipped',
+  },
+  {
+    id: 'fidelity',
+    priority: 'Priority 3',
+    pointedTo: 'The fidelity experiment — swap one newspaper section and measure which archetypes move.',
+    shipped:
+      'Per-person reading maps. Each person receives only their sections at their own depth, and the input to every call is hashed and stored, so the experiment is a query over rows.',
+    status: 'shipped',
+  },
+  {
+    id: 'chain-memory',
+    priority: 'Priority 4',
+    pointedTo: 'Chain memory across days — each day stood alone; nobody held a position overnight.',
+    shipped:
+      'State carried day to day. Yesterday’s wallet is marked to today’s close; drawdown, losing streak, regret and mood are computed and handed to the person with their own last journal lines.',
+    status: 'shipped',
+  },
+  {
+    id: 'grounded-fractions',
+    priority: 'Priority 5',
+    pointedTo: 'Grounded population and capital fractions from on-chain wealth cohorts.',
+    shipped:
+      'Still open. Head counts and wallet totals follow reasoned population and capital shares; on-chain cohort data would turn them into measured quantities.',
+    status: 'open',
+  },
+]

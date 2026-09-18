@@ -1,10 +1,9 @@
 import { Hero } from '../components/sections/Hero'
 import { Problem } from '../components/sections/Problem'
 import { HowItWorks } from '../components/sections/HowItWorks'
-import { Archetypes } from '../components/sections/Archetypes'
-import { Metrics } from '../components/sections/Metrics'
-import { DailyOutput } from '../components/sections/DailyOutput'
-import { TrackRecord } from '../components/sections/TrackRecord'
+import { PeopleTeaser } from '../components/sections/PeopleTeaser'
+import { RecordTeaser } from '../components/sections/RecordTeaser'
+import { HonestyRules } from '../components/sections/HonestyRules'
 
 export function Home() {
   return (
@@ -12,10 +11,9 @@ export function Home() {
       <Hero />
       <Problem />
       <HowItWorks />
-      <Archetypes />
-      <Metrics />
-      <DailyOutput />
-      <TrackRecord />
+      <PeopleTeaser />
+      <RecordTeaser />
+      <HonestyRules />
     </>
   )
 }

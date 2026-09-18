@@ -1,47 +1,50 @@
 /**
- * Content for the NewspaperAgent diagram on /technology. Source of truth:
- * juve/README.md "NewspaperAgent — Multi-Source Search Reliability Engine"
- * (six query categories, one dedicated search tool each, results
- * triangulated into a single daily paper).
+ * Content for the newspaper diagram on /technology. Source of truth:
+ * juve/README.md "Newspaper routing" — six themes, one search route each
+ * with a fallback, distilled into one daily paper that 36 people read at
+ * their own depth.
  */
 
-export type NewsSource = {
+export type NewsTheme = {
   id: string
   label: string
-  /** What this source is uniquely good at. */
-  strength: string
+  /** The search tool that answers this theme's query. */
+  source: string
+  /** The route tried when the first one fails, if any. */
+  fallback?: string
 }
 
-export const NEWS_SOURCES: NewsSource[] = [
-  { id: 'tavily', label: 'Tavily', strength: 'deep article extraction' },
-  { id: 'groq', label: 'Groq Compound', strength: 'autonomous web research' },
-  { id: 'openai', label: 'OpenAI Web', strength: 'reasoned search' },
-  { id: 'perplexity', label: 'Perplexity', strength: 'real-time answers' },
-  { id: 'xai-web', label: 'xAI Web', strength: 'broad coverage' },
-  { id: 'xai-x', label: 'xAI X', strength: 'social pulse' },
+export const NEWS_THEMES: NewsTheme[] = [
+  { id: 'macro_economic', label: 'Macro', source: 'Tavily news' },
+  { id: 'regulatory_political', label: 'Regulatory & political', source: 'Groq Compound' },
+  {
+    id: 'market_analysis',
+    label: 'Market analysis',
+    source: 'Perplexity Agent API',
+    fallback: 'OpenAI web search',
+  },
+  { id: 'geopolitical_global', label: 'Geopolitical', source: 'Perplexity Agent API' },
+  { id: 'technical_trading', label: 'Technical', source: 'Groq Compound', fallback: 'Tavily news' },
+  {
+    id: 'social_pulse',
+    label: 'Social pulse',
+    source: 'Tavily over social domains',
+    fallback: 'Perplexity Agent API',
+  },
 ]
 
-/** The five sentiment buckets scored from the paper, with display hexes
+/** The five sentiment scores derived from the digest, with display hexes
     from the editorial ink-and-terracotta palette. */
-export const SENTIMENT_BUCKETS = [
-  { id: 'macro', label: 'macro', hex: '#57554c' },
-  { id: 'regulatory', label: 'regulatory', hex: '#8a887f' },
-  { id: 'market', label: 'market', hex: '#4a7c47' },
-  { id: 'geopolitical', label: 'geopolitical', hex: '#c2764f' },
-  { id: 'social', label: 'social', hex: '#a4462b' },
+export const SENTIMENT_SCORES = [
+  { id: 'overall', label: 'overall', hex: '#57554c' },
+  { id: 'bitcoin', label: 'bitcoin', hex: '#4a7c47' },
+  { id: 'trader', label: 'trader', hex: '#c2764f' },
+  { id: 'fed', label: 'fed', hex: '#a4462b' },
+  { id: 'politics', label: 'politics', hex: '#8a887f' },
 ] as const
 
 /**
- * Shipped 2026-08-01 (juve plan 014) — drawn solid in the diagram. Each
- * personality archetype is wired to its own slice of the daily paper.
- */
-export const COMPREHENSION_NOTE = {
-  status: 'shipped' as const,
-  text: 'Each archetype reads only its own sections of the paper — the FOMO trader gets the social and market pulse, the Methodical Investor gets the macro and regulatory sourcing — while the scenario, market-maker and game-theory layers read the full six-theme digest.',
-}
-
-/**
- * How the paper relates to the pipeline: enrichment, never a dependency.
+ * How the paper relates to the crowd: enrichment, never a dependency.
  */
 export const DIGEST_NOTE =
-  'The digest has six themes, and every one of them is allowed to be empty. The paper is cache-first and never a hard dependency: if it is missing, the agents see a labeled context warning — never a fake input.'
+  'The digest has six themes, and every one of them is allowed to be empty. A section is retried on its fallback route before it is allowed to be null; if it is still missing, the people who read it see a labeled empty page — never a fake one.'
