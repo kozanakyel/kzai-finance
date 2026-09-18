@@ -10,7 +10,7 @@ const MONO = 'JetBrains Mono, monospace'
 const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif'
 
 const SRC_YS = [40, 104, 168, 232, 296, 360]
-const HUB_X = 450
+const HUB_X = 478
 const HUB_Y = 200
 const HUB_R = 60
 
@@ -33,7 +33,7 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       {SRC_YS.map((y) => (
         <path
           key={`edge-${y}`}
-          d={`M228,${y} C300,${y} ${HUB_X - 130},${HUB_Y} ${HUB_X - HUB_R - 14},${HUB_Y}`}
+          d={`M270,${y} C330,${y} ${HUB_X - 130},${HUB_Y} ${HUB_X - HUB_R - 14},${HUB_Y}`}
           fill="none"
           stroke="#a4462b"
           strokeWidth={1.3}
@@ -46,7 +46,7 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
         const y = SRC_YS[i]
         return (
           <g key={t.id} transform={`translate(8 ${y - 24})`}>
-            <rect width={220} height={48} fill="#faf9f4" stroke="#dcd8cc" />
+            <rect width={262} height={48} fill="#faf9f4" stroke="#dcd8cc" />
             <text x={13} y={19} fill="#14140f" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
               {t.label}
             </text>
@@ -72,11 +72,11 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       </text>
 
       {/* hub → paper */}
-      <path d={`M${HUB_X + HUB_R + 14},${HUB_Y} L576,${HUB_Y}`} stroke="#dcd8cc" strokeWidth={1.5} />
-      <path d={`M570,${HUB_Y - 4.5} l6.5,4.5 -6.5,4.5 z`} fill="#a4462b" />
+      <path d={`M${HUB_X + HUB_R + 14},${HUB_Y} L596,${HUB_Y}`} stroke="#dcd8cc" strokeWidth={1.5} />
+      <path d={`M590,${HUB_Y - 4.5} l6.5,4.5 -6.5,4.5 z`} fill="#a4462b" />
 
       {/* the daily paper */}
-      <g transform="translate(580 155)">
+      <g transform="translate(600 155)">
         <rect width={150} height={90} fill="#faf9f4" stroke="#dcd8cc" />
         <text x={14} y={24} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
           DAILY NEWSPAPER
@@ -90,12 +90,12 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       </g>
 
       {/* paper → sentiment */}
-      <path d="M730,200 L776,200" stroke="#dcd8cc" strokeWidth={1.5} />
-      <path d="M770,195.5 l6.5,4.5 -6.5,4.5 z" fill="#a4462b" />
+      <path d="M750,200 L786,200" stroke="#dcd8cc" strokeWidth={1.5} />
+      <path d="M780,195.5 l6.5,4.5 -6.5,4.5 z" fill="#a4462b" />
 
       {/* sentiment scores */}
-      <g transform="translate(780 145)">
-        <rect width={190} height={110} fill="#faf9f4" stroke="#dcd8cc" />
+      <g transform="translate(790 145)">
+        <rect width={182} height={110} fill="#faf9f4" stroke="#dcd8cc" />
         <text x={14} y={22} fill="#14140f" fontSize={11.5} fontFamily={SANS} fontWeight={500}>
           Sentiment · 5 scores
         </text>
@@ -113,17 +113,17 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       </g>
 
       {/* paper → the people */}
-      <path d="M655,245 L655,300" stroke="#dcd8cc" strokeWidth={1.5} />
-      <path d="M650.5,294 l4.5,6.5 4.5,-6.5 z" fill="#a4462b" />
-      <path d="M875,255 L875,300" stroke="#dcd8cc" strokeWidth={1.5} />
-      <path d="M870.5,294 l4.5,6.5 4.5,-6.5 z" fill="#a4462b" />
+      <path d="M675,245 L675,300" stroke="#dcd8cc" strokeWidth={1.5} />
+      <path d="M670.5,294 l4.5,6.5 4.5,-6.5 z" fill="#a4462b" />
+      <path d="M881,255 L881,300" stroke="#dcd8cc" strokeWidth={1.5} />
+      <path d="M876.5,294 l4.5,6.5 4.5,-6.5 z" fill="#a4462b" />
 
       {/* the readers */}
       <g transform="translate(300 316)">
         <rect width={660} height={130} fill="#faf9f4" stroke="#4a7c47" strokeOpacity={0.45} />
         <g transform="translate(14 -8)">
-          <rect width={196} height={16} rx={8} fill="#f2f1ec" stroke="#4a7c47" strokeOpacity={0.7} />
-          <text x={98} y={11.5} fill="#4a7c47" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
+          <rect width={268} height={16} rx={8} fill="#f2f1ec" stroke="#4a7c47" strokeOpacity={0.7} />
+          <text x={134} y={11.5} fill="#4a7c47" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
             36 PEOPLE · EACH WITH A READING MAP
           </text>
         </g>
