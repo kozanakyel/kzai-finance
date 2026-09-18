@@ -5,7 +5,25 @@
 [build.environment]
   NODE_VERSION = "20.19.0"
 
-# SPA fallback — /technology and /roadmap are client-side routes.
+# The read-only API proxy. The function declares its own route (`/api/*`)
+# in code; this block only tells Netlify where functions live.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Old routes people may have bookmarked. The paper link on /science keeps
+# working through /history.
+[[redirects]]
+  from = "/science"
+  to = "/history"
+  status = 301
+
+[[redirects]]
+  from = "/roadmap"
+  to = "/history#next"
+  status = 301
+
+# SPA fallback — every other route is client-side. Must stay last.
 [[redirects]]
   from = "/*"
   to = "/index.html"
