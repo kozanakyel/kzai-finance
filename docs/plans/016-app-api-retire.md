@@ -1,6 +1,6 @@
 # Plan 016 — App rewrite, legacy retirement, read-only API
 
-**Status:** agreed 2026-09-18; stages 1, 2 and 3 done 2026-09-18 (API + Dockerfile; server deploy is a separate stage 4). Three stages, done one at a time, each
+**Status:** agreed 2026-09-18; all done 2026-09-18 — stages 1-3 plus stage 4 (deploy): the API serves at `https://api.kzai.org` from a DigitalOcean droplet (Docker, Caddy TLS, GHCR image built by `deploy-api.yml`). Next: plan 017 (Monza reads the API). Three stages, done one at a time, each
 its own commit on `dev` fast-forwarded to `main` and pushed (both branches are kept
 identical). Nothing in the database is deleted in any stage.
 

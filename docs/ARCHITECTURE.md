@@ -347,7 +347,7 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 | `scripts/daily_run.py` (cron 18:05) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
 | `main.py evaluate` | scores the 21 historical `simulation_runs` rows (six-archetype record; code removed 2026-09-18) | $0 |
-| Read-only API (`api/`, plan 016 stage 3) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}`, `/crowd/record`, `/crowd/people`, `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; shipped in the repo `Dockerfile` with the runner | $0 — reads only |
+| Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}`, `/crowd/record`, `/crowd/people`, `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; shipped in the repo `Dockerfile` with the runner | $0 — reads only |
 | Streamlit app (3 pages, plan 016) | Home · Today (one stored crowd day with the analyst note and all 36 people) · Record (`evaluate_crowd` with denominators, equity vs buy-and-hold, MM book) · People (roster, reading map, latest wallets); queries in `app/services.py`, reused by the stage-3 API | $0 — the app has no write or spend path |
 
 ---
