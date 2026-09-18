@@ -155,6 +155,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Report what would run, and the estimated cost, without spending anything.",
     )
     parser.add_argument(
+        "--no-mail",
+        action="store_true",
+        help="Do not send the daily result email (sent once per flow when a crowd day was "
+        "produced or a step failed; needs RESEND_API_KEY and DAILY_MAIL_TO).",
+    )
+    parser.add_argument(
         "--no-newspaper",
         action="store_true",
         help="Skip the daily newspaper step. Every persona then reads my_pages = null "
@@ -344,6 +350,35 @@ async def run_symbol_one(
     return results
 
 
+async def mail_results(
+    symbols: list[str], target_date: date, population_id: str, results: dict[str, str], store: DataStore
+) -> None:
+    """One email per symbol at the end of the flow. Never raises, never changes the exit code.
+
+    Quiet when nothing new happened (the 21:00 retry finding the day stored):
+    see ``infra/services/daily_mail.py::should_send``.
+    """
+    from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
+
+    for symbol in symbols:
+        mine = {k: v for k, v in results.items() if k.startswith(f"{symbol}:")}
+        if not should_send(mine):
+            logger.info("daily_mail skipped for %s - nothing new and nothing failed", symbol)
+            continue
+        try:
+            runs = await store.fetch_crowd_runs(population_id, symbol, target_date, target_date)
+            record = max(runs, key=lambda r: r.generated_at) if runs else None
+        except Exception as exc:  # noqa: BLE001 - still send the failure mail
+            logger.error("daily_mail could not load the crowd run for %s: %r", symbol, exc)
+            record = None
+        try:
+            content = compose_daily_mail(target_date, symbol, mine, record)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("daily_mail compose FAILED for %s: %r", symbol, exc)
+            continue
+        await send_daily_mail(content)
+
+
 async def main_async(argv: list[str] | None = None) -> int:
     from dotenv import load_dotenv
 
@@ -392,6 +427,8 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     ran = sum(1 for k, v in results.items() if k.endswith(":crowd") and v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]
+    if not args.no_mail:
+        await mail_results(symbols, args.date, args.population, results, store)
     logger.info(
         "daily_run done - %s | crowd days ran=%d est. spend $%.3f",
         ", ".join(f"{s}={v}" for s, v in results.items()),

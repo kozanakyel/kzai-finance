@@ -203,8 +203,8 @@ person's row.
 pip install -r requirements.txt
 python -m alembic upgrade head          # schema at 20260917_0009
 
-# daily (the scheduled task): prices → paper → sentiment → crowd (+ analyst note)
-python scripts/daily_run.py --skip-if-exists
+# daily (the scheduled task): prices → paper → sentiment → crowd (+ analyst note) → one result email
+python scripts/daily_run.py --skip-if-exists          # add --no-mail to stay silent
 
 # by hand
 python main.py crowd --symbol BTCUSDT                                  # today, ~$0.03

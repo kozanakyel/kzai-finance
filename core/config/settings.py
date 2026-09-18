@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     brightdata_serp_zone: str = ""
     tavily_api_key: str = ""
     groq_api_key: str = ""
+    resend_api_key: str = ""
+
+    # Daily result email (plan 016 follow-up, 2026-09-18): the runner mails the
+    # day's crowd result once per flow. Empty recipient = no mail. The sender must
+    # be on a domain verified in Resend (kzai.org since 2026-09-18).
+    daily_mail_to: str = ""
+    daily_mail_from: str = "KZAI Finance <daily@kzai.org>"
 
     # Model defaults
     perplexity_model: str = "sonar"
