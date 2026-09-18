@@ -1,6 +1,9 @@
-"""Simulation layer Pydantic schemas."""
-from ai.schemas.simulation.game_theory import GameTheoryEvaluation, TrapType
-from ai.schemas.simulation.market_maker import MarketMakerDecision
+"""Simulation schemas that survive the six-archetype chain (removed 2026-09-18).
+
+``personality`` carries the archetype enum and profiles the crowd's cohorts are
+built from; ``crowd_narrative`` is the analyst note's contract.
+"""
+from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import (
     FinancialPersonalityProfile,
     FinancialPersonalityType,
@@ -9,25 +12,13 @@ from ai.schemas.simulation.personality import (
     RiskLevel,
     TimeHorizon,
 )
-from ai.schemas.simulation.population import MarketPressureResult
-from ai.schemas.simulation.scenario import FutureScenario, OracleScenarioSet, ScenarioType
-from ai.schemas.simulation.simulation_context import SimulationContext
-from ai.schemas.simulation.simulation_result import SimulationResult
 
 __all__ = [
+    "CrowdNarrative",
     "FinancialPersonalityType",
     "MarketAction",
     "TimeHorizon",
     "RiskLevel",
     "FinancialPersonalityProfile",
     "PersonalityDecision",
-    "MarketPressureResult",
-    "ScenarioType",
-    "FutureScenario",
-    "OracleScenarioSet",
-    "TrapType",
-    "GameTheoryEvaluation",
-    "MarketMakerDecision",
-    "SimulationContext",
-    "SimulationResult",
 ]

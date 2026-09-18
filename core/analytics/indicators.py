@@ -1,9 +1,8 @@
 """Price indicators — pure stdlib, no third-party dependencies.
 
-The Wilder RSI implementation here is the single source of truth. It was moved
-out of ``infra/reporting/chart_builder.py`` so that both the report charts and
-the simulation context (``SimulationContext.rsi``) read the same numbers.
-``ChartBuilder._compute_rsi`` now delegates to ``rsi_series``.
+The Wilder RSI implementation here is the single source of truth: the crowd
+chain's market block (``rsi``) and the ``metrics`` command read the same numbers.
+(It was first extracted from the report chart builder, removed 2026-09-18.)
 """
 from __future__ import annotations
 

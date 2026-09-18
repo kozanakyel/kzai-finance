@@ -370,7 +370,6 @@ async def _close_ai_settings_clients():
     for config_attr in (
         "NEWS_SERVICE_CONFIG",
         "SENTIMENT_SERVICE_CONFIG",
-        "REPORT_WRITER_CONFIG",
         "NEWSPAPER_QUERY_CONFIG",
     ):
         config = getattr(AI_SETTINGS, config_attr, None)
@@ -399,7 +398,6 @@ _DEFAULT_ON = {"free"}
 
 # Filenames that cost real money despite not ending in `_real.py`.
 _COST_BASENAMES = {
-    "test_crypto_analysis_chain.py",  # builds a real MarketSnapshot (live LLM/news)
     "test_vector_repository.py",       # pgvector round-trip needs real embeddings (paid)
 }
 # Non-cost DB tests that live outside db_tests/.

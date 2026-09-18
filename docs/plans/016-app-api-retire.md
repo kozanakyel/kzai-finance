@@ -1,6 +1,6 @@
 # Plan 016 — App rewrite, legacy retirement, read-only API
 
-**Status:** agreed 2026-09-18; stage 1 done 2026-09-18, stages 2–3 not started. Three stages, done one at a time, each
+**Status:** agreed 2026-09-18; stages 1 and 2 done 2026-09-18, stage 3 not started. Three stages, done one at a time, each
 its own commit on `dev` fast-forwarded to `main` and pushed (both branches are kept
 identical). Nothing in the database is deleted in any stage.
 

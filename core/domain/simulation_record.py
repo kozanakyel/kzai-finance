@@ -7,7 +7,8 @@ and a track record that can be rewritten is not a track record. The evaluator de
 which run of a day counts; the database keeps them all.
 
 The extracted scalar columns are what the evaluator and the app filter and aggregate on.
-``payload`` holds the full serialized ``SimulationResult`` so nothing is lost: personality
+``payload`` holds the full serialized ``SimulationResult`` (schema removed 2026-09-18,
+the stored JSON is the record) so nothing is lost: personality
 decisions, scenarios, market-maker and game-theory panels can all be rendered later
 without a schema migration. ``core`` may not import ``ai``, so the payload is typed as a
 plain dict — only the caller knows where it came from.

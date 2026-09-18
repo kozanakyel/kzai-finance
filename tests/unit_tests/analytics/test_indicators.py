@@ -40,18 +40,6 @@ def test_bounded_between_0_and_100() -> None:
             assert 0.0 <= value <= 100.0
 
 
-def test_matches_chart_builder_output() -> None:
-    """Regression guard for the move out of infra/reporting/chart_builder.py.
-
-    ChartBuilder._compute_rsi now delegates here; the report charts must not
-    shift by a single decimal because of the refactor.
-    """
-    from infra.reporting.chart_builder import ChartBuilder
-
-    closes = [100.0 + ((i * 7) % 11) - ((i * 3) % 5) for i in range(60)]
-    assert ChartBuilder()._compute_rsi(closes) == rsi_series(closes)
-
-
 def test_latest_rsi_returns_last_defined_value() -> None:
     closes = [100.0 + ((i * 5) % 9) for i in range(40)]
     assert latest_rsi(closes) == rsi_series(closes)[-1]

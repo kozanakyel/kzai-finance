@@ -14,14 +14,8 @@ from pydantic import BaseModel, Field
 
 from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from ai.prompts.crypto.report_writer_prompt import REPORT_WRITER_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
-from ai.prompts.simulation.scenario_prompt import SCENARIO_GENERATOR_SYSTEM_PROMPT
 from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
-from ai.prompts.simulation.market_maker_prompt import MARKET_MAKER_SYSTEM_PROMPT
-from ai.prompts.simulation.game_theory_prompt import GAME_THEORY_SYSTEM_PROMPT
-from ai.prompts.reporting.customer_narrative_prompt import CUSTOMER_NARRATIVE_SYSTEM_PROMPT
-from ai.prompts.reporting.weekly_review_prompt import WEEKLY_REVIEW_SYSTEM_PROMPT
 from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
@@ -74,16 +68,6 @@ class AISettings(BaseModel):
         )
     )
 
-    REPORT_WRITER_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=REPORT_WRITER_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=24000,
-            response_format={"type": "json_object"},
-        )
-    )
-
     NEWSPAPER_QUERY_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
@@ -102,70 +86,6 @@ class AISettings(BaseModel):
             system_prompt=NEWSPAPER_DIGEST_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    # ── Simulation layer configs ─────────────────────────────────────────────
-    PERSONALITY_AGENT_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt="",  # overridden per personality type in FinancialPersonalityAgent
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    SCENARIO_GENERATOR_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=SCENARIO_GENERATOR_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    MARKET_MAKER_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=MARKET_MAKER_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    GAME_THEORY_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=GAME_THEORY_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    # Plan 011: narrative prose for the customer behavioral report (EN canonical).
-    CUSTOMER_NARRATIVE_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=CUSTOMER_NARRATIVE_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=24000,
-            response_format={"type": "json_object"},
-        )
-    )
-
-    # Plan 013: weekly review prose — the financial-expert / game-theorist
-    # weekly critique over the digest facts (EN canonical, 1 call/week).
-    WEEKLY_REVIEW_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
-            system_prompt=WEEKLY_REVIEW_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
-            max_tokens=24000,
             response_format={"type": "json_object"},
         )
     )

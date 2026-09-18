@@ -30,7 +30,12 @@ from core.analytics.stylized_facts import (
     volatility_clustering_score,
 )
 
+from core.analytics.market_stats import MarketStats, build_market_stats, classify_vol_regime
+
 __all__ = [
+    "MarketStats",
+    "build_market_stats",
+    "classify_vol_regime",
     "DEFAULT_ACF_LAGS",
     "DEFAULT_FITNESS_WEIGHTS",
     "DEFAULT_RSI_PERIOD",

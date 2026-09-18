@@ -18,7 +18,6 @@ from datetime import date, datetime, timedelta
 
 from ai.agents.simulation.persona_agent import PersonaAgent
 from ai.chains.daily_newspaper_chain import digest_or_none
-from ai.chains.financial_simulation_chain import _build_market_stats
 from ai.config.ai_settings import AI_SETTINGS
 from ai.config.crowd_config import ARCHETYPE_SPECS, RETAIL_ARCHETYPES, estimate_cost_usd
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
@@ -26,7 +25,7 @@ from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
 from ai.services.crowd.population_builder import build_population
-from core.analytics import latest_rsi
+from core.analytics import build_market_stats, latest_rsi
 from core.crowd import (
     DEFAULT_IMPACT_COEFFICIENT,
     DEFAULT_VERDICT_MARGIN,
@@ -186,7 +185,7 @@ def market_block(day: date, prices: list[DailyPrice]) -> tuple[dict, float] | No
     prev7 = next((p for p in reversed(window) if p.date <= day - timedelta(days=7)), None)
     chg7 = (latest.close - prev7.close) / prev7.close * 100 if prev7 and prev7.close else None
     rsi = latest_rsi(closes)
-    stats = _build_market_stats(closes[-30:])
+    stats = build_market_stats(closes[-30:])
     return (
         {
             "date": day.isoformat(),

@@ -84,15 +84,19 @@ async def test_round_trip_preserves_every_field() -> None:
 
 
 @pytest.mark.asyncio
-async def test_payload_survives_as_a_replayable_simulation_result() -> None:
-    """WS5 renders the dashboard from the payload — it has to come back intact."""
-    from ai.chains.financial_simulation_chain import simulation_result_to_record
-    from tests.unit_tests.simulation.test_simulation_record import _make_result
-    from ai.schemas.simulation.simulation_result import SimulationResult
-
+async def test_payload_survives_the_round_trip_intact() -> None:
+    """The historical rows keep their full result payload (JSONB) - nested
+    structures and non-ASCII text must come back exactly as stored."""
     symbol = _symbol()
-    result = _make_result(symbol=symbol)
-    record = simulation_result_to_record(result)
+    day = date(2026, 7, 5)
+    payload = {
+        "symbol": symbol,
+        "final_short_term_bias": "bullish",
+        "scenarios": [{"name": "grind higher", "probability": 0.35, "notes": "\u00fcn\u00efcode kept"}],
+        "warnings": [],
+        "herding": {"headcount": 0.67, "capital": None},
+    }
+    record = _record(symbol, day, payload=payload)
     try:
         async with SqlAlchemyUnitOfWork() as uow:
             assert uow.simulations is not None
@@ -103,7 +107,7 @@ async def test_payload_survives_as_a_replayable_simulation_result() -> None:
             fetched = await uow.simulations.fetch_latest(symbol)
 
         assert fetched is not None
-        assert SimulationResult.model_validate(fetched.payload) == result
+        assert fetched.payload == payload
     finally:
         await _cleanup(symbol)
 

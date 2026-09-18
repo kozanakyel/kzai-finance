@@ -11,7 +11,7 @@ Orchestration agents, workflow chains, LLM-backed services, the ML pipeline, pro
 5. **Prompts live in `ai/prompts/` only** (see `ai/prompts/AGENTS.md`). Never inline prompt strings in a service or agent.
 6. **Every `ai/services/` class exposes a single `execute(prompt: str)` method.** The `prompt` is always `json.dumps({...}, ensure_ascii=False)`; the `execute()` docstring defines the expected JSON input schema. No other public methods.
 7. **`ensure_ascii=False` is mandatory** for every `json.dumps()` that produces an LLM prompt or payload.
-8. **Chains are function-based, not classes** (the simulation chain is the one deliberate exception, since it holds agent instances). Every chain accepts a shared `store: IDataStore` so a single DB session is reused.
+8. **Chains are function-based, not classes.** Every chain accepts a shared `store: IDataStore` so a single DB session is reused.
 9. **The ML pipeline is stateless** — trained fresh each run, no model persistence to disk.
 
 ## Crypto Services (news + sentiment)

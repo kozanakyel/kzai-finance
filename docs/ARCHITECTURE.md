@@ -146,39 +146,20 @@ Three invariants carry the design:
    and a warning; a person who never traded has a null P&L; a failed call is a
    HOLD with `is_fallback` and the error, never a silent hold.
 
-### Legacy — the six-archetype chain (not scheduled since 2026-09-17)
+### Legacy — the six-archetype chain (code removed 2026-09-18)
 
-`ai/chains/financial_simulation_chain.py` still runs by hand (`main.py simulation`)
-and its `simulation_runs` record is still scored by `main.py evaluate`. It was retired
-from the daily pipeline because its verdict was a deterministic template: the crowd
-sells → market maker "crowded short" → game theorist "bear trap" → weighted vote
-bullish 0.60 vs 0.40. Eighteen of 21 verdicts were bullish through a +20% month, and
-16 of 126 archetype decisions were buys. Its prompts (`personality_prompts.py`) are
-not used by the crowd; the crowd's people read `persona_prompts.py`.
-
-```mermaid
-sequenceDiagram
-    participant CTX as SimulationContext
-    participant SC as Scenario Oracle
-    participant P6 as 6 Personalities (parallel)
-    participant POP as Population math (0 LLM)
-    participant MM as Market Maker
-    participant GT as Game Theorist
-    participant REP as Report agent (0 LLM)
-    participant DB as simulation_runs
-
-    CTX->>SC: full context
-    SC-->>P6: 3-5 scenarios
-    par each archetype
-        CTX->>P6: context + its newspaper slice
-        P6-->>POP: action, confidence, capital_flow
-    end
-    POP->>MM: MarketPressureResult
-    MM-->>GT: crowded side, hunt zone, utility
-    GT-->>REP: trap type + probability
-    REP->>REP: weighted vote (pressure .40 / GT .35 / MM .25)
-    REP->>DB: SimulationResult (append-only)
-```
+The chain that ran July → September 2026 (scenario oracle → six personality agents →
+population math → LLM market maker → LLM game theorist → weighted vote) was retired from
+the daily pipeline on 2026-09-17 and deleted from the codebase on 2026-09-18 (plan 016
+stage 2), together with its report/PDF renderers and CLI commands. It went because its
+verdict was a deterministic template: the crowd sells → market maker "crowded short" →
+game theorist "bear trap" → weighted vote bullish 0.60 vs 0.40; 18 of 21 verdicts were
+bullish through a +20% month. What remains: the `simulation_runs` table with its 21
+rows, `core/domain/simulation_record.py`, the repository, and `ai/evaluation/track_record.py`
+behind `main.py evaluate`, so the historical record stays scoreable. The archetype enum
+and profiles (`ai/schemas/simulation/personality.py`) live on as the crowd's cohort
+definitions. The code is in git history (last commit carrying it: `1d08b02`); the
+analysis is in the post-mortem paper under `docs/paper/`.
 
 ---
 
@@ -365,10 +346,8 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 | :--- | :--- | :--- |
 | `scripts/daily_run.py` (cron 18:05) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
-| `main.py simulation / evaluate / weekly-report / customer-report` | legacy CLI over `simulation_runs` | $0 except generation commands |
+| `main.py evaluate` | scores the 21 historical `simulation_runs` rows (six-archetype record; code removed 2026-09-18) | $0 |
 | Streamlit app (3 pages, plan 016) | Home · Today (one stored crowd day with the analyst note and all 36 people) · Record (`evaluate_crowd` with denominators, equity vs buy-and-hold, MM book) · People (roster, reading map, latest wallets); queries in `app/services.py`, reused by the stage-3 API | $0 — the app has no write or spend path |
-| Customer PDF (EN/TR/DE) | verdict + MM/GT tables + track record, from stored rows only | ~$0.01 |
-| Weekly review PDF/MD | scored week + expert narrative | ~$0.01/week |
 
 ---
 

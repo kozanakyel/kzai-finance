@@ -9,4 +9,4 @@ External API clients: market data (Binance), web search (Tavily), content extrac
 3. **Tavily `search()` retries `time_range="week"` when `time_range="day"` returns zero results** (handled in `ReportResearchService`).
 4. **The BrightData API key env var is `WEB_UNLOCKER_BRIGHTDATA_API_KEY`** — not `BRIGHTDATA_API_KEY`. A common misconfiguration.
 5. **BrightData YouTube quirks:** `transcript` is a raw string; `formatted_transcript` is a list of timed segment dicts; you must pass `transcription_language="English"` to get the formatted transcript. The profile API returns an async `snapshot_id` requiring polling; the transcript API is synchronous.
-6. **`VectorDBService` is not part of the main report/analysis pipeline** — it is available for RAG features. Do not wire it into `crypto_analysis_chain` or `daily_report_chain` without explicit design intent.
+6. **`VectorDBService` is not part of the daily pipeline** — it is available for RAG features. Do not wire it into the newspaper or crowd chains without explicit design intent.

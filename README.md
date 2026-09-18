@@ -215,11 +215,8 @@ python main.py newspaper --symbol BTCUSDT                              # ~$0.09;
 python main.py metrics --symbol BTCUSDT                                # $0: stylized-facts statistics
 streamlit run app/Home.py                                              # $0: Today / Record / People over stored rows
 
-# legacy (kept for the historical record; not scheduled)
-python main.py simulation --symbol BTCUSDT
-python main.py evaluate --symbol BTCUSDT
-python main.py weekly-report --narrative
-python main.py customer-report --symbol BTCUSDT --language en
+# the 21 historical six-archetype rows (simulation_runs) stay scoreable
+python main.py evaluate --symbol BTCUSDT                               # $0: legacy track record
 ```
 
 Keys live in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `GROQ_API_KEY`,
@@ -269,8 +266,13 @@ retried on its second route before it is allowed to be null.
 - **Plan 015, 2026-09-17.** The ledgered crowd replaced the six-archetype chain
   in the daily pipeline ([docs/plans/015-ledgered-crowd.md](docs/plans/015-ledgered-crowd.md)).
   A 33-day replay reproduced the literature's cohort ordering; the live record
-  starts 2026-09-17 from fresh wallets. The old chain, its commands and its
-  `simulation_runs` record remain for history and by-hand use.
+  starts 2026-09-17 from fresh wallets.
+- **Plan 016, 2026-09-18.** The six-archetype chain, its report and PDF
+  renderers and their commands (`analysis`, `report`, `simulation`,
+  `weekly-report`, `customer-report`) were deleted, about 2,800 lines. The 21
+  `simulation_runs` rows stay in the database and `main.py evaluate` still
+  scores them; the code is in git history (last commit carrying it: `1d08b02`)
+  and its behaviour in the post-mortem paper.
 
 The living architecture document with diagrams is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

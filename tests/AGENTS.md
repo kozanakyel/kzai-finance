@@ -5,7 +5,7 @@
 - `pytest.ini` sets `asyncio_mode = auto` — no `@pytest.mark.asyncio` decorator needed.
 
 ## Mock Policy (tiered — this is the important rule)
-**Real-data by default for `db` / `network` / `cost` tiers** (real Supabase, real APIs) — these catch divergence between mock and prod, so **never mock inside a `db`/`network`/`cost` test.** **Hermetic `free`-tier tests MAY mock at the service level** (`AsyncMock` on `*Service.execute`) so the fast feedback loop costs nothing — this is how the simulation unit/integration tests run.
+**Real-data by default for `db` / `network` / `cost` tiers** (real Supabase, real APIs) — these catch divergence between mock and prod, so **never mock inside a `db`/`network`/`cost` test.** **Hermetic `free`-tier tests MAY mock at the service level** (`AsyncMock` on `*Service.execute`) so the fast feedback loop costs nothing — this is how the crowd and newspaper unit tests run.
 
 ## Cost Tiers
 Every test is auto-classified in `conftest.py` into one tier; a bare `pytest` runs **only `free`** ($0, offline, deterministic). Opt into paid/networked tiers with flags:

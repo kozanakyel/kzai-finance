@@ -1,7 +1,8 @@
-"""Default financial personality profiles for the simulation layer.
+"""Default financial personality profiles — the archetype cohorts.
 
-These profiles define the market population distribution used when no
-custom profiles are provided to FinancialSimulationChain.
+The six-archetype chain that consumed these directly was removed on 2026-09-18
+(plan 016 stage 2); today ``ai/config/crowd_config.py`` reads them to size and
+name the ledgered crowd's cohorts.
 
 population_share values sum to 1.0.
 capital_share values sum to 1.0.
@@ -10,7 +11,7 @@ Each ``description`` names the behavioral-finance bias(es) the archetype
 embodies (Prospect Theory — Kahneman & Tversky, 1981; Asch conformity, 1951;
 and the classic seven-bias taxonomy). NOTE: ``description`` is developer-facing
 metadata only — it is NOT serialized into the LLM prompt. The behavioral model
-the LLM actually reads lives in ``ai/prompts/simulation/personality_prompts.py``.
+the LLM actually reads lives in ``ai/prompts/simulation/persona_prompts.py``.
 Keep the two in sync.
 """
 from __future__ import annotations

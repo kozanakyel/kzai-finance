@@ -1,8 +1,8 @@
 """Prompt for distilling a day's multi-source newspaper into a per-theme digest.
 
 One LLM call turns the raw NewspaperAgent sources (up to ~8-12k tokens each)
-into six compact theme entries that can ride inside SimulationContext without
-inflating the nine downstream simulation calls. The raw text stays in the
+into six compact theme entries the crowd's personas can read as their own pages
+without inflating 36 downstream calls. The raw text stays in the
 ``daily_newspapers.payload`` column — the digest is a lens, not the archive.
 """
 from __future__ import annotations

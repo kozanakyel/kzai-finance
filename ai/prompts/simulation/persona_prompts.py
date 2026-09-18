@@ -3,7 +3,7 @@
 One system prompt per archetype; the *person* (code, backstory, traits, wallet,
 pages, journal) arrives in the user message as JSON with a fixed block order.
 
-What changed from ``personality_prompts.py`` and why
+What changed from the six-archetype ``personality_prompts.py`` (removed 2026-09-18) and why
 ----------------------------------------------------
 * **Ordered triggers with a stated priority.** On 2026-09-15 two FOMO triggers
   were true at once (underwater on a down day while trader sentiment still read

@@ -1,7 +1,8 @@
 """Builds the weekly evaluation digest from stored runs and prices.
 
-Pure and free, like ``track_record``: no DB or LLM I/O, so the ``weekly-report``
-CLI, a Streamlit page and a synthetic-fixture unit test all share one code path.
+Pure and free, like ``track_record``: no DB or LLM I/O. Its ``weekly-report`` CLI
+and renderer were removed on 2026-09-18 with the six-archetype chain; the digest
+stays as a scorer over the historical ``simulation_runs`` rows, pinned by its test.
 
 The weekly process this supports: the daily cron keeps collecting runs; once a
 week the digest scores the week that just closed. It deliberately reuses
