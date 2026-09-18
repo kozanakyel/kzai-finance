@@ -1,15 +1,14 @@
 /**
- * The complete daily simulation chain for the /technology "full chain"
- * diagram. Source of truth: juve/README.md ("The daily flow") and
- * juve/docs/ARCHITECTURE.md.
+ * The crowd chain for the /technology "full chain" diagram. Source of
+ * truth: juve/README.md ("How a day works") and docs/ARCHITECTURE.md.
  *
- * `kind` drives the AGENT / MATH tag on each diagram stage. Every stage is
- * an agent in the codebase; the tag separates the ones that reason through
- * an LLM from the deterministic ones — the visual form of the "math layers
- * never call an LLM" engineering rule.
+ * `kind` drives the LLM / MATH tag on each diagram stage — the visual form
+ * of the "no language model votes on the verdict" rule. Only the 36 persona
+ * calls and the analyst note touch a model; everything else is arithmetic
+ * over stored rows.
  */
 
-export type StageKind = 'data' | 'agent' | 'math'
+export type StageKind = 'data' | 'llm' | 'math' | 'store'
 
 export type PipelineStage = {
   id: string
@@ -20,56 +19,16 @@ export type PipelineStage = {
 }
 
 export const STAGES: Record<string, PipelineStage> = {
-  newspaper: {
-    id: 'newspaper',
-    label: 'Daily Newspaper',
-    sub: 'six sources, triangulated',
-    kind: 'data',
-  },
-  snapshot: {
-    id: 'snapshot',
-    label: 'Market Snapshot',
-    sub: 'prices · RSI · sentiment',
-    kind: 'data',
-  },
-  oracle: {
-    id: 'oracle',
-    label: 'Scenario Oracle',
-    sub: '3–5 weighted futures',
-    kind: 'agent',
-  },
-  population: {
-    id: 'population',
-    label: 'Population pressure',
-    sub: 'capital-weighted · no LLM call',
-    kind: 'math',
-  },
-  marketMaker: {
-    id: 'marketMaker',
-    label: 'Market Maker',
-    sub: 'liquidity hunt zones',
-    kind: 'agent',
-  },
-  gameTheorist: {
-    id: 'gameTheorist',
-    label: 'Game Theorist',
-    sub: 'trap 0.34 · who profits?',
-    kind: 'agent',
-  },
-  verdict: {
-    id: 'verdict',
-    label: 'Simulation Result',
-    sub: 'weighted vote — no LLM',
-    kind: 'math',
-  },
+  prices: { id: 'prices', label: 'Prices', sub: '45-day window · key-free', kind: 'data' },
+  newspaper: { id: 'newspaper', label: 'Daily newspaper', sub: 'six themes · six sources', kind: 'data' },
+  sentiment: { id: 'sentiment', label: 'Sentiment', sub: 'five scores over the digest', kind: 'data' },
+  mtm: { id: 'mtm', label: 'Mark to market', sub: 'P&L · drawdown · mood', kind: 'math' },
+  personas: { id: 'personas', label: '36 persona calls', sub: 'trigger · order · journal', kind: 'llm' },
+  ledger: { id: 'ledger', label: 'Ledger', sub: 'capped fill at the close · fee', kind: 'math' },
+  aggregate: { id: 'aggregate', label: 'Aggregate', sub: '$ flows · herding ×2', kind: 'math' },
+  marketMaker: { id: 'marketMaker', label: 'Market-maker book', sub: 'takes the other side', kind: 'math' },
+  payoff: { id: 'payoff', label: 'Payoff matrix', sub: 'forced flow at ±3% · ±5%', kind: 'math' },
+  verdict: { id: 'verdict', label: 'Verdict', sub: 'net flow vs margin', kind: 'math' },
+  analyst: { id: 'analyst', label: 'Analyst note', sub: 'explains · never votes', kind: 'llm' },
+  store: { id: 'store', label: 'crowd_runs · persona_days', sub: 'append-only', kind: 'store' },
 }
-
-/**
- * Final bias vote weights (SimulationReportAgent). Must match
- * juve/README.md "Final Bias Vote" table.
- */
-export const VOTE_WEIGHTS = {
-  population: 0.4,
-  gameTheory: 0.35,
-  marketMaker: 0.25,
-} as const

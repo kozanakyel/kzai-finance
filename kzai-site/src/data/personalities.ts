@@ -1,139 +1,125 @@
 /**
- * Source of truth: juve/ai/config/simulation_config.py (DEFAULT_PERSONALITY_PROFILES)
- * and the "Personality Profiles" table in juve/README.md.
- *
- * population_share values sum to 1.0. capital_share values sum to 1.0.
- * The `biases` strings are lifted from the config docstrings, which cite the
- * behavioral-finance literature the archetype encodes.
+ * The six archetype templates the 36 people are minted from. Source of
+ * truth: juve/README.md ("The population") and
+ * juve/ai/config/crowd_config.py. Only prose lives here — how many people
+ * each cohort has, what they hold and which models play them come from
+ * `/crowd/people` and `/crowd/record`, never from a constant.
  */
 
-export type Personality = {
-  id: string
+export type ArchetypeId =
+  | 'cautious_investor'
+  | 'fomo_trader'
+  | 'methodical_investor'
+  | 'speculator'
+  | 'panic_seller'
+  | 'whale_accumulator'
+
+export type Tone = 'bearish' | 'bullish' | 'accent' | 'warn' | 'neutral' | 'signature'
+
+export type Archetype = {
+  id: ArchetypeId
   label: string
-  /** Population share of market participants, 0–1. */
-  population: number
-  /** Share of total market capital, 0–1. */
-  capital: number
-  riskLabel: string
-  riskTolerance: number
-  newsSensitivity: number
-  technicalSensitivity: number
-  sentimentSensitivity: number
-  /** One-line behavior summary shown on the card face. */
+  /** The person-code prefix in the API, e.g. CAUT-01. */
+  prefix: string
+  /** One-line behavior summary. */
   behavior: string
   /** The named biases, from the config docstring. */
   biases: string
-  /** First-person line shown on the card back. */
+  /** First-person line. */
   innerVoice: string
-  tone: 'bearish' | 'bullish' | 'accent' | 'warn' | 'neutral'
+  /** What the archetype's caps and forced-flow rules mean in practice. */
+  rules: string
+  tone: Tone
 }
 
-export const PERSONALITIES: Personality[] = [
+export const ARCHETYPES: Archetype[] = [
+  {
+    id: 'cautious_investor',
+    label: 'Cautious Investor',
+    prefix: 'CAUT',
+    behavior: 'Defensive. Prioritizes capital preservation, holds cash through uncertainty.',
+    biases: 'Ambiguity Aversion (Prospect Theory) · Loss Aversion (~2:1 pain-to-gain)',
+    innerVoice: "I'd rather miss the move than take the drawdown.",
+    rules:
+      'Trims a fixed share of holdings when a risk alarm fires — adverse Fed sentiment, a volatility spike — and is forced to sell when a shock passes their loss tolerance.',
+    tone: 'neutral',
+  },
   {
     id: 'fomo_trader',
     label: 'FOMO Trader',
-    population: 0.25,
-    capital: 0.1,
-    riskLabel: 'Very High',
-    riskTolerance: 0.85,
-    newsSensitivity: 0.95,
-    technicalSensitivity: 0.3,
-    sentimentSensitivity: 0.9,
-    behavior:
-      'Chases momentum and social hype. Enters late, prone to buying tops.',
+    prefix: 'FOMO',
+    behavior: 'Chases momentum and social hype. Enters late, prone to buying tops.',
     biases: 'Herd Mentality (Asch, 1951) · Recency Bias · Overconfidence in euphoria',
-    innerVoice: "It's already up 12% — I'm getting left behind.",
+    innerVoice: "It's already up — I'm getting left behind.",
+    rules:
+      'Buys a capped share of cash when price and retail chatter run up together; the payoff matrix counts them among the forced buyers on a +3% or +5% shock.',
     tone: 'warn',
   },
   {
     id: 'methodical_investor',
     label: 'Methodical Investor',
-    population: 0.2,
-    capital: 0.3,
-    riskLabel: 'Low',
-    riskTolerance: 0.3,
-    newsSensitivity: 0.5,
-    technicalSensitivity: 0.8,
-    sentimentSensitivity: 0.4,
-    behavior:
-      'Research-driven, long horizon, strict risk limits. Rarely panic-sells.',
-    biases:
-      'Bias-resistant: a disciplined process counters Overconfidence, Herd Mentality and Recency Bias',
+    prefix: 'METH',
+    behavior: 'Research-driven, long horizon, strict risk limits. Rarely panic-sells.',
+    biases: 'Bias-resistant: a disciplined process counters Overconfidence, Herd Mentality and Recency Bias',
     innerVoice: 'The thesis has not changed, so neither has my position.',
+    rules:
+      'HOLD is the default and the thesis has to change first; the second-largest pool of capital in the crowd, so when it does move, capital herding moves with it.',
     tone: 'accent',
-  },
-  {
-    id: 'whale_accumulator',
-    label: 'Whale / Accumulator',
-    population: 0.03,
-    capital: 0.35,
-    riskLabel: 'Medium',
-    riskTolerance: 0.4,
-    newsSensitivity: 0.7,
-    technicalSensitivity: 0.9,
-    sentimentSensitivity: 0.5,
-    behavior:
-      'Large capital, strategic entries. Moves markets. Often contrarian to retail.',
-    biases: 'Largely bias-immune: profits by exploiting retail Herd Mentality and FOMO',
-    innerVoice: 'I accumulate while the crowd is selling.',
-    tone: 'bullish',
-  },
-  {
-    id: 'cautious_investor',
-    label: 'Cautious Investor',
-    population: 0.3,
-    capital: 0.15,
-    riskLabel: 'Very Low',
-    riskTolerance: 0.15,
-    newsSensitivity: 0.6,
-    technicalSensitivity: 0.5,
-    sentimentSensitivity: 0.5,
-    behavior:
-      'Defensive. Prioritizes capital preservation, holds cash through uncertainty.',
-    biases: 'Ambiguity Aversion (Prospect Theory) · Loss Aversion (~2:1 pain-to-gain)',
-    innerVoice: "I'd rather miss the move than take the drawdown.",
-    tone: 'neutral',
   },
   {
     id: 'speculator',
     label: 'Speculator',
-    population: 0.15,
-    capital: 0.07,
-    riskLabel: 'Very High',
-    riskTolerance: 0.9,
-    newsSensitivity: 0.4,
-    technicalSensitivity: 0.95,
-    sentimentSensitivity: 0.6,
-    behavior:
-      'Short-term, chart-driven, leveraged. Trades breakouts and momentum.',
+    prefix: 'SPEC',
+    behavior: 'Short-term, chart-driven, leveraged. Trades breakouts and momentum.',
     biases: 'Overconfidence Bias · Anchoring Bias (fixates on chart levels)',
     innerVoice: 'The level breaks or it doesn’t — either way I’m sized for it.',
-    tone: 'accent',
+    rules:
+      'Trades levels with the tightest loss tolerance and the only leverage above 1×; the first cohort stopped out by a down shock and a standing forced buyer on an up shock.',
+    tone: 'signature',
   },
   {
     id: 'panic_seller',
     label: 'Panic Seller',
-    population: 0.07,
-    capital: 0.03,
-    riskLabel: 'Extreme',
-    riskTolerance: 0.95,
-    newsSensitivity: 0.9,
-    technicalSensitivity: 0.2,
-    sentimentSensitivity: 0.95,
-    behavior:
-      'Sells on any negative signal, amplifying drawdowns. Re-enters higher.',
-    biases:
-      'Loss Aversion (Kahneman & Tversky, 1981) · Recency Bias (extrapolates the drop)',
+    prefix: 'PANIC',
+    behavior: 'Sells on any negative signal, amplifying drawdowns. Re-enters higher.',
+    biases: 'Loss Aversion (Kahneman & Tversky, 1981) · Recency Bias (extrapolates the drop)',
     innerVoice: 'Out now, think later.',
+    rules:
+      'Dumps a share of holdings when a shock passes their loss tolerance — the forced-sell side of the payoff matrix is where this cohort shows up first.',
     tone: 'bearish',
+  },
+  {
+    id: 'whale_accumulator',
+    label: 'Whale / Accumulator',
+    prefix: 'WHALE',
+    behavior: 'Large capital, strategic entries. Moves markets. Often contrarian to retail.',
+    biases: 'Largely bias-immune: profits by exploiting retail Herd Mentality and FOMO',
+    innerVoice: 'I accumulate while the crowd is selling.',
+    rules:
+      'One person holding the largest single wallet, pinned to the strongest model; accumulates into selling, distributes into rallies, and yesterday’s action is published to everyone else as a whale alert.',
+    tone: 'bullish',
   },
 ]
 
+export const ARCHETYPE_BY_ID: Record<string, Archetype> = Object.fromEntries(
+  ARCHETYPES.map((a) => [a.id, a]),
+)
+
+/** Label for an archetype id the API sends, falling back to the id itself. */
+export function archetypeLabel(id: string): string {
+  return ARCHETYPE_BY_ID[id]?.label ?? id
+}
+
 /** Editorial ink-and-terracotta palette — matches the paper theme tokens. */
-export const TONE_HEX: Record<Personality['tone'], string> = {
+export const TONE_HEX: Record<Tone, string> = {
   bearish: '#a4462b',
   bullish: '#4a7c47',
   accent: '#57554c',
   warn: '#c2764f',
   neutral: '#8a887f',
+  signature: '#96572c',
+}
+
+export function archetypeHex(id: string): string {
+  return TONE_HEX[ARCHETYPE_BY_ID[id]?.tone ?? 'neutral']
 }

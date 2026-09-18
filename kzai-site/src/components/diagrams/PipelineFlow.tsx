@@ -1,36 +1,26 @@
-import { PERSONALITIES, TONE_HEX } from '../../data/personalities'
-import { STAGES, VOTE_WEIGHTS } from '../../data/fullPipeline'
+import type { ReactNode } from 'react'
+import { ARCHETYPES, archetypeHex } from '../../data/personalities'
+import { STAGES } from '../../data/fullPipeline'
+import type { PipelineStage } from '../../data/fullPipeline'
 
 /**
- * The complete daily chain for /technology: newspaper + snapshot feed a
- * scenario oracle, six personality agents react, a pure-math population
- * step aggregates them, market-maker and game-theory layers interrogate
- * the result, and a weighted vote produces the verdict.
+ * The crowd chain for /technology: prices, paper and sentiment feed a
+ * mark-to-market step, 36 persona calls return orders, the ledger fills
+ * them, aggregation computes flows, the market-maker book and the payoff
+ * matrix, the verdict is arithmetic, and one analyst call explains it
+ * afterwards — drawn with a one-way arrow, because it never feeds back.
  *
- * Every stage is tagged LLM or NO LLM — the "math layers never call an
- * LLM" rule, drawn instead of claimed. The six agent chips and the
- * pressure hub deliberately echo the hero diagram.
+ * Every stage is tagged LLM or MATH: the "no model votes" rule, drawn.
  */
-
-const AGENT_X = 455
-const AGENT_W = 165
-const AGENT_YS = [130, 164, 198, 232, 266, 300]
-const HUB_X = 730
-const HUB_Y = 215
-const HUB_R = 44
 
 const MONO = 'JetBrains Mono, monospace'
 const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif'
 
-/**
- * Marks what a stage IS, not what technology sits inside it: AGENT for the
- * reasoning agents (one LLM call each), MATH for the deterministic ones.
- * The math stages are agents too — they just never call a language model,
- * which the section caption spells out.
- */
 const PILL = {
-  agent: { label: 'AGENT', color: '#a4462b', w: 42 },
+  llm: { label: 'LLM', color: '#a4462b', w: 34 },
   math: { label: 'MATH', color: '#4a7c47', w: 38 },
+  data: { label: 'DATA', color: '#8a887f', w: 38 },
+  store: { label: 'STORE', color: '#8a887f', w: 44 },
 } as const
 
 function KindPill({ x, y, kind }: { x: number; y: number; kind: keyof typeof PILL }) {
@@ -38,259 +28,208 @@ function KindPill({ x, y, kind }: { x: number; y: number; kind: keyof typeof PIL
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect width={w} height={16} rx={8} fill="#f2f1ec" stroke={color} strokeOpacity={0.5} />
-      <text
-        x={w / 2}
-        y={11.5}
-        fill={color}
-        fontSize={9.5}
-        textAnchor="middle"
-        fontFamily={MONO}
-        fontWeight={700}
-      >
+      <text x={w / 2} y={11.5} fill={color} fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
         {label}
       </text>
     </g>
   )
 }
 
-function Arrow({ d, color = '#dcd8cc' }: { d: string; color?: string }) {
-  return <path d={d} fill="none" stroke={color} strokeWidth={1.5} />
+function Box({
+  x,
+  y,
+  w,
+  h,
+  stage,
+  children,
+}: {
+  x: number
+  y: number
+  w: number
+  h: number
+  stage: PipelineStage
+  children?: ReactNode
+}) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={w} height={h} fill="#faf9f4" stroke="#dcd8cc" />
+      <text x={14} y={22} fill="#14140f" fontSize={12} fontFamily={SANS} fontWeight={500}>
+        {stage.label}
+      </text>
+      <text x={14} y={38} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+        {stage.sub}
+      </text>
+      <KindPill x={w - PILL[stage.kind].w - 8} y={-8} kind={stage.kind} />
+      {children}
+    </g>
+  )
 }
 
-function Head({ x, y, color = '#a4462b' }: { x: number; y: number; color?: string }) {
-  return <path d={`M${x},${y - 4.5} l6.5,4.5 -6.5,4.5 z`} fill={color} />
+function Arrow({ d, dashed = false }: { d: string; dashed?: boolean }) {
+  return (
+    <path d={d} fill="none" stroke="#dcd8cc" strokeWidth={1.5} strokeDasharray={dashed ? '4 5' : undefined} />
+  )
 }
+
+function Head({ x, y, dir = 'right', color = '#a4462b' }: { x: number; y: number; dir?: 'right' | 'down'; color?: string }) {
+  return dir === 'right' ? (
+    <path d={`M${x},${y - 4.5} l6.5,4.5 -6.5,4.5 z`} fill={color} />
+  ) : (
+    <path d={`M${x - 4.5},${y} l4.5,6.5 4.5,-6.5 z`} fill={color} />
+  )
+}
+
+// Column x positions
+const IN_X = 10
+const IN_W = 170
+const MTM_X = 222
+const MTM_W = 140
+const P_X = 404
+const P_W = 190
+const LED_X = 636
+const LED_W = 150
+const AGG_X = 828
+const AGG_W = 170
+const OUT_X = 1040
+const OUT_W = 190
 
 export function PipelineFlow({ className = '' }: { className?: string }) {
-  const oracleBars = [
-    { label: 'bull', p: 0.45 },
-    { label: 'base', p: 0.3 },
-    { label: 'bear', p: 0.25 },
-  ]
+  // 36 dots: head counts follow the live population's shares (11/9/7/5/3/1).
+  const COUNTS = [11, 9, 7, 5, 3, 1]
+  const dots: { color: string }[] = []
+  ARCHETYPES.forEach((a, i) => {
+    for (let k = 0; k < COUNTS[i]; k += 1) dots.push({ color: archetypeHex(a.id) })
+  })
+
   return (
     <svg
-      viewBox="0 0 1240 430"
+      viewBox="0 0 1240 440"
       className={`h-auto w-full ${className}`}
       role="img"
-      aria-label="Full daily pipeline: a six-source newspaper and a market snapshot feed a scenario oracle, six personality agents, a capital-weighted population aggregation, then market-maker and game-theory analysis, combined by weighted vote into one simulation result"
+      aria-label="The crowd chain: prices, the daily newspaper and sentiment feed a mark-to-market step; 36 persona calls each return one order; the ledger fills them under caps and fees; aggregation computes dollar flows, the market-maker book and the payoff matrix; the verdict is net flow against a margin with no model voting; an analyst note explains the numbers afterwards and never feeds back; everything is stored append-only"
     >
-      <defs>
-        <linearGradient id="pf-arc" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#a4462b" />
-          <stop offset="100%" stopColor="#4a7c47" />
-        </linearGradient>
-      </defs>
+      {/* inputs */}
+      <Box x={IN_X} y={84} w={IN_W} h={52} stage={STAGES.prices} />
+      <Box x={IN_X} y={189} w={IN_W} h={52} stage={STAGES.newspaper} />
+      <Box x={IN_X} y={294} w={IN_W} h={52} stage={STAGES.sentiment} />
+      <Arrow d={`M${IN_X + IN_W},110 C205,110 205,205 ${MTM_X},205`} />
+      <Arrow d={`M${IN_X + IN_W},215 L${MTM_X},215`} />
+      <Arrow d={`M${IN_X + IN_W},320 C205,320 205,225 ${MTM_X},225`} />
+      <Head x={MTM_X - 6} y={215} />
 
-      {/* ── inputs ── */}
-      {[
-        { stage: STAGES.newspaper, cy: 150 },
-        { stage: STAGES.snapshot, cy: 280 },
-      ].map(({ stage, cy }) => (
-        <g key={stage.id} transform={`translate(10 ${cy - 26})`}>
-          <rect width={180} height={52} rx={7} fill="#faf9f4" stroke="#dcd8cc" />
-          <text x={14} y={22} fill="#14140f" fontSize={12} fontFamily={SANS} fontWeight={500}>
-            {stage.label}
-          </text>
-          <text x={14} y={39} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-            {stage.sub}
-          </text>
-        </g>
-      ))}
-      <Arrow d="M190,150 C215,150 220,190 240,196" />
-      <Arrow d="M190,280 C215,280 220,240 240,234" />
-      <Head x={234} y={196} />
-      <Head x={234} y={234} />
+      {/* mark to market */}
+      <Box x={MTM_X} y={165} w={MTM_W} h={100} stage={STAGES.mtm}>
+        <text x={14} y={60} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          yesterday's wallet
+        </text>
+        <text x={14} y={74} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          at today's close
+        </text>
+        <text x={14} y={90} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+          0 model calls
+        </text>
+      </Box>
+      <Arrow d={`M${MTM_X + MTM_W},215 L${P_X},215`} />
+      <Head x={P_X - 6} y={215} />
 
-      {/* ── scenario oracle ── */}
-      <g transform="translate(240 155)">
-        <rect width={165} height={120} rx={7} fill="#faf9f4" stroke="#dcd8cc" />
-        <text x={14} y={24} fill="#14140f" fontSize={12} fontFamily={SANS} fontWeight={500}>
-          {STAGES.oracle.label}
-        </text>
-        <text x={14} y={40} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-          {STAGES.oracle.sub}
-        </text>
-        {oracleBars.map((b, i) => (
-          <g key={b.label} transform={`translate(14 ${56 + i * 19})`}>
-            <text x={0} y={9} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
-              {b.label}
-            </text>
-            <rect x={36} y={2} width={100} height={7} rx={3.5} fill="#eceae1" />
-            <rect x={36} y={2} width={100 * b.p} height={7} rx={3.5} fill="#a4462b" opacity={0.8} />
-            <text x={142} y={9} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-              {b.p.toFixed(2)}
-            </text>
-          </g>
+      {/* 36 persona calls */}
+      <Box x={P_X} y={140} w={P_W} h={150} stage={STAGES.personas}>
+        {dots.map((d, i) => (
+          <circle
+            key={i}
+            cx={20 + (i % 12) * 14}
+            cy={62 + Math.floor(i / 12) * 14}
+            r={4.5}
+            fill={d.color}
+            opacity={0.85}
+          />
         ))}
-        <KindPill x={109} y={-8} kind="agent" />
-      </g>
-
-      {/* oracle → agents fan */}
-      {AGENT_YS.map((y) => (
-        <Arrow key={`fan-${y}`} d={`M405,215 C428,215 432,${y} ${AGENT_X},${y}`} />
-      ))}
-
-      {/* oracle bypass arcs — scenarios also reach MM and GT */}
-      <path
-        d="M322,155 C450,55 700,55 855,118"
-        fill="none"
-        stroke="#dcd8cc"
-        strokeWidth={1.5}
-        strokeDasharray="4 5"
-      />
-      <path
-        d="M322,275 C450,378 700,378 855,312"
-        fill="none"
-        stroke="#dcd8cc"
-        strokeWidth={1.5}
-        strokeDasharray="4 5"
-      />
-      <Head x={849} y={120} color="#8a887f" />
-      <Head x={849} y={310} color="#8a887f" />
-
-      {/* ── six agents ── */}
-      <KindPill x={AGENT_X + AGENT_W - 42} y={84} kind="agent" />
-      <text
-        x={AGENT_X}
-        y={116}
-        fill="#8a887f"
-        fontSize={9.5}
-        fontFamily={MONO}
-        letterSpacing="1"
-      >
-        6 PERSONALITIES · PARALLEL
-      </text>
-      {PERSONALITIES.map((p, i) => {
-        const y = AGENT_YS[i]
-        const color = TONE_HEX[p.tone]
-        return (
-          <g key={p.id}>
-            {/* agent → hub, width ∝ capital share (hero rhyme) */}
-            <path
-              d={`M${AGENT_X + AGENT_W},${y} C${AGENT_X + AGENT_W + 40},${y} ${HUB_X - 90},${HUB_Y} ${HUB_X - HUB_R - 12},${HUB_Y}`}
-              fill="none"
-              stroke={color}
-              strokeWidth={1 + p.capital * 10}
-              strokeOpacity={0.5}
-            />
-            <g transform={`translate(${AGENT_X} ${y - 13})`}>
-              <rect width={AGENT_W} height={26} rx={5} fill="#faf9f4" stroke="#dcd8cc" />
-              <rect width={3} height={26} rx={1.5} fill={color} />
-              <text x={11} y={17} fill="#14140f" fontSize={10.5} fontFamily={SANS}>
-                {p.label}
-              </text>
-              <text
-                x={AGENT_W - 8}
-                y={17}
-                fill={color}
-                fontSize={10}
-                textAnchor="end"
-                fontFamily={MONO}
-                fontWeight={700}
-              >
-                {(p.capital * 100).toFixed(0)}%
-              </text>
-            </g>
-          </g>
-        )
-      })}
-
-      {/* ── population pressure hub ── */}
-      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R + 10} fill="#f2f1ec" stroke="#dcd8cc" strokeDasharray="3 6" />
-      <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#faf9f4" stroke="#dcd8cc" />
-      <circle
-        cx={HUB_X}
-        cy={HUB_Y}
-        r={HUB_R}
-        fill="none"
-        stroke="url(#pf-arc)"
-        strokeWidth={3.5}
-        strokeLinecap="round"
-        strokeDasharray={`${2 * Math.PI * HUB_R * 0.62} ${2 * Math.PI * HUB_R}`}
-        transform={`rotate(-90 ${HUB_X} ${HUB_Y})`}
-      />
-      <text x={HUB_X} y={HUB_Y - 14} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO} letterSpacing="1">
-        PRESSURE
-      </text>
-      <text x={HUB_X} y={HUB_Y + 8} fill="#14140f" fontSize={19} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
-        0.62
-      </text>
-      <text x={HUB_X} y={HUB_Y + 24} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
-        buy
-      </text>
-      <KindPill x={HUB_X - 19} y={HUB_Y + HUB_R + 16} kind="math" />
-      <text
-        x={HUB_X}
-        y={HUB_Y + HUB_R + 48}
-        fill="#8a887f"
-        fontSize={9.5}
-        textAnchor="middle"
-        fontFamily={MONO}
-      >
-        {STAGES.population.sub}
-      </text>
-
-      {/* hub → MM / GT */}
-      <Arrow d={`M${HUB_X + 28},${HUB_Y - 34} C${HUB_X + 60},${HUB_Y - 55} 800,150 830,150`} />
-      <Arrow d={`M${HUB_X + 28},${HUB_Y + 34} C${HUB_X + 60},${HUB_Y + 55} 800,280 830,280`} />
-      <Head x={824} y={150} />
-      <Head x={824} y={280} />
-
-      {/* ── market maker / game theorist ── */}
-      {[
-        { stage: STAGES.marketMaker, cy: 150 },
-        { stage: STAGES.gameTheorist, cy: 280 },
-      ].map(({ stage, cy }) => (
-        <g key={stage.id} transform={`translate(830 ${cy - 32})`}>
-          <rect width={185} height={64} rx={7} fill="#faf9f4" stroke="#dcd8cc" />
-          <text x={14} y={26} fill="#14140f" fontSize={12.5} fontFamily={SANS} fontWeight={500}>
-            {stage.label}
-          </text>
-          <text x={14} y={45} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-            {stage.sub}
-          </text>
-          <KindPill x={129} y={-8} kind="agent" />
-        </g>
-      ))}
-
-      {/* three weighted edges → verdict */}
-      <Arrow d="M1015,150 C1040,150 1050,175 1075,185" />
-      <Arrow d={`M${HUB_X + HUB_R + 10},215 L1075,215`} />
-      <Arrow d="M1015,280 C1040,280 1050,255 1075,245" />
-      <Head x={1069} y={185} />
-      <Head x={1069} y={215} />
-      <Head x={1069} y={245} />
-      <text x={1042} y={158} fill="#6b6a63" fontSize={10} fontFamily={MONO} fontWeight={700} textAnchor="middle">
-        {(VOTE_WEIGHTS.marketMaker * 100).toFixed(0)}%
-      </text>
-      <text x={935} y={207} fill="#6b6a63" fontSize={10} fontFamily={MONO} fontWeight={700} textAnchor="middle">
-        {(VOTE_WEIGHTS.population * 100).toFixed(0)}%
-      </text>
-      <text x={1042} y={276} fill="#6b6a63" fontSize={10} fontFamily={MONO} fontWeight={700} textAnchor="middle">
-        {(VOTE_WEIGHTS.gameTheory * 100).toFixed(0)}%
-      </text>
-
-      {/* ── verdict card ── */}
-      <g transform="translate(1075 130)">
-        <rect width={155} height={170} rx={9} fill="#faf9f4" stroke="#dcd8cc" />
-        <text x={14} y={24} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1">
-          SIMULATION RESULT
+        <text x={14} y={122} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          one question each, in character
         </text>
-        <text x={14} y={54} fill="#4a7c47" fontSize={19} fontFamily="Instrument Serif, Georgia, serif" fontWeight={400}>
-          bullish
+        <text x={14} y={136} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+          four models · stratified per cohort
+        </text>
+      </Box>
+      <Arrow d={`M${P_X + P_W},215 L${LED_X},215`} />
+      <Head x={LED_X - 6} y={215} />
+      <text x={(P_X + P_W + LED_X) / 2} y={207} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+        36 orders
+      </text>
+
+      {/* ledger */}
+      <Box x={LED_X} y={165} w={LED_W} h={100} stage={STAGES.ledger}>
+        <text x={14} y={60} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          money conserved
+        </text>
+        <text x={14} y={74} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          wallet after → stored
+        </text>
+        <text x={14} y={90} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+          replays at $0
+        </text>
+      </Box>
+      <Arrow d={`M${LED_X + LED_W},205 C805,205 805,110 ${AGG_X},110`} />
+      <Arrow d={`M${LED_X + LED_W},215 L${AGG_X},215`} />
+      <Arrow d={`M${LED_X + LED_W},225 C805,225 805,320 ${AGG_X},320`} />
+      <Head x={AGG_X - 6} y={110} />
+      <Head x={AGG_X - 6} y={215} />
+      <Head x={AGG_X - 6} y={320} />
+
+      {/* aggregate column */}
+      <Box x={AGG_X} y={84} w={AGG_W} h={52} stage={STAGES.aggregate} />
+      <Box x={AGG_X} y={189} w={AGG_W} h={52} stage={STAGES.marketMaker} />
+      <Box x={AGG_X} y={294} w={AGG_W} h={52} stage={STAGES.payoff} />
+      <Arrow d={`M${AGG_X + AGG_W},110 C1020,110 1020,150 ${OUT_X},150`} />
+      <Arrow d={`M${AGG_X + AGG_W},215 C1020,215 1020,165 ${OUT_X},165`} />
+      <Arrow d={`M${AGG_X + AGG_W},320 C1020,320 1020,180 ${OUT_X},180`} />
+      <Head x={OUT_X - 6} y={165} />
+
+      {/* verdict */}
+      <Box x={OUT_X} y={124} w={OUT_W} h={84} stage={STAGES.verdict}>
+        <text x={14} y={58} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
+          neutral unless |flow| clears it
         </text>
         <text x={14} y={72} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-          confidence 0.71
+          no model votes
         </text>
-        <line x1={14} y1={86} x2={141} y2={86} stroke="#dcd8cc" />
-        <text x={14} y={106} fill="#6b6a63" fontSize={9.5} fontFamily={MONO}>
-          invalidation
+      </Box>
+
+      {/* verdict → analyst note (one way) */}
+      <Arrow d={`M${OUT_X + OUT_W / 2},208 L${OUT_X + OUT_W / 2},246`} />
+      <Head x={OUT_X + OUT_W / 2} y={240} dir="down" />
+      <Box x={OUT_X} y={254} w={OUT_W} h={66} stage={STAGES.analyst}>
+        <text x={14} y={56} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+          one-way · never feeds back
         </text>
-        <text x={14} y={121} fill="#a4462b" fontSize={10.5} fontFamily={MONO}>
-          close &lt; $58.2k
+      </Box>
+
+      {/* → store */}
+      <Arrow d={`M${OUT_X + OUT_W / 2},320 L${OUT_X + OUT_W / 2},362`} />
+      <Head x={OUT_X + OUT_W / 2} y={356} dir="down" />
+      <g transform={`translate(${OUT_X} 370)`}>
+        <rect width={OUT_W} height={52} fill="#f2f1ec" stroke="#dcd8cc" strokeDasharray="3 6" />
+        <text x={14} y={22} fill="#14140f" fontSize={11} fontFamily={MONO}>
+          {STAGES.store.label}
         </text>
-        <KindPill x={14} y={138} kind="math" />
+        <text x={14} y={38} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+          {STAGES.store.sub} · tomorrow's wallets
+        </text>
+        <KindPill x={OUT_W - PILL.store.w - 8} y={-8} kind="store" />
       </g>
+
+      {/* store → tomorrow's mark to market (dashed return path along the bottom) */}
+      <path
+        d={`M${OUT_X},396 L${MTM_X + MTM_W / 2},396 L${MTM_X + MTM_W / 2},272`}
+        fill="none"
+        stroke="#dcd8cc"
+        strokeWidth={1.5}
+        strokeDasharray="4 5"
+      />
+      <path d={`M${MTM_X + MTM_W / 2 - 4.5},278 l4.5,-6.5 4.5,6.5 z`} fill="#8a887f" />
+      <text x={(OUT_X + MTM_X) / 2} y={412} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+        newest row per person = tomorrow's wallet and journal
+      </text>
     </svg>
   )
 }
