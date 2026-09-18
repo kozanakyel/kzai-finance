@@ -366,7 +366,7 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 | `scripts/daily_run.py` (cron 18:05) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
 | `main.py simulation / evaluate / weekly-report / customer-report` | legacy CLI over `simulation_runs` | $0 except generation commands |
-| Streamlit app (7 pages) | Home · Dashboard · Track Record · Market Metrics · Run Simulation · Customer Report · Weekly Report · Daily Newspaper | $0 to browse; spends are confirm-gated |
+| Streamlit app (3 pages, plan 016) | Home · Today (one stored crowd day with the analyst note and all 36 people) · Record (`evaluate_crowd` with denominators, equity vs buy-and-hold, MM book) · People (roster, reading map, latest wallets); queries in `app/services.py`, reused by the stage-3 API | $0 — the app has no write or spend path |
 | Customer PDF (EN/TR/DE) | verdict + MM/GT tables + track record, from stored rows only | ~$0.01 |
 | Weekly review PDF/MD | scored week + expert narrative | ~$0.01/week |
 

@@ -87,7 +87,8 @@ def _corr(a: list[float], b: list[float]) -> float | None:
     return round(num / den, 4) if den else None
 
 
-def _latest_per_day(runs: list[CrowdRunRecord]) -> list[CrowdRunRecord]:
+def latest_run_per_day(runs: list[CrowdRunRecord]) -> list[CrowdRunRecord]:
+    """Newest run per day, oldest day first — the shared "latest run per day" policy."""
     by_day: dict[date, CrowdRunRecord] = {}
     for r in runs:
         cur = by_day.get(r.simulation_date)
@@ -106,7 +107,7 @@ def evaluate_crowd(
         return CrowdTrackRecord(population_id="", symbol="", n_runs=0, n_days_scored=0, first_day=None, last_day=None)
     population_id = runs[0].population_id
     symbol = runs[0].symbol
-    scored = _latest_per_day(runs)
+    scored = latest_run_per_day(runs)
     kept_run_ids = {r.run_id for r in scored}
     days = [d for d in persona_days if d.run_id in kept_run_ids]
     close_by_date = {p.date: p.close for p in prices}

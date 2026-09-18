@@ -5,22 +5,27 @@ Every chart on every page comes from here so the whole app reads as one surface.
 Color rules (dataviz-validated, do not eyeball new colors):
 
 * **Semantic** (polarity/status): ``BULL``/``BEAR``/``NEUTRAL`` — used wherever a
-  color *means* direction (donut, candles, gauges, bias chips). Checked >= 3:1
-  against the navy surface (bear 4.13:1 is the floor case).
+  color *means* direction (gauge arms, verdict chips, action chips). Checked
+  >= 3:1 against the navy surface (bear 4.13:1 is the floor case).
+* **Series** (identity): ``SERIES_CROWD`` (teal) and ``SERIES_BENCH`` (gold) are
+  the two categorical hues, assigned in fixed order — crowd first, benchmark
+  second. Validated 2026-09-18 against the dark surface ``#0B1220``: lightness
+  band 0.48–0.67, protan ΔE 13.3, normal-vision ΔE 18.8, contrast >= 3:1. A
+  third series never gets a new hue; it becomes another chart.
 * Text always wears text colors (``INK``/``INK_MUTED``), never a series color.
 
 Nullable inputs follow the repo-wide rule: ``None`` renders as "n/a", never 0.
 """
 from __future__ import annotations
 
-import math
+from datetime import date
 
 import plotly.graph_objects as go
 
 # ── Surface & ink (mirror .streamlit/config.toml) ────────────────────────────
-SURFACE = "#0A2342"
-SURFACE_CARD = "#0E2F52"
-INK = "#F2F5F9"
+SURFACE = "#0B1220"
+SURFACE_CARD = "#0F1A2E"
+INK = "#E8EEFC"
 INK_MUTED = "#9FB0C3"
 GRID = "rgba(159, 176, 195, 0.16)"
 GOLD = "#E6B33D"
@@ -32,7 +37,16 @@ NEUTRAL = "#8B94A3"
 
 BIAS_COLORS = {"bullish": BULL, "bearish": BEAR, "neutral": NEUTRAL}
 ACTION_COLORS = {"BUY": BULL, "SELL": BEAR, "HOLD": NEUTRAL}
-EMOTION_COLORS = {"greed": BULL, "fear": BEAR, "uncertainty": GOLD, "neutral": NEUTRAL}
+# The ledger's derived moods (core/crowd/ledger.py::_mood): polarity only.
+MOOD_COLORS = {
+    "euphoric": BULL, "confident": BULL,
+    "anxious": BEAR, "regretful": BEAR, "burned": BEAR,
+    "neutral": NEUTRAL,
+}
+
+# ── Series (identity), fixed order: crowd, then benchmark ────────────────────
+SERIES_CROWD = "#0FA592"
+SERIES_BENCH = "#B8860B"
 
 FONT = dict(family="'Segoe UI', 'Helvetica Neue', sans-serif", color=INK, size=13)
 
@@ -67,43 +81,12 @@ def base_layout(**overrides) -> dict:
     return layout
 
 
-# ── Population pressure ──────────────────────────────────────────────────────
+# ── Today: herding ───────────────────────────────────────────────────────────
 
-def pressure_donut(buy: float, sell: float, hold: float) -> go.Figure:
-    """Buy/sell/hold split. Semantic colors + 2px surface gaps between slices."""
-    fig = go.Figure(
-        go.Pie(
-            labels=["Buy", "Sell", "Hold"],
-            values=[buy, sell, hold],
-            hole=0.62,
-            marker=dict(
-                colors=[BULL, BEAR, NEUTRAL],
-                line=dict(color=SURFACE, width=2),
-            ),
-            textinfo="label+percent",
-            textfont=dict(color=INK, size=13),
-            hovertemplate="%{label}: %{percent}<extra></extra>",
-            sort=False,
-            direction="clockwise",
-        )
-    )
-    net = buy - sell
-    fig.update_layout(
-        **base_layout(showlegend=False, height=280),
-        annotations=[
-            dict(
-                text=f"<b>{net:+.0%}</b><br><span style='font-size:11px;color:{INK_MUTED}'>net</span>",
-                x=0.5, y=0.5, showarrow=False, font=dict(size=20, color=INK),
-            )
-        ],
-    )
-    return fig
-
-
-def herding_gauge(direction: float | None, intensity: float | None) -> go.Figure:
-    """Headcount herding: needle on −1..+1, bull/bear shaded arms."""
+def herding_gauge(headcount: float | None, capital: float | None) -> go.Figure:
+    """Headcount herding: needle on −1..+1, bull/bear shaded arms; capital herding as subtitle."""
     fig = go.Figure()
-    if direction is None:
+    if headcount is None:
         fig.add_annotation(
             text="n/a<br><span style='font-size:11px'>not measured</span>",
             x=0.5, y=0.5, showarrow=False, font=dict(size=18, color=INK_MUTED),
@@ -114,7 +97,7 @@ def herding_gauge(direction: float | None, intensity: float | None) -> go.Figure
     fig.add_trace(
         go.Indicator(
             mode="gauge+number",
-            value=direction,
+            value=headcount,
             number=dict(valueformat="+.2f", font=dict(size=30, color=INK)),
             gauge=dict(
                 axis=dict(
@@ -130,7 +113,7 @@ def herding_gauge(direction: float | None, intensity: float | None) -> go.Figure
                 ],
             ),
             title=dict(
-                text=f"intensity {_fmt(intensity, 2)}",
+                text=f"capital herding {_fmt(capital, 2)}",
                 font=dict(size=12, color=INK_MUTED),
             ),
         )
@@ -139,239 +122,56 @@ def herding_gauge(direction: float | None, intensity: float | None) -> go.Figure
     return fig
 
 
-def personality_impact_bars(decisions) -> go.Figure:
-    """market_impact per personality, bar colored by its action (semantic)."""
-    names = [d.personality_type.value.replace("_", " ").title() for d in decisions]
-    impacts = [d.market_impact for d in decisions]
-    actions = [d.action.value for d in decisions]
-    fig = go.Figure(
-        go.Bar(
-            x=impacts,
-            y=names,
-            orientation="h",
-            marker=dict(
-                color=[ACTION_COLORS.get(a, NEUTRAL) for a in actions],
-                line=dict(color=SURFACE, width=2),
-            ),
-            text=[f"{a} · {i:.3f}" for a, i in zip(actions, impacts)],
-            textposition="outside",
-            textfont=dict(color=INK_MUTED, size=11),
-            hovertemplate="%{y}: impact %{x:.3f}<extra></extra>",
-        )
+# ── Record: equity over time ─────────────────────────────────────────────────
+
+def _line(x: list[date], y: list[float], name: str, color: str) -> go.Scatter:
+    return go.Scatter(
+        x=x, y=y, name=name, mode="lines+markers",
+        line=dict(color=color, width=2),
+        marker=dict(size=8, color=color, line=dict(color=SURFACE, width=2)),
+        hovertemplate="%{x|%Y-%m-%d}<br>" + name + " $%{y:,.0f}<extra></extra>",
     )
-    fig.update_layout(
-        **base_layout(height=270, showlegend=False),
-        xaxis_title="market impact (capital share × confidence)",
-    )
-    fig.update_yaxes(autorange="reversed")
-    return fig
 
 
-def scenario_bars(scenarios) -> go.Figure:
-    """Probability per scenario, colored by polarity of the price target."""
-    order = sorted(scenarios, key=lambda s: -s.probability)
-    labels = [s.scenario_type.value.title() for s in order]
-    probs = [s.probability for s in order]
-    colors = [BULL if s.price_target_pct > 0 else BEAR if s.price_target_pct < 0 else NEUTRAL
-              for s in order]
-    fig = go.Figure(
-        go.Bar(
-            x=probs,
-            y=labels,
-            orientation="h",
-            marker=dict(color=colors, line=dict(color=SURFACE, width=2)),
-            text=[f"{p:.0%} · target {s.price_target_pct:+.1f}%" for p, s in zip(probs, order)],
-            textposition="outside",
-            textfont=dict(color=INK_MUTED, size=11),
-            hovertemplate="%{y}: %{x:.0%}<extra></extra>",
-        )
-    )
-    fig.update_layout(
-        **base_layout(
-            height=60 + 52 * len(order),
-            showlegend=False,
-            xaxis=dict(range=[0, 1.15], tickformat=".0%"),
-        ),
-    )
-    fig.update_yaxes(autorange="reversed")
-    return fig
-
-
-# ── Track record ─────────────────────────────────────────────────────────────
-
-
-def calibration_chart(buckets) -> go.Figure:
-    """Mean confidence vs observed accuracy per bucket; y=x is perfect calibration.
-
-    Empty buckets are skipped entirely — a 0.0 point would bend the curve into a lie.
-    """
+def crowd_vs_buy_and_hold(
+    dates: list[date], crowd_equity: list[float], buy_and_hold_equity: list[float]
+) -> go.Figure:
+    """Crowd equity against the same starting money left in BTC. One axis, two series."""
     fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            x=[0, 1], y=[0, 1], mode="lines",
-            line=dict(color=INK_MUTED, dash="dot", width=1.5),
-            name="perfect calibration", hoverinfo="skip",
-        )
-    )
-    filled = [b for b in buckets if b.n > 0 and b.observed_accuracy is not None]
-    if filled:
-        fig.add_trace(
-            go.Scatter(
-                x=[b.mean_confidence for b in filled],
-                y=[b.observed_accuracy for b in filled],
-                mode="markers+text",
-                marker=dict(size=[max(10, min(26, 8 + 3 * b.n)) for b in filled],
-                            color=GOLD, line=dict(color=SURFACE, width=2)),
-                text=[f"n={b.n}" for b in filled],
-                textposition="top center",
-                textfont=dict(color=INK_MUTED, size=11),
-                name="observed",
-                hovertemplate=("confidence %{x:.0%} → accuracy %{y:.0%}"
-                               "<br>%{text}<extra></extra>"),
+    fig.add_trace(_line(dates, crowd_equity, "Crowd", SERIES_CROWD))
+    fig.add_trace(_line(dates, buy_and_hold_equity, "Buy-and-hold", SERIES_BENCH))
+    if dates:
+        for y, name, color in (
+            (crowd_equity[-1], "Crowd", SERIES_CROWD),
+            (buy_and_hold_equity[-1], "Buy-and-hold", SERIES_BENCH),
+        ):
+            fig.add_annotation(
+                x=dates[-1], y=y, text=f"{name} ${y:,.0f}", showarrow=False,
+                xanchor="left", xshift=10, font=dict(size=11, color=INK_MUTED),
             )
-        )
     fig.update_layout(
         **base_layout(
             height=340,
-            xaxis=dict(title="stated confidence", range=[0, 1.02], tickformat=".0%"),
-            yaxis=dict(title="observed accuracy", range=[0, 1.05], tickformat=".0%"),
-        ),
+            hovermode="x unified",
+            margin=dict(l=10, r=120, t=36, b=10),
+            xaxis=dict(title=None, tickformat="%b %d", showspikes=True, spikecolor=GRID, spikethickness=1),
+            yaxis=dict(title="equity, USD", tickprefix="$", tickformat=",.0f"),
+        )
     )
     return fig
 
 
-def cumulative_hit_rate(days) -> go.Figure:
-    """Running hit rate over the evaluated days, oldest first."""
-    ordered = sorted(days, key=lambda d: d.simulation_date)
-    dates, rates, hits = [], [], 0
-    for i, day in enumerate(ordered, start=1):
-        hits += 1 if day.hit else 0
-        dates.append(day.simulation_date)
-        rates.append(hits / i)
-    fig = go.Figure(
-        go.Scatter(
-            x=dates, y=rates, mode="lines+markers",
-            line=dict(color=GOLD, width=2),
-            marker=dict(
-                size=9,
-                color=[BULL if d.hit else BEAR for d in ordered],
-                line=dict(color=SURFACE, width=2),
-            ),
-            hovertemplate=("%{x|%Y-%m-%d}: running %{y:.0%}"
-                           "<br>%{customdata}<extra></extra>"),
-            customdata=[f"{d.predicted} vs {d.realized} ({d.pct_change:+.2f}%)"
-                        for d in ordered],
-        )
-    )
-    fig.add_hline(y=0.5, line_dash="dot", line_color=INK_MUTED, opacity=0.6)
+def market_maker_equity(dates: list[date], equity: list[float]) -> go.Figure:
+    """The book's equity day by day. A single series: the title names it, no legend."""
+    fig = go.Figure()
+    fig.add_trace(_line(dates, equity, "Market-maker book", SERIES_CROWD))
     fig.update_layout(
         **base_layout(
-            height=300,
+            height=280,
             showlegend=False,
-            yaxis=dict(range=[0, 1.05], tickformat=".0%"),
-        ),
-    )
-    return fig
-
-
-def candles_with_verdicts(prices, days, window: int = 60) -> go.Figure:
-    """Candlestick tail with ✓/✗ markers on each evaluated day."""
-    tail = prices[-window:]
-    fig = go.Figure(
-        go.Candlestick(
-            x=[p.date for p in tail],
-            open=[p.open for p in tail],
-            high=[p.high for p in tail],
-            low=[p.low for p in tail],
-            close=[p.close for p in tail],
-            increasing=dict(line=dict(color=BULL, width=1.4), fillcolor=BULL),
-            decreasing=dict(line=dict(color=BEAR, width=1.4), fillcolor=BEAR),
-            name="price",
+            hovermode="x unified",
+            xaxis=dict(title=None, tickformat="%b %d", showspikes=True, spikecolor=GRID, spikethickness=1),
+            yaxis=dict(title="book equity, USD", tickprefix="$", tickformat=",.0f", zeroline=True),
         )
     )
-    by_date = {p.date: p for p in tail}
-    marked = [d for d in days if d.simulation_date in by_date]
-    if marked:
-        fig.add_trace(
-            go.Scatter(
-                x=[d.simulation_date for d in marked],
-                y=[by_date[d.simulation_date].high * 1.012 for d in marked],
-                mode="text",
-                text=["✓" if d.hit else "✗" for d in marked],
-                textfont=dict(
-                    size=15,
-                    color=[BULL if d.hit else BEAR for d in marked],
-                ),
-                name="verdict",
-                hovertemplate=("%{x|%Y-%m-%d}: predicted %{customdata}<extra></extra>"),
-                customdata=[f"{d.predicted}, realized {d.realized}" for d in marked],
-            )
-        )
-    fig.update_layout(
-        **base_layout(
-            height=380,
-            showlegend=False,
-            xaxis=dict(rangeslider_visible=False),
-        ),
-    )
-    return fig
-
-
-# ── Market metrics ───────────────────────────────────────────────────────────
-
-def returns_histogram(closes: list[float]) -> go.Figure:
-    """Log-return distribution vs the normal fit — fat tails made visible."""
-    rets = [math.log(b / a) for a, b in zip(closes, closes[1:]) if a > 0 and b > 0]
-    if len(rets) < 2:
-        fig = go.Figure()
-        fig.add_annotation(text="n/a — not enough history", x=0.5, y=0.5,
-                           showarrow=False, font=dict(color=INK_MUTED))
-        fig.update_layout(**base_layout(height=300, xaxis_visible=False, yaxis_visible=False))
-        return fig
-    mu = sum(rets) / len(rets)
-    sigma = math.sqrt(sum((r - mu) ** 2 for r in rets) / (len(rets) - 1))
-    fig = go.Figure(
-        go.Histogram(
-            x=rets, histnorm="probability density", nbinsx=40,
-            marker=dict(color="rgba(62, 140, 203, 0.55)",
-                        line=dict(color=SURFACE, width=1)),
-            name="log returns",
-            hovertemplate="return %{x:.4f}: density %{y:.1f}<extra></extra>",
-        )
-    )
-    if sigma > 0:
-        span = max(abs(min(rets)), abs(max(rets)))
-        xs = [(-span + i * span / 60) for i in range(121)]
-        ys = [math.exp(-((x - mu) ** 2) / (2 * sigma**2)) / (sigma * math.sqrt(2 * math.pi))
-              for x in xs]
-        fig.add_trace(
-            go.Scatter(x=xs, y=ys, mode="lines", name="normal fit",
-                       line=dict(color=GOLD, width=2), hoverinfo="skip")
-        )
-    fig.update_layout(
-        **base_layout(height=320),
-        xaxis_title="daily log return",
-    )
-    return fig
-
-
-def drift_contributions(contributions) -> go.Figure:
-    """Which metric moved the recent window away from the full history."""
-    top = contributions[:6]
-    fig = go.Figure(
-        go.Bar(
-            x=[c.contribution for c in top],
-            y=[c.metric for c in top],
-            orientation="h",
-            marker=dict(color="#3E8CCB", line=dict(color=SURFACE, width=2)),
-            text=[f"{c.contribution:.4f}" for c in top],
-            textposition="outside",
-            textfont=dict(color=INK_MUTED, size=11),
-            hovertemplate=("%{y}: recent %{customdata[0]:.4f} vs full %{customdata[1]:.4f}"
-                           "<extra></extra>"),
-            customdata=[(c.model_value, c.real_value) for c in top],
-        )
-    )
-    fig.update_layout(**base_layout(height=60 + 42 * len(top), showlegend=False))
-    fig.update_yaxes(autorange="reversed")
     return fig

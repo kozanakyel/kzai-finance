@@ -1,4 +1,7 @@
-"""Home — the latest verdict at a glance. Reads persisted rows only ($0)."""
+"""Home — a short landing: the newest day's verdict line and the three pages.
+
+Reads stored rows only ($0). Plan 016 stage 1.
+"""
 from __future__ import annotations
 
 import sys
@@ -8,89 +11,49 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
 
-from app.components import charts
-from app.components.ui import (
-    bias_badge,
-
-    emotion_badge,
-    na,
-    page_setup,
-    verdict_card,
-    zero_cost_footer,
+from app.components.ui import page_setup, trap_badge, verdict_badge, zero_cost_footer
+from app.services import (
+    DEFAULT_POPULATION,
+    DEFAULT_SYMBOL,
+    crowd_days,
+    get_crowd_runs,
+    newest_run,
+    verdict_line,
 )
-from app.services import get_simulations, get_symbols, get_track_record
 
 page_setup("Home", "🧭")
 
 st.title("KZAI Finance")
 st.caption(
-    "Behavioral market simulation — who is positioned where, who gets trapped, "
-    "and a track record honest enough to bet against."
+    "Thirty-six named people trade one market on paper, every day, with money they "
+    "carry forward. This app shows what they did, what it cost them, and how the "
+    "record scores against what the market actually did."
 )
 
-symbols = get_symbols()
-symbol = st.sidebar.selectbox("Symbol", symbols, index=0)
+runs = get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+latest = newest_run(runs)
 
-runs = get_simulations(symbol)
-if not runs:
+if latest is None:
     st.info(
-        f"No simulation runs stored for **{symbol}** yet. "
-        "Run `python scripts/daily_run.py` (or the Run Simulation page) to create the first one."
+        f"No crowd run stored yet for **{DEFAULT_SYMBOL}** / population **{DEFAULT_POPULATION}**. "
+        "The daily pipeline (`scripts/daily_run.py`) writes the first one; this app never spends."
     )
-    zero_cost_footer()
-    st.stop()
-
-llm_runs = runs
-latest = runs[-1]
-
-# ── Verdict ──────────────────────────────────────────────────────────────────
-left, right = st.columns([3, 2], gap="large")
-with left:
-    verdict_card(
-        latest.final_short_term_bias,
-        latest.final_confidence,
-        f"{symbol} · {latest.simulation_date} · short-term",
-    )
+else:
     st.markdown(
-        f"medium-term {bias_badge(latest.final_medium_term_bias)} · "
-        f"crowd emotion {emotion_badge(latest.dominant_emotion)}",
+        f"### {latest.simulation_date} · {verdict_badge(latest.verdict)} · "
+        f"trap side {trap_badge(latest.trap_side)}",
         unsafe_allow_html=True,
     )
+    st.write(verdict_line(latest))
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Close", f"${latest.close:,.0f}")
+    c2.metric("Net flow", f"${latest.net_flow_usd:,.0f}", f"{latest.flow_ratio * 100:+.2f}% of equity")
+    c3.metric("Crowd equity", f"${latest.crowd_equity_usd:,.0f}")
+    c4.metric("Stored days", f"{len(crowd_days(runs))}", f"{len(runs)} runs")
 
-with right:
-    st.plotly_chart(
-        charts.herding_gauge(latest.herding_direction, latest.herding_intensity),
-        config={"displayModeBar": False},
-    )
-    st.caption("Herding (headcount): −1 all sellers · +1 all buyers")
-
-# ── Quick stats ──────────────────────────────────────────────────────────────
 st.divider()
-c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Latest price", f"${latest.latest_price:,.0f}")
-c2.metric("Buy pressure", f"{latest.total_buy_pressure:.0%}")
-c3.metric("Sell pressure", f"{latest.total_sell_pressure:.0%}")
-c4.metric("Capital flow", f"{latest.weighted_capital_flow:+.3f}")
-c5.metric("Capital herding", na(latest.capital_weighted_herding, "{:+.2f}"))
-
-report = get_track_record(symbol)
-st.divider()
-t1, t2, t3 = st.columns(3)
-t1.metric("Stored runs", f"{len(llm_runs) or len(runs)}")
-t2.metric("Scored days", f"{report.n_evaluated if report else 0}")
-t3.metric(
-    "Hit rate",
-    "n/a" if report is None or report.hit_rate is None else f"{report.hit_rate:.0%}",
-    help="See the Track Record page for the denominator, exclusions, and the "
-    "sample-size caveat — a hit rate without them is marketing.",
-)
-if report is not None and not report.is_statistically_credible:
-    st.caption(
-        f"⚠️ Sample below the credibility floor — treat the hit rate as plumbing, not proof. "
-        f"Generated {latest.generated_at:%Y-%m-%d %H:%M} UTC"
-    )
-
-st.page_link("pages/1_Simulation_Dashboard.py", label="→ Full simulation breakdown", icon="🧠")
-st.page_link("pages/2_Track_Record.py", label="→ Track record vs realized moves", icon="🎯")
+st.page_link("pages/1_Today.py", label="Today — one stored day in full: verdict, flows, the note, all 36 people", icon="📅")
+st.page_link("pages/2_Record.py", label="Record — the crowd scored against real closes, with denominators", icon="🎯")
+st.page_link("pages/3_People.py", label="People — who the 36 are, what they read, and their wallets now", icon="👥")
 
 zero_cost_footer()

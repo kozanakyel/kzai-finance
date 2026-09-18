@@ -7,12 +7,13 @@ from __future__ import annotations
 import streamlit as st
 
 from app.components.charts import (
+    ACTION_COLORS,
     BEAR,
     BIAS_COLORS,
     BULL,
-    EMOTION_COLORS,
     GOLD,
     INK_MUTED,
+    MOOD_COLORS,
     NEUTRAL,
     SURFACE_CARD,
 )
@@ -46,49 +47,73 @@ def badge(text: str, color: str) -> str:
     return f'<span class="kz-badge" style="color:{color};border-color:{color}">{text}</span>'
 
 
-def bias_badge(bias: str) -> str:
-    return badge(bias.upper(), BIAS_COLORS.get(bias.lower(), NEUTRAL))
+def verdict_badge(verdict: str) -> str:
+    return badge(verdict.upper(), BIAS_COLORS.get(verdict.lower(), NEUTRAL))
 
 
-def emotion_badge(emotion: str) -> str:
-    return badge(emotion.upper(), EMOTION_COLORS.get(emotion.lower(), NEUTRAL))
+def action_badge(action: str) -> str:
+    return badge(action.upper(), ACTION_COLORS.get(action.upper(), NEUTRAL))
 
 
-def direction_badge(direction: str) -> str:
-    colors = {"UP": BULL, "DOWN": BEAR, "NEUTRAL": NEUTRAL}
-    return badge(direction.upper(), colors.get(direction.upper(), NEUTRAL))
+def mood_badge(mood: str | None) -> str:
+    if not mood:
+        return badge("N/A", NEUTRAL)
+    return badge(mood.upper(), MOOD_COLORS.get(mood.lower(), NEUTRAL))
 
 
-def verdict_card(bias: str, confidence: float, subtitle: str) -> None:
-    color = BIAS_COLORS.get(bias.lower(), NEUTRAL)
+def trap_badge(trap_side: str) -> str:
+    colors = {"longs_exposed": BEAR, "shorts_exposed": BULL, "none": NEUTRAL}
+    return badge(trap_side.replace("_", " ").upper(), colors.get(trap_side, NEUTRAL))
+
+
+def verdict_card(verdict: str, margin: float, subtitle: str) -> None:
+    color = BIAS_COLORS.get(verdict.lower(), NEUTRAL)
     st.markdown(
         f"""
         <div class="kz-verdict">
-          <h1 style="color:{color}">{bias.upper()}</h1>
-          <p>confidence <b style="color:{GOLD}">{confidence:.0%}</b> · {subtitle}</p>
+          <h1 style="color:{color}">{verdict.upper()}</h1>
+          <p>verdict margin <b style="color:{GOLD}">{margin:.0%}</b> · {subtitle}</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def credibility_caveat(n_evaluated: int, minimum: int) -> None:
+def credibility_caveat(n_scored: int, minimum: int) -> None:
     """The honesty banner — prominent, not a footnote. Mirrors the CLI caveat."""
     st.warning(
-        f"**{n_evaluated} evaluated day(s) is below the {minimum}-day minimum** for a "
-        "meaningful hit rate. These numbers are a plumbing check, not a track record. "
-        "The daily runner grows the sample one scored day at a time."
+        f"**{n_scored} scored day(s) is below the {minimum}-day minimum** for a "
+        "credible record. These numbers are a plumbing check, not a track record. "
+        "The daily pipeline grows the sample one scored day at a time."
     )
 
 
 def zero_cost_footer() -> None:
     st.divider()
     st.caption(
-        "Zero LLM calls on this page — every number is read from persisted rows. "
+        "Zero model calls on this page — every number is read from stored rows. "
         "For informational purposes only. Not financial advice."
     )
+
+
+def md(text: str) -> str:
+    """Stored prose is not markdown: escape `$` so '$295M' never becomes LaTeX."""
+    return (text or "").replace("$", "\\$")
 
 
 def na(value, fmt: str = "{:.2f}") -> str:
     """Nullable stat → string. None stays 'n/a', never a fabricated 0."""
     return "n/a" if value is None else fmt.format(value)
+
+
+def rate(value: float | None, n: int) -> str:
+    """A rate always travels with its denominator: '57% of n=21' or 'n/a (n=0)'."""
+    return f"n/a (n={n})" if value is None else f"{value:.0%} of n={n}"
+
+
+def usd(value: float | None) -> str:
+    return "n/a" if value is None else f"${value:,.0f}"
+
+
+def pct(value: float | None, digits: int = 2) -> str:
+    return "n/a" if value is None else f"{value:+.{digits}f}%"

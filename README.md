@@ -213,13 +213,13 @@ python main.py crowd-day --symbol BTCUSDT --date 2026-09-17 --journals # $0: one
 python main.py crowd-evaluate --symbol BTCUSDT                         # $0: the record, scored
 python main.py newspaper --symbol BTCUSDT                              # ~$0.09; reading is $0
 python main.py metrics --symbol BTCUSDT                                # $0: stylized-facts statistics
+streamlit run app/Home.py                                              # $0: Today / Record / People over stored rows
 
 # legacy (kept for the historical record; not scheduled)
 python main.py simulation --symbol BTCUSDT
 python main.py evaluate --symbol BTCUSDT
 python main.py weekly-report --narrative
 python main.py customer-report --symbol BTCUSDT --language en
-streamlit run app/Home.py
 ```
 
 Keys live in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `GROQ_API_KEY`,
