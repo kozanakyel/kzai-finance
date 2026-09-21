@@ -21,6 +21,37 @@ DEFAULT_IMPACT_COEFFICIENT = 0.5     # 1% of equity net flow ~ 0.5% price move (
 DEFAULT_SHOCKS_PCT = (-5.0, -3.0, 3.0, 5.0)
 
 
+def cohort_flows(pairs: list[tuple[str, PersonaOrder]]) -> list[dict]:
+    """Net flow by archetype: who supplied the day's dollars.
+
+    This is the honest "what made the verdict" table (owner decision
+    2026-09-21): the verdict has one input, net flow over equity, so the only
+    decomposition that means anything is net flow by cohort. Sorted by |net|
+    descending so the cohort that moved the verdict comes first. Holders
+    contribute zero dollars and appear with their head count only.
+    """
+    by_arch: dict[str, list[PersonaOrder]] = {}
+    for archetype, order in pairs:
+        by_arch.setdefault(archetype, []).append(order)
+    rows = []
+    for archetype, orders in by_arch.items():
+        buy = sum(o.usd for o in orders if o.side == OrderSide.BUY)
+        sell = sum(-o.usd for o in orders if o.side == OrderSide.SELL)
+        rows.append(
+            {
+                "archetype": archetype,
+                "n": len(orders),
+                "buys": sum(1 for o in orders if o.side == OrderSide.BUY),
+                "sells": sum(1 for o in orders if o.side == OrderSide.SELL),
+                "holds": sum(1 for o in orders if o.side == OrderSide.HOLD),
+                "buy_usd": round(buy, 2),
+                "sell_usd": round(sell, 2),
+                "net_usd": round(buy - sell, 2),
+            }
+        )
+    return sorted(rows, key=lambda r: (-abs(r["net_usd"]), r["archetype"]))
+
+
 def aggregate_flows(
     orders: list[PersonaOrder],
     states_after: list[PersonaState],

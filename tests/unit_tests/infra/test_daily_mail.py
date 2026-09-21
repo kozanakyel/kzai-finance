@@ -52,6 +52,24 @@ def test_result_subject_carries_verdict_heads_and_trap_side():
     assert "~$295.98M" in mail.html and "shorts exposed" in mail.html
 
 
+def test_verdict_line_prints_the_magnitude_not_the_margin_alone():
+    neutral = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record(flow_ratio=0.002))
+    assert "NEUTRAL · net flow +0.20% of equity · inside the ±1% margin" in neutral.text
+    cohorts = [
+        {"archetype": "fomo_trader", "n": 9, "buys": 9, "sells": 0, "holds": 0, "buy_usd": 700_000.0, "sell_usd": 0.0, "net_usd": 700_000.0},
+        {"archetype": "cautious_investor", "n": 11, "buys": 0, "sells": 11, "holds": 0, "buy_usd": 0.0, "sell_usd": 67_584.0, "net_usd": -67_584.0},
+        {"archetype": "whale_accumulator", "n": 1, "buys": 0, "sells": 0, "holds": 1, "buy_usd": 0.0, "sell_usd": 0.0, "net_usd": 0.0},
+    ]
+    rec = _record(verdict="bullish", flow_ratio=0.0907, net_flow_usd=929_513.0, heads_buy=14, heads_sell=11, heads_hold=11,
+                  payload={**_record().payload, "cohort_flows": cohorts})
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec)
+    assert "VERDICT BULLISH · net buyer +9.07% of equity · 9.1× the ±1% margin" in mail.text
+    assert "Net flow +$929,513" in mail.text
+    assert "Net flow by cohort" in mail.text and "cautious_investor" in mail.text and "net -$67,584" in mail.text
+    assert "who supplied the verdict" in mail.html and "+$700,000" in mail.html and "-$67,584" in mail.html
+    assert "margin 1%" not in mail.text and "margin 1%" not in mail.html
+
+
 def test_failed_step_turns_the_same_mail_into_the_alert():
     mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:prices": "ok", "BTCUSDT:paper": "failed", "BTCUSDT:crowd": "ok"}, _record())
     assert mail.kind == "failed" and mail.subject.startswith("FAILED · KZAI BTCUSDT 2026-09-18 · paper=failed")

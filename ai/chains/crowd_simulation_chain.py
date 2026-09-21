@@ -27,6 +27,7 @@ from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import build_market_stats, latest_rsi
 from core.crowd import (
+    cohort_flows,
     DEFAULT_IMPACT_COEFFICIENT,
     DEFAULT_VERDICT_MARGIN,
     aggregate_flows,
@@ -228,6 +229,7 @@ def build_analyst_payload(
     by_arch: dict[str, list[PersonaDayRecord]] = {}
     for d in day_records:
         by_arch.setdefault(d.archetype, []).append(d)
+    dollars = {c["archetype"]: c for c in cohort_flows([(d.archetype, d.order) for d in day_records])}
     cohorts = []
     for arch in sorted(by_arch):
         rows = by_arch[arch]
@@ -242,6 +244,11 @@ def build_analyst_payload(
                 "buys": sum(1 for r in rows if r.order.side == OrderSide.BUY),
                 "sells": sum(1 for r in rows if r.order.side == OrderSide.SELL),
                 "holds": sum(1 for r in rows if r.order.side == OrderSide.HOLD),
+                # Dollars per cohort (2026-09-21): without these the analyst
+                # attributed the crowd's total sell_usd to one cohort.
+                "buy_usd": dollars[arch]["buy_usd"],
+                "sell_usd": dollars[arch]["sell_usd"],
+                "net_usd": dollars[arch]["net_usd"],
                 "equity_usd": round(sum(r.state_after.equity_usd for r in rows), 2),
                 "avg_unrealized_pnl_pct": round(sum(pnls) / len(pnls), 2) if pnls else None,
                 "moods": moods,
@@ -269,6 +276,11 @@ def build_analyst_payload(
             "heads_sell": record.heads_sell, "heads_hold": record.heads_hold,
             "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
             "verdict": record.verdict, "verdict_margin": record.verdict_margin,
+            # flow_ratio / verdict_margin, precomputed so the note can state
+            # conviction without doing arithmetic (hard rule 1).
+            "flow_multiple": (
+                round(abs(record.flow_ratio) / record.verdict_margin, 1) if record.verdict_margin else None
+            ),
         },
         "market_maker": {
             "inventory_btc": round(record.market_maker.inventory_btc, 6),
@@ -510,6 +522,7 @@ async def run_crowd_day(
                 "market": market,
                 "sentiment": sentiment,
                 "newspaper_sections_present": sorted(k for k, v in (digest or {}).items() if v),
+                "cohort_flows": cohort_flows([(d.archetype, d.order) for d in day_records]),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
                 "seed": seed,

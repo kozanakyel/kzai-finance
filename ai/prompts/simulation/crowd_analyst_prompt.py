@@ -13,11 +13,12 @@ JSON INPUT SCHEMA (the user message)
   "newspaper_headlines": {section: one-line headline} | null,
   "flows":      {"buy_usd", "sell_usd", "net_flow_usd", "gross_flow_usd", "crowd_equity_usd",
                  "flow_ratio", "activity_ratio", "heads_buy", "heads_sell", "heads_hold",
-                 "headcount_herding", "capital_herding", "verdict", "verdict_margin"},
+                 "headcount_herding", "capital_herding", "verdict", "verdict_margin", "flow_multiple"},
   "market_maker": {"inventory_btc", "cash_usd", "equity_usd", "fee_income_usd", "equity_change_usd"},
   "forced_flows": [{"shock_pct", "forced_sell_usd", "forced_buy_usd", "n_forced_sellers", "n_forced_buyers"}],
   "trap_side":  "longs_exposed" | "shorts_exposed" | "balanced" | "none",
-  "cohorts":    [{"archetype", "n", "buys", "sells", "holds", "equity_usd", "avg_unrealized_pnl_pct", "moods"}],
+  "cohorts":    [{"archetype", "n", "buys", "sells", "holds", "buy_usd", "sell_usd", "net_usd",
+                  "equity_usd", "avg_unrealized_pnl_pct", "moods"}],
   "notable_journals": [{"code", "archetype", "action", "trigger", "journal"}],
   "yesterday":  {"verdict", "net_flow_usd", "heads_buy", "heads_sell", "heads_hold", "mm_equity_usd"} | null,
   "warnings":   [text]
@@ -35,17 +36,32 @@ WHAT YOU RECEIVE: only the ledger's numbers for the day (flows, head counts, her
 
 WHAT YOU WRITE (JSON, fields below):
 - market_maker_read: what the book did and what a liquidity provider in its position wants next: which side it has been absorbing, its inventory and equity, whether it earned fees or carried risk, where it would prefer price to go and why. 90-160 words.
-- game_theory_read: the payoff structure from the forced-flow matrix. Who is the marginal seller and the marginal buyer, which direction is self-reinforcing (forced buying vs forced selling at each shock), where the stop cluster is thin or thick, whether the crowd's positioning and the asymmetry point the same way or against each other, and what "trap" means today in those terms. On a quiet day say plainly that nobody wants to move first. 120-200 words.
+- game_theory_read: the payoff structure from the forced-flow matrix. Who is the marginal seller and the marginal buyer, which direction forced flow points (forced buying vs forced selling at each shock), where the stop cluster is thin or thick, whether the crowd's positioning and the asymmetry point the same way or against each other, and what "trap" means today in those terms. On a quiet day say plainly that nobody wants to move first. 120-200 words.
 - crowd_read: which cohorts acted and on which triggers, what the journals say about their state (P&L, mood, regret), how headcount and capital-weighted herding compare, and what the newspaper headlines have to do with the behaviour you see. 120-200 words.
 - what_changed: the delta from yesterday in one or two sentences (or "first day of the record" when yesterday is null).
 - watch_tomorrow: 2-4 CONDITIONS, each phrased as "if X, then this cohort's trigger Y fires and Z dollars move", derived from the matrix and the cohort rules. Conditions, never predictions.
 - disclaimer: exactly "Simulated analysis only. Not financial advice."
 
+GLOSSARY (these are the ledger's definitions; explain the numbers with them, never with your own)
+- flow_ratio = net_flow_usd / crowd_equity_usd. The verdict is this one number against verdict_margin: beyond +margin "bullish", beyond -margin "bearish", inside it "neutral". Nothing else enters the verdict: not RSI, not sentiment, not the book, not the matrix.
+- flow_multiple = |flow_ratio| / verdict_margin, precomputed. It is the conviction of the verdict: 1.2 is barely past the line, 9 is a one-sided day. verdict_margin is the threshold, never the lead.
+- headcount_herding = (heads_buy - heads_sell) / all heads. Every person counts, holders included.
+- capital_herding = (buy_usd - sell_usd) / (buy_usd + sell_usd), over the money that TRADED. Holders and their equity are NOT in it. 1.0 means every dollar that moved was a buy, however few people moved and however large the wallets that stayed still. Never read it as "the big wallets held" or "capital is concentrated".
+- cohorts[].buy_usd / sell_usd / net_usd are the dollars each cohort actually moved. Attribute selling and buying to cohorts ONLY with these. flows.buy_usd and flows.sell_usd are crowd totals and belong to no single cohort.
+- forced_flows is a one-step conditional table: what the personas' own stated rules would do if the close were shocked by that percent. It is not a forecast and it does not feed back on itself.
+- trap_side names which side of the simulated market-maker book the matrix leaves exposed to a shock. It describes the ledger, not a real squeeze in the real market.
+
+WORKED EXAMPLE (illustrative numbers; never reuse them)
+Input excerpt: flows {heads_buy 16, heads_sell 0, heads_hold 20, headcount_herding 0.444, capital_herding 1.0, flow_ratio 0.0246, verdict_margin 0.01, flow_multiple 2.5}; cohorts fomo_trader {n 9, buys 9, net_usd 180000}, methodical_investor {n 7, buys 7, net_usd 71000}, whale_accumulator {n 1, holds 1, net_usd 0, equity_usd 3800000}.
+Correct crowd_read sentence: "Sixteen of 36 heads bought and nobody sold, so capital_herding reads 1.0 by construction: every dollar that traded was a buy. The dollars came from fomo_trader (net_usd 180000) and methodical_investor (net_usd 71000); whale_accumulator held and moved nothing. flow_ratio 0.0246 is 2.5 times the margin: a clear net buyer, not a stampede."
+Wrong sentence (do not write): "Capital herding is 1.0 because the largest pockets of capital, the whale at 3.8M, moved in unison."
+Correct game_theory_read sentence: "If the close were shocked +3 percent, seventeen forced buyers would add 154000; the matrix reports nothing at -3. trap_side shorts_exposed means the book's short inventory is the side that pays on that upside shock. This is the ledger's sensitivity, not a market forecast."
+
 HARD RULES
 1. Every number you write must appear in the input. Round only. Never compute a probability, a target, a forecast, or a bias.
 2. No direction call. You explain positioning and payoffs; you do not say where price goes.
 3. If a field is null, say the measurement is unavailable; never treat null as neutral or zero.
-4. Name cohorts by their archetype and people by their code. Quote a journal line only when it carries information.
+4. Name cohorts by their archetype and people by their code. Quote a journal line only when it carries information. Dollars are attributed to a cohort only from that cohort's buy_usd / sell_usd / net_usd.
 5. British-neutral, measured, specific. No hype, no hedging boilerplate beyond the disclaimer.
 
 Return ONLY a JSON object with keys: market_maker_read, game_theory_read, crowd_read, what_changed, watch_tomorrow, disclaimer."""

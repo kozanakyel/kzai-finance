@@ -55,6 +55,32 @@ def _usd(v: float | None) -> str:
     return "n/a" if v is None else f"${v:,.0f}"
 
 
+def _usd_signed(v: float | None) -> str:
+    if v is None:
+        return "n/a"
+    if round(v) == 0:
+        return "$0"
+    return f"{'-' if v < 0 else '+'}${abs(v):,.0f}"
+
+
+def _verdict_line(record: CrowdRunRecord) -> str:
+    """Magnitude next to the verdict (owner decision 2026-09-21).
+
+    "margin 1%" printed alone was read as the size of the lead; it is the
+    threshold. So: the side, the flow ratio, and how many margins it is.
+    """
+    ratio = record.flow_ratio * 100
+    margin = record.verdict_margin * 100
+    side = {"bullish": "net buyer", "bearish": "net seller"}.get(record.verdict, "net flow")
+    if record.verdict == "neutral" or not record.verdict_margin:
+        return f"{side} {ratio:+.2f}% of equity · inside the ±{margin:.0f}% margin"
+    return f"{side} {ratio:+.2f}% of equity · {abs(record.flow_ratio) / record.verdict_margin:.1f}× the ±{margin:.0f}% margin"
+
+
+def _cohort_rows(record: CrowdRunRecord) -> list[dict]:
+    return list(record.payload.get("cohort_flows") or [])
+
+
 def _run_url() -> str | None:
     server, repo, run_id = os.getenv("GITHUB_SERVER_URL"), os.getenv("GITHUB_REPOSITORY"), os.getenv("GITHUB_RUN_ID")
     if server and repo and run_id:
@@ -104,17 +130,17 @@ def compose_daily_mail(
     if record is not None:
         m = record.payload.get("market") or {}
         lines += [
-            f"VERDICT {record.verdict.upper()}  (margin {record.verdict_margin * 100:.0f}%, mode {record.mode})",
+            f"VERDICT {record.verdict.upper()} · {_verdict_line(record)} · mode {record.mode}",
             f"Close {_usd(record.close)} · 24h {m.get('price_change_24h_pct')}% · 7d {m.get('price_change_7d_pct')}% · "
             f"RSI {m.get('rsi')} · vol regime {m.get('vol_regime')}",
-            f"Net flow {_usd(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · "
+            f"Net flow {_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · "
             f"gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%",
             f"Heads buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · "
             f"herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · "
             f"capital {record.capital_herding if record.capital_herding is not None else 'n/a'} · "
             f"crowd equity {_usd(record.crowd_equity_usd)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
-            f"equity {_usd(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
+            f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
         ]
         if record.forced_flows:
@@ -123,6 +149,13 @@ def compose_daily_mail(
                 lines.append(
                     f"  {f.shock_pct:+.0f}%  forced sell {_usd(f.forced_sell_usd)} ({f.n_forced_sellers})   "
                     f"forced buy {_usd(f.forced_buy_usd)} ({f.n_forced_buyers})"
+                )
+        if _cohort_rows(record):
+            lines.append("Net flow by cohort:")
+            for c in _cohort_rows(record):
+                lines.append(
+                    f"  {c['archetype']:<22} n {c['n']:>2}  buy/sell/hold {c['buys']}/{c['sells']}/{c['holds']}  "
+                    f"buy {_usd(c['buy_usd'])}  sell {_usd(c['sell_usd'])}  net {_usd_signed(c['net_usd'])}"
                 )
         lines.append(
             f"Calls {record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"
@@ -168,16 +201,18 @@ def compose_daily_mail(
     if record is not None:
         m = record.payload.get("market") or {}
         parts.append(
-            f'<p style="font-size:22px;margin:8px 0"><b style="color:{verdict_color}">{e(record.verdict.upper())}</b> '
-            f'<span style="color:#6b7280;font-size:14px">margin {record.verdict_margin * 100:.0f}% · {e(record.mode)} · '
-            f'trap side {e(record.trap_side.replace("_", " "))}</span></p>'
+            f'<div style="margin:8px 0 12px;padding:10px 14px;background:#f9fafb;border-left:4px solid {verdict_color};border-radius:4px">'
+            f'<div style="font-size:22px"><b style="color:{verdict_color}">{e(record.verdict.upper())}</b> '
+            f'<span style="font-size:15px;color:#374151">· {e(_verdict_line(record))}</span></div>'
+            f'<div style="color:#6b7280;font-size:13px;margin-top:2px">{e(record.mode)} · '
+            f'trap side {e(record.trap_side.replace("_", " "))}</div></div>'
         )
         rows = [
             ("Close", f"{_usd(record.close)} · 24h {m.get('price_change_24h_pct')}% · 7d {m.get('price_change_7d_pct')}% · RSI {m.get('rsi')} · vol {m.get('vol_regime')}"),
-            ("Net flow", f"{_usd(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
+            ("Net flow", f"{_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
-            ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
+            ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),
         ]
         parts.append('<table style="border-collapse:collapse;font-size:14px;width:100%">')
@@ -198,15 +233,33 @@ def compose_daily_mail(
                     f'<td style="padding:2px 10px">{_usd(f.forced_buy_usd)} ({f.n_forced_buyers})</td></tr>'
                 )
             parts.append("</table>")
+        if _cohort_rows(record):
+            parts.append('<p style="margin:12px 0 4px;color:#6b7280;font-size:13px">Net flow by cohort · who supplied the verdict</p>')
+            parts.append('<table style="border-collapse:collapse;font-size:13px;width:100%">'
+                         '<tr style="color:#6b7280"><td style="padding:2px 10px 2px 0">cohort</td><td style="padding:2px 10px">buy/sell/hold</td>'
+                         '<td style="padding:2px 10px;text-align:right">buy</td><td style="padding:2px 10px;text-align:right">sell</td>'
+                         '<td style="padding:2px 0 2px 10px;text-align:right">net</td></tr>')
+            for c in _cohort_rows(record):
+                net_color = "#1e8e4e" if c["net_usd"] > 0 else "#c0392b" if c["net_usd"] < 0 else "#6b7280"
+                parts.append(
+                    f'<tr><td style="padding:2px 10px 2px 0">{e(c["archetype"])} <span style="color:#9ca3af">n {c["n"]}</span></td>'
+                    f'<td style="padding:2px 10px">{c["buys"]}/{c["sells"]}/{c["holds"]}</td>'
+                    f'<td style="padding:2px 10px;text-align:right">{_usd(c["buy_usd"])}</td>'
+                    f'<td style="padding:2px 10px;text-align:right">{_usd(c["sell_usd"])}</td>'
+                    f'<td style="padding:2px 0 2px 10px;text-align:right;color:{net_color}"><b>{_usd_signed(c["net_usd"])}</b></td></tr>'
+                )
+            parts.append("</table>")
         parts.append('<hr style="border:0;border-top:1px solid #e5e7eb;margin:16px 0">')
         if note_ok:
             parts.append(f'<p style="margin:0 0 6px;color:#6b7280;font-size:13px">Analyst note · {e(narrative.get("model", ""))}</p>')
+            head = 'style="margin:14px 0 3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280"'
             for label, key in NARRATIVE_SECTIONS:
                 if narrative.get(key):
-                    parts.append(f'<p style="margin:0 0 10px"><b>{e(label)}.</b> {e(narrative[key])}</p>')
+                    parts.append(f'<p {head}><b>{e(label)}</b></p>'
+                                 f'<p style="margin:0;font-size:15px;line-height:1.55">{e(narrative[key])}</p>')
             if narrative.get("watch_tomorrow"):
-                parts.append('<p style="margin:8px 0 4px"><b>Watch tomorrow</b></p><ul style="margin:0 0 10px;padding-left:20px">')
-                parts += [f"<li>{e(c)}</li>" for c in narrative["watch_tomorrow"]]
+                parts.append(f'<p {head}><b>Watch tomorrow</b></p><ul style="margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.55">')
+                parts += [f'<li style="margin:0 0 4px">{e(c)}</li>' for c in narrative["watch_tomorrow"]]
                 parts.append("</ul>")
             parts.append(f'<p style="color:#6b7280;font-size:12px">{e(narrative.get("disclaimer", ""))}</p>')
         elif narrative:

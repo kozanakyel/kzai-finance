@@ -88,6 +88,9 @@ def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> No
     assert p["yesterday"]["verdict"] == "neutral"
     cohorts = {c["archetype"]: c for c in p["cohorts"]}
     assert cohorts["fomo_trader"]["buys"] == 1 and cohorts["methodical_investor"]["holds"] == 1
+    assert cohorts["fomo_trader"]["buy_usd"] > 0 and cohorts["fomo_trader"]["net_usd"] == cohorts["fomo_trader"]["buy_usd"]
+    assert cohorts["methodical_investor"]["net_usd"] == 0, "holders move no dollars"
+    assert p["flows"]["flow_multiple"] == pytest.approx(5.0), "0.05 flow ratio over a 0.01 margin"
     assert p["notable_journals"][0]["code"] == "FOMO-01", "people who acted come first"
     assert p["market_maker"]["equity_change_usd"] == pytest.approx(1.0 - 1.0)
     assert "Second sentence" not in str(p)
