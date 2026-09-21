@@ -1,6 +1,7 @@
 """Perplexity implementation using OpenAI-compatible chat completions API."""
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import AsyncIterator
 from typing import Any
@@ -108,6 +109,24 @@ class PerplexityService(IChatCompletionModel):
     # Measured 2026-09-17: fast ~$0.006-0.013 and 6-11 s, low ~$0.008-0.011 and
     # 14-20 s with 30-45 sources, model perplexity/sonar ~$0.005 and 10-13 s.
     AGENT_URL = "https://api.perplexity.ai/v1/agent"
+    # Measured 2026-09-21: the agent endpoint answers with `x-ratelimit-limit: 1`
+    # on this account, i.e. one in-flight request at a time. Two calls fired
+    # through asyncio.gather returned 200 + 429 (`retry-after: 1`) every day
+    # from 2026-09-18 to 2026-09-21; the same two calls in sequence both
+    # returned 200. So agent calls are serialised process-wide through this
+    # semaphore and a 429 is retried after the server's Retry-After.
+    AGENT_MAX_ATTEMPTS = 3
+    AGENT_RETRY_BASE_S = 2.0
+    _agent_slot: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
+
+    @classmethod
+    def _agent_semaphore(cls) -> asyncio.Semaphore:
+        # One semaphore per event loop: a Semaphore waited on from a second loop
+        # raises, and pytest gives every test its own loop.
+        loop = asyncio.get_running_loop()
+        if cls._agent_slot is None or cls._agent_slot[0] is not loop:
+            cls._agent_slot = (loop, asyncio.Semaphore(1))
+        return cls._agent_slot[1]
 
     async def create_agent_response(
         self,
@@ -136,12 +155,19 @@ class PerplexityService(IChatCompletionModel):
             filters["search_domain_filter"] = list(search_domain_filter)
         body["tools"] = [{"type": "web_search", **({"filters": filters} if filters else {})}]
 
-        async with httpx.AsyncClient(timeout=timeout_s) as client:
-            response = await client.post(
-                self.AGENT_URL,
-                json=body,
-                headers={"Authorization": f"Bearer {settings.perplexity_api_key}"},
-            )
+        headers = {"Authorization": f"Bearer {settings.perplexity_api_key}"}
+        async with self._agent_semaphore():
+            async with httpx.AsyncClient(timeout=timeout_s) as client:
+                for attempt in range(1, self.AGENT_MAX_ATTEMPTS + 1):
+                    response = await client.post(self.AGENT_URL, json=body, headers=headers)
+                    if response.status_code != 429 or attempt == self.AGENT_MAX_ATTEMPTS:
+                        break
+                    retry_after = response.headers.get("retry-after")
+                    try:
+                        delay = max(float(retry_after), self.AGENT_RETRY_BASE_S)
+                    except (TypeError, ValueError):
+                        delay = self.AGENT_RETRY_BASE_S * attempt
+                    await asyncio.sleep(delay)
         if response.status_code != 200:
             raise ExternalAPIError(
                 f"Perplexity agent HTTP {response.status_code}: {response.text[:300]}"

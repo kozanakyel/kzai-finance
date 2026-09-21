@@ -10,7 +10,7 @@ all results into a NewspaperResult with full untruncated content.
     market_analysis      → OpenAI Web Search (GPT-5-mini)
     geopolitical_global  → Perplexity Sonar (built-in web search via chat)
     market_analysis      → Perplexity Agent API `low`, fallback OpenAI web search (2026-09-17)
-    geopolitical_global  → Perplexity Agent API `fast` (Sonar chat completions retire 2026-09-27)
+    geopolitical_global  → Perplexity Agent API `fast`, fallback Tavily news (2026-09-21)
     technical_trading    → Groq Compound, fallback Tavily news/day (was xAI Web until 2026-09-17)
     social_pulse         → Tavily social domains/day, fallback Perplexity Sonar social/day (was xAI X until 2026-09-17)
 """
@@ -175,7 +175,7 @@ class NewspaperAgent:
                 queries.regulatory_political or "", "regulatory_political"
             ),
             self._search_market(queries.market_analysis or "", "market_analysis"),
-            self._search_perplexity_sonar(
+            self._search_geopolitical(
                 queries.geopolitical_global or "", "geopolitical_global"
             ),
             # Plan 015 reroute (2026-09-17): xAI has returned 403 (spending limit)
@@ -432,10 +432,34 @@ class NewspaperAgent:
     ]
     MIN_SOCIAL_RESULTS = 3
 
-    @staticmethod
-    def _is_usable(result: SourceResult, min_chars: int = 200) -> bool:
+    # OpenAI web search sometimes answers the request instead of the question:
+    # "I can do this, but I need to pull live data first ... please confirm the
+    # scopes" (stored 2026-09-17 and 2026-09-21, 2.7-2.9 KB each, no data). It
+    # clears the length check, so the opening lines are matched against these.
+    # "I started pulling ... but hit my call limit" (09-16, 09-18) is NOT in the
+    # list: those answers carry a partial data table and the digest used them.
+    META_ANSWER_MARKERS = (
+        "i can do this, but",
+        "i can get all of that",
+        "before i fetch",
+        "please confirm",
+        "i've hit the tool limit",
+        "i\u2019ve hit the tool limit",
+        "i can't fetch",
+        "i can\u2019t fetch",
+    )
+
+    @classmethod
+    def _is_meta_answer(cls, content: str) -> bool:
+        head = content[:600].lower()
+        return any(marker in head for marker in cls.META_ANSWER_MARKERS)
+
+    @classmethod
+    def _is_usable(cls, result: SourceResult, min_chars: int = 200) -> bool:
         content = (result.content or "").strip()
         if content.startswith("[ERROR]") or content == "No results found.":
+            return False
+        if cls._is_meta_answer(content):
             return False
         return len(content) >= min_chars
 
@@ -520,6 +544,68 @@ class NewspaperAgent:
                 query_category=category,
                 query=query,
                 content=f"[ERROR] perplexity_market: {exc}",
+            )
+
+    async def _search_geopolitical(self, query: str, category: str) -> SourceResult:
+        """geopolitical_global: Perplexity agent `fast`, then Tavily news over the last day.
+
+        The only section without a second route until 2026-09-21; the 09-20
+        paper lost it to a single Perplexity 429.
+        """
+        primary = await self._search_perplexity_sonar(query, category)
+        if self._is_usable(primary):
+            return primary
+        logger.warning(
+            {"message": "newspaper_fallback", "category": category,
+             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+        )
+        secondary = await self._search_tavily_geo(query, category)
+        if self._is_usable(secondary):
+            secondary.content = (
+                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                + secondary.content
+            )
+            return secondary
+        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+
+    async def _search_tavily_geo(self, query: str, category: str) -> SourceResult:
+        """Tavily news search over the last day for the geopolitical picture."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "tavily_geo", "category": category}
+            )
+            result = await self.tavily_service.search(
+                query=query,
+                search_depth="advanced",
+                topic="news",
+                max_results=8,
+                time_range="day",
+                include_answer="basic",
+            )
+            parts: list[str] = []
+            if result.answer:
+                parts.append(f"Summary: {result.answer}\n")
+            for item in result.results:
+                parts.append(f"--- {item.get('title', '')} ---")
+                parts.append(f"URL: {item.get('url', '')}")
+                parts.append(item.get("raw_content") or item.get("content", ""))
+                parts.append("")
+            return SourceResult(
+                source_name="tavily_geo",
+                query_category=category,
+                query=query,
+                content="\n".join(parts) or "No results found.",
+                raw_data={"n_results": len(result.results)},
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "tavily_geo", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="tavily_geo",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] tavily_geo: {exc}",
             )
 
     async def _search_technical(self, query: str, category: str) -> SourceResult:
