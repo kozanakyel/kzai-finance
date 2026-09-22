@@ -6,12 +6,12 @@ all results into a NewspaperResult with full untruncated content.
 
 1:1 query-to-tool mapping:
     macro_economic       → Tavily advanced news search
-    regulatory_political → Groq Compound Mini (autonomous web search)
-    market_analysis      → OpenAI Web Search (GPT-5-mini)
-    geopolitical_global  → Perplexity Sonar (built-in web search via chat)
     market_analysis      → Perplexity Agent API `low`, fallback OpenAI web search (2026-09-17)
     geopolitical_global  → Perplexity Agent API `fast`, fallback Tavily news (2026-09-21)
-    technical_trading    → Groq Compound, fallback Tavily news/day (was xAI Web until 2026-09-17)
+    regulatory_political → Tavily news/week, fallback OpenAI web search (was Groq Compound Mini
+                           until 2026-09-22, when Groq withdrew both compound systems)
+    technical_trading    → Tavily news/day, fallback OpenAI web search (was Groq Compound until
+                           2026-09-22; was xAI Web until 2026-09-17)
     social_pulse         → Tavily social domains/day, fallback Perplexity Sonar social/day (was xAI X until 2026-09-17)
 """
 
@@ -171,7 +171,7 @@ class NewspaperAgent:
 
         results = await asyncio.gather(
             self._search_tavily(queries.macro_economic or "", "macro_economic"),
-            self._search_groq_compound(
+            self._search_regulatory(
                 queries.regulatory_political or "", "regulatory_political"
             ),
             self._search_market(queries.market_analysis or "", "market_analysis"),
@@ -179,10 +179,10 @@ class NewspaperAgent:
                 queries.geopolitical_global or "", "geopolitical_global"
             ),
             # Plan 015 reroute (2026-09-17): xAI has returned 403 (spending limit)
-            # since 2026-08-28 and every paper since stored 4/6 sections. Groq
-            # Compound gives a structured technical picture; Tavily restricted to
-            # social domains over the last day returns same-day X/Reddit posts.
-            # The xAI methods stay in the class for when the credit returns.
+            # since 2026-08-28 and every paper since stored 4/6 sections. Tavily
+            # restricted to social domains over the last day returns same-day
+            # X/Reddit posts. The xAI and Groq methods stay in the class for when
+            # the credit / the compound systems return.
             self._search_technical(queries.technical_trading or "", "technical_trading"),
             self._search_social(
                 queries.social_pulse or "", "social_pulse", asset, report_date
@@ -546,6 +546,78 @@ class NewspaperAgent:
                 content=f"[ERROR] perplexity_market: {exc}",
             )
 
+    async def _search_regulatory(self, query: str, category: str) -> SourceResult:
+        """regulatory_political: Tavily news over the week, then OpenAI web search.
+
+        Groq Compound Mini was the single route until 2026-09-22, when Groq
+        withdrew both compound systems from the account (404 "does not exist or
+        you do not have access") and the section dropped out of that day's paper
+        exactly as geopolitical_global had on 09-20. A week window, not a day:
+        an SEC/CFTC docket or a bill moves on weekdays and the crowd still reads
+        it on a Sunday.
+        """
+        primary = await self._search_tavily_regulatory(query, category)
+        if self._is_usable(primary):
+            return primary
+        logger.warning(
+            {"message": "newspaper_fallback", "category": category,
+             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+        )
+        secondary = await self._search_openai_web(query, category)
+        if self._is_usable(secondary):
+            secondary.content = (
+                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                + secondary.content
+            )
+            return secondary
+        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+
+    @traceable(
+        run_type="tool",
+        name="tavily_regulatory",
+        tags=["tavily_search", "regulatory_political"],
+        metadata={"version": "018"},
+    )
+    async def _search_tavily_regulatory(self, query: str, category: str) -> SourceResult:
+        """Tavily news search over the last week for the regulatory picture."""
+        try:
+            logger.info(
+                {"message": "newspaper_search", "tool": "tavily_regulatory", "category": category}
+            )
+            result = await self.tavily_service.search(
+                query=query,
+                search_depth="advanced",
+                topic="news",
+                max_results=10,
+                time_range="week",
+                include_answer="basic",
+            )
+            parts: list[str] = []
+            if result.answer:
+                parts.append(f"Summary: {result.answer}\n")
+            for item in result.results:
+                parts.append(f"--- {item.get('title', '')} ---")
+                parts.append(f"URL: {item.get('url', '')}")
+                parts.append(item.get("raw_content") or item.get("content", ""))
+                parts.append("")
+            return SourceResult(
+                source_name="tavily_regulatory",
+                query_category=category,
+                query=query,
+                content="\n".join(parts) or "No results found.",
+                raw_data={"n_results": len(result.results)},
+            )
+        except Exception as exc:
+            logger.warning(
+                {"message": "newspaper_search_failed", "tool": "tavily_regulatory", "error": str(exc)}
+            )
+            return SourceResult(
+                source_name="tavily_regulatory",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] tavily_regulatory: {exc}",
+            )
+
     async def _search_geopolitical(self, query: str, category: str) -> SourceResult:
         """geopolitical_global: Perplexity agent `fast`, then Tavily news over the last day.
 
@@ -609,15 +681,20 @@ class NewspaperAgent:
             )
 
     async def _search_technical(self, query: str, category: str) -> SourceResult:
-        """technical_trading: Groq Compound, then Tavily news over the last day."""
-        primary = await self._search_groq_technical(query, category)
+        """technical_trading: Tavily news over the last day, then OpenAI web search.
+
+        Groq Compound led this pair until 2026-09-22; with the compound systems
+        withdrawn it is a guaranteed 404 that only delays the section, so the
+        Tavily leg is promoted and OpenAI web becomes the second route.
+        """
+        primary = await self._search_tavily_technical(query, category)
         if self._is_usable(primary):
             return primary
         logger.warning(
             {"message": "newspaper_fallback", "category": category,
              "primary": primary.source_name, "reason": (primary.content or "")[:160]}
         )
-        secondary = await self._search_tavily_technical(query, category)
+        secondary = await self._search_openai_web(query, category)
         if self._is_usable(secondary):
             secondary.content = (
                 f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"

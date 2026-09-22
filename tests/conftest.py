@@ -54,13 +54,19 @@ def btcusdt_test_values(integration_end_date: date) -> dict[str, object]:
         "asset": "BTC",
         "report_date": integration_end_date.isoformat(),
         "lookback_days": 4,
-        "expected_sources": {
+        # Every source name a run may legitimately report: one per section, plus
+        # the fallback leg of each pair. A run reports six of these, which six
+        # depending on which primaries answered.
+        "allowed_sources": {
             "tavily",
-            "groq_compound",
+            "tavily_regulatory",
+            "openai_web",
             "perplexity_market",
             "perplexity_sonar",
-            "groq_technical",
+            "tavily_geo",
+            "tavily_technical",
             "tavily_social",
+            "perplexity_social",
         },
         "expected_categories": {
             "macro_economic",
@@ -98,7 +104,7 @@ def btcusdt_mock_newspaper_result(
             content="Macro liquidity remained supportive with no major shock event.",
         ),
         SourceResult(
-            source_name="groq_compound",
+            source_name="tavily_regulatory",
             query_category="regulatory_political",
             query=queries.regulatory_political,
             content="Regulatory tone stayed neutral and ETF flow narrative remained constructive.",

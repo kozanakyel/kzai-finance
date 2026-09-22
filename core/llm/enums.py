@@ -49,7 +49,10 @@ class GroqModelEnums(StrEnum):
     # OpenAI OSS on Groq
     GPT_OSS_20B = "openai/gpt-oss-20b"
     GPT_OSS_120B = "openai/gpt-oss-120b"
-    # Production systems
+    # Agentic systems — DEPRECATED 2026-09-22: both return 404 "does not exist or
+    # you do not have access" and neither is listed by GET /models any more. The
+    # newspaper's regulatory_political section (their only route) was lost that
+    # day; see ai/agents/newspaper_agent.py. Kept as names, do not use.
     COMPOUND = "groq/compound"
     COMPOUND_MINI = "groq/compound-mini"
     # Vision (preview)

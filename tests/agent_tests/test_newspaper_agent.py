@@ -32,7 +32,7 @@ async def test_newspaper_agent_btcusdt_real(
     symbol = str(btcusdt_test_values["symbol"])
     asset = str(btcusdt_test_values["asset"])
     report_date = str(btcusdt_test_values["report_date"])
-    expected_sources = set(btcusdt_test_values["expected_sources"])
+    allowed_sources = set(btcusdt_test_values["allowed_sources"])
     expected_categories = set(btcusdt_test_values["expected_categories"])
 
     result: NewspaperResult = await real_newspaper_agent.run(
@@ -49,11 +49,14 @@ async def test_newspaper_agent_btcusdt_real(
         len(result.source_results) == 6
     ), f"Expected 6 source results, got {len(result.source_results)}"
 
-    # ── Check each source is present ──────────────────────────────────
+    # ── Check every source is one this agent may route to ─────────────
+    # Not an equality check: a section that falls back reports its second leg,
+    # so the set of names varies run to run. The categories below are the
+    # contract — one entry per theme, whichever tool answered.
     source_names = {sr.source_name for sr in result.source_results}
     assert (
-        source_names == expected_sources
-    ), f"Missing sources: {expected_sources - source_names}"
+        source_names <= allowed_sources
+    ), f"Unknown sources: {source_names - allowed_sources}"
 
     # ── Check categories ──────────────────────────────────────────────
     categories = {sr.query_category for sr in result.source_results}
