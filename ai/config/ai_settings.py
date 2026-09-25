@@ -110,7 +110,7 @@ class AISettings(BaseModel):
     # a shared client that 36 concurrent calls would race on. Measured 2026-09-17:
     # every entry returns correct JSON and the mechanically-correct trigger on real
     # days at these settings; gpt-5 at "minimal" effort does not.
-    PERSONA_CALL_MAX_TOKENS: int = 3000
+    PERSONA_CALL_MAX_TOKENS: int = 4000
     PERSONA_CONCURRENCY_LIMIT: int = 10
 
     def persona_config(self, model_key: str) -> LLMModelServiceConfig:
@@ -132,7 +132,7 @@ class AISettings(BaseModel):
                 service=_make_groq(),
                 system_prompt="",
                 model=model,
-                max_tokens=1200,
+                max_tokens=self.PERSONA_CALL_MAX_TOKENS,
                 response_format={"type": "json_object"} if json_mode else None,
             )
         raise ValueError(f"unknown persona model provider in {model_key!r}")
