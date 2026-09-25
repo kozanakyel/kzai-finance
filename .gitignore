@@ -68,5 +68,7 @@ logs/
 
 # outputs
 outputs/
-# Claude Code workspace (local settings, worktrees, project instructions)
-.claude/
+# Claude Code workspace: local settings and worktrees stay out; the shared hook ships
+.claude/*
+!.claude/settings.json
+!.claude/hooks/

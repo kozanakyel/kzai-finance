@@ -50,6 +50,9 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`,
 - New crowd behaviour: spec in `core/crowd/` (pure) first, then the prompt in `ai/prompts/simulation/persona_prompts.py`, then the agent; the daily numbers must never depend on a model call succeeding.
 - Symbols are always Binance style (`BTCUSDT`); convert with `utils/symbols.py`.
 
+## Cloud Sessions (Claude Code on the web)
+The container has HTTPS egress only: no TCP to Supabase. Tests and alembic run against the local PostgreSQL on port 5433 that `.claude/hooks/session-start.sh` starts; production data is read through the Supabase MCP / Management API; production migrations go through `scripts/alembic_via_https.py` (alembic offline SQL over HTTPS). Binance is geo-blocked from the container. Details, the verified API table and the setup-script split: `docs/CLOUD_SESSIONS.md`.
+
 ## Sub-module AGENTS.md Files
 - `core/AGENTS.md` — domain model rules and layering
 - `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/llm`)
