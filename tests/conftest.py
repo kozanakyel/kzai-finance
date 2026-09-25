@@ -30,7 +30,7 @@ from infra.llm.groq_service import GroqService
 from infra.llm.openai_service import OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.llm.xai_service import XAIService
-from infra.services.binance_service import BinanceService
+from infra.services.providers.yfinance_provider import YFinanceDataProvider
 from infra.services.tavily_service import TavilyService
 
 
@@ -239,7 +239,9 @@ async def real_store() -> DataStore:
 
 @pytest_asyncio.fixture
 async def real_price_agent(real_store: DataStore) -> PriceAgent:
-    return PriceAgent(service=BinanceService(), store=real_store)
+    # yfinance leads settings.price_provider_order; Binance is geo-blocked from
+    # cloud containers and pings on construction, so it never backs a fixture.
+    return PriceAgent(service=YFinanceDataProvider(), store=real_store)
 
 
 @pytest_asyncio.fixture
@@ -428,8 +430,6 @@ _COST_BASENAMES = {
 _DB_BASENAMES = {"test_db_logging_output.py"}
 # Free external APIs (no money) that still need internet.
 _NETWORK_BASENAMES = {
-    "test_binance_service.py",
-    "test_binance_provider.py",
     "test_ccxt_provider.py",
     "test_yfinance_provider.py",
     "test_price_agent_provider.py",
@@ -465,7 +465,7 @@ def pytest_addoption(parser):
     group.addoption("--run-db", action="store_true", default=False,
                     help="run tests that need the real Supabase database (no money)")
     group.addoption("--run-net", action="store_true", default=False,
-                    help="run tests that call free external APIs but need internet (Binance/yfinance/ccxt)")
+                    help="run tests that call free external APIs but need internet (yfinance/ccxt)")
     group.addoption("--run-all", action="store_true", default=False,
                     help="run every tier (free + db + network + cost)")
 

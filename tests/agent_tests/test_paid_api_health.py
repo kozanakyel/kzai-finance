@@ -8,7 +8,6 @@ Every probe is deliberately the cheapest request the provider offers:
   - Tavily : search_depth="basic", max_results=1  (1 credit)
   - BrightData : one request against example.com (a few KB)
   - OpenAI vector store : list-only (no storage, no query cost)
-  - Binance : 2 klines (free tier, key only proves auth)
 
 Run:
     venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost
@@ -34,7 +33,7 @@ import asyncio
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+
 
 import pytest
 
@@ -270,22 +269,6 @@ async def _probe_brightdata_youtube() -> str:
     return f"has_transcript={getattr(result, 'has_transcript', None)}"
 
 
-async def _probe_binance() -> str:
-    from infra.services.binance_service import BinanceService
-
-    service = BinanceService()
-    end = datetime.now(timezone.utc)
-    start = end - timedelta(hours=3)
-    klines = await asyncio.to_thread(
-        service.get_historical_klines,
-        "BTCUSDT",
-        "1h",
-        start.strftime("%d %b %Y %H:%M:%S"),
-        end.strftime("%d %b %Y %H:%M:%S"),
-    )
-    return f"klines={len(klines)}"
-
-
 # ── Probe registry ────────────────────────────────────────────────────────────
 
 
@@ -326,8 +309,6 @@ PROBES: list[Probe] = [
           settings.web_unlocker_brightdata_api_key, _probe_brightdata_youtube,
           "SLOW + pricey dataset scrape", opt_in_env="HEALTH_CHECK_YOUTUBE",
           timeout_s=300.0),
-    Probe("binance", "BINANCE_API_KEY", settings.binance_api_key, _probe_binance,
-          "free tier, 3 klines"),
 ]
 
 

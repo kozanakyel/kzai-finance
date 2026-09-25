@@ -1,22 +1,28 @@
 from pathlib import Path
 
 from infra.db.base import Base
-from infra.db import models
+from infra.db import models  # noqa: F401  (registers the ORM tables on Base.metadata)
 from infra.libs.logger import get_logger  # noqa: F401
 
 logger = get_logger("test.db_schema")
 
 
 def test_schema_has_expected_tables():
+    """The ORM after the 2026-08-15 reset (news, calibration_runs dropped) and plan 015.
+
+    `calibration_runs` still exists in Supabase as a retained append-only log, but no
+    ORM model maps it any more — it is scored from its rows, never written.
+    """
     table_names = set(Base.metadata.tables.keys())
     assert table_names == {
         "prices",
-        "news",
         "sentiments",
         "daily_newspapers",
         "simulation_runs",
-        "calibration_runs",
         "vector_databases",
+        "personas",
+        "crowd_runs",
+        "persona_days",
     }
 
 
@@ -62,19 +68,57 @@ def test_simulation_runs_keeps_nullable_statistics_nullable():
         assert runs.columns[name].nullable, f"{name} must stay nullable"
 
 
-def test_calibration_runs_is_an_append_only_log():
-    """Per-run UUID PK and a NON-UNIQUE (symbol, date) index.
+def test_crowd_runs_is_an_append_only_log():
+    """Per-run UUID PK and NON-UNIQUE (symbol, date) / (population, date) indexes.
 
-    Same guarantee as `simulation_runs`: a composite key would let a re-calibration
-    overwrite an earlier MET/NOT-MET verdict, and a rewritable verdict history
-    proves nothing.
+    Same guarantee as `simulation_runs` (plan 015): a composite key would let a
+    re-run overwrite an earlier verdict, and a rewritable verdict history proves
+    nothing. A replay of a day sits next to the live run, never on top of it.
     """
-    runs = Base.metadata.tables["calibration_runs"]
+    runs = Base.metadata.tables["crowd_runs"]
     assert [c.name for c in runs.primary_key] == ["run_id"]
 
-    index = next(i for i in runs.indexes if i.name == "ix_calibration_runs_symbol_date")
-    assert index.unique is False
-    assert [c.name for c in index.columns] == ["symbol", "calibration_date"]
+    by_symbol = next(i for i in runs.indexes if i.name == "ix_crowd_runs_symbol_date")
+    assert by_symbol.unique is False
+    assert [c.name for c in by_symbol.columns] == ["symbol", "simulation_date"]
+
+    by_population = next(i for i in runs.indexes if i.name == "ix_crowd_runs_population_date")
+    assert by_population.unique is False
+    assert [c.name for c in by_population.columns] == ["population_id", "simulation_date"]
+
+
+def test_persona_days_is_append_only_and_keyed_by_run():
+    """A persona's current state is its latest `persona_days` row, never an upsert.
+
+    The (population, persona, date) index is NON-UNIQUE for the same reason: a replay
+    writes a second row for the day instead of overwriting the live one.
+    """
+    days = Base.metadata.tables["persona_days"]
+    assert [c.name for c in days.primary_key] == ["id"]
+
+    by_persona = next(i for i in days.indexes if i.name == "ix_persona_days_persona_date")
+    assert by_persona.unique is False
+    assert [c.name for c in by_persona.columns] == [
+        "population_id",
+        "persona_code",
+        "simulation_date",
+    ]
+    assert any(i.name == "ix_persona_days_run" for i in days.indexes)
+
+
+def test_personas_are_keyed_per_population():
+    """The 36 named personas are an upsertable roster: composite (population, code) PK."""
+    personas = Base.metadata.tables["personas"]
+    assert [c.name for c in personas.primary_key] == ["population_id", "persona_code"]
+
+
+def test_crowd_migration_exists():
+    migration = Path("alembic/versions/20260917_0009_ledgered_crowd.py")
+    assert migration.exists()
+    content = migration.read_text(encoding="utf-8")
+    for table in ('"personas"', '"crowd_runs"', '"persona_days"'):
+        assert table in content
+    assert 'down_revision = "20260815_0008"' in content
 
 
 def test_calibration_runs_migration_exists():
@@ -96,11 +140,8 @@ def test_prices_table_columns():
         "low",
         "close",
         "volume",
-        "buy_volume",
-        "sell_volume",
         "price_change_pct",
         "volatility",
-        "buy_sell_ratio",
     }
     assert set(prices.columns.keys()) == expected_columns
     logger.info("Prices table columns: %s", set(prices.columns.keys()))
