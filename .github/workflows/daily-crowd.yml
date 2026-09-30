@@ -3,23 +3,27 @@ name: daily-crowd
 # The daily pipeline (prices -> paper -> sentiment -> crowd + analyst note) on a
 # fresh Ubuntu runner, so the record no longer depends on a laptop being awake.
 #
-# Two scheduled attempts a day: 18:07 and 21:07 Europe/Istanbul (UTC+3 all year,
-# so 15:07 and 18:07 UTC; GitHub drops or delays top-of-the-hour crons most, so
-# never schedule at :00). The second is a retry: --skip-if-exists finds what the
-# first stored and skips it, so a clean day costs nothing twice. GitHub cron is
-# best-effort and may start a few minutes late.
+# Two scheduled attempts a day, right after the daily bar closes: Binance and
+# yfinance cut the daily candle at 00:00 UTC (03:00 Europe/Istanbul, UTC+3 all
+# year), so 00:17 and 01:17 UTC = 03:17 and 04:17 Istanbul. The runner targets
+# the day that just closed (core/crowd/calendar.py::settled_day), so the crowd
+# prices the settled close, not an intraday bar (until 2026-09-30 it ran at
+# 18:07/21:07 Istanbul, ~63% into the day). GitHub drops or delays top-of-the-hour
+# crons most, so never schedule at :00. The second is a retry: --skip-if-exists
+# finds what the first stored and skips it, so a clean day costs nothing twice.
+# GitHub cron is best-effort and may start a few minutes late.
 #
 # Scheduled workflows run only from the default branch (main). Keys come from
 # repository secrets (Settings -> Secrets and variables -> Actions).
 
 on:
   schedule:
-    - cron: "7 15 * * *"
-    - cron: "7 18 * * *"
+    - cron: "17 0 * * *"
+    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       date:
-        description: "Run for this date (YYYY-MM-DD). Past dates replay the stored paper."
+        description: "Run for this date (YYYY-MM-DD). Empty = the day that just closed; older dates replay the stored paper; a day still open is refused."
         required: false
         default: ""
       symbols:

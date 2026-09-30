@@ -52,7 +52,10 @@ these three days are scored:
 - the *rule* was changed after the neutral days were seen;
 - a live run prices the day at ~15:27 UTC from a bar that is still open, a replay reads
   the settled daily bar. 09-28 was -1.81% at live time and -1.19% at the close, and the
-  ledger filled at 83,457 instead of 82,933.
+  ledger filled at 83,457 instead of 82,933. Fixed going forward the same evening:
+  the cron moved to 03:17 / 04:17 Istanbul (00:17 / 01:17 UTC) and targets the day
+  that just closed (`core/crowd/calendar.py`), so from 2026-10-01 live and replay
+  read the same settled bar.
 
 ### Result (run 2026-09-30 20:14-20:16 UTC, $0.106)
 

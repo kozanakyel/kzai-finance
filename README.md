@@ -59,8 +59,9 @@ flowchart LR
     DB -. "newest row per person = tomorrow's wallet and journal" .-> MTM
 ```
 
-The scheduled task (`scripts/daily_run.py --skip-if-exists`, 18:05) runs the
-first three boxes and then the chain. Only the persona calls and the analyst
+The scheduled run (`scripts/daily_run.py --skip-if-exists`, GitHub Actions at
+03:17 Istanbul, right after the 00:00 UTC daily close, for the day that just
+closed) runs the first three boxes and then the chain. Only the persona calls and the analyst
 call touch a language model; everything else is arithmetic over stored rows, so
 a stored day replays at $0 and a prompt or model change is a controlled
 experiment. Missing inputs degrade honestly: no paper means every person reads

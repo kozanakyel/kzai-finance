@@ -56,6 +56,7 @@ from typing import Sequence
 
 from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
 from core.config.settings import settings
+from core.crowd.calendar import settled_day
 from infra.db.store import DataStore
 
 
@@ -83,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
         "Creating spends ~$0.06-0.10 (6 searches + 2 mini calls); reading is $0.",
     )
     newspaper_parser.add_argument("--symbol", default=settings.default_symbol)
-    newspaper_parser.add_argument("--date", type=_parse_date, default=date.today())
+    newspaper_parser.add_argument("--date", type=_parse_date, default=settled_day())
     newspaper_parser.add_argument(
         "--no-create",
         action="store_true",
@@ -153,7 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
              "Papers are never created here: past days replay the paper stored on that day.",
     )
     crowd_parser.add_argument("--symbol", default=settings.default_symbol)
-    crowd_parser.add_argument("--date", type=_parse_date, default=date.today())
+    crowd_parser.add_argument("--date", type=_parse_date, default=settled_day())
     crowd_parser.add_argument("--replay-from", type=_parse_date, default=None,
                               help="First day of a replay range (inclusive). Requires --replay-to.")
     crowd_parser.add_argument("--replay-to", type=_parse_date, default=None,
@@ -170,7 +171,7 @@ def build_parser() -> argparse.ArgumentParser:
              "(zero LLM cost).",
     )
     crowd_day_parser.add_argument("--symbol", default=settings.default_symbol)
-    crowd_day_parser.add_argument("--date", type=_parse_date, default=date.today())
+    crowd_day_parser.add_argument("--date", type=_parse_date, default=settled_day())
     crowd_day_parser.add_argument("--population", default="btc-v1")
     crowd_day_parser.add_argument("--journals", action="store_true",
                                   help="Also print every person's journal line.")
@@ -202,11 +203,12 @@ async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | 
     store = store or DataStore()
     await store.initialize()
 
-    # Creation is forward-only: a paper "for" a past date would be researched on
-    # today's web — hindsight, the exact leak the no-backfill rule prevents.
-    create = not args.no_create and args.date == date.today()
-    if not args.no_create and args.date != date.today():
-        print(f"  NOTE: --date {args.date} is in the past — read-only (no-backfill rule).")
+    # Creation is forward-only: only the day that just closed (00:00 UTC) gets a new
+    # paper; one "for" an older date would be researched on today's web — hindsight,
+    # the exact leak the no-backfill rule prevents.
+    create = not args.no_create and args.date == settled_day()
+    if not args.no_create and args.date != settled_day():
+        print(f"  NOTE: --date {args.date} is not the day that just closed ({settled_day()}) — read-only (no-backfill rule).")
 
     paper = await get_or_create_daily_newspaper(
         args.symbol, args.date, store, create_if_missing=create
@@ -486,11 +488,14 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
         print("--replay-from and --replay-to must be given together")
         return 1
     if args.replay_from is not None:
-        if args.replay_to >= date.today():
-            print("replay range must end before today (today is a live run: use --date)")
+        if args.replay_to >= settled_day():
+            print(f"replay range must end before {settled_day()} (the day that just closed is a live run: use --date)")
             return 1
         days = [args.replay_from + timedelta(days=i) for i in range((args.replay_to - args.replay_from).days + 1)]
     else:
+        if args.date > settled_day():
+            print(f"{args.date} has not closed yet (daily bars close 00:00 UTC; latest closed day is {settled_day()})")
+            return 1
         days = [args.date]
 
     total_cost = 0.0

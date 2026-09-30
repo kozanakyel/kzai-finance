@@ -87,8 +87,8 @@ flowchart LR
     QG --> SEARCH --> D --> T
 ```
 
-Rules that keep it honest: **forward-only** (a paper is only created for today — a
-backdated search is hindsight), **cache-first** (the retry cron reads the stored
+Rules that keep it honest: **forward-only** (a paper is only created for the day that
+just closed, by the run right after the 00:00 UTC close — a backdated search is hindsight), **cache-first** (the retry cron reads the stored
 paper instead of paying twice), **enrichment never dependency** (a missing paper
 sets `newspaper_digest: null` + a context warning; the simulation still runs),
 **self-healing** (failed distillation re-distills from the stored raw payload at $0).
@@ -344,7 +344,7 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 
 | Surface | What | Cost |
 | :--- | :--- | :--- |
-| `scripts/daily_run.py` (cron 18:05) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
+| `scripts/daily_run.py` (cron 03:17 / 04:17 Istanbul, after the 00:00 UTC close) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
 | `main.py evaluate` | scores the 21 historical `simulation_runs` rows (six-archetype record; code removed 2026-09-18) | $0 |
 | Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}`, `/crowd/record`, `/crowd/people`, `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; shipped in the repo `Dockerfile` with the runner | $0 — reads only |

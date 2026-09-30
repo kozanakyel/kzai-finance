@@ -7,9 +7,10 @@
 
 Only the persona calls touch a model. No DB session is open across them.
 
-Modes: ``live`` when ``day`` is today (the paper was created by the daily cron);
-``replay`` for any past day — the paper stored *on that day* is read back, no search
-runs, so no hindsight enters. The chain never creates a paper.
+Modes: ``live`` when ``day`` is the day whose bar just closed (00:00 UTC; the daily
+cron runs after it and created that day's paper — ``core/crowd/calendar.py``);
+``replay`` for any older day — the paper stored for that day is read back, no search
+runs. The chain never creates a paper.
 """
 from __future__ import annotations
 
@@ -43,6 +44,7 @@ from core.crowd import (
     initial_state,
     mark_to_market,
     personal_spec,
+    run_mode,
     trap_side,
     update_market_maker,
     verdict_from_flow,
@@ -406,7 +408,7 @@ async def run_crowd_day(
     ``narrate`` adds the analyst's note (one gpt-5-mini call) to the row's payload
     before it is written; the numbers never depend on it.
     """
-    mode = "live" if day == date.today() else "replay"
+    mode = run_mode(day)
     warnings: list[str] = []
     span = get_current_run_tree()
     if span is not None:

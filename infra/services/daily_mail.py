@@ -2,7 +2,7 @@
 
 Policy (owner decision 2026-09-18): one email per day, its body is the analyst
 note plus the day's numbers; a failed step turns the same email into the alert
-instead of sending a second one. The 21:00 retry, when it finds the day already
+instead of sending a second one. The 04:17 retry, when it finds the day already
 stored and nothing broken, sends nothing — a duplicate mail is noise.
 
 ``compose_daily_mail`` is pure (record + step statuses in, subject/text/html

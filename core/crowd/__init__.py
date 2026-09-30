@@ -17,6 +17,7 @@ from core.crowd.aggregate import (
     update_market_maker,
     verdict_from_flow,
 )
+from core.crowd.calendar import run_mode, settled_day
 from core.crowd.ledger import (
     DEFAULT_FEE_BPS,
     MIN_ORDER_USD,
@@ -40,6 +41,8 @@ __all__ = [
     "mark_to_market",
     "MIN_ORDER_USD",
     "personal_spec",
+    "run_mode",
+    "settled_day",
     "trap_side",
     "update_market_maker",
     "verdict_from_flow",

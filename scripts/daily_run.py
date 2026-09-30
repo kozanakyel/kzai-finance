@@ -19,9 +19,14 @@ Why a script instead of a scheduled ``main.py crowd`` call
   the record with a ``NOT STORED`` warning. A scheduled run that "succeeded" while
   writing nothing is exactly the failure this script exists to catch.
 
-Papers are created forward-only (today only): a backdated search is hindsight.
-A past ``--date`` replays from the paper stored on that day and is labelled
-``mode = replay`` by the chain.
+The day boundary is the daily bar's close, 00:00 UTC (03:00 Istanbul): the run
+targets the day that just closed (``core/crowd/calendar.py::settled_day``) and
+refuses a day that is still open. Since 2026-09-30 GitHub Actions runs it at 03:17
+and 04:17 Istanbul, so the crowd prices the settled close, not an intraday bar.
+
+Papers are created forward-only (for the day that just closed, never older): a
+backdated search is hindsight. An older ``--date`` replays from the paper stored for
+that day and is labelled ``mode = replay`` by the chain.
 
 Usage
 -----
@@ -93,41 +98,17 @@ def _parse_date(value: str) -> date:
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
-def _today() -> date:
-    """Today in the project's timezone, not the machine's.
-
-    GitHub Actions runners are on UTC; without this the paper and the crowd
-    would roll over at 03:00 Istanbul time and label the wrong day. KZAI_TZ
-    defaults to Europe/Istanbul.
-    """
-    from zoneinfo import ZoneInfo
-
-    tz = os.getenv("KZAI_TZ", "Europe/Istanbul")
-    try:
-        return datetime.now(ZoneInfo(tz)).date()
-    except Exception:  # noqa: BLE001 - unknown zone name: fall back to local
-        return date.today()
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="daily_run",
         description="Create the day's newspaper and run the ledgered crowd for one or more symbols.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Register with Windows Task Scheduler (PowerShell, runs 18:05 daily):\n"
-            "  schtasks /Create /TN KZAI-DailySim /SC DAILY /ST 18:05 /F /TR "
-            "'\"%s\" \"%s\" --skip-if-exists'\n\n"
-            "Inspect / run / remove it:\n"
-            "  schtasks /Query  /TN KZAI-DailySim /V /FO LIST\n"
-            "  schtasks /Run    /TN KZAI-DailySim\n"
-            "  schtasks /Delete /TN KZAI-DailySim /F\n\n"
-            "The task only fires while the machine is awake; a missed day is a gap\n"
-            "in the record, not a corruption - the evaluator scores what exists."
-            % (
-                REPO_ROOT / "venv" / "Scripts" / "python.exe",
-                REPO_ROOT / "scripts" / "daily_run.py",
-            )
+            "Scheduled by .github/workflows/daily-crowd.yml at 00:17 and 01:17 UTC\n"
+            "(03:17 / 04:17 Istanbul), right after the daily bar closes. Run by hand:\n"
+            "  gh workflow run daily-crowd --ref main -f date=YYYY-MM-DD\n\n"
+            "A missed day is a gap in the record, not a corruption - the evaluator\n"
+            "scores what exists."
         ),
     )
     parser.add_argument(
@@ -135,7 +116,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=settings.default_symbol,
         help="Comma-separated Binance-style symbols (default: settings.default_symbol)",
     )
-    parser.add_argument("--date", type=_parse_date, default=None, help="Defaults to today in KZAI_TZ")
+    parser.add_argument(
+        "--date", type=_parse_date, default=None,
+        help="Defaults to the day that just closed (the daily bar closes 00:00 UTC). "
+        "A day still open is refused.",
+    )
     parser.add_argument(
         "--population",
         default="btc-v1",
@@ -355,7 +340,7 @@ async def mail_results(
 ) -> None:
     """One email per symbol at the end of the flow. Never raises, never changes the exit code.
 
-    Quiet when nothing new happened (the 21:00 retry finding the day stored):
+    Quiet when nothing new happened (the 04:17 retry finding the day stored):
     see ``infra/services/daily_mail.py::should_send``.
     """
     from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
@@ -384,20 +369,28 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     load_dotenv(REPO_ROOT / ".env", override=True)
 
+    from core.crowd import settled_day
+
     args = parse_args(argv)
+    live_day = settled_day()
     if args.date is None:
-        args.date = _today()
+        args.date = live_day
     log_path = _attach_file_log()
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
 
     logger.info("daily_run start date=%s symbols=%s population=%s log=%s",
                 args.date, ",".join(symbols), args.population, log_path)
 
+    # A day still open would be priced from an intraday bar that later changes.
+    if args.date > live_day:
+        logger.error("daily_run refused: %s has not closed yet (daily bars close 00:00 UTC; "
+                     "the latest closed day is %s)", args.date, live_day)
+        return 1
+
     # Papers are forward-only (they search the live web — a backdated paper is
-    # hindsight); past dates replay from whatever paper was stored on the day.
-    today = _today()
-    paper_enabled = not args.no_newspaper and args.date == today
-    if not args.no_newspaper and args.date != today:
+    # hindsight); older dates replay from whatever paper was stored for the day.
+    paper_enabled = not args.no_newspaper and args.date == live_day
+    if not args.no_newspaper and args.date != live_day:
         logger.info("newspaper step skipped: papers are created forward-only (--date is %s)",
                     args.date)
 

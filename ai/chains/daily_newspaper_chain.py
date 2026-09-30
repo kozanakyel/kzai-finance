@@ -13,8 +13,8 @@ Degradation ladder (see docs/plans/014-daily-newspaper.md §5):
      payload — no new searches, ~$0.005
   2  query-gen dies / all sources fail  → nothing persisted, returns None
 
-Cache-first is what makes the 21:00 retry cron self-healing AND free: it finds
-the 18:05 row instead of paying for six searches twice, and both attempts read
+Cache-first is what makes the 04:17 retry cron self-healing AND free: it finds
+the 03:17 row instead of paying for six searches twice, and both attempts read
 the identical paper — reproducible inputs into a scored, append-only record.
 """
 from __future__ import annotations
@@ -118,7 +118,8 @@ async def get_or_create_daily_newspaper(
     ``create_if_missing=False`` is the read-only mode: past dates and report
     re-runs must never trigger live web searches — a paper researched today about
     a past date is hindsight, the exact leak the no-backfill rule exists to stop.
-    Callers enforce ``create_if_missing=(target_date == date.today())``.
+    Callers enforce ``create_if_missing=(target_date == settled_day())`` — the day whose
+    bar just closed (``core/crowd/calendar.py``).
     """
     # ── Cache first ──────────────────────────────────────────────────────────
     try:

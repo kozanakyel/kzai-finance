@@ -16,7 +16,7 @@ core/   ->  nothing (no cross-layer imports)
 This is the single non-negotiable structural invariant. `core/` never imports from `infra/` or `ai/`.
 
 ## The Product (since plan 015)
-- **Inputs:** prices → the daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`, created forward-only by the daily cron and read-only everywhere else) → sentiment.
+- **Inputs:** prices → the daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`, created forward-only by the daily cron for the day that just closed — the run is at 03:17 Istanbul, after the 00:00 UTC daily close, `core/crowd/calendar.py` — and read-only everywhere else) → sentiment.
 - **The crowd:** 36 named personas with wallets read their own slice of the paper, each returns one order, `core/crowd/` applies it and computes the verdict, the market-maker book and the payoff matrix; the analyst note explains the numbers afterwards. Stored append-only in `crowd_runs` / `persona_days`.
 - **Surfaces:** the Streamlit app (Today / Record / People) and the read-only API (`api/`), both over `app/queries.py` (the Streamlit cache wrapper is `app/services.py`). The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
 
