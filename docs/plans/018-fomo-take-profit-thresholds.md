@@ -46,6 +46,23 @@ The newest run of a day is the one every reader uses (state carry-forward, app, 
 evaluator: `latest_run_per_day`), so the re-runs become the record and the original
 rows stay as evidence.
 
-**Disclosure.** Replays re-read the paper stored on each day, so no later information
-enters the inputs. The *rule* was changed after the neutral days were seen; those three
-days are therefore not out-of-sample and the record must say so wherever they are scored.
+**Disclosure.** Replays re-read the paper stored on each day, so no later news enters
+the inputs. Two things are not out-of-sample and the record must say so wherever
+these three days are scored:
+- the *rule* was changed after the neutral days were seen;
+- a live run prices the day at ~15:27 UTC from a bar that is still open, a replay reads
+  the settled daily bar. 09-28 was -1.81% at live time and -1.19% at the close, and the
+  ledger filled at 83,457 instead of 82,933.
+
+### Result (run 2026-09-30 20:14-20:16 UTC, $0.106)
+
+| Day | Before (live) | After | What moved |
+| :-- | :-- | :-- | :-- |
+| 09-28 | 0/0/36 neutral, net $0 | **0/2/34 bearish**, net -$109,068 (-1.04%) | FOMO-01 `take_profit` (up 4.99% vs own 4.74%, day -1.19%) sold 30% = $85,283; PANIC-02 `headline_shock` sold 80% = $23,785 |
+| 09-29 | 0/0/36 neutral | 0/0/36 neutral | +0.22% day: under every member's `chase_min_move_pct` (lowest 0.40); FOMO-01 now holds $85,201 cash but needs +0.66% |
+| 09-30 | 0/0/36 neutral | 0/0/36 neutral (second live run) | +0.05% day: no chase, and `take_profit` needs a flat/red day |
+
+All 27 FOMO decisions match their own thresholds. PANIC-02's sale is not caused by this
+plan — it held in the live run on the same paper; it is model resampling on a
+geopolitical item plus the different 24h figure. FOMO-01 alone (-0.82% of equity)
+would have left 09-28 neutral, so the bearish label rests on both sales together.
