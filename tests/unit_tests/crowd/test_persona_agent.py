@@ -110,3 +110,16 @@ def test_every_prompt_names_its_triggers_output_fields_and_priority() -> None:
         for field in ("trigger", "action", "size_pct", "confidence", "journal"):
             assert f'"{field}"' in prompt, (archetype, field)
         assert "CAPS:" in prompt
+
+
+def test_fomo_chase_needs_a_price_move_and_the_cohort_can_take_profit() -> None:
+    from ai.config.crowd_config import TRIGGER_TRAIT_KEYS
+
+    prompt = PERSONA_SYSTEM_PROMPTS["fomo_trader"]
+    # 2026-09-18..27: trader mood alone fired a buy every day until the cash ran out
+    assert "OR sentiment.trader > +0.4" not in prompt
+    assert "(sentiment.trader > me.chase_sentiment AND market.price_change_24h_pct > me.chase_min_move_pct)" in prompt
+    assert '"take_profit"' in prompt and '"trigger":"take_profit","action":"SELL"' in prompt
+    assert prompt.index('"take_profit"') < prompt.index('"momentum_chase"')
+    for key in TRIGGER_TRAIT_KEYS:
+        assert f"me.{key}" in prompt, key

@@ -41,6 +41,19 @@ def _reads_for(template: ArchetypeTemplate, rng: random.Random) -> dict[str, str
     return reads
 
 
+def trigger_traits_for(
+    template: ArchetypeTemplate, population_id: str, persona_code: str, seed: int = 42
+) -> dict[str, float]:
+    """A person's own trigger thresholds (plan 018), drawn from the template ranges.
+
+    Seeded per person on a separate stream, so adding thresholds never shifts the
+    wallets, models or reads the main stream draws, and an existing population can
+    be backfilled with exactly what a fresh build would mint.
+    """
+    rng = random.Random(f"{population_id}:{seed}:{persona_code}:triggers")
+    return {key: round(rng.uniform(lo, hi), 2) for key, (lo, hi) in template.trigger_traits.items()}
+
+
 def _wallets(total: float, n: int, sigma: float, rng: random.Random) -> list[float]:
     draws = [rng.lognormvariate(0.0, sigma) for _ in range(n)]
     scale = total / sum(draws)
@@ -94,6 +107,7 @@ def build_population(
                         "patience_days": rng.randint(plo, phi),
                         "leverage": round(rng.uniform(llo, lhi), 1),
                         "wealth_rank_in_cohort": i + 1,
+                        **trigger_traits_for(template, population_id, code, seed),
                     },
                     reads=_reads_for(template, rng),
                     sees_whale_alert=template.sees_whale_alert,

@@ -63,6 +63,17 @@ def initial_state(persona: Persona, price: float) -> PersonaState:
     )
 
 
+def personal_spec(spec: ArchetypeSpec, traits: dict) -> ArchetypeSpec:
+    """The archetype cap, tightened by the person's own ``max_buy_pct`` when set (plan 018).
+
+    A person's threshold can only lower the archetype cap, never raise it.
+    """
+    own = traits.get("max_buy_pct")
+    if own is None or float(own) >= spec.max_buy_pct_cash:
+        return spec
+    return spec.model_copy(update={"max_buy_pct_cash": max(0.0, float(own))})
+
+
 def _mood(state: PersonaState) -> str:
     """A label the prompt can read. Derived, never asked for."""
     pnl = state.unrealized_pnl_pct
@@ -260,4 +271,5 @@ __all__ = [
     "apply_order",
     "initial_state",
     "mark_to_market",
+    "personal_spec",
 ]

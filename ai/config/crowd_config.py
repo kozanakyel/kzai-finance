@@ -57,6 +57,9 @@ class ArchetypeTemplate(BaseModel):
     loss_tolerance_pct: tuple[float, float]         # uniform range
     patience_days: tuple[int, int]
     leverage: tuple[float, float]
+    # Per-person trigger thresholds (plan 018): trait -> uniform range. Each member
+    # draws their own, so a cohort stops firing as one on the same number.
+    trigger_traits: dict[str, tuple[float, float]] = Field(default_factory=dict)
     wealth_sigma: float                             # lognormal dispersion inside the cohort
     sees_whale_alert: bool = True
     sees_retail_chatter: bool = False
@@ -78,6 +81,12 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         loss_tolerance_pct=(3.0, 8.0),
         patience_days=(1, 3),
         leverage=(1.0, 3.0),
+        trigger_traits={
+            "chase_sentiment": (0.3, 0.7),      # trader mood this person needs to chase
+            "chase_min_move_pct": (0.0, 1.5),   # ...and today's move must beat this
+            "take_profit_pct": (3.0, 10.0),     # locks gains in on a stalling day
+            "max_buy_pct": (40.0, 90.0),        # own cap on one buy; the ledger enforces it
+        },
         wealth_sigma=0.6,
         sees_retail_chatter=True,
         backstories=(
@@ -216,6 +225,12 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
 }
 
 ARCHETYPE_SPECS: dict[str, ArchetypeSpec] = {k: t.spec for k, t in ARCHETYPE_TEMPLATES.items()}
+
+# Every per-person threshold any archetype may carry; the payload copies the ones a
+# person has into their `me` block (plan 018).
+TRIGGER_TRAIT_KEYS: tuple[str, ...] = tuple(
+    dict.fromkeys(k for t in ARCHETYPE_TEMPLATES.values() for k in t.trigger_traits)
+)
 
 # Retail archetypes whose yesterday actions are visible as chatter to social readers.
 RETAIL_ARCHETYPES: tuple[str, ...] = (

@@ -29,6 +29,11 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
   persona must name the trigger it acted on or return `"none"`. The conflict case
   (underwater on a down day while trader sentiment is still positive) is what forced
   the ordering — keep a conflict example in every archetype's examples.
+- **A person's own thresholds ride in `me` (plan 018, FOMO first).** `chase_sentiment`,
+  `chase_min_move_pct`, `take_profit_pct`, `max_buy_pct` are drawn per member at build
+  time and stored in `persona.traits`; the ledger enforces `max_buy_pct` through
+  `personal_spec`. A trade decision the ledger cannot fill (under $5, nothing to trade)
+  is a HOLD order plus a run warning — never a silent HOLD.
 
 ## Rules
 1. **No language model votes on the verdict.** The verdict, the market-maker book and

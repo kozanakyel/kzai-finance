@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from core.crowd import apply_order, initial_state, mark_to_market
+from core.crowd import apply_order, initial_state, mark_to_market, personal_spec
 from core.domain.crowd import ArchetypeSpec, OrderSide, Persona, PersonaDecision
 
 SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
@@ -142,3 +142,17 @@ def test_journal_and_actions_are_bounded() -> None:
 def test_price_must_be_positive() -> None:
     with pytest.raises(ValueError):
         initial_state(_persona(), 0)
+
+
+def test_personal_spec_only_tightens_the_buy_cap() -> None:
+    spec = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90.0, max_sell_pct_holdings=100.0)
+    assert personal_spec(spec, {}) is spec
+    assert personal_spec(spec, {"max_buy_pct": 95.0}).max_buy_pct_cash == 90.0
+    tight = personal_spec(spec, {"max_buy_pct": 55.0})
+    assert tight.max_buy_pct_cash == 55.0 and tight.max_sell_pct_holdings == 100.0
+
+    state = initial_state(_persona(cash=10_000.0), 80_000.0)
+    decision = PersonaDecision(trigger="momentum_chase", action=OrderSide.BUY, size_pct=85.0, confidence=0.8)
+    _, order = apply_order(state, decision, 80_000.0, tight, date(2026, 9, 30))
+    assert order.executed_pct == 55.0 and order.capped
+    assert order.usd == pytest.approx(5_500.0)

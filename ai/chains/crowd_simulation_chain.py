@@ -19,7 +19,12 @@ from datetime import date, datetime, timedelta
 from ai.agents.simulation.persona_agent import PersonaAgent
 from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.config.ai_settings import AI_SETTINGS
-from ai.config.crowd_config import ARCHETYPE_SPECS, RETAIL_ARCHETYPES, estimate_cost_usd
+from ai.config.crowd_config import (
+    ARCHETYPE_SPECS,
+    RETAIL_ARCHETYPES,
+    TRIGGER_TRAIT_KEYS,
+    estimate_cost_usd,
+)
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
 from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
@@ -30,12 +35,14 @@ from core.crowd import (
     cohort_flows,
     DEFAULT_IMPACT_COEFFICIENT,
     DEFAULT_VERDICT_MARGIN,
+    MIN_ORDER_USD,
     aggregate_flows,
     apply_order,
     crowd_implied_move_pct,
     forced_flows,
     initial_state,
     mark_to_market,
+    personal_spec,
     trap_side,
     update_market_maker,
     verdict_from_flow,
@@ -167,6 +174,8 @@ def build_persona_payload(
             "patience_days": traits.get("patience_days"),
             "leverage": traits.get("leverage"),
             "cooling_off": state.losing_streak >= 2,
+            # Plan 018: the person's own trigger thresholds, only when they have them.
+            **{k: traits[k] for k in TRIGGER_TRAIT_KEYS if k in traits},
         },
         "market": market,
         "sentiment": sentiment,
@@ -481,7 +490,7 @@ async def run_crowd_day(
     states_after = []
     for p in personas:
         call = results[p.persona_code]
-        spec = ARCHETYPE_SPECS[p.archetype]
+        spec = personal_spec(ARCHETYPE_SPECS[p.archetype], p.traits)
         after, order = apply_order(states_before[p.persona_code], call.decision, close, spec, day)
         orders.append(order)
         states_after.append(after)
@@ -503,6 +512,19 @@ async def run_crowd_day(
     n_fallback = sum(1 for r in results.values() if r.decision.is_fallback)
     if n_fallback:
         warnings.append(f"{n_fallback} persona call(s) failed and were recorded as HOLD (is_fallback)")
+    # A decision to trade that the ledger could not fill (below the minimum order, or
+    # nothing to spend/sell) is stored as a HOLD order; say so, or the head count hides it.
+    n_unfilled = sum(
+        1 for d in day_records
+        if not d.decision.is_fallback
+        and d.decision.action != OrderSide.HOLD
+        and d.order.side == OrderSide.HOLD
+    )
+    if n_unfilled:
+        warnings.append(
+            f"{n_unfilled} BUY/SELL decision(s) could not be filled (under the "
+            f"${MIN_ORDER_USD:g} minimum or nothing to trade) and were recorded as HOLD"
+        )
 
     record = run_id_record.model_copy(
         update={

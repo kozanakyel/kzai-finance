@@ -19,9 +19,11 @@ from core.crowd.aggregate import (
 )
 from core.crowd.ledger import (
     DEFAULT_FEE_BPS,
+    MIN_ORDER_USD,
     apply_order,
     initial_state,
     mark_to_market,
+    personal_spec,
 )
 
 __all__ = [
@@ -36,6 +38,8 @@ __all__ = [
     "forced_flows",
     "initial_state",
     "mark_to_market",
+    "MIN_ORDER_USD",
+    "personal_spec",
     "trap_side",
     "update_market_maker",
     "verdict_from_flow",
