@@ -136,6 +136,33 @@ async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> N
     assert await repo.fetch_tool_calls(POP, SYM, d1 + timedelta(days=1)) == []
 
 
+async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -> None:
+    """Plan 019 stage 5: the words of a day are tomorrow's feed; a duplicate id is ignored;
+    ``heads_asleep`` and ``persona_days.round`` round-trip."""
+    from core.domain.crowd import PersonaMessage
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 8)
+    run = _run(d1, datetime(2026, 1, 8, 0, 17)).model_copy(update={"heads_asleep": 1})
+    day = _day(run, persona, "talked").model_copy(update={"round": "A"})
+    await repo.append_run(run, [day])
+    post = PersonaMessage(run_id=run.run_id, population_id=POP, symbol=SYM, simulation_date=d1, round="A",
+                          sender="FOMO-01", kind="post", text="Adding. Don't fade this.")
+    dm = post.model_copy(update={"id": __import__("uuid").uuid4(), "kind": "dm", "recipient": "CAUT-04", "text": "Read the suit."})
+    group = post.model_copy(update={"id": __import__("uuid").uuid4(), "round": "evening", "kind": "group", "recipient": "fomo-chat", "text": "Evening take."})
+    await repo.append_messages([post, dm, group])
+    await repo.append_messages([post])            # same id again: no duplicate
+    rows = await repo.fetch_messages(POP, SYM, d1, d1)
+    assert [(r.kind, r.recipient) for r in rows] == [("post", None), ("dm", "CAUT-04"), ("group", "fomo-chat")]
+    assert rows[0].run_id == run.run_id and rows[0].grounded is True
+    assert await repo.fetch_messages(POP, SYM, d1 + timedelta(days=1), d1 + timedelta(days=1)) == []
+    back = (await repo.fetch_runs(POP, SYM, d1, d1))[0]
+    assert back.heads_asleep == 1
+    assert (await repo.fetch_persona_days(run.run_id))[0].round == "A"
+
+
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
     """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""

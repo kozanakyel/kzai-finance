@@ -62,6 +62,13 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
   inside `PersonaDecideService.execute` through `IChatCompletionModel.create_tool_turn`;
   a tool result joins the `tool_results` block, so a quote from it is checkable evidence.
 
+## Talking and attention (plan 019 stage 5)
+- The agent is unchanged: a decision may carry a `post` (reaches followers) and `dms` (reach
+  the named friends only); the chain turns them into `persona_messages` rows
+  (`core/crowd/messages.py`) and shows a Round B person Round A's words in the `feed`
+  block, which `read_feed` also serves. Whether a person is asked at all is the seeded
+  attention draw (`core/crowd/attention.py`) — an asleep person has no agent call.
+
 ## Rules
 1. **No language model votes on the verdict.** The verdict, the market-maker book and
    the payoff matrix are computed in `core/crowd/aggregate.py` from ledgered orders.

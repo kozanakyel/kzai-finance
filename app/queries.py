@@ -138,6 +138,8 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
                 "trigger": d.decision.trigger,
                 "order_source": d.decision.order_source,      # plan 019 stage 2
                 "deposit_usd": round(d.deposit_usd, 2),
+                "round": d.round,                             # plan 019 stage 5: "A" | "B" | None
+                "asleep": d.decision.asleep,
                 "order_usd": round(d.order.usd, 2),
                 "requested_pct": d.decision.size_pct,
                 "executed_pct": d.order.executed_pct,

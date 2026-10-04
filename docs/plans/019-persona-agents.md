@@ -242,10 +242,22 @@ summed over the loop. DB: `persona_tool_calls` (append-only, cascade, RLS) and `
 `test_persona_tools.py`, `test_chain_tools.py`); tool-call validity per model is measured on live days
 (`n_tool_calls` / `n_searches` in the run payload) — no live day has run with tools yet.
 
-**Stage 5 — Talking and attention**
-Posts, follows, friend DMs, group chats, Round A/B, evening group round, attention draw with asleep rows;
-census `retail_chatter` / `whale_alert` retired. DB: `persona_messages` (new, append-only); `crowd_runs` + `heads_asleep`.
-Gate: influence measurable; all-one-direction days no more frequent than in the stage 3 replay.
+**Stage 5 — Talking and attention** ✅ (2026-10-04)
+`core/crowd/attention.py` (`looks_today`: a seeded draw per person and day from the yaml `attention` block;
+a losing position, a cooling-off streak, a move past `move_pct` or boredom past `patience_days` raise the odds
+to `big_move`; no block = always awake) and `core/crowd/messages.py` (`messages_from_decision`, `build_feed`,
+`group_members`, `top_posts`: posts reach followers, DMs reach the named friend only, group messages reach
+the group next day). The chain: wake → reflexes → attention (asleep = HOLD with `order_source="asleep"`,
+no call, empty `input_hash`, counted in `heads_asleep`) → Round A (yaml `round: A`) → Round B with A's posts
+and DMs in its `feed` block (and in `read_feed`) → ledger → the evening group round (up to 3 awake members
+per group, seeded, `PersonaTalkService` + `_tasks/talk.md`, every number checked against the input, words
+only) → `persona_messages` appended after the run. `me.bored` tells the person it has been quiet longer than
+their patience. Judging people see no census chatter; `btc-v1` keeps `social_for`. DB: `persona_messages`
+(append-only, cascade, RLS), `crowd_runs.heads_asleep`, `persona_days.round` (migration `20261004_0015`).
+Mail subject carries `/asleep n`; mail, analyst and run payload carry `top_posts`. Gate: in the offline
+run with rule-following agents the seeded draw sleeps 13 of 38 on a quiet day and the equity sums hold
+(`test_chain_talking.py`); influence (a Round B decision changed by a Round A post) is measured on live
+days from `persona_messages` × `persona_days` — no live day has run with talking yet.
 
 **Stage 6 — Memory**
 `core/crowd/experience.py` (`my_experience` facts), weekly `reflect` → beliefs. DB: `persona_beliefs` (new, append-only).

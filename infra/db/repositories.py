@@ -9,7 +9,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaMessage, PersonaToolCall
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
     ICrowdRunRepository,
@@ -30,6 +30,7 @@ from infra.db.mappers import (
 )
 from infra.db.models import (
     CrowdRunAuditORM,
+    PersonaMessageORM,
     PersonaToolCallORM,
     CrowdRunORM,
     DailyNewspaperORM,
@@ -663,3 +664,31 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_messages (plan 019 stage 5) ─────────────────────────────────
+
+    async def append_messages(self, messages: Iterable[PersonaMessage]) -> None:
+        rows = [crowd_mapper.message_domain_to_orm_dict(m) for m in messages]
+        if not rows:
+            return
+        stmt = insert(PersonaMessageORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaMessageORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_messages(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaMessage]:
+        stmt = (
+            select(PersonaMessageORM)
+            .where(
+                and_(
+                    PersonaMessageORM.population_id == population_id,
+                    PersonaMessageORM.symbol == symbol,
+                    PersonaMessageORM.simulation_date >= start_date,
+                    PersonaMessageORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(PersonaMessageORM.simulation_date.asc(), PersonaMessageORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.message_orm_to_domain(r) for r in result.scalars().all()]

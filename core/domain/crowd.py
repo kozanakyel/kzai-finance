@@ -121,6 +121,9 @@ class PersonaState(BaseModel):
     # Exits that fired and have not re-armed: a stop or target fires once per crossing,
     # never day after day on the coins it left behind.
     disarmed_reflexes: list[str] = Field(default_factory=list)
+    # Plan 019 stage 5: quiet days since the last filled order; past patience_days the
+    # person is bored, looks more often and is told so.
+    days_since_trade: int = 0
 
 
 # Where a persona day's order came from (plan 019 stage 2).
@@ -175,6 +178,7 @@ class PersonaDecision(BaseModel):
     post: Optional[str] = None
     dms: list[DirectMessage] = Field(default_factory=list)
     prompt_version: str = "018"       # "018" checklist · "019" judgement stack
+    asleep: bool = False              # stage 5: did not look today; HOLD, no call, empty input_hash
 
 
 class PersonaOrder(BaseModel):
@@ -212,6 +216,7 @@ class PersonaDayRecord(BaseModel):
     cost_usd: float = 0.0
     deposit_usd: float = 0.0            # plan 019 stage 2: cash that arrived today, before the order
     n_tool_calls: int = 0               # plan 019 stage 4: read-only tool calls made while deciding
+    round: Optional[str] = None         # plan 019 stage 5: "A" (early movers) | "B" | None (reflex, asleep, checklist)
 
 
 class PersonaToolCall(BaseModel):
@@ -232,6 +237,26 @@ class PersonaToolCall(BaseModel):
     n_results: int = 0
     n_dropped_after_close: int = 0
     cost_usd: float = 0.0
+
+
+class PersonaMessage(BaseModel):
+    """Words, never money (plan 019 stage 5). A public post, a friend DM or a group message
+    written during a round; stored append-only in ``persona_messages`` and read back as the
+    recipients' feed (Round A posts reach Round B the same day, everything else next day)."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    symbol: str = ""
+    simulation_date: Optional[date] = None
+    round: str = "A"                    # "A" | "B" | "evening"
+    sender: str
+    kind: str = Field(pattern="^(post|dm|group)$")
+    recipient: Optional[str] = None     # a code for a dm, a group name for a group message, None for a post
+    text: str = Field(max_length=280)
+    reply_to: Optional[UUID] = None
+    grounded: bool = True
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class MarketMakerBook(BaseModel):
@@ -281,6 +306,7 @@ class CrowdRunRecord(BaseModel):
     heads_buy: int = 0
     heads_sell: int = 0
     heads_hold: int = 0
+    heads_asleep: int = 0               # plan 019 stage 5: held because they did not look (a subset of heads_hold)
     headcount_herding: Optional[float] = None    # (buyers - sellers) / N
     capital_herding: Optional[float] = None      # (buy_usd - sell_usd) / gross
     crowd_implied_move_pct: Optional[float] = None

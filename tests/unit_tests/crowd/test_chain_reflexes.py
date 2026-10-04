@@ -81,6 +81,13 @@ class _Store:
     async def fetch_persona_tool_calls(self, population_id, symbol, day):
         return [c for c in getattr(self, "tool_calls", []) if c.simulation_date == day]
 
+    # Plan 019 stage 5: the words of the day, read back as tomorrow's feed.
+    async def append_persona_messages(self, messages):
+        self.messages = getattr(self, "messages", []) + list(messages)
+
+    async def fetch_persona_messages(self, population_id, symbol, start, end):
+        return [m for m in getattr(self, "messages", []) if start <= m.simulation_date <= end]
+
 
 async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())

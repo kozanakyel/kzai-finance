@@ -190,6 +190,7 @@ class CrowdRunORM(Base):
     heads_buy: Mapped[int] = mapped_column(Integer, nullable=False)
     heads_sell: Mapped[int] = mapped_column(Integer, nullable=False)
     heads_hold: Mapped[int] = mapped_column(Integer, nullable=False)
+    heads_asleep: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # stage 5
     headcount_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     crowd_implied_move_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -249,6 +250,7 @@ class PersonaDayORM(Base):
     evidence = mapped_column(JSONB, nullable=True)
     grounding_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     n_tool_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # stage 4
+    round: Mapped[str | None] = mapped_column(String(8), nullable=True)  # stage 5
     order_usd: Mapped[float] = mapped_column(Float, nullable=False)
     order_btc: Mapped[float] = mapped_column(Float, nullable=False)
     cash_after: Mapped[float] = mapped_column(Float, nullable=False)
@@ -334,4 +336,32 @@ class PersonaToolCallORM(Base):
     __table_args__ = (
         Index("ix_persona_tool_calls_run", "run_id"),
         Index("ix_persona_tool_calls_persona_date", "population_id", "persona_code", "simulation_date"),
+    )
+
+
+class PersonaMessageORM(Base):
+    """Append-only posts, DMs and group messages (plan 019 stage 5): the feed the next
+    round and the next day read. Words, never money."""
+
+    __tablename__ = "persona_messages"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    round: Mapped[str] = mapped_column(String(8), nullable=False)
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(6), nullable=False)
+    recipient: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    text: Mapped[str] = mapped_column(String(280), nullable=False)
+    reply_to: Mapped[_uuid.UUID | None] = mapped_column(SAUUID(as_uuid=True), nullable=True)
+    grounded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_messages_run", "run_id"),
+        Index("ix_persona_messages_population_date", "population_id", "simulation_date"),
     )

@@ -18,7 +18,9 @@ from core.crowd.aggregate import (
     update_market_maker,
     verdict_from_flow,
 )
+from core.crowd.attention import attention_from_traits, is_bored, look_probability, looks_today
 from core.crowd.calendar import run_mode, settled_day
+from core.crowd.messages import build_feed, group_members, messages_from_decision, social_from_traits, top_posts
 from core.crowd.income import apply_deposit, deposit_for, income_from_traits
 from core.crowd.reflexes import (
     ReflexFill,
@@ -41,6 +43,15 @@ from core.crowd.ledger import (
 )
 
 __all__ = [
+    "attention_from_traits",
+    "build_feed",
+    "group_members",
+    "is_bored",
+    "look_probability",
+    "looks_today",
+    "messages_from_decision",
+    "social_from_traits",
+    "top_posts",
     "ReflexFill",
     "apply_deposit",
     "apply_standing_orders",

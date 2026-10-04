@@ -107,6 +107,14 @@ def _reflex_line(record: CrowdRunRecord) -> str:
     )
 
 
+def _posts_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 5: the day's first posts, quoted; words never move the numbers."""
+    posts = list(record.payload.get("top_posts") or [])
+    if not posts:
+        return "no posts today" if record.payload.get("n_messages") is not None else "n/a"
+    return " · ".join(f"{p['code']} ({p['round']}): \"{p['text']}\"" for p in posts[:3])
+
+
 def compose_daily_mail(
     day: date,
     symbol: str,
@@ -137,6 +145,7 @@ def compose_daily_mail(
         subject = (
             f"{'WARN · ' if warn else ''}KZAI {symbol} {day} · {record.verdict.upper()} · "
             f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold}"
+            + (f"/asleep {record.heads_asleep}" if record.heads_asleep else "")
         )
         if record.trap_side != "none":
             subject += f" · {record.trap_side.replace('_', ' ')}"
@@ -158,11 +167,13 @@ def compose_daily_mail(
             f"Net flow {_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · "
             f"gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%",
             f"Heads buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · "
+            f"asleep {record.heads_asleep} · "
             f"herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · "
             f"capital {record.capital_herding if record.capital_herding is not None else 'n/a'} · "
             f"crowd equity {_usd(record.crowd_equity_usd)}",
             f"Rule check: {_rule_check(audit)}",
             f"Reflexes: {_reflex_line(record)}",
+            f"Said: {_posts_line(record)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
@@ -237,6 +248,7 @@ def compose_daily_mail(
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
             ("Rule check", _rule_check(audit)),
             ("Reflexes", _reflex_line(record)),
+            ("Said", _posts_line(record)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
             ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),

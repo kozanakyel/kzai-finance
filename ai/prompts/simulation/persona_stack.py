@@ -79,6 +79,15 @@ def build_decide_user_prompt(payload: dict) -> str:
     return json.dumps({block: payload.get(block) for block in DECIDE_INPUT_BLOCKS}, ensure_ascii=False)
 
 
+TALK_INPUT_BLOCKS: tuple[str, ...] = ("me", "group", "thread", "my_decision_today", "market")
+
+
+def build_talk_user_prompt(payload: dict) -> str:
+    """The evening group round (stage 5): who I am, which group, what was said today and
+    yesterday, what I did today, the market numbers I may cite. Blocks in fixed order."""
+    return json.dumps({block: payload.get(block) for block in TALK_INPUT_BLOCKS}, ensure_ascii=False)
+
+
 def build_repair_prompt(original_user_prompt: str, previous_answer: str, errors: list[str]) -> str:
     """The one repair turn: the same input, the person's last answer, and what the
     validator could not check. The answer must again be the full JSON object."""
@@ -107,8 +116,10 @@ def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: 
 __all__ = [
     "DECIDE_INPUT_BLOCKS",
     "LAYER_SEPARATOR",
+    "TALK_INPUT_BLOCKS",
     "assemble_system_prompt",
     "build_decide_user_prompt",
     "build_onboard_prompt",
     "build_repair_prompt",
+    "build_talk_user_prompt",
 ]

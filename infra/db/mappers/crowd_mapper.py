@@ -12,9 +12,10 @@ from core.domain.crowd import (
     PersonaOrder,
     PersonaRuleAudit,
     PersonaState,
+    PersonaMessage,
     PersonaToolCall,
 )
-from infra.db.models import CrowdRunAuditORM, CrowdRunORM, PersonaDayORM, PersonaORM, PersonaToolCallORM
+from infra.db.models import CrowdRunAuditORM, CrowdRunORM, PersonaDayORM, PersonaMessageORM, PersonaORM, PersonaToolCallORM
 
 
 # ── personas ────────────────────────────────────────────────────────────────
@@ -89,6 +90,7 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
         heads_buy=row.heads_buy,
         heads_sell=row.heads_sell,
         heads_hold=row.heads_hold,
+        heads_asleep=row.heads_asleep or 0,
         headcount_herding=row.headcount_herding,
         capital_herding=row.capital_herding,
         crowd_implied_move_pct=row.crowd_implied_move_pct,
@@ -135,6 +137,7 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "heads_buy": r.heads_buy,
         "heads_sell": r.heads_sell,
         "heads_hold": r.heads_hold,
+        "heads_asleep": r.heads_asleep,
         "headcount_herding": r.headcount_herding,
         "capital_herding": r.capital_herding,
         "crowd_implied_move_pct": r.crowd_implied_move_pct,
@@ -178,6 +181,7 @@ def persona_day_orm_to_domain(row: PersonaDayORM) -> PersonaDayRecord:
         cost_usd=row.cost_usd,
         deposit_usd=row.deposit_usd or 0.0,
         n_tool_calls=row.n_tool_calls or 0,
+        round=row.round,
     )
 
 
@@ -201,6 +205,7 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "evidence": [e.model_dump(mode="json", exclude_none=True) for e in d.decision.evidence] or None,
         "grounding_ok": d.decision.grounding_ok,
         "n_tool_calls": d.n_tool_calls,
+        "round": d.round,
         "order_usd": d.order.usd,
         "order_btc": d.order.btc,
         "cash_after": d.state_after.cash_usd,
@@ -282,4 +287,22 @@ def tool_call_domain_to_orm_dict(c: PersonaToolCall) -> dict:
         "symbol": c.symbol, "simulation_date": c.simulation_date, "called_at": c.called_at, "tool": c.tool,
         "arguments": c.arguments, "result": c.result, "ok": c.ok, "n_results": c.n_results,
         "n_dropped_after_close": c.n_dropped_after_close, "cost_usd": c.cost_usd,
+    }
+
+
+# ── persona_messages (plan 019 stage 5) ─────────────────────────────────────
+
+def message_orm_to_domain(row: PersonaMessageORM) -> PersonaMessage:
+    return PersonaMessage(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol,
+        simulation_date=row.simulation_date, round=row.round, sender=row.sender, kind=row.kind,
+        recipient=row.recipient, text=row.text, reply_to=row.reply_to, grounded=row.grounded, created_at=row.created_at,
+    )
+
+
+def message_domain_to_orm_dict(m: PersonaMessage) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol,
+        "simulation_date": m.simulation_date, "round": m.round, "sender": m.sender, "kind": m.kind,
+        "recipient": m.recipient, "text": m.text, "reply_to": m.reply_to, "grounded": m.grounded, "created_at": m.created_at,
     }

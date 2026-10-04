@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 from datetime import date, datetime, timedelta
 
 from ai.agents.simulation.persona_agent import PersonaAgent, PersonaCallResult
@@ -31,10 +32,11 @@ from ai.config.crowd_config import (
 )
 from ai.evaluation.checklist_audit import CURRENT_RULE_VERSION, audit_decision, audit_run
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
-from ai.prompts.simulation.persona_stack import assemble_system_prompt
+from ai.prompts.simulation.persona_stack import assemble_system_prompt, build_talk_user_prompt
 from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
+from ai.services.simulation.persona_talk_service import PersonaTalkService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import build_market_stats, latest_rsi
 from ai.services.crowd.persona_homes import (
@@ -55,7 +57,15 @@ from core.crowd import (
     apply_deposit,
     apply_order,
     apply_standing_orders,
+    attention_from_traits,
     belief_balance,
+    build_feed,
+    group_members,
+    is_bored,
+    looks_today,
+    messages_from_decision,
+    social_from_traits,
+    top_posts,
     crowd_implied_move_pct,
     deposit_for,
     disarm_reflex,
@@ -77,11 +87,12 @@ from core.crowd import (
 from core.domain.crowd import (
     CrowdRunAudit,
     CrowdRunRecord,
-    JUDGEMENT_TRIGGER,
     MarketMakerBook,
     OrderSide,
     Persona,
     PersonaDayRecord,
+    PersonaDecision,
+    PersonaMessage,
     PersonaState,
     ReadDepth,
 )
@@ -236,6 +247,7 @@ def build_judgement_payload(
     feed: list[dict] | None = None,
     experience: list[str] | None = None,
     tool_results: list[dict] | None = None,
+    bored: bool = False,
 ) -> dict:
     """The ten-block user message of the ``decide`` task (plan 019 stage 3). The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
@@ -253,6 +265,7 @@ def build_judgement_payload(
             "patience_days": traits.get("patience_days"),
             "leverage": traits.get("leverage"),
             "cooling_off": state.losing_streak >= 2,
+            "bored": bored,                     # stage 5: more quiet days than my patience
             "sizes": traits.get("sizes"),
             "friends": social.get("friends") or {},
             "tools": traits.get("tools"),
@@ -278,6 +291,7 @@ class JudgementStack:
         self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
         self.common = load_common()
         self.task = load_task("decide")
+        self.tasks = {"decide": self.task, "talk": load_task("talk")}
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:
@@ -291,12 +305,12 @@ class JudgementStack:
             and persona.archetype in JUDGEMENT_ARCHETYPES
         )
 
-    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None) -> str:
+    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide") -> str:
         home = self.homes[persona.persona_code]
         card = self.card_overrides.get(persona.persona_code, home.card)
         return assemble_system_prompt(
             self.common, load_archetype_base(persona.archetype),
-            load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.task,
+            load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.tasks[task],
         )
 
 
@@ -488,7 +502,7 @@ def build_analyst_payload(
             "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
             "crowd_equity_usd": record.crowd_equity_usd, "flow_ratio": record.flow_ratio,
             "activity_ratio": record.activity_ratio, "heads_buy": record.heads_buy,
-            "heads_sell": record.heads_sell, "heads_hold": record.heads_hold,
+            "heads_sell": record.heads_sell, "heads_hold": record.heads_hold, "heads_asleep": record.heads_asleep,
             "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
             "verdict": record.verdict, "verdict_margin": record.verdict_margin,
             # flow_ratio / verdict_margin, precomputed so the note can state
@@ -520,6 +534,8 @@ def build_analyst_payload(
         ],
         # Plan 019 stage 3: what the awake people thought, beside what their money did.
         "belief": record.payload.get("belief"),
+        # Plan 019 stage 5: what they said, in their words.
+        "top_posts": list(record.payload.get("top_posts") or []),
         "yesterday": (
             {"date": previous.simulation_date.isoformat(), "verdict": previous.verdict,
              "net_flow_usd": previous.net_flow_usd, "heads_buy": previous.heads_buy,
@@ -567,6 +583,73 @@ async def narrate_day(
     return narrative, cost
 
 
+# ── the evening group round (plan 019 stage 5) ───────────────────────────────
+
+EVENING_SPEAKERS_PER_GROUP = 3
+
+
+def talk_service_factory(persona: Persona, stack) -> PersonaTalkService:
+    """The ``talk`` service for one person: their decide model, the stack with the talk task.
+    Module-level so hermetic tests replace it; the evening round is otherwise a paid call."""
+    config = AI_SETTINGS.persona_config(persona.model_key)
+    if persona.reasoning_effort:
+        config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+    return PersonaTalkService(config, stack.system_prompt(persona, task="talk"))
+
+
+async def _evening_round(
+    population_id: str,
+    day: date,
+    personas: list[Persona],
+    judging: set[str],
+    results: dict[str, PersonaCallResult],
+    asleep: dict[str, PersonaCallResult],
+    socials: dict,
+    stack,
+    messages: list[PersonaMessage],
+    market: dict,
+    warnings: list[str],
+    service_factory=None,
+) -> float:
+    """After the close, up to ``EVENING_SPEAKERS_PER_GROUP`` awake members of each group
+    (seeded choice) write one message each with the ``talk`` task. Words only; appended to
+    ``messages`` as ``kind="group"`` for tomorrow's feed. Returns the estimated cost."""
+    if not judging or stack is None:
+        return 0.0
+    by_code = {p.persona_code: p for p in personas}
+    groups = group_members({c: socials.get(c) for c in judging})
+    todays_posts = [m for m in messages if m.kind == "post"]
+    cost = 0.0
+    for group, members in groups.items():
+        awake = [c for c in members if c in results and c not in asleep and not results[c].decision.is_fallback]
+        rng = random.Random(f"{population_id}:{day.isoformat()}:{group}")
+        speakers = sorted(rng.sample(awake, min(EVENING_SPEAKERS_PER_GROUP, len(awake))))
+        thread = [{"from": m.sender, "text": m.text, "when": "today" if m.kind == "post" else "yesterday"}
+                  for m in todays_posts if m.sender in members]
+        for code in speakers:
+            p = by_code[code]
+            decision = results[code].decision
+            payload = {
+                "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+                "group": {"name": group, "members": members},
+                "thread": thread,
+                "my_decision_today": {"action": decision.action.value, "read": decision.read,
+                                      "read_note": decision.read_note, "journal": decision.journal},
+                "market": market,
+            }
+            try:
+                service = (service_factory or (lambda person: talk_service_factory(person, stack)))(p)
+                reply = await service.execute(build_talk_user_prompt(payload))
+                usage = service.last_usage() if hasattr(service, "last_usage") else {}
+                cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+                messages.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
+                                               recipient=group, text=reply.text))
+                thread.append({"from": code, "text": reply.text, "when": "tonight"})
+            except Exception as exc:  # noqa: BLE001 - a silent member is not a lost day
+                logger.info({"message": "persona_talk_skipped", "persona": code, "group": group, "error": str(exc)[:160]})
+    return round(cost, 6)
+
+
 # ── the chain ────────────────────────────────────────────────────────────────
 
 @traceable(run_type="chain", name="population", tags=["crowd"], process_inputs=drop_store,
@@ -599,7 +682,7 @@ def _crowd_day_summary(record):
         "verdict": record.verdict, "verdict_margin": record.verdict_margin, "trap_side": record.trap_side,
         "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
         "flow_ratio": record.flow_ratio, "activity_ratio": record.activity_ratio,
-        "heads": {"buy": record.heads_buy, "sell": record.heads_sell, "hold": record.heads_hold},
+        "heads": {"buy": record.heads_buy, "sell": record.heads_sell, "hold": record.heads_hold, "asleep": record.heads_asleep},
         "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
         "market_maker": record.market_maker.model_dump(),
         "n_personas": record.n_personas, "n_fallback": record.n_fallback,
@@ -697,9 +780,42 @@ async def run_crowd_day(
             fills[p.persona_code] = PersonaCallResult(fill.decision, "", 0.0, 0, 0, 0.0)
         states_before[p.persona_code] = state
 
+    # Plan 019 stage 5: who looks today. A seeded draw per person and day; a losing
+    # position, a big move or boredom raise the odds. Asleep = HOLD, no call, no input.
+    abs_move = abs(market.get("price_change_24h_pct") or 0.0)
+    asleep: dict[str, PersonaCallResult] = {}
+    bored: dict[str, bool] = {}
+    for p in personas:
+        code = p.persona_code
+        if code not in judging or code in fills:
+            continue
+        state = states_before[code]
+        bored[code] = is_bored(state, p.traits)
+        if not looks_today(population_id, code, day, attention_from_traits(p.traits), state, abs_move, p.traits):
+            asleep[code] = PersonaCallResult(
+                PersonaDecision(trigger="none", action=OrderSide.HOLD, order_source="asleep", asleep=True,
+                                prompt_version="019", journal=""),
+                "", 0.0, 0, 0, 0.0,
+            )
+    socials = {p.persona_code: social_from_traits(p.traits) for p in personas}
+    rounds = {p.persona_code: str(p.traits.get("round") or "B") for p in personas if p.persona_code in judging}
+    yesterday_messages: list[PersonaMessage] = []
+    if judging:
+        try:
+            yesterday_messages = await store.fetch_persona_messages(
+                population_id, symbol, day - timedelta(days=1), day - timedelta(days=1)
+            )
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Yesterday's messages could not be read: {exc!r}")
+
+    def judgement_payload(p: Persona, feed: list[dict] | None) -> dict:
+        return build_judgement_payload(
+            p, states_before[p.persona_code], market, sentiment, digest, feed=feed, bored=bored.get(p.persona_code, False),
+        )
+
     payloads = {
         p.persona_code: (
-            build_judgement_payload(p, states_before[p.persona_code], market, sentiment, digest)
+            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], [], yesterday_messages))
             if p.persona_code in judging
             else build_persona_payload(
                 p, states_before[p.persona_code], market, sentiment, digest,
@@ -730,38 +846,64 @@ async def run_crowd_day(
         searcher = _live_searcher() if mode == "live" else None
         budget = SearchBudget()
         for p in personas:
-            if p.persona_code not in judging or p.persona_code in fills:
+            if p.persona_code not in judging or p.persona_code in fills or p.persona_code in asleep:
                 continue
             tools = tools_of(p)
             snapshot = ToolSnapshot(
-                day=day, digest=digest, prices=prices, my_days=my_days.get(p.persona_code, []), feed=None,
+                day=day, digest=digest, prices=prices, my_days=my_days.get(p.persona_code, []),
+                feed=payloads[p.persona_code].get("feed"),
                 tools=tools, live=mode == "live", searcher=searcher,
                 stored_searches=stored_searches.get(p.persona_code, {}), search_budget=budget,
             )
             runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
-            schemas[p.persona_code] = tool_schemas(tools, has_feed=False)
+            schemas[p.persona_code] = tool_schemas(tools, has_feed=True)
 
-    # ── the only paid step: N persona calls, no DB session open ──────────────
+    # ── the only paid step: the persona calls in two rounds, no DB session open ──
+    # Round A (the early movers) decides first; its posts and DMs reach Round B the
+    # same day. Everyone else, checklist people included, is Round B.
     sem = asyncio.Semaphore(concurrency or AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
-    asked = [p for p in personas if p.persona_code not in fills]
-    agents = {
-        p.persona_code: (
-            PersonaAgent(p, system_prompt=stack.system_prompt(p), judgement=True,
-                         tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
-            if p.persona_code in judging else PersonaAgent(p)
-        )
-        for p in asked
-    }
+    asked = [p for p in personas if p.persona_code not in fills and p.persona_code not in asleep]
+    round_a = [p for p in asked if p.persona_code in judging and rounds.get(p.persona_code) == "A"]
+    round_b = [p for p in asked if p not in round_a]
+    messages: list[PersonaMessage] = []
 
-    async def one(code: str):
-        async with sem:
-            return code, await agents[code].run(payloads[code])
+    def make_agent(p: Persona) -> PersonaAgent:
+        if p.persona_code in judging:
+            return PersonaAgent(p, system_prompt=stack.system_prompt(p), judgement=True,
+                                tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
+        return PersonaAgent(p)
+
+    async def run_round(people: list[Persona], round_name: str) -> dict[str, PersonaCallResult]:
+        agents = {p.persona_code: make_agent(p) for p in people}
+
+        async def one(code: str):
+            async with sem:
+                return code, await agents[code].run(payloads[code])
+
+        out = dict(await asyncio.gather(*(one(p.persona_code) for p in people)))
+        for agent in agents.values():
+            await agent.aclose()
+        for p in people:
+            if p.persona_code in judging:
+                friends = (socials[p.persona_code].friends if socials[p.persona_code] else {}).keys()
+                messages.extend(messages_from_decision(p.persona_code, out[p.persona_code].decision, round_name, day, friends))
+        return out
 
     started = datetime.utcnow()
-    results = dict(await asyncio.gather(*(one(p.persona_code) for p in asked)))
+    results = await run_round(round_a, "A")
+    round_a_messages = list(messages)
+    for p in round_b:
+        if p.persona_code in judging:
+            feed = build_feed(p.persona_code, socials[p.persona_code], round_a_messages, yesterday_messages)
+            payloads[p.persona_code] = judgement_payload(p, feed)
+            if p.persona_code in runners:
+                runners[p.persona_code].snap.feed = feed
+    results.update(await run_round(round_b, "B"))
     results.update(fills)
-    for agent in agents.values():
-        await agent.aclose()
+    results.update(asleep)
+    talk_cost = await _evening_round(
+        population_id, day, personas, judging, results, asleep, socials, stack, messages, market, warnings,
+    )
 
     # ── ledger ──────────────────────────────────────────────────────────────
     run_id_record = CrowdRunRecord(
@@ -791,6 +933,8 @@ async def run_crowd_day(
                 cost_usd=round(call.cost_usd + sum(c.cost_usd for c in (runners[p.persona_code].calls if p.persona_code in runners else [])), 6),
                 deposit_usd=deposits[p.persona_code],
                 n_tool_calls=len(runners[p.persona_code].calls) if p.persona_code in runners else 0,
+                round=(rounds.get(p.persona_code) if p.persona_code in judging and p.persona_code not in fills
+                       and p.persona_code not in asleep else None),
             )
         )
 
@@ -833,6 +977,7 @@ async def run_crowd_day(
             "n_personas": len(personas),
             "n_called": len(asked) - n_fallback,
             "n_fallback": n_fallback,
+            "heads_asleep": len(asleep),
             "n_reflex_orders": len(reflex_fills),
             "deposits_usd": round(sum(deposits.values()), 2),
             **flows,
@@ -845,7 +990,7 @@ async def run_crowd_day(
             "market_maker": book,
             "forced_flows": matrix,
             "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
-            "cost_usd": round(sum(d.cost_usd for d in day_records), 6),
+            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost, 6),
             "warnings": warnings,
             "payload": {
                 "market": market,
@@ -856,6 +1001,8 @@ async def run_crowd_day(
                 "belief": beliefs,
                 "n_judgement": len(judging),
                 "n_tool_calls": sum(len(r.calls) for r in runners.values()),
+                "n_messages": len(messages),
+                "top_posts": top_posts(messages),
                 "n_searches": sum(1 for r in runners.values() for c in r.calls if c.tool == "web_search" and c.ok),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
@@ -897,6 +1044,16 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001 - the run is stored; the calls are telemetry for replays
             logger.warning("crowd_tool_calls_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
 
+    # Plan 019 stage 5: the day's words, appended after the run; a failure is a warning.
+    if messages:
+        try:
+            await store.append_persona_messages([
+                m.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
+                for m in messages
+            ])
+        except Exception as exc:  # noqa: BLE001 - words are telemetry for tomorrow's feed
+            logger.warning("crowd_messages_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+
     # Plan 019 stage 0: derived, so it is written after the run and never sinks it.
     try:
         audit = audit_day(record, personas, day_records, payloads)
@@ -909,10 +1066,10 @@ async def run_crowd_day(
         logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     logger.info(
-        "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d "
-        "reflex=%d deposits=%.0f belief=%s fallback=%d cost=$%.4f",
+        "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d asleep=%d "
+        "reflex=%d deposits=%.0f belief=%s messages=%d fallback=%d cost=$%.4f",
         symbol, day, mode, record.verdict, record.net_flow_usd, record.gross_flow_usd,
-        record.heads_buy, record.heads_sell, record.heads_hold, record.n_reflex_orders,
-        record.deposits_usd, record.belief_balance, n_fallback, record.cost_usd,
+        record.heads_buy, record.heads_sell, record.heads_hold, record.heads_asleep, record.n_reflex_orders,
+        record.deposits_usd, record.belief_balance, len(messages), n_fallback, record.cost_usd,
     )
     return record

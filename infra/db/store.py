@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaMessage, PersonaToolCall
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine
@@ -248,4 +248,24 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_tool_calls(population_id, symbol, day)
+        return rows
+
+    # ── Plan 019 stage 5: messages ──────────────────────────────────────────
+
+    async def append_persona_messages(self, messages: Iterable[PersonaMessage]) -> None:
+        await self._ensure_initialized()
+        items = list(messages)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_messages(items)
+
+    async def fetch_persona_messages(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaMessage]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
         return rows
