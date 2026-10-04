@@ -5,7 +5,7 @@
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
 - `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
 - `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
-- `docs/` — direction and product docs: `ROADMAP.md`, `VALUE_PROPOSITION_CANVAS.md`, and numbered step-plans under `docs/plans/` (see `docs/README.md`).
+- `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem paper under `docs/paper/`.
 
 ## Layer Dependency Direction
 ```text
@@ -20,7 +20,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **The crowd:** 36 named personas with wallets read their own slice of the paper, each returns one order, `core/crowd/` applies it and computes the verdict, the market-maker book and the payoff matrix; the analyst note explains the numbers afterwards. Stored append-only in `crowd_runs` / `persona_days`.
 - **Surfaces:** the Streamlit app (Today / Record / People) and the read-only API (`api/`), both over `app/queries.py` (the Streamlit cache wrapper is `app/services.py`). The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
 
-The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
+The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sync`, `personas-show`, `personas-onboard`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
@@ -42,12 +42,19 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`,
 17. **LangSmith spans form one tree per symbol-day.** `scripts/daily_run.py::run_symbol_one` is the root (`daily_run`); steps, `crowd_day`, each `persona <code>` and `analyst_note` hang under it, and every `llm` span calls `infra/libs/tracing.py::report_llm_usage` so tokens and cost show per call. New entry points get `@traceable` with `process_inputs=drop_store`; free-tier tests run with tracing disabled (`tests/conftest.py`).
 
 ## Crowd Invariants
+- **Every run is audited (plan 019 stage 0).** `ai/evaluation/checklist_audit.py` checks each decision against a frozen rule table on the exact input and counts who could buy or sell at all; the chain upserts it to `crowd_run_audits` after the run is stored, and the mail, app and API print `CrowdRunAudit.summary()` beside the head count. A failed audit never sinks a run (`scripts/backfill_crowd_run_audits.py` fills gaps). Rule versions are frozen: add one, never edit one.
 - **No language model votes on the verdict.** The verdict is `core/crowd/aggregate.py::verdict_from_flow` over ledgered orders; the analyst note explains it afterwards and never feeds back.
+- **Belief is reported beside the verdict, never in it (plan 019 stage 3).** Every judging person returns a `read` whatever their wallet; `core/crowd/aggregate.py::belief_balance` rolls it into `belief_balance` / `pent_up_buy_usd` / `pent_up_sell_usd` on the run. A bullish crowd with a bearish verdict is a finding, not a bug.
+- **Evidence or HOLD.** A judgement answer whose quotes are not in the person's pages or whose numbers are not in their input is repaired once, then recorded as a flagged HOLD (`grounding_ok = False`). The validator is `ai/agents/simulation/decision_validator.py`; its leniency is on form, never on substance.
 - **Every order passes the ledger.** `core/crowd/ledger.py` applies archetype caps, fees and state updates; an agent returns a decision, never money.
+- **Reflexes run before anyone is asked (plan 019 stage 2).** `core/crowd/reflexes.py` evaluates each person's own stop, target, rebalancing band and DCA schedule on the marked wallet; the first that applies is the day's order (`order_source` = `reflex` / `schedule`), the model is not called, and an exit re-arms only after P&L crosses back over its level. `core/crowd/income.py` adds scheduled deposits first; they are disclosed (`deposits_usd`) and never counted as flow or P&L. The payoff matrix reads these same standing orders per person.
+- **Words travel along edges; money never does (plan 019 stage 5).** A post reaches the people who follow its author, a DM its named friend, a group message the group — next day, or the same day from Round A to Round B (`core/crowd/messages.py`). Who looks today is a seeded draw (`core/crowd/attention.py`); an asleep person is a HOLD with `order_source="asleep"`, no call, and is counted in `heads_asleep`, never hidden. The evening group round (`PersonaTalkService`) produces `persona_messages` rows only — it cannot place an order.
+- **Memory is facts first, beliefs second, and neither touches the ledger (plan 019 stage 6).** `core/crowd/experience.py` computes a person's `my_experience` from their own stored rows (numbers only from the ledger; no history = `null`). Sunday's `reflect` writes one to three beliefs, each kept only if it names one of those facts verbatim (`beliefs_grounded`); they go to `persona_beliefs` (append-only) and into the prompt stack's beliefs layer. Caps, sizes and reflexes come from the yaml and the archetype spec — a belief can never change them.
 - **Nullable statistics stay `None`.** `unrealized_pnl_pct`, `capital_herding`, correlations below 3 days — render `n/a`, never 0.
 
 ## Process
 - New crowd behaviour: spec in `core/crowd/` (pure) first, then the prompt in `ai/prompts/simulation/persona_prompts.py`, then the agent; the daily numbers must never depend on a model call succeeding.
+- **A person is a folder (plan 019 stage 1).** `ai/prompts/simulation/personas/<population>/<CODE>/` holds `persona.yaml`, `card.md`, `voice.md`; `main.py personas-sync --apply` upserts it into `personas`. Change a person by editing the folder in a reviewed diff, never by writing the row. `btc-v1` folders must stay equal to what `build_population` mints; `btc-v2` is the 38-person folder-minted population.
 - Symbols are always Binance style (`BTCUSDT`); convert with `utils/symbols.py`.
 
 ## Cloud Sessions (Claude Code on the web)

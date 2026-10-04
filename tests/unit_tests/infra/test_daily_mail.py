@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
-from core.domain.crowd import CrowdRunRecord, ForcedFlow, MarketMakerBook
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
 from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
 
 pytestmark = pytest.mark.free
@@ -50,6 +50,18 @@ def test_result_subject_carries_verdict_heads_and_trap_side():
     # HTML is escaped, the dollar amount survives verbatim, and the trap side reads as words
     assert "&lt;position&gt;" in mail.html and "<position>" not in mail.html
     assert "~$295.98M" in mail.html and "shorts exposed" in mail.html
+
+
+def test_asleep_heads_and_posts_are_in_the_subject_and_the_body():
+    """Plan 019 stage 5: who did not look is counted, never hidden; the day's words are quoted."""
+    record = _record(heads_asleep=13, heads_hold=23, payload={**_record().payload, "n_messages": 2,
+                     "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Adding. Don't fade this."}]})
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
+    assert "buy/sell/hold 0/0/23/asleep 13 · shorts exposed" in mail.subject
+    assert "asleep 13" in mail.text and "Said: FOMO-03 (A): \"Adding. Don't fade this.\"" in mail.text
+    assert "Adding. Don&#x27;t fade this." in mail.html or "Adding. Don't fade this." in mail.html
+    quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
+    assert "/asleep" not in quiet.subject and "Said: n/a" in quiet.text, "a run before stage 5 says n/a, not silence"
 
 
 def test_verdict_line_prints_the_magnitude_not_the_margin_alone():
@@ -106,3 +118,36 @@ async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
     assert await send_daily_mail(mail, ResendService(api_key="re_x")) is None
     monkeypatch.setattr(settings_module.settings, "daily_mail_to", "someone@example.org")
     assert await send_daily_mail(mail, ResendService(api_key="")) is None
+
+
+def test_reflex_fills_and_deposits_are_printed_as_what_they_are():
+    """Plan 019 stage 2: orders no model placed, and new cash, beside the heads."""
+    quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
+    assert "Reflexes: no standing order fired · no deposits" in quiet.text
+    rec = _record(n_reflex_orders=2, deposits_usd=1234.6, payload={
+        **_record().payload,
+        "reflex_fills": [{"code": "FOMO-03", "name": "take_profit", "source": "reflex", "side": "SELL", "usd": -4200.0},
+                         {"code": "METH-01", "name": "dca", "source": "schedule", "side": "BUY", "usd": 900.0}],
+    })
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec)
+    assert "Reflexes: 2 standing-order fill(s): FOMO-03 take_profit -$4,200, METH-01 dca +$900 · deposits $1,235" in mail.text
+    assert ">Reflexes</td>" in mail.html
+    assert mail.subject == quiet.subject, "reflexes never change the verdict line"
+
+
+def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
+    """Plan 019 stage 0: the share of the day a fixed rule table reproduces, and who
+    could trade at all, printed next to the head count."""
+    record = _record()
+    audit = CrowdRunAudit(
+        run_id=record.run_id, population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY,
+        rule_version="018", n_people=36, n_evaluated=36, n_match=36, match_share=1.0,
+        n_can_buy=28, n_can_sell=36, cash_share=0.4795,
+    )
+    with_audit = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record, audit)
+    assert "Rule check: rule table reproduces 36/36 decisions (100%) · checklist 018" in with_audit.text
+    assert "cash 48% of equity" in with_audit.text
+    assert ">Rule check</td>" in with_audit.html and "could buy 28/36 · could sell 36/36" in with_audit.html
+    without = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
+    assert "Rule check: not computed for this run" in without.text
+    assert without.subject == with_audit.subject, "the audit never changes the verdict line"

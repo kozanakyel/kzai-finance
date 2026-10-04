@@ -1,0 +1,45 @@
+code: CAUT-01
+archetype: cautious_investor
+subtype: capital_preserver
+model: groq:openai/gpt-oss-20b
+backstory: 55, civil servant, would rather miss the move than take the drawdown.
+traits:
+  loss_tolerance_pct: 7.7
+  patience_days: 16
+  leverage: 1.0
+  wealth_rank_in_cohort: 1
+wallet:
+  initial_cash_usd: 71889.23
+  initial_btc_fraction: 0.322
+reads:
+  macro_economic: full
+  regulatory_political: headlines
+  geopolitical_global: headlines
+sees_whale_alert: true
+sees_retail_chatter: false
+reflexes:
+  stop_loss_pct: 7.7
+  stop_sell_pct: 50.0
+  take_profit_sell_pct: 50.0
+  rebalance:
+    target_btc_weight: 0.35
+    band: 0.08
+sizes:
+  buy:
+    light: 2.0
+    normal: 5.0
+    heavy: 10.0
+  sell:
+    light: 5.0
+    normal: 12.0
+    heavy: 25.0
+attention:
+  base: 0.5
+  big_move: 0.9
+  move_pct: 3.0
+round: B
+social:
+  follows: []
+  friends: {}
+  groups:
+  - cautious-circle

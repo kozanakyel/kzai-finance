@@ -1,0 +1,19 @@
+code: SPEC-02
+archetype: speculator
+subtype: breakout_trader
+model: openai:gpt-5-nano
+reasoning_effort: low
+backstory: 35, ex-poker player, binary conviction, tight stops.
+traits:
+  loss_tolerance_pct: 3.1
+  patience_days: 1
+  leverage: 2.9
+  wealth_rank_in_cohort: 2
+wallet:
+  initial_cash_usd: 258951.17
+  initial_btc_fraction: 0.009
+reads:
+  technical_trading: full
+  market_analysis: full
+sees_whale_alert: true
+sees_retail_chatter: false

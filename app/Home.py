@@ -13,7 +13,7 @@ import streamlit as st
 
 from app.components.ui import page_setup, trap_badge, verdict_badge, zero_cost_footer
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     crowd_days,
     get_crowd_runs,
@@ -21,6 +21,7 @@ from app.services import (
     verdict_line,
 )
 
+POPULATION = active_population()
 page_setup("Home", "🧭")
 
 st.title("KZAI Finance")
@@ -30,12 +31,12 @@ st.caption(
     "record scores against what the market actually did."
 )
 
-runs = get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+runs = get_crowd_runs(POPULATION, DEFAULT_SYMBOL)
 latest = newest_run(runs)
 
 if latest is None:
     st.info(
-        f"No crowd run stored yet for **{DEFAULT_SYMBOL}** / population **{DEFAULT_POPULATION}**. "
+        f"No crowd run stored yet for **{DEFAULT_SYMBOL}** / population **{POPULATION}**. "
         "The daily pipeline (`scripts/daily_run.py`) writes the first one; this app never spends."
     )
 else:

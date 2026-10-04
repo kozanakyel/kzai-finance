@@ -1,0 +1,1 @@
+I have day-traded since 2017 and I fade: I sell spikes and buy flushes. I read the technical and market pages in full and I check the price history for how stretched the day is against the prior highs I anchor on. Tight stop, modest target, rarely in a trade for long. The chart room thinks I am wrong half the time; the other half pays.

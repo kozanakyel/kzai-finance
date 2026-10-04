@@ -1,6 +1,7 @@
 """Groq implementation of chat completion service interface."""
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import AsyncIterator
 from typing import Any
@@ -10,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from core.config.settings import settings
 from core.llm.enums import GroqModelEnums
-from core.llm.interfaces import IChatCompletionModel
+from core.llm.interfaces import IChatCompletionModel, ToolTurn
 
 
 class GroqCompoundResult(BaseModel):
@@ -90,6 +91,50 @@ class GroqService(IChatCompletionModel):
         response = await self.client.chat.completions.create(**kwargs)
         self._usage = self._normalize_usage(getattr(response, "usage", None))
         return (response.choices[0].message.content or "").strip()
+
+    async def create_tool_turn(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        model: str | None = None,
+        max_tokens: int = 4096,
+        response_format: Any | None = None,
+        temperature: float = 0.7,
+        reasoning_effort: str | None = None,
+    ) -> ToolTurn:
+        """Plan 019 stage 4: one chat-completions turn with function tools over a transcript.
+        Groq's JSON mode cannot be combined with tools on every model, so the response
+        format is only sent when no tools are offered."""
+        kwargs: dict[str, Any] = dict(
+            model=model or self.default_model,
+            messages=messages,
+            max_completion_tokens=max_tokens,
+            temperature=temperature,
+        )
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = "auto"
+        elif response_format is not None:
+            kwargs["response_format"] = response_format
+        response = await self.client.chat.completions.create(**kwargs)
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
+        choice = response.choices[0]
+        message = choice.message
+        calls = []
+        for tc in getattr(message, "tool_calls", None) or []:
+            try:
+                arguments = json.loads(tc.function.arguments or "{}")
+            except json.JSONDecodeError:
+                arguments = {"_raw": tc.function.arguments}
+            calls.append({"id": tc.id, "name": tc.function.name, "arguments": arguments})
+        assistant = {"role": "assistant", "content": message.content or ""}
+        if calls:
+            assistant["tool_calls"] = [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"], ensure_ascii=False)}}
+                for c in calls
+            ]
+        return ToolTurn(content=(message.content or "").strip(), tool_calls=calls,
+                        finish_reason=choice.finish_reason or "stop", assistant_message=assistant)
 
     async def stream_chat_completion(
         self,

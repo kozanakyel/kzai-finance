@@ -1,0 +1,22 @@
+code: FOMO-07
+archetype: fomo_trader
+subtype: etf_wave_newcomer
+model: groq:openai/gpt-oss-120b
+backstory: 38, marketing lead, hates missing what everyone is talking about.
+traits:
+  loss_tolerance_pct: 7.4
+  patience_days: 3
+  leverage: 2.5
+  wealth_rank_in_cohort: 7
+  chase_sentiment: 0.39
+  chase_min_move_pct: 0.59
+  take_profit_pct: 7.01
+  max_buy_pct: 42.17
+wallet:
+  initial_cash_usd: 56487.28
+  initial_btc_fraction: 0.252
+reads:
+  social_pulse: full
+  market_analysis: headlines
+sees_whale_alert: true
+sees_retail_chatter: true

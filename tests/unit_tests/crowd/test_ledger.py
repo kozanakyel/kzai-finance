@@ -156,3 +156,22 @@ def test_personal_spec_only_tightens_the_buy_cap() -> None:
     _, order = apply_order(state, decision, 80_000.0, tight, date(2026, 9, 30))
     assert order.executed_pct == 55.0 and order.capped
     assert order.usd == pytest.approx(5_500.0)
+
+
+def test_order_capacity_says_who_can_place_an_order_at_all() -> None:
+    """Plan 019 stage 0: eight FOMO traders held under $6 on 2026-09-30 and could
+    decide BUY every day without being able to buy."""
+    from core.crowd import order_capacity
+
+    broke = initial_state(_persona(5.0, 0.0), 50_000)
+    assert order_capacity(broke, SPEC, 50_000) == (False, False)
+    all_in = initial_state(_persona(10_000, 1.0), 50_000)
+    assert order_capacity(all_in, SPEC, 50_000) == (False, True)
+    mixed = initial_state(_persona(10_000, 0.5), 50_000)
+    assert order_capacity(mixed, SPEC, 50_000) == (True, True)
+    # The person's own cap counts: 90% of $6 clears $5, 40% does not.
+    six = initial_state(_persona(6.0, 0.0), 50_000)
+    assert order_capacity(six, SPEC, 50_000) == (True, False)
+    assert order_capacity(six, personal_spec(SPEC, {"max_buy_pct": 40}), 50_000) == (False, False)
+    with pytest.raises(ValueError):
+        order_capacity(mixed, SPEC, 0)

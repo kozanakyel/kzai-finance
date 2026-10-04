@@ -59,6 +59,7 @@ if str(REPO_ROOT) not in sys.path:
 # manual one behave identically.
 os.chdir(REPO_ROOT)
 
+from ai.config.crowd_config import DEFAULT_POPULATION_ID  # noqa: E402
 from core.config.settings import settings  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 from infra.libs.logger import get_logger  # noqa: E402
@@ -123,7 +124,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--population",
-        default="btc-v1",
+        default=DEFAULT_POPULATION_ID,
         help="Crowd population id; minted on first use (default: %(default)s)",
     )
     parser.add_argument("--seed", type=int, default=42, help="Population seed if it has to be minted")
@@ -356,8 +357,16 @@ async def mail_results(
         except Exception as exc:  # noqa: BLE001 - still send the failure mail
             logger.error("daily_mail could not load the crowd run for %s: %r", symbol, exc)
             record = None
+        audit = None
+        if record is not None:
+            try:   # plan 019 stage 0; a missing audit prints "not computed"
+                audits = await store.fetch_crowd_run_audits(population_id, symbol, target_date, target_date)
+                mine_audits = [a for a in audits if a.run_id == record.run_id]
+                audit = max(mine_audits, key=lambda a: a.computed_at) if mine_audits else None
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("daily_mail could not load the run audit for %s: %r", symbol, exc)
         try:
-            content = compose_daily_mail(target_date, symbol, mine, record)
+            content = compose_daily_mail(target_date, symbol, mine, record, audit)
         except Exception as exc:  # noqa: BLE001
             logger.error("daily_mail compose FAILED for %s: %r", symbol, exc)
             continue

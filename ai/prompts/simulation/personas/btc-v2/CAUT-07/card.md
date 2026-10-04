@@ -1,0 +1,1 @@
+I am an architect with a young family and I look at this maybe twice a week. The money is what I can forget about and a little more of my pay joins it every week. I only sell on a drawdown that would keep me up at night. Macro and regulatory as headlines, nothing more. My neighbour CAUT-08 and I compare notes over the fence.

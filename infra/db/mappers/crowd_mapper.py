@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
     MarketMakerBook,
@@ -9,9 +10,21 @@ from core.domain.crowd import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaOrder,
+    PersonaRuleAudit,
     PersonaState,
+    PersonaBelief,
+    PersonaMessage,
+    PersonaToolCall,
 )
-from infra.db.models import CrowdRunORM, PersonaDayORM, PersonaORM
+from infra.db.models import (
+    CrowdRunAuditORM,
+    CrowdRunORM,
+    PersonaBeliefORM,
+    PersonaDayORM,
+    PersonaMessageORM,
+    PersonaORM,
+    PersonaToolCallORM,
+)
 
 
 # ── personas ────────────────────────────────────────────────────────────────
@@ -32,6 +45,9 @@ def persona_orm_to_domain(row: PersonaORM) -> Persona:
         initial_cash_usd=row.initial_cash_usd,
         initial_btc_fraction=row.initial_btc_fraction,
         created_at=row.created_at,
+        subtype=row.subtype,
+        home_path=row.home_path,
+        card_hash=row.card_hash,
     )
 
 
@@ -51,6 +67,9 @@ def persona_domain_to_orm_dict(p: Persona) -> dict:
         "initial_cash_usd": p.initial_cash_usd,
         "initial_btc_fraction": p.initial_btc_fraction,
         "created_at": p.created_at,
+        "subtype": p.subtype,
+        "home_path": p.home_path,
+        "card_hash": p.card_hash,
     }
 
 
@@ -68,6 +87,8 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
         n_personas=row.n_personas,
         n_called=row.n_called,
         n_fallback=row.n_fallback,
+        n_reflex_orders=row.n_reflex_orders or 0,
+        deposits_usd=row.deposits_usd or 0.0,
         buy_usd=row.buy_usd,
         sell_usd=row.sell_usd,
         net_flow_usd=row.net_flow_usd,
@@ -78,11 +99,15 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
         heads_buy=row.heads_buy,
         heads_sell=row.heads_sell,
         heads_hold=row.heads_hold,
+        heads_asleep=row.heads_asleep or 0,
         headcount_herding=row.headcount_herding,
         capital_herding=row.capital_herding,
         crowd_implied_move_pct=row.crowd_implied_move_pct,
         verdict=row.verdict,
         verdict_margin=row.verdict_margin,
+        belief_balance=row.belief_balance,
+        pent_up_buy_usd=row.pent_up_buy_usd,
+        pent_up_sell_usd=row.pent_up_sell_usd,
         market_maker=MarketMakerBook(
             inventory_btc=row.mm_inventory_btc,
             cash_usd=row.mm_cash_usd,
@@ -109,6 +134,8 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "n_personas": r.n_personas,
         "n_called": r.n_called,
         "n_fallback": r.n_fallback,
+        "n_reflex_orders": r.n_reflex_orders,
+        "deposits_usd": r.deposits_usd,
         "buy_usd": r.buy_usd,
         "sell_usd": r.sell_usd,
         "net_flow_usd": r.net_flow_usd,
@@ -119,11 +146,15 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "heads_buy": r.heads_buy,
         "heads_sell": r.heads_sell,
         "heads_hold": r.heads_hold,
+        "heads_asleep": r.heads_asleep,
         "headcount_herding": r.headcount_herding,
         "capital_herding": r.capital_herding,
         "crowd_implied_move_pct": r.crowd_implied_move_pct,
         "verdict": r.verdict,
         "verdict_margin": r.verdict_margin,
+        "belief_balance": r.belief_balance,
+        "pent_up_buy_usd": r.pent_up_buy_usd,
+        "pent_up_sell_usd": r.pent_up_sell_usd,
         "mm_inventory_btc": r.market_maker.inventory_btc,
         "mm_cash_usd": r.market_maker.cash_usd,
         "mm_equity_usd": r.market_maker.equity_usd,
@@ -157,6 +188,9 @@ def persona_day_orm_to_domain(row: PersonaDayORM) -> PersonaDayRecord:
         tokens_in=row.tokens_in,
         tokens_out=row.tokens_out,
         cost_usd=row.cost_usd,
+        deposit_usd=row.deposit_usd or 0.0,
+        n_tool_calls=row.n_tool_calls or 0,
+        round=row.round,
     )
 
 
@@ -173,6 +207,14 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "action": d.order.side.value,
         "trigger": d.decision.trigger[:40],
         "is_fallback": d.decision.is_fallback,
+        "order_source": d.decision.order_source,
+        "deposit_usd": d.deposit_usd,
+        "read": d.decision.read,
+        "conviction": d.decision.conviction if d.decision.read is not None else None,
+        "evidence": [e.model_dump(mode="json", exclude_none=True) for e in d.decision.evidence] or None,
+        "grounding_ok": d.decision.grounding_ok,
+        "n_tool_calls": d.n_tool_calls,
+        "round": d.round,
         "order_usd": d.order.usd,
         "order_btc": d.order.btc,
         "cash_after": d.state_after.cash_usd,
@@ -188,4 +230,106 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "decision": d.decision.model_dump(mode="json"),
         "order_detail": d.order.model_dump(mode="json"),
         "state_after": d.state_after.model_dump(mode="json"),
+    }
+
+
+# ── crowd_run_audits (plan 019 stage 0) ─────────────────────────────────────
+
+def crowd_run_audit_orm_to_domain(row: CrowdRunAuditORM) -> CrowdRunAudit:
+    return CrowdRunAudit(
+        run_id=row.run_id,
+        population_id=row.population_id,
+        symbol=row.symbol,
+        simulation_date=row.simulation_date,
+        rule_version=row.rule_version,
+        computed_at=row.computed_at,
+        n_people=row.n_people,
+        n_evaluated=row.n_evaluated,
+        n_match=row.n_match,
+        match_share=row.match_share,
+        n_judgement=row.n_judgement,
+        n_rule_trades=row.n_rule_trades,
+        n_llm_trades=row.n_llm_trades,
+        n_can_buy=row.n_can_buy,
+        n_can_sell=row.n_can_sell,
+        cash_share=row.cash_share,
+        items=[PersonaRuleAudit.model_validate(item) for item in (row.details or [])],
+    )
+
+
+def crowd_run_audit_domain_to_orm_dict(a: CrowdRunAudit) -> dict:
+    return {
+        "run_id": a.run_id,
+        "rule_version": a.rule_version,
+        "population_id": a.population_id,
+        "symbol": a.symbol,
+        "simulation_date": a.simulation_date,
+        "computed_at": a.computed_at,
+        "n_people": a.n_people,
+        "n_evaluated": a.n_evaluated,
+        "n_match": a.n_match,
+        "match_share": a.match_share,
+        "n_judgement": a.n_judgement,
+        "n_rule_trades": a.n_rule_trades,
+        "n_llm_trades": a.n_llm_trades,
+        "n_can_buy": a.n_can_buy,
+        "n_can_sell": a.n_can_sell,
+        "cash_share": a.cash_share,
+        "details": [item.model_dump(mode="json") for item in a.items],
+    }
+
+
+# ── persona_tool_calls (plan 019 stage 4) ───────────────────────────────────
+
+def tool_call_orm_to_domain(row: PersonaToolCallORM) -> PersonaToolCall:
+    return PersonaToolCall(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, persona_code=row.persona_code,
+        symbol=row.symbol, simulation_date=row.simulation_date, called_at=row.called_at, tool=row.tool,
+        arguments=dict(row.arguments or {}), result=row.result, ok=row.ok, n_results=row.n_results,
+        n_dropped_after_close=row.n_dropped_after_close, cost_usd=row.cost_usd,
+    )
+
+
+def tool_call_domain_to_orm_dict(c: PersonaToolCall) -> dict:
+    return {
+        "id": c.id, "run_id": c.run_id, "population_id": c.population_id, "persona_code": c.persona_code,
+        "symbol": c.symbol, "simulation_date": c.simulation_date, "called_at": c.called_at, "tool": c.tool,
+        "arguments": c.arguments, "result": c.result, "ok": c.ok, "n_results": c.n_results,
+        "n_dropped_after_close": c.n_dropped_after_close, "cost_usd": c.cost_usd,
+    }
+
+
+# ── persona_messages (plan 019 stage 5) ─────────────────────────────────────
+
+def message_orm_to_domain(row: PersonaMessageORM) -> PersonaMessage:
+    return PersonaMessage(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol,
+        simulation_date=row.simulation_date, round=row.round, sender=row.sender, kind=row.kind,
+        recipient=row.recipient, text=row.text, reply_to=row.reply_to, grounded=row.grounded, created_at=row.created_at,
+    )
+
+
+def message_domain_to_orm_dict(m: PersonaMessage) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol,
+        "simulation_date": m.simulation_date, "round": m.round, "sender": m.sender, "kind": m.kind,
+        "recipient": m.recipient, "text": m.text, "reply_to": m.reply_to, "grounded": m.grounded, "created_at": m.created_at,
+    }
+
+
+# ── persona_beliefs (plan 019 stage 6) ──────────────────────────────────────
+
+def belief_orm_to_domain(row: PersonaBeliefORM) -> PersonaBelief:
+    return PersonaBelief(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, persona_code=row.persona_code,
+        symbol=row.symbol, simulation_date=row.simulation_date, text=row.text, from_fact=row.from_fact,
+        note=row.note, created_at=row.created_at,
+    )
+
+
+def belief_domain_to_orm_dict(b: PersonaBelief) -> dict:
+    return {
+        "id": b.id, "run_id": b.run_id, "population_id": b.population_id, "persona_code": b.persona_code,
+        "symbol": b.symbol, "simulation_date": b.simulation_date, "text": b.text, "from_fact": b.from_fact,
+        "note": b.note, "created_at": b.created_at,
     }

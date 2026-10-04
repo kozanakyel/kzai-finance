@@ -14,17 +14,19 @@ Two kinds of function live here:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
+from ai.config.crowd_config import DEFAULT_POPULATION_ID
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage
 from core.domain.entities import DailyNewspaper, DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
-DEFAULT_POPULATION = "btc-v1"
+DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
+RECENT_MESSAGE_DAYS = 7                      # plan 019 stage 7: the People page's "recently said" window
 
 # The analyst note's four reads, in the order `main.py crowd-day` prints them.
 NARRATIVE_SECTIONS: tuple[tuple[str, str], ...] = (
@@ -67,13 +69,21 @@ class CrowdDay:
     sentiment: dict = field(default_factory=dict)
     narrative: dict = field(default_factory=dict)
     sections_present: list[str] = field(default_factory=list)
+    audit: CrowdRunAudit | None = None       # plan 019 stage 0; None when not computed
+    messages: list[PersonaMessage] = field(default_factory=list)   # plan 019 stage 5: the day's words
 
     @property
     def has_note(self) -> bool:
         return bool(self.narrative) and not self.narrative.get("is_fallback")
 
 
-def make_crowd_day(run: CrowdRunRecord, persona_days: list[PersonaDayRecord], n_runs_stored: int) -> CrowdDay:
+def make_crowd_day(
+    run: CrowdRunRecord,
+    persona_days: list[PersonaDayRecord],
+    n_runs_stored: int,
+    audit: CrowdRunAudit | None = None,
+    messages: list[PersonaMessage] | None = None,
+) -> CrowdDay:
     payload = run.payload or {}
     return CrowdDay(
         run=run,
@@ -83,7 +93,22 @@ def make_crowd_day(run: CrowdRunRecord, persona_days: list[PersonaDayRecord], n_
         sentiment=payload.get("sentiment") or {},
         narrative=payload.get("narrative") or {},
         sections_present=list(payload.get("newspaper_sections_present") or []),
+        audit=audit,
+        messages=[m for m in (messages or []) if m.run_id == run.run_id] or list(messages or []),
     )
+
+
+def pick_run_audit(audits: list[CrowdRunAudit], run: CrowdRunRecord) -> CrowdRunAudit | None:
+    """The newest audit computed for exactly this run (the same day can have several)."""
+    mine = [a for a in audits if a.run_id == run.run_id]
+    return max(mine, key=lambda a: a.computed_at) if mine else None
+
+
+def rule_check_view(audit: CrowdRunAudit | None) -> dict | None:
+    """The audit without its per-person items, for the API and the page header."""
+    if audit is None:
+        return None
+    return {**audit.model_dump(mode="json", exclude={"items"}), "summary": audit.summary()}
 
 
 def verdict_line(run: CrowdRunRecord) -> str:
@@ -91,16 +116,60 @@ def verdict_line(run: CrowdRunRecord) -> str:
     return (
         f"{run.symbol} {run.simulation_date}: crowd verdict {run.verdict.upper()} "
         f"(net flow {run.flow_ratio * 100:+.2f}% of equity, margin {run.verdict_margin * 100:.0f}%), "
-        f"heads {run.heads_buy}/{run.heads_sell}/{run.heads_hold} buy/sell/hold, "
-        f"trap side {run.trap_side.replace('_', ' ')}."
+        f"heads {run.heads_buy}/{run.heads_sell}/{run.heads_hold} buy/sell/hold"
+        + (f" ({run.heads_asleep} asleep)" if run.heads_asleep else "")
+        + f", trap side {run.trap_side.replace('_', ' ')}."
     )
 
 
-def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
-    """The 36-person table, sorted archetype then code, as flat dicts."""
+def belief_line(run: CrowdRunRecord) -> str | None:
+    """Plan 019 stage 3/7: what the awake people thought, beside what their money did.
+    None for a run before judgement (no belief block), never a guessed zero."""
+    belief = (run.payload or {}).get("belief")
+    if not belief:
+        return None
+    bal = run.belief_balance
+    return (
+        f"belief balance {bal:+.2f}" if bal is not None else "belief balance n/a"
+    ) + (
+        f" · bullish/bearish/unclear/no read {belief.get('heads_bullish', 0)}/{belief.get('heads_bearish', 0)}/"
+        f"{belief.get('heads_unclear', 0)}/{belief.get('heads_no_read', 0)}"
+    ) + (
+        f" · pent-up buy ${run.pent_up_buy_usd:,.0f} sell ${run.pent_up_sell_usd:,.0f}"
+        if run.pent_up_buy_usd is not None and run.pent_up_sell_usd is not None else ""
+    )
+
+
+def messages_view(messages: list[PersonaMessage]) -> list[dict]:
+    """The day's words as flat dicts, in the order they were written."""
+    return [
+        {
+            "date": m.simulation_date, "round": m.round, "from": m.sender, "kind": m.kind,
+            "to": m.recipient, "text": m.text, "grounded": m.grounded,
+        }
+        for m in messages
+    ]
+
+
+def beliefs_view(beliefs: list[PersonaBelief]) -> list[dict]:
+    return [
+        {"code": b.persona_code, "date": b.simulation_date, "text": b.text, "from_fact": b.from_fact, "note": b.note}
+        for b in beliefs
+    ]
+
+
+def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = None) -> list[dict]:
+    """The people table, sorted archetype then code, as flat dicts.
+
+    With an audit (plan 019 stage 0) each row also says what the fixed rule table
+    answered for that person and whether the model said the same; without one both
+    keys are None, never guessed.
+    """
+    checked = {i.persona_code: i for i in (audit.items if audit else [])}
     rows = []
     for d in sorted(days, key=lambda x: (x.archetype, x.persona_code)):
         after = d.state_after
+        check = checked.get(d.persona_code)
         rows.append(
             {
                 "code": d.persona_code,
@@ -108,6 +177,10 @@ def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
                 "model": d.model,
                 "action": d.order.side.value,
                 "trigger": d.decision.trigger,
+                "order_source": d.decision.order_source,      # plan 019 stage 2
+                "deposit_usd": round(d.deposit_usd, 2),
+                "round": d.round,                             # plan 019 stage 5: "A" | "B" | None
+                "asleep": d.decision.asleep,
                 "order_usd": round(d.order.usd, 2),
                 "requested_pct": d.decision.size_pct,
                 "executed_pct": d.order.executed_pct,
@@ -123,6 +196,11 @@ def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
                 "journal": d.decision.journal,
                 "cost_usd": d.cost_usd,
                 "latency_s": d.latency_s,
+                "rule_trigger": (
+                    None if check is None
+                    else check.rule_trigger + (f" / {check.alt_trigger}" if check.alt_trigger else "")
+                ),
+                "rule_match": None if check is None else check.match,
             }
         )
     return rows
@@ -202,16 +280,39 @@ def equity_series(
     return EquitySeries(dates, crowd, bah, mm, fees, closes)
 
 
-def people_rows(personas: list[Persona], latest: dict[str, PersonaDayRecord]) -> list[dict]:
-    """The roster joined to each person's newest wallet, mood and journal line."""
+def people_rows(
+    personas: list[Persona],
+    latest: dict[str, PersonaDayRecord],
+    beliefs: dict[str, list[PersonaBelief]] | None = None,
+    messages: list[PersonaMessage] | None = None,
+) -> list[dict]:
+    """The roster joined to each person's newest wallet, mood and journal line, and
+    (plan 019 stage 7) their current beliefs, their recent words and who they know."""
+    said: dict[str, list[dict]] = {}
+    for m in messages or []:
+        said.setdefault(m.sender, []).append(
+            {"date": m.simulation_date, "round": m.round, "kind": m.kind, "to": m.recipient, "text": m.text}
+        )
     rows = []
     for p in sorted(personas, key=lambda x: (x.archetype, x.persona_code)):
         state = latest.get(p.persona_code)
         after = state.state_after if state else None
+        social = p.traits.get("social") or {}
+        mine = (beliefs or {}).get(p.persona_code) or []
         rows.append(
             {
                 "code": p.persona_code,
                 "archetype": p.archetype,
+                "subtype": p.subtype,                      # plan 019 stage 1
+                "round": p.traits.get("round"),            # plan 019 stage 5: "A" early mover | "B" | None
+                "follows": list(social.get("follows") or []),
+                "friends": dict(social.get("friends") or {}),
+                "groups": list(social.get("groups") or []),
+                "tools": p.traits.get("tools"),
+                "reflexes": p.traits.get("reflexes"),
+                "beliefs": [{"text": b.text, "from_fact": b.from_fact, "date": b.simulation_date} for b in mine],
+                "beliefs_as_of": mine[0].simulation_date if mine else None,
+                "recent_messages": said.get(p.persona_code, [])[-6:],
                 "model": p.model,
                 "reasoning_effort": p.reasoning_effort,
                 "backstory": p.traits.get("backstory", ""),
@@ -234,6 +335,7 @@ def people_rows(personas: list[Persona], latest: dict[str, PersonaDayRecord]) ->
                 "last_actions": [] if after is None else list(after.last_actions),
                 "last_journal": (after.journal[-1] if after and after.journal else ""),
                 "days_in_position": None if after is None else after.days_in_position,
+                "deposits_total_usd": None if after is None else round(after.deposits_total_usd, 2),
             }
         )
     return rows
@@ -261,10 +363,45 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 
 # ── Use-cases: one DataStore in, one endpoint's shape out ────────────────────
 
+async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
+    """The population a page or endpoint shows when none was asked for (plan 019 stage 2).
+
+    The default population is the one the daily pipeline writes (``btc-v2``); until
+    its first stored day the newest population that *has* runs is shown instead, so
+    the switch from ``btc-v1`` never leaves the surfaces empty. A store without
+    ``list_populations`` (older fakes) resolves to the preferred id.
+    """
+    preferred = preferred or DEFAULT_POPULATION
+    if await store.fetch_all_crowd_runs(preferred, symbol):
+        return preferred
+    lister = getattr(store, "list_populations", None)
+    if lister is None:
+        return preferred
+    try:
+        candidates = await lister(symbol)
+    except Exception:  # noqa: BLE001 - a listing failure must not hide the preferred population
+        return preferred
+    for population_id in sorted(candidates, reverse=True):
+        if population_id != preferred and await store.fetch_all_crowd_runs(population_id, symbol):
+            return population_id
+    return preferred
+
+
 async def load_latest(store, population_id: str, symbol: str) -> tuple[CrowdRunRecord | None, int]:
     """Newest run (latest of the newest day) and the number of distinct stored days."""
     runs = await store.fetch_all_crowd_runs(population_id, symbol)
     return newest_run(runs), len(crowd_days(runs))
+
+
+async def _optional(coro_factory, default):
+    """A read a database may not support yet (an older schema, an older fake): the
+    default, never an error, so a page or endpoint still shows the day."""
+    try:
+        return await coro_factory()
+    except (AttributeError, TypeError):
+        return default
+    except Exception:  # noqa: BLE001 - the table may not exist on this database
+        return default
 
 
 async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> CrowdDay | None:
@@ -273,7 +410,27 @@ async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> C
     run, n_runs = pick_day_run(runs, day)
     if run is None:
         return None
-    return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs)
+    try:
+        audit = pick_run_audit(await store.fetch_crowd_run_audits(population_id, symbol, day, day), run)
+    except Exception:  # noqa: BLE001 - a database without the audit table still shows the day
+        audit = None
+    messages = await _optional(lambda: store.fetch_persona_messages(population_id, symbol, day, day), [])
+    return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs, audit, messages)
+
+
+async def load_messages(store, population_id: str, symbol: str, day: date) -> list[dict]:
+    """Plan 019 stage 7: the words of one day (posts, DMs, group messages), oldest first."""
+    return messages_view(await _optional(lambda: store.fetch_persona_messages(population_id, symbol, day, day), []))
+
+
+async def load_beliefs(store, population_id: str, symbol: str, start: date | None = None, end: date | None = None) -> list[dict]:
+    """Plan 019 stage 7: beliefs in a date range, or every person's current set when no range."""
+    if start is None or end is None:
+        latest = await _optional(lambda: store.fetch_latest_persona_beliefs(population_id, symbol), {})
+        rows = [b for code in sorted(latest) for b in latest[code]]
+    else:
+        rows = await _optional(lambda: store.fetch_persona_beliefs(population_id, symbol, start, end), [])
+    return beliefs_view(rows)
 
 
 async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrackRecord, EquitySeries] | None:
@@ -283,7 +440,8 @@ async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrac
         return None
     days = await store.fetch_population_days(population_id, symbol)
     prices = await store.fetch_all_prices(symbol)
-    return evaluate_crowd(runs, days, prices), equity_series(runs, days, prices)
+    personas = await _optional(lambda: store.fetch_personas(population_id), [])
+    return evaluate_crowd(runs, days, prices, personas=personas), equity_series(runs, days, prices)
 
 
 async def load_people(store, population_id: str, symbol: str) -> list[dict]:
@@ -291,7 +449,12 @@ async def load_people(store, population_id: str, symbol: str) -> list[dict]:
     if not personas:
         return []
     latest = await store.fetch_latest_persona_states(population_id, symbol, date.max)
-    return people_rows(personas, latest)
+    beliefs = await _optional(lambda: store.fetch_latest_persona_beliefs(population_id, symbol), {})
+    as_of = max((d.simulation_date for d in latest.values()), default=None)
+    messages = [] if as_of is None else await _optional(
+        lambda: store.fetch_persona_messages(population_id, symbol, as_of - timedelta(days=RECENT_MESSAGE_DAYS), as_of), []
+    )
+    return people_rows(personas, latest, beliefs, messages)
 
 
 async def load_newspaper(store, symbol: str, day: date) -> dict[str, Any] | None:

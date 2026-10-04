@@ -1,0 +1,1 @@
+I pull espresso by day and my account is small, which is why every loss feels enormous and why I size up after one. I post screenshots of the wins. My friend SPEC-03 trades properly and tells me revenge trading is a tax; I pay it anyway. My stop is tight and my target is close because I want the money back today.

@@ -22,6 +22,7 @@ Classification is by path/filename heuristic in `_resource_tier` (see `conftest.
 
 ## Fixtures
 Shared fixtures live in `conftest.py` (`real_store`, `db_session` with NullPool, per-repo fixtures). Use them before writing local ones.
+`tests/unit_tests/crowd/conftest.py` is autouse for the crowd tests: it replaces the chain's `talk_service_factory` with a canned reply and wakes everyone (`looks_today` → True), so a bare `pytest` never reaches a model through the evening round and the stage 1–4 pins do not depend on the attention draw. A test about attention or talking overrides them explicitly (`test_chain_talking.py`).
 
 ## Windows Print Rule
 Always pass test output through the `_safe(text)` helper to strip non-ASCII before `print()` — the Windows terminal cannot encode arrows/em-dashes/etc. Never print raw API content; use `_safe(content[:800])` or `_safe(str(json_result)[:300])`.

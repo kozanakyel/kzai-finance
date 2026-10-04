@@ -148,6 +148,10 @@ class PersonaORM(Base):
     initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
     initial_btc_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    # Plan 019 stage 1: home folder. NULL for people minted before folders existed.
+    subtype: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    home_path: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    card_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     __table_args__ = (Index("ix_personas_symbol", "symbol"),)
 
@@ -171,6 +175,9 @@ class CrowdRunORM(Base):
     n_personas: Mapped[int] = mapped_column(Integer, nullable=False)
     n_called: Mapped[int] = mapped_column(Integer, nullable=False)
     n_fallback: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Plan 019 stage 2: orders placed by standing orders / schedules, and new cash today.
+    n_reflex_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    deposits_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
 
     buy_usd: Mapped[float] = mapped_column(Float, nullable=False)
     sell_usd: Mapped[float] = mapped_column(Float, nullable=False)
@@ -183,12 +190,17 @@ class CrowdRunORM(Base):
     heads_buy: Mapped[int] = mapped_column(Integer, nullable=False)
     heads_sell: Mapped[int] = mapped_column(Integer, nullable=False)
     heads_hold: Mapped[int] = mapped_column(Integer, nullable=False)
+    heads_asleep: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # stage 5
     headcount_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     crowd_implied_move_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     verdict: Mapped[str] = mapped_column(String(10), nullable=False)
     verdict_margin: Mapped[float] = mapped_column(Float, nullable=False)
+    # Plan 019 stage 3: belief beside the verdict, nullable when nobody gave a read.
+    belief_balance: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pent_up_buy_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pent_up_sell_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     mm_inventory_btc: Mapped[float] = mapped_column(Float, nullable=False)
     mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
@@ -229,6 +241,16 @@ class PersonaDayORM(Base):
     action: Mapped[str] = mapped_column(String(6), nullable=False)
     trigger: Mapped[str] = mapped_column(String(40), nullable=False)
     is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Plan 019 stage 2: decision | reflex | schedule | asleep; cash that arrived today.
+    order_source: Mapped[str] = mapped_column(String(10), nullable=False, default="decision", server_default="decision")
+    deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+    # Plan 019 stage 3: the judgement fields, NULL for a checklist or reflex row.
+    read: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    conviction: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    evidence = mapped_column(JSONB, nullable=True)
+    grounding_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    n_tool_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # stage 4
+    round: Mapped[str | None] = mapped_column(String(8), nullable=True)  # stage 5
     order_usd: Mapped[float] = mapped_column(Float, nullable=False)
     order_btc: Mapped[float] = mapped_column(Float, nullable=False)
     cash_after: Mapped[float] = mapped_column(Float, nullable=False)
@@ -249,4 +271,122 @@ class PersonaDayORM(Base):
     __table_args__ = (
         Index("ix_persona_days_run", "run_id"),
         Index("ix_persona_days_persona_date", "population_id", "persona_code", "simulation_date"),
+    )
+
+
+class CrowdRunAuditORM(Base):
+    """Derived per-run audit (plan 019 stage 0): how much of a run a fixed rule
+    table reproduces, and who could trade at all.
+
+    Unlike ``crowd_runs`` this is recomputable from stored rows, so it is upserted
+    on ``(run_id, rule_version)``: a recompute is the same number, never a rewrite
+    of history. ``details`` holds one ``PersonaRuleAudit`` per person.
+    """
+
+    __tablename__ = "crowd_run_audits"
+
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), primary_key=True
+    )
+    rule_version: Mapped[str] = mapped_column(String(10), primary_key=True)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    n_people: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_evaluated: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_match: Mapped[int] = mapped_column(Integer, nullable=False)
+    match_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    n_judgement: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_rule_trades: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_llm_trades: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_can_buy: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_can_sell: Mapped[int] = mapped_column(Integer, nullable=False)
+    cash_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    details = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_crowd_run_audits_population_date", "population_id", "simulation_date"),
+    )
+
+
+class PersonaToolCallORM(Base):
+    """Append-only log of the read-only tool calls a person made while deciding (plan 019
+    stage 4). A replay reads ``result`` for ``web_search`` instead of searching again."""
+
+    __tablename__ = "persona_tool_calls"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    called_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    tool: Mapped[str] = mapped_column(String(20), nullable=False)
+    arguments = mapped_column(JSONB, nullable=False)
+    result: Mapped[str] = mapped_column(Text, nullable=False)
+    ok: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    n_results: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    n_dropped_after_close: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+
+    __table_args__ = (
+        Index("ix_persona_tool_calls_run", "run_id"),
+        Index("ix_persona_tool_calls_persona_date", "population_id", "persona_code", "simulation_date"),
+    )
+
+
+class PersonaMessageORM(Base):
+    """Append-only posts, DMs and group messages (plan 019 stage 5): the feed the next
+    round and the next day read. Words, never money."""
+
+    __tablename__ = "persona_messages"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    round: Mapped[str] = mapped_column(String(8), nullable=False)
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(6), nullable=False)
+    recipient: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    text: Mapped[str] = mapped_column(String(280), nullable=False)
+    reply_to: Mapped[_uuid.UUID | None] = mapped_column(SAUUID(as_uuid=True), nullable=True)
+    grounded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_messages_run", "run_id"),
+        Index("ix_persona_messages_population_date", "population_id", "simulation_date"),
+    )
+
+
+class PersonaBeliefORM(Base):
+    """Append-only beliefs from the Sunday reflection (plan 019 stage 6). Words that enter
+    the prompt stack; the newest reflection date per person is their current set."""
+
+    __tablename__ = "persona_beliefs"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(String(280), nullable=False)
+    from_fact: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_beliefs_run", "run_id"),
+        Index("ix_persona_beliefs_persona_date", "population_id", "persona_code", "simulation_date"),
     )

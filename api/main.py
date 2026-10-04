@@ -13,9 +13,11 @@ Endpoints
 ---------
 GET /health                    db reachable, newest day, schema head        (no key)
 GET /crowd/latest              newest crowd_run with narrative + verdict line
-GET /crowd/days/{date}         one run, its 36 people, payoff matrix, note
+GET /crowd/days/{date}         one run, its people, payoff matrix, note
 GET /crowd/record              CrowdTrackRecord + credibility + equity series
-GET /crowd/people              personas + latest wallets
+GET /crowd/people              personas + latest wallets, beliefs, recent words, who they know
+GET /crowd/messages/{date}     the day's posts, DMs and group messages (plan 019 stage 7)
+GET /crowd/beliefs             current beliefs per person, or a date range (plan 019 stage 7)
 GET /newspaper/{date}          digest sections, sources_ok, warnings (no raw payload)
 
 ``symbol`` and ``population`` are optional query parameters everywhere they apply.
@@ -34,11 +36,13 @@ from sqlalchemy import text
 
 from api.deps import TTLCache, get_cache, get_store, require_key
 from api.schemas import (
+    BeliefsOut,
     CrowdDayOut,
     CrowdLatest,
     CrowdRecordOut,
     EquitySeriesOut,
     Health,
+    MessagesOut,
     NewspaperOut,
     PeopleOut,
     SchemaState,
@@ -46,13 +50,19 @@ from api.schemas import (
 from app.queries import (
     DEFAULT_POPULATION,
     DEFAULT_SYMBOL,
+    belief_line,
+    load_beliefs,
     load_crowd_day,
     load_latest,
+    load_messages,
     load_newspaper,
     load_people,
     load_record,
+    messages_view,
     payoff_rows,
     persona_rows,
+    resolve_population,
+    rule_check_view,
     verdict_line,
     is_credible,
 )
@@ -63,7 +73,8 @@ from infra.libs.logger import get_logger
 logger = get_logger("api")
 
 SymbolQ = Query(default=DEFAULT_SYMBOL, description="Binance-style symbol, e.g. BTCUSDT")
-PopulationQ = Query(default=DEFAULT_POPULATION, description="Crowd population id")
+PopulationQ = Query(default=None, description=f"Crowd population id (default: {DEFAULT_POPULATION}, or the newest "
+                    "population with stored runs while the default has none)")
 
 
 def _git_sha() -> str | None:
@@ -136,13 +147,22 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             response.headers.setdefault("Cache-Control", f"private, max-age={settings.api_cache_seconds}")
         return response
 
+    async def _population(store, cache: TTLCache, symbol: str, population: str | None) -> str:
+        """Plan 019 stage 2: an explicit population is taken as given; none means the
+        default, or the newest population with runs while the default is still empty."""
+        if population:
+            return population
+        return await cache.get_or_compute(f"population:{symbol}", lambda: resolve_population(store, symbol))
+
     # ── health (open) ─────────────────────────────────────────────────────────
     @app.get("/health", response_model=Health, tags=["ops"])
-    async def health(request: Request, symbol: str = SymbolQ, population: str = PopulationQ) -> Health:
+    async def health(request: Request, symbol: str = SymbolQ, population: str | None = PopulationQ) -> Health:
         store = getattr(request.app.state, "store", None)
         db_ok, newest, n_days, db_rev = False, None, 0, None
+        population = population or DEFAULT_POPULATION
         if store is not None:
             try:
+                population = await _population(store, request.app.state.cache, symbol, None if population == DEFAULT_POPULATION else population)
                 run, n_days = await load_latest(store, population, symbol)
                 newest = run.simulation_date if run else None
                 db_ok = True
@@ -171,8 +191,9 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
 
     # ── crowd ─────────────────────────────────────────────────────────────────
     @app.get("/crowd/latest", response_model=CrowdLatest, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_latest(symbol: str = SymbolQ, population: str = PopulationQ,
+    async def crowd_latest(symbol: str = SymbolQ, population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdLatest:
+        population = await _population(store, cache, symbol, population)
         run, n_days = await cache.get_or_compute(
             f"latest:{population}:{symbol}", lambda: load_latest(store, population, symbol)
         )
@@ -181,8 +202,9 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         return CrowdLatest(run=run, verdict_line=verdict_line(run), n_days_stored=n_days)
 
     @app.get("/crowd/days/{day}", response_model=CrowdDayOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_day(day: date, symbol: str = SymbolQ, population: str = PopulationQ,
+    async def crowd_day(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
                         store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdDayOut:
+        population = await _population(store, cache, symbol, population)
         view = await cache.get_or_compute(
             f"day:{population}:{symbol}:{day}", lambda: load_crowd_day(store, population, symbol, day)
         )
@@ -191,12 +213,15 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         return CrowdDayOut(
             run=view.run, n_runs_stored=view.n_runs_stored, market=view.market, sentiment=view.sentiment,
             narrative=view.narrative, has_note=view.has_note, sections_present=view.sections_present,
-            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days),
+            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days, view.audit),
+            rule_check=rule_check_view(view.audit), belief_line=belief_line(view.run),
+            messages=messages_view(view.messages),
         )
 
     @app.get("/crowd/record", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_record(symbol: str = SymbolQ, population: str = PopulationQ,
+    async def crowd_record(symbol: str = SymbolQ, population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdRecordOut:
+        population = await _population(store, cache, symbol, population)
         loaded = await cache.get_or_compute(
             f"record:{population}:{symbol}", lambda: load_record(store, population, symbol)
         )
@@ -209,8 +234,9 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         )
 
     @app.get("/crowd/people", response_model=PeopleOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_people(symbol: str = SymbolQ, population: str = PopulationQ,
+    async def crowd_people(symbol: str = SymbolQ, population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> PeopleOut:
+        population = await _population(store, cache, symbol, population)
         rows = await cache.get_or_compute(
             f"people:{population}:{symbol}", lambda: load_people(store, population, symbol)
         )
@@ -218,6 +244,25 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no personas stored for {population}")
         as_of = max((r["as_of"] for r in rows if r["as_of"]), default=None)
         return PeopleOut(population=population, symbol=symbol, as_of=as_of, people=rows)
+
+    @app.get("/crowd/messages/{day}", response_model=MessagesOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_messages(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                             store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> MessagesOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"messages:{population}:{symbol}:{day}", lambda: load_messages(store, population, symbol, day)
+        )
+        return MessagesOut(population=population, symbol=symbol, date=day, messages=rows)
+
+    @app.get("/crowd/beliefs", response_model=BeliefsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_beliefs(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                            start: date | None = Query(default=None), end: date | None = Query(default=None),
+                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> BeliefsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"beliefs:{population}:{symbol}:{start}:{end}", lambda: load_beliefs(store, population, symbol, start, end)
+        )
+        return BeliefsOut(population=population, symbol=symbol, start=start, end=end, beliefs=rows)
 
     # ── newspaper ─────────────────────────────────────────────────────────────
     @app.get("/newspaper/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])

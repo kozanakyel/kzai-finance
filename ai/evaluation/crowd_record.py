@@ -17,21 +17,28 @@ from datetime import date, timedelta
 from pydantic import BaseModel, Field
 
 from ai.evaluation.track_record import BIAS_TO_DIRECTION, DIRECTION_THRESHOLD_PCT, band_direction
-from core.domain.crowd import CrowdRunRecord, PersonaDayRecord
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyPrice
 
 
 class CohortPnL(BaseModel):
+    """P&L is net of deposits (plan 019 stage 2): new cash is not a gain. ``subtype`` is set
+    on the sub-type rows (plan 019 stage 7); the archetype rows leave it None."""
+
     archetype: str
+    subtype: str | None = None
     n_personas: int
     start_equity_usd: float
     end_equity_usd: float
+    deposits_usd: float = 0.0
     pnl_usd: float
     pnl_pct: float | None
     n_buys: int
     n_sells: int
     n_holds: int
     n_fallback: int
+    n_reflex_orders: int = 0
+    n_asleep: int = 0                          # plan 019 stage 5: rows with no call because nobody looked
 
 
 class ModelBehaviour(BaseModel):
@@ -53,8 +60,11 @@ class CrowdTrackRecord(BaseModel):
     mode_counts: dict[str, int] = Field(default_factory=dict)
 
     cohorts: list[CohortPnL] = Field(default_factory=list)
+    subtype_cohorts: list[CohortPnL] = Field(default_factory=list)   # plan 019 stage 7; empty without personas
+    n_asleep: int = 0
     crowd_start_equity_usd: float = 0.0
     crowd_end_equity_usd: float = 0.0
+    crowd_deposits_usd: float = 0.0          # plan 019 stage 2; P&L below is net of it
     buy_and_hold_pct: float | None = None
     crowd_pnl_pct: float | None = None
 
@@ -97,12 +107,63 @@ def latest_run_per_day(runs: list[CrowdRunRecord]) -> list[CrowdRunRecord]:
     return sorted(by_day.values(), key=lambda r: r.simulation_date)
 
 
+def _cohort_pnl(by_persona: dict[str, list[PersonaDayRecord]], key_of, subtype_of=None) -> list[CohortPnL]:
+    """One row per cohort key: start equity before the first deposit, end equity at the last
+    scored close, deposits counted separately so P&L is net of them."""
+    start: dict[str, float] = defaultdict(float)
+    end: dict[str, float] = defaultdict(float)
+    n: Counter = Counter()
+    actions: dict[str, Counter] = defaultdict(Counter)
+    fallback: Counter = Counter()
+    deposits: dict[str, float] = defaultdict(float)
+    reflex: Counter = Counter()
+    asleep: Counter = Counter()
+    arch_of: dict[str, str] = {}
+    for code, rows in by_persona.items():
+        key = key_of(code, rows)
+        if key is None:
+            continue
+        arch_of[key] = rows[0].archetype
+        n[key] += 1
+        # Start equity before the first day's deposit: state_before already carries it,
+        # so take it back out and count every deposit in the window separately.
+        start[key] += rows[0].state_before.equity_usd - rows[0].deposit_usd
+        # End equity marked at the last scored day's close (state_after is at that close).
+        end[key] += rows[-1].state_after.equity_usd
+        for r in rows:
+            actions[key][r.order.side.value] += 1
+            deposits[key] += r.deposit_usd
+            if r.decision.is_fallback:
+                fallback[key] += 1
+            if r.decision.order_source in ("reflex", "schedule") and r.order.side.value != "HOLD":
+                reflex[key] += 1
+            if r.decision.asleep:
+                asleep[key] += 1
+    out = []
+    for key in sorted(n):
+        s, e, dep = start[key], end[key], deposits[key]
+        out.append(
+            CohortPnL(
+                archetype=arch_of[key], subtype=subtype_of(key) if subtype_of else None, n_personas=n[key],
+                start_equity_usd=round(s, 2), end_equity_usd=round(e, 2), deposits_usd=round(dep, 2),
+                pnl_usd=round(e - s - dep, 2), pnl_pct=round((e - s - dep) / s * 100, 3) if s else None,
+                n_buys=actions[key]["BUY"], n_sells=actions[key]["SELL"],
+                n_holds=actions[key]["HOLD"], n_fallback=fallback[key],
+                n_reflex_orders=reflex[key], n_asleep=asleep[key],
+            )
+        )
+    return out
+
+
 def evaluate_crowd(
     runs: list[CrowdRunRecord],
     persona_days: list[PersonaDayRecord],
     prices: list[DailyPrice],
     threshold_pct: float = DIRECTION_THRESHOLD_PCT,
+    personas: list[Persona] | None = None,
 ) -> CrowdTrackRecord:
+    """``personas`` (plan 019 stage 7) adds the sub-type cohort table; without it the
+    archetype table alone is scored, as before."""
     if not runs:
         return CrowdTrackRecord(population_id="", symbol="", n_runs=0, n_days_scored=0, first_day=None, last_day=None)
     population_id = runs[0].population_id
@@ -117,36 +178,17 @@ def evaluate_crowd(
     by_persona: dict[str, list[PersonaDayRecord]] = defaultdict(list)
     for d in days:
         by_persona[d.persona_code].append(d)
-    cohort_start: dict[str, float] = defaultdict(float)
-    cohort_end: dict[str, float] = defaultdict(float)
-    cohort_n: Counter = Counter()
-    cohort_actions: dict[str, Counter] = defaultdict(Counter)
-    cohort_fallback: Counter = Counter()
-    for code, rows in by_persona.items():
+    for rows in by_persona.values():
         rows.sort(key=lambda r: r.simulation_date)
-        arch = rows[0].archetype
-        cohort_n[arch] += 1
-        cohort_start[arch] += rows[0].state_before.equity_usd
-        # End equity marked at the last scored day's close (state_after is at that close).
-        cohort_end[arch] += rows[-1].state_after.equity_usd
-        for r in rows:
-            cohort_actions[arch][r.order.side.value] += 1
-            if r.decision.is_fallback:
-                cohort_fallback[arch] += 1
-    cohorts = []
-    for arch in sorted(cohort_n):
-        s, e = cohort_start[arch], cohort_end[arch]
-        cohorts.append(
-            CohortPnL(
-                archetype=arch, n_personas=cohort_n[arch],
-                start_equity_usd=round(s, 2), end_equity_usd=round(e, 2),
-                pnl_usd=round(e - s, 2), pnl_pct=round((e - s) / s * 100, 3) if s else None,
-                n_buys=cohort_actions[arch]["BUY"], n_sells=cohort_actions[arch]["SELL"],
-                n_holds=cohort_actions[arch]["HOLD"], n_fallback=cohort_fallback[arch],
-            )
-        )
-    crowd_start = sum(cohort_start.values())
-    crowd_end = sum(cohort_end.values())
+    cohorts = _cohort_pnl(by_persona, lambda code, rows: rows[0].archetype)
+    subtype_by_code = {p.persona_code: p.subtype for p in (personas or []) if p.subtype}
+    subtype_cohorts = _cohort_pnl(
+        by_persona, lambda code, rows: f"{rows[0].archetype}/{subtype_by_code[code]}" if code in subtype_by_code else None,
+        subtype_of=lambda key: key.split("/", 1)[1],
+    )
+    crowd_start = sum(c.start_equity_usd for c in cohorts)
+    crowd_end = sum(c.end_equity_usd for c in cohorts)
+    crowd_deposits = sum(c.deposits_usd for c in cohorts)
     first_close = close_by_date.get(first_day, scored[0].close)
     last_close = close_by_date.get(last_day, scored[-1].close)
     bah = (last_close - first_close) / first_close * 100 if first_close else None
@@ -206,10 +248,14 @@ def evaluate_crowd(
         n_runs=len(runs), n_days_scored=len(scored),
         first_day=first_day, last_day=last_day,
         mode_counts=dict(Counter(r.mode for r in scored)),
-        cohorts=cohorts,
+        cohorts=cohorts, subtype_cohorts=subtype_cohorts,
+        n_asleep=sum(1 for d in days if d.decision.asleep),
         crowd_start_equity_usd=round(crowd_start, 2), crowd_end_equity_usd=round(crowd_end, 2),
+        crowd_deposits_usd=round(crowd_deposits, 2),
         buy_and_hold_pct=round(bah, 3) if bah is not None else None,
-        crowd_pnl_pct=round((crowd_end - crowd_start) / crowd_start * 100, 3) if crowd_start else None,
+        crowd_pnl_pct=(
+            round((crowd_end - crowd_start - crowd_deposits) / crowd_start * 100, 3) if crowd_start else None
+        ),
         mm_start_equity_usd=mm_start, mm_end_equity_usd=round(mm_end, 2),
         mm_pnl_usd=round(mm_end - mm_start, 2), mm_fee_income_usd=round(mm_fees, 2),
         corr_activity_absret=_corr(activity, absret),

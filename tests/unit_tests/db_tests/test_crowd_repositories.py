@@ -75,6 +75,14 @@ async def test_personas_upsert_and_fetch(db_session) -> None:
     rows = await repo.fetch_population(POP)
     assert len(rows) == 2 and rows[0].model == "gpt-5-mini"
     assert POP in await repo.list_populations(SYM)
+    # Plan 019 stage 1: a person minted before folders has NULL home columns; a synced
+    # one carries subtype, home_path and card_hash, and they round-trip.
+    assert rows[0].subtype is None and rows[0].home_path is None and rows[0].card_hash is None
+    homed = _persona("FOMO-02").model_copy(update={"subtype": "feed_leader", "home_path": f"{POP}/FOMO-02", "card_hash": "c" * 64})
+    await repo.upsert_many([homed])
+    rows = await repo.fetch_population(POP)
+    back = next(r for r in rows if r.persona_code == "FOMO-02")
+    assert (back.subtype, back.home_path, back.card_hash) == ("feed_leader", f"{POP}/FOMO-02", "c" * 64)
 
 
 async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> None:
@@ -105,3 +113,111 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
 
     all_days = await repo.fetch_days_for_population(POP, SYM)
     assert len(all_days) == 2
+
+
+async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> None:
+    """Plan 019 stage 4: a replay re-reads the live day's searches; a duplicate id is ignored."""
+    from core.domain.crowd import PersonaToolCall
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 7)
+    run = _run(d1, datetime(2026, 1, 7, 0, 17))
+    await repo.append_run(run, [_day(run, persona, "tooled")])
+    call = PersonaToolCall(run_id=run.run_id, population_id=POP, persona_code="FOMO-01", symbol=SYM, simulation_date=d1,
+                           tool="web_search", arguments={"query": "etf flows"}, result='[{"title": "T"}]', n_results=1,
+                           n_dropped_after_close=2, cost_usd=0.008)
+    await repo.append_tool_calls([call, call.model_copy(update={"tool": "read_section", "arguments": {"name": "macro_economic"}, "result": "text", "id": __import__("uuid").uuid4()})])
+    await repo.append_tool_calls([call])          # same id again: no duplicate
+    rows = await repo.fetch_tool_calls(POP, SYM, d1)
+    assert [r.tool for r in rows] == ["web_search", "read_section"]
+    assert rows[0].arguments == {"query": "etf flows"} and rows[0].n_dropped_after_close == 2 and rows[0].cost_usd == 0.008
+    assert await repo.fetch_tool_calls(POP, SYM, d1 + timedelta(days=1)) == []
+
+
+async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -> None:
+    """Plan 019 stage 5: the words of a day are tomorrow's feed; a duplicate id is ignored;
+    ``heads_asleep`` and ``persona_days.round`` round-trip."""
+    from core.domain.crowd import PersonaMessage
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 8)
+    run = _run(d1, datetime(2026, 1, 8, 0, 17)).model_copy(update={"heads_asleep": 1})
+    day = _day(run, persona, "talked").model_copy(update={"round": "A"})
+    await repo.append_run(run, [day])
+    post = PersonaMessage(run_id=run.run_id, population_id=POP, symbol=SYM, simulation_date=d1, round="A",
+                          sender="FOMO-01", kind="post", text="Adding. Don't fade this.")
+    dm = post.model_copy(update={"id": __import__("uuid").uuid4(), "kind": "dm", "recipient": "CAUT-04", "text": "Read the suit."})
+    group = post.model_copy(update={"id": __import__("uuid").uuid4(), "round": "evening", "kind": "group", "recipient": "fomo-chat", "text": "Evening take."})
+    await repo.append_messages([post, dm, group])
+    await repo.append_messages([post])            # same id again: no duplicate
+    rows = await repo.fetch_messages(POP, SYM, d1, d1)
+    assert [(r.kind, r.recipient) for r in rows] == [("post", None), ("dm", "CAUT-04"), ("group", "fomo-chat")]
+    assert rows[0].run_id == run.run_id and rows[0].grounded is True
+    assert await repo.fetch_messages(POP, SYM, d1 + timedelta(days=1), d1 + timedelta(days=1)) == []
+    back = (await repo.fetch_runs(POP, SYM, d1, d1))[0]
+    assert back.heads_asleep == 1
+    assert (await repo.fetch_persona_days(run.run_id))[0].round == "A"
+
+
+async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_session) -> None:
+    """Plan 019 stage 6: two Sundays of beliefs both survive; the latest date per person is current."""
+    from core.domain.crowd import PersonaBelief
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    sunday1, sunday2 = date(2026, 1, 11), date(2026, 1, 18)
+    run1, run2 = _run(sunday1, datetime(2026, 1, 12, 0, 17)), _run(sunday2, datetime(2026, 1, 19, 0, 17))
+    await repo.append_run(run1, [_day(run1, persona, "w1")])
+    await repo.append_run(run2, [_day(run2, persona, "w2")])
+    first = PersonaBelief(run_id=run1.run_id, population_id=POP, persona_code="FOMO-01", symbol=SYM, simulation_date=sunday1,
+                          text="Chasing cost me.", from_fact="0 of my 2 buys were above my entry 7 days later.", note="ouch")
+    second = first.model_copy(update={"id": __import__("uuid").uuid4(), "run_id": run2.run_id, "simulation_date": sunday2,
+                                      "text": "I wait for a close above the high.", "note": None})
+    third = second.model_copy(update={"id": __import__("uuid").uuid4(), "text": "Smaller size."})
+    await repo.append_beliefs([first, second, third])
+    await repo.append_beliefs([first])            # same id again: no duplicate
+    assert len(await repo.fetch_beliefs(POP, SYM, sunday1, sunday2)) == 3
+    latest = await repo.fetch_latest_beliefs(POP, SYM)
+    assert [b.text for b in latest["FOMO-01"]] == ["I wait for a close above the high.", "Smaller size."]
+    assert latest["FOMO-01"][0].from_fact == first.from_fact and latest["FOMO-01"][0].note is None
+    assert (await repo.fetch_beliefs(POP, SYM, sunday1, sunday1))[0].note == "ouch"
+
+
+async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
+    """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
+    instead of adding a second one, while a second rule version sits beside it."""
+    from core.domain.crowd import CrowdRunAudit, PersonaRuleAudit
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 6)
+    run = _run(d1, datetime(2026, 1, 6, 0, 17))
+    await repo.append_run(run, [_day(run, persona, "audited")])
+
+    item = PersonaRuleAudit(
+        persona_code="FOMO-01", archetype="fomo_trader", model="openai:gpt-5-nano",
+        llm_trigger="momentum_chase", llm_action=OrderSide.BUY,
+        rule_trigger="none", rule_action=OrderSide.HOLD, match=False, can_buy=True, can_sell=False,
+    )
+    audit = CrowdRunAudit(
+        run_id=run.run_id, population_id=POP, symbol=SYM, simulation_date=d1, rule_version="018",
+        n_people=1, n_evaluated=1, n_match=0, match_share=0.0, n_rule_trades=0, n_llm_trades=1,
+        n_can_buy=1, n_can_sell=0, cash_share=None, items=[item],
+    )
+    await repo.upsert_audit(audit)
+    await repo.upsert_audit(audit.model_copy(update={"n_match": 1, "match_share": 1.0}))
+    await repo.upsert_audit(audit.model_copy(update={"rule_version": "015"}))
+
+    rows = await repo.fetch_audits(POP, SYM, d1, d1)
+    assert sorted(r.rule_version for r in rows) == ["015", "018"]
+    current = next(r for r in rows if r.rule_version == "018")
+    assert current.match_share == 1.0 and current.n_match == 1, "the recompute replaced the row"
+    assert current.cash_share is None, "unmeasured stays null"
+    assert current.items[0].llm_action == OrderSide.BUY and current.items[0].match is False
+    assert await repo.fetch_audits(POP, SYM, d1 + timedelta(days=1), d1 + timedelta(days=2)) == []

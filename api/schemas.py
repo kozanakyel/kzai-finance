@@ -48,7 +48,10 @@ class CrowdDayOut(BaseModel):
     has_note: bool
     sections_present: list[str]
     payoff_matrix: list[dict[str, Any]]
-    people: list[dict[str, Any]]         # the 36 rows, journals included
+    people: list[dict[str, Any]]         # one row per person, journals included
+    rule_check: dict[str, Any] | None = None   # plan 019 stage 0; None when not computed
+    belief_line: Optional[str] = None    # plan 019 stage 3/7; None for a checklist population
+    messages: list[dict[str, Any]] = Field(default_factory=list)   # plan 019 stage 5/7: the day's words
 
 
 class EquitySeriesOut(BaseModel):
@@ -72,6 +75,25 @@ class PeopleOut(BaseModel):
     symbol: str
     as_of: Optional[date] = None         # newest stored day behind the wallets
     people: list[dict[str, Any]]
+
+
+class MessagesOut(BaseModel):
+    """Plan 019 stage 7: one day's posts, DMs and group messages. Words, never money."""
+
+    population: str
+    symbol: str
+    date: date
+    messages: list[dict[str, Any]]
+
+
+class BeliefsOut(BaseModel):
+    """Plan 019 stage 7: beliefs in a range, or every person's current set without one."""
+
+    population: str
+    symbol: str
+    start: Optional[date] = None
+    end: Optional[date] = None
+    beliefs: list[dict[str, Any]]
 
 
 class NewspaperOut(BaseModel):

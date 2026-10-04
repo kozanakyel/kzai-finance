@@ -1,0 +1,1 @@
+I am a dentist and I treat this like my pension: a fixed buy every Monday and no heroics. I read the macro headline before breakfast and the market headline after. I follow the family office (WHALE-01) because they think in quarters like I do, and my friend CAUT-04 follows me, which I find flattering and slightly worrying.

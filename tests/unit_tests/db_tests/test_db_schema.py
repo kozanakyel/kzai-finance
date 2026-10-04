@@ -23,6 +23,10 @@ def test_schema_has_expected_tables():
         "personas",
         "crowd_runs",
         "persona_days",
+        "crowd_run_audits",
+        "persona_tool_calls",   # plan 019 stage 4
+        "persona_messages",     # plan 019 stage 5
+        "persona_beliefs",      # plan 019 stage 6
     }
 
 
@@ -119,6 +123,21 @@ def test_crowd_migration_exists():
     for table in ('"personas"', '"crowd_runs"', '"persona_days"'):
         assert table in content
     assert 'down_revision = "20260815_0008"' in content
+
+
+def test_crowd_run_audits_are_derived_and_keyed_per_run_and_version():
+    """Plan 019 stage 0: recomputable from stored runs, so (run_id, rule_version) is
+    an upsert key. It sits beside the append-only logs instead of adding columns to
+    them, so a backfill never rewrites a stored run."""
+    audits = Base.metadata.tables["crowd_run_audits"]
+    assert [c.name for c in audits.primary_key] == ["run_id", "rule_version"]
+    [fk] = list(audits.c.run_id.foreign_keys)
+    assert fk.column.table.name == "crowd_runs" and fk.ondelete == "CASCADE"
+    assert audits.c.match_share.nullable and audits.c.cash_share.nullable
+    migration = Path("alembic/versions/20261004_0010_crowd_run_audits.py")
+    content = migration.read_text(encoding="utf-8")
+    assert 'down_revision = "20260917_0009"' in content
+    assert "ENABLE ROW LEVEL SECURITY" in content
 
 
 def test_calibration_runs_migration_exists():

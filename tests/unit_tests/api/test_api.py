@@ -18,6 +18,7 @@ from api import main as api_main
 from api.main import create_app
 from core.config import settings as settings_module
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
     MarketMakerBook,
@@ -26,6 +27,7 @@ from core.domain.crowd import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaOrder,
+    PersonaRuleAudit,
     PersonaState,
 )
 from core.domain.entities import DailyNewspaper, DailyPrice
@@ -73,6 +75,14 @@ class FakeStore:
                          Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b",
                                  model_provider="groq", model="gpt-oss-20b", initial_cash_usd=100)]
         self.calls = 0
+        self.audit_error = False
+        self.audits = [CrowdRunAudit(
+            run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, rule_version="018",
+            n_people=2, n_evaluated=2, n_match=2, match_share=1.0, n_can_buy=2, n_can_sell=1, cash_share=0.9,
+            items=[PersonaRuleAudit(persona_code="A-01", archetype="a", llm_action=OrderSide.BUY,
+                                    llm_trigger="momentum_chase", rule_trigger="momentum_chase",
+                                    rule_action=OrderSide.BUY, match=True)],
+        )]
 
     async def fetch_all_crowd_runs(self, population_id, symbol):
         self.calls += 1
@@ -94,8 +104,37 @@ class FakeStore:
     async def fetch_personas(self, population_id):
         return list(self.personas) if population_id == POP else []
 
+    async def list_populations(self, symbol):
+        return [POP]
+
     async def fetch_latest_persona_states(self, population_id, symbol, before):
         return {"A-01": self.days[2], "B-01": self.days[3]}
+
+    async def fetch_crowd_run_audits(self, population_id, symbol, start, end):
+        if self.audit_error:
+            raise RuntimeError("relation crowd_run_audits does not exist")
+        return [a for a in self.audits if start <= a.simulation_date <= end]
+
+    # Plan 019 stage 5–7: words and beliefs; a store without them is tolerated by the loaders.
+    async def fetch_persona_messages(self, population_id, symbol, start, end):
+        from core.domain.crowd import PersonaMessage
+        if population_id == POP and start <= D2 <= end:
+            return [PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
+                                   sender="A-01", kind="post", text="Adding <here>."),
+                    PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
+                                   sender="A-01", kind="dm", recipient="B-01", text="Read it.")]
+        return []
+
+    async def fetch_latest_persona_beliefs(self, population_id, symbol):
+        from core.domain.crowd import PersonaBelief
+        if population_id != POP:
+            return {}
+        return {"A-01": [PersonaBelief(run_id=self.r2.run_id, population_id=POP, persona_code="A-01", symbol=SYM,
+                                       simulation_date=D2, text="I chase less.", from_fact="0 of my 1 buys were above my entry 7 days later.")]}
+
+    async def fetch_persona_beliefs(self, population_id, symbol, start, end):
+        latest = await self.fetch_latest_persona_beliefs(population_id, symbol)
+        return [b for rows in latest.values() for b in rows if start <= b.simulation_date <= end]
 
     async def fetch_newspapers(self, symbol, start, end):
         if start <= D2 <= end:
@@ -131,10 +170,20 @@ def test_health_is_open_and_reports_newest_day(client):
     assert body["status"] == "ok" and body["db_reachable"] is True
     assert body["newest_day"] == "2026-09-18" and body["n_days_stored"] == 2
     assert "Cache-Control" not in r.headers
+    # Plan 019 stage 2: the default population (btc-v2) has no runs in this store, so
+    # every endpoint resolves to the newest population that has them, and says which.
+    assert body["population"] == POP != api_main.DEFAULT_POPULATION
+
+
+def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
+    r = client.get("/crowd/latest", params={"population": "btc-v9"}, headers=AUTH)
+    assert r.status_code == 404 and "btc-v9" in r.json()["detail"]
+    assert client.get("/crowd/latest", headers=AUTH).json()["run"]["population_id"] == POP
 
 
 def test_every_data_route_needs_the_bearer_key(client):
-    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18"):
+    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18",
+                 "/crowd/messages/2026-09-18", "/crowd/beliefs"):
         assert client.get(path).status_code == 401, path
         assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
         assert client.get(path, headers=AUTH).status_code == 200, path
@@ -194,8 +243,12 @@ def test_newspaper_omits_the_raw_payload(client):
 def test_cache_absorbs_repeated_reads(client):
     before = client.store.calls
     client.get("/crowd/latest", headers=AUTH)
+    after_first = client.store.calls
+    # The first read resolves the population (the empty default, then the one with runs)
+    # and loads the latest run; everything, the resolution included, is cached after that.
+    assert after_first == before + 3
     client.get("/crowd/latest", headers=AUTH)
-    assert client.store.calls == before + 1
+    assert client.store.calls == after_first
 
 
 def test_cors_allows_the_site_origin_only(client):
@@ -213,3 +266,34 @@ def test_api_imports_no_streamlit_or_model_clients():
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
         assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.chains", "ai.agents", "infra.llm", "openai", "groq"))], lines
+
+
+def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
+    body = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    assert body["rule_check"]["match_share"] == 1.0 and "items" not in body["rule_check"]
+    assert body["rule_check"]["summary"].startswith("rule table reproduces 2/2 decisions")
+    people = {p["code"]: p for p in body["people"]}
+    assert people["A-01"]["rule_trigger"] == "momentum_chase" and people["A-01"]["rule_match"] is True
+    assert people["B-01"]["rule_match"] is None
+
+    client.store.audit_error = True
+    other = client.get("/crowd/days/2026-09-17", headers=AUTH).json()
+    assert other["rule_check"] is None and len(other["people"]) == 2
+
+
+def test_messages_beliefs_and_people_keys_are_only_added(client):
+    """Plan 019 stage 7: the day's words and the beliefs travel; a day without them is an empty list."""
+    msgs = client.get("/crowd/messages/2026-09-18", headers=AUTH).json()
+    assert [(m["from"], m["kind"], m["to"]) for m in msgs["messages"]] == [("A-01", "post", None), ("A-01", "dm", "B-01")]
+    assert msgs["messages"][0]["text"] == "Adding <here>." and msgs["date"] == "2026-09-18"
+    assert client.get("/crowd/messages/2026-09-17", headers=AUTH).json()["messages"] == []
+    beliefs = client.get("/crowd/beliefs", headers=AUTH).json()
+    assert beliefs["start"] is None and [b["code"] for b in beliefs["beliefs"]] == ["A-01"]
+    assert beliefs["beliefs"][0]["from_fact"].startswith("0 of my 1 buys")
+    ranged = client.get("/crowd/beliefs", headers=AUTH, params={"start": "2026-09-01", "end": "2026-09-17"}).json()
+    assert ranged["beliefs"] == [] and ranged["end"] == "2026-09-17"
+    day = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    assert len(day["messages"]) == 2 and day["belief_line"] is None, "a checklist run has no belief block"
+    person = client.get("/crowd/people", headers=AUTH).json()["people"][0]
+    assert person["beliefs"][0]["text"] == "I chase less." and person["recent_messages"][0]["kind"] == "post"
+    assert person["follows"] == [] and person["round"] is None and person["last_journal"] == "hi <there>", "old keys stay"

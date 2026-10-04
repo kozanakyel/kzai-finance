@@ -12,7 +12,7 @@ import streamlit as st
 from app.components import charts
 from app.components.ui import credibility_caveat, md, na, page_setup, pct, rate, usd, zero_cost_footer
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     MIN_CREDIBLE_SAMPLE,
     crowd_record,
@@ -23,13 +23,14 @@ from app.services import (
     is_credible,
 )
 
+POPULATION = active_population()
 page_setup("Record", "🎯")
 st.title("Record")
 st.caption("Every rate shows its denominator. Statistics that cannot be measured say n/a.")
 
-report = crowd_record(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+report = crowd_record(POPULATION, DEFAULT_SYMBOL)
 if report is None or report.n_runs == 0:
-    st.info(f"No crowd runs stored yet for {DEFAULT_SYMBOL} / {DEFAULT_POPULATION}.")
+    st.info(f"No crowd runs stored yet for {DEFAULT_SYMBOL} / {POPULATION}.")
     zero_cost_footer()
     st.stop()
 
@@ -40,18 +41,19 @@ if not is_credible(report):
 h1, h2, h3, h4 = st.columns(4)
 h1.metric("Days scored", f"{report.n_days_scored}", f"{report.n_runs} runs stored")
 h2.metric("Last scored day", f"{report.last_day}" if report.last_day else "n/a", f"first {report.first_day}")
-h3.metric("Crowd P&L", pct(report.crowd_pnl_pct), f"buy-and-hold {pct(report.buy_and_hold_pct)}")
+h3.metric("Crowd P&L (net of deposits)", pct(report.crowd_pnl_pct), f"buy-and-hold {pct(report.buy_and_hold_pct)}")
 h4.metric("Market-maker P&L", usd(report.mm_pnl_usd), f"fees {usd(report.mm_fee_income_usd)}")
 st.caption(md(
     f"Window {report.first_day} → {report.last_day} · "
     f"crowd equity {usd(report.crowd_start_equity_usd)} → {usd(report.crowd_end_equity_usd)} · "
+    f"deposits {usd(report.crowd_deposits_usd)} (new cash, not gains) · asleep rows {report.n_asleep} · "
     f"modes {report.mode_counts} · est. model cost ${report.total_cost_usd:.4f}"
 ))
 
 # ── Charts ───────────────────────────────────────────────────────────────────
 series = equity_series(
-    get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL),
-    get_population_days(DEFAULT_POPULATION, DEFAULT_SYMBOL),
+    get_crowd_runs(POPULATION, DEFAULT_SYMBOL),
+    get_population_days(POPULATION, DEFAULT_SYMBOL),
     get_prices(DEFAULT_SYMBOL),
 )
 st.subheader("Crowd equity vs buy-and-hold")
@@ -110,9 +112,31 @@ if not cohorts.empty:
             "n_buys": "buys", "n_sells": "sells", "n_holds": "holds", "n_fallback": "fallbacks",
         },
     )
-    st.caption(f"Buy-and-hold over the same window: {pct(report.buy_and_hold_pct)}. Marked to real closes.")
+    st.caption(f"Buy-and-hold over the same window: {pct(report.buy_and_hold_pct)}. Marked to real closes; P&L net of deposits.")
 else:
     st.write("No persona rows scored.")
+
+# Plan 019 stage 7: the same table by sub-type (folder-minted people only).
+if report.subtype_cohorts:
+    st.subheader("By sub-type")
+    subs = pd.DataFrame([c.model_dump() for c in report.subtype_cohorts])
+    subs["vs buy-and-hold"] = subs["pnl_pct"] - report.buy_and_hold_pct if report.buy_and_hold_pct is not None else None
+    st.dataframe(
+        subs[["archetype", "subtype", "n_personas", "start_equity_usd", "end_equity_usd", "deposits_usd", "pnl_pct",
+              "vs buy-and-hold", "n_buys", "n_sells", "n_holds", "n_reflex_orders", "n_asleep", "n_fallback"]],
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "n_personas": st.column_config.NumberColumn("n"),
+            "start_equity_usd": st.column_config.NumberColumn("start $", format="$%,.0f"),
+            "end_equity_usd": st.column_config.NumberColumn("end $", format="$%,.0f"),
+            "deposits_usd": st.column_config.NumberColumn("deposits $", format="$%,.0f"),
+            "pnl_pct": st.column_config.NumberColumn("P&L %", format="%+.2f%%"),
+            "vs buy-and-hold": st.column_config.NumberColumn("vs B&H, pts", format="%+.2f"),
+            "n_buys": "buys", "n_sells": "sells", "n_holds": "holds", "n_reflex_orders": "reflex fills",
+            "n_asleep": "asleep", "n_fallback": "fallbacks",
+        },
+    )
 
 # ── Correlations & verdict ───────────────────────────────────────────────────
 st.divider()
