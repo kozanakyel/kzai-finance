@@ -1,279 +1,311 @@
-import type { CrowdRun, Person } from '../../lib/api'
-import { TRAP_LABEL } from '../../lib/api'
-import { num, ratioPctSigned, usd, usdSigned } from '../../lib/format'
-import { ARCHETYPES, archetypeHex } from '../../data/personalities'
+import { useMemo } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import type { CrowdDay, CrowdRun, Message, Person, PersonDay } from '../../lib/api'
+import { ARCHETYPES, archetypeHex, archetypeLabel } from '../../data/personalities'
+import { usd } from '../../lib/format'
 
 /**
- * The site's signature visual, fed live: six cohorts on the left sized by
- * the money they hold today, their orders flowing into the ledger, a
- * market-maker book taking the other side, and the verdict on the right —
- * arithmetic over what was actually filled.
+ * The site's signature visual, fed live: the crowd as a town square. One
+ * dot per person, sized by the money they hold and coloured by archetype.
+ * Faded dots slept through the day. A ring marks who bought (green) or
+ * sold (terracotta); a dashed ring means the order was a reflex the person
+ * had set for themselves. Lines are today's words — posts to the feed in
+ * the middle, DMs between people, evening messages to the groups along the
+ * bottom. Round A (the early movers) carries an "A" and draws first.
  *
- * With no run or no people, the diagram draws its labels and no numbers.
- * It never shows a placeholder figure that could be mistaken for a real one.
+ * Shapes, not figures: every quantity here is an API value, but the only
+ * numbers printed are in the cards beside the square. With no people the
+ * square is empty and says so; with no messages there are no lines. It
+ * never draws a placeholder that could pass for a real one.
  */
 
 const MONO = 'JetBrains Mono, monospace'
-const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif'
-const SERIF = 'Instrument Serif, Georgia, serif'
 
-const NODE_X = 8
-const NODE_W = 232
-const LEDGER_X = 380
-const LEDGER_W = 170
-const LEDGER_Y = 118
-const LEDGER_H = 150
-const MM_Y = 306
-const MM_H = 82
-const CARD_X = 640
-const CARD_W = 322
-const CARD_Y = 96
-const CARD_H = 236
+const W = 560
+const H = 480
+const HUB = { x: 280, y: 228 }
+const RX = 172
+const RY = 142
+/** Cluster bearings, one per archetype in ARCHETYPES order; spare slots for unknowns. */
+const BEARINGS = [-2.45, -1.35, -0.3, 0.78, 1.78, 2.72, -1.9, 0.3]
+const GOLDEN = 2.399963
 
-type Cohort = {
-  id: string
-  label: string
-  n: number | null
+type Dot = {
+  code: string
+  archetype: string
+  x: number
+  y: number
+  r: number
+  asleep: boolean
+  action: 'BUY' | 'SELL' | 'HOLD' | null
+  reflex: boolean
+  roundA: boolean
+  tools: number
   equity: number | null
-  share: number
-  buy: number
-  sell: number
-  hold: number
 }
 
-function cohorts(people: Person[] | undefined, asOf: string | undefined): Cohort[] {
-  const total = people?.reduce((s, p) => s + (p.equity_usd ?? 0), 0) ?? 0
-  return ARCHETYPES.map((a) => {
-    const rows = people?.filter((p) => p.archetype === a.id) ?? []
-    const equity = people ? rows.reduce((s, p) => s + (p.equity_usd ?? 0), 0) : null
-    const counts = { buy: 0, sell: 0, hold: 0 }
-    if (people && asOf) {
-      for (const p of rows) {
-        if (p.as_of !== asOf) continue
-        const last = p.last_actions[p.last_actions.length - 1]
-        if (last === 'BUY') counts.buy += 1
-        else if (last === 'SELL') counts.sell += 1
-        else if (last === 'HOLD') counts.hold += 1
-      }
-    }
-    return {
-      id: a.id,
-      label: a.label,
-      n: people ? rows.length : null,
-      equity,
-      share: total > 0 && equity !== null ? equity / total : 1 / ARCHETYPES.length,
-      ...counts,
-    }
+type Edge = {
+  key: string
+  from: Dot
+  to: { x: number; y: number }
+  kind: Message['kind']
+  round: Message['round']
+  n: number
+  color: string
+}
+
+/** Group hubs sit in a row along the bottom edge. */
+function groupHubAt(groups: string[], name: string): { x: number; y: number } {
+  const i = groups.indexOf(name)
+  const n = groups.length
+  const span = Math.min(W - 160, 90 * n)
+  const x0 = (W - span) / 2
+  return { x: n === 1 ? W / 2 : x0 + (span / (n - 1)) * i, y: H - 34 }
+}
+
+function hash(s: string): number {
+  let h = 0
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0
+  return Math.abs(h)
+}
+
+/** Lay the people out: six clusters on an ellipse, a phyllotaxis inside each. */
+function layout(people: Person[], dayRows: Map<string, PersonDay>, asOf: string | undefined): Dot[] {
+  const total = people.reduce((s, p) => s + (p.equity_usd ?? 0), 0)
+  const order: string[] = ARCHETYPES.map((a) => a.id)
+  for (const p of people) if (!order.includes(p.archetype)) order.push(p.archetype)
+
+  const dots: Dot[] = []
+  order.forEach((arch, ai) => {
+    const rows = people.filter((p) => p.archetype === arch)
+    if (rows.length === 0) return
+    const sized = rows
+      .map((p) => {
+        const share = total > 0 && p.equity_usd !== null ? p.equity_usd / total : null
+        const r = share === null ? 5 : Math.min(24, Math.max(3.5, Math.sqrt(share) * 44))
+        return { p, r }
+      })
+      .sort((a, b) => b.r - a.r)
+    const step = sized[0].r * 2 + 3
+    const bearing = BEARINGS[ai % BEARINGS.length]
+    const cx = HUB.x + Math.cos(bearing) * RX
+    const cy = HUB.y + Math.sin(bearing) * RY
+    sized.forEach(({ p, r }, i) => {
+      const rad = step * Math.sqrt(i) * 0.82
+      const ang = i * GOLDEN + hash(arch) * 0.001
+      const d = dayRows.get(p.code)
+      const sameDay = asOf !== undefined && p.as_of === asOf
+      const last = p.last_actions[p.last_actions.length - 1]
+      const action = d ? d.action : sameDay && last ? last : null
+      dots.push({
+        code: p.code,
+        archetype: arch,
+        x: cx + Math.cos(ang) * rad,
+        y: cy + Math.sin(ang) * rad * 0.86,
+        r,
+        asleep: d?.asleep ?? false,
+        action: action === 'HOLD' ? null : action,
+        reflex: d ? d.order_source === 'reflex' || d.order_source === 'schedule' : false,
+        roundA: d?.round === 'A',
+        tools: d?.n_tool_calls ?? 0,
+        equity: p.equity_usd,
+      })
+    })
   })
+  return dots
+}
+
+/** Up to three lines worth quoting: grounded, one per round, posts first. */
+export function pickQuotes(messages: Message[]): Message[] {
+  const out: Message[] = []
+  for (const round of ['A', 'B', 'evening'] as const) {
+    const pool = messages.filter((m) => m.round === round && m.grounded && m.text.trim().length > 0)
+    const pick = pool.find((m) => m.kind === 'post') ?? pool.find((m) => m.kind === 'group') ?? pool[0]
+    if (pick) out.push(pick)
+  }
+  return out
 }
 
 export function CrowdFlow({
   run,
   people,
+  day,
+  quoted = [],
   className = '',
 }: {
   run?: CrowdRun
   people?: Person[]
+  day?: CrowdDay
+  /** Codes whose dots get a halo because their words are shown beside the square. */
+  quoted?: string[]
   className?: string
 }) {
-  const rows = cohorts(people, run?.simulation_date)
-  const showActions = Boolean(run && people && people.some((p) => p.as_of === run.simulation_date))
+  const reduced = useReducedMotion()
 
-  // Block heights ∝ share of crowd equity; laid out top-down with a gap.
-  const GAP = 9
-  const heights = rows.map((c) => 26 + c.share * 150)
-  const totalH = heights.reduce((s, h) => s + h, 0) + GAP * (rows.length - 1)
-  const top = (420 - totalH) / 2
-  const ys: number[] = []
-  let cursor = top
-  for (const h of heights) {
-    ys.push(cursor)
-    cursor += h + GAP
-  }
+  const dayRows = useMemo(() => new Map((day?.people ?? []).map((p) => [p.code, p])), [day])
+  const dots = useMemo(() => layout(people ?? [], dayRows, run?.simulation_date), [people, dayRows, run])
+  const byCode = useMemo(() => new Map(dots.map((d) => [d.code, d])), [dots])
 
-  const ledgerCy = LEDGER_Y + LEDGER_H / 2
-  const verdictColor =
-    run?.verdict === 'bullish' ? '#4a7c47' : run?.verdict === 'bearish' ? '#a4462b' : '#57554c'
+  const messages = useMemo(() => day?.messages ?? [], [day])
+  const groups = useMemo(
+    () => Array.from(new Set(messages.filter((m) => m.kind === 'group' && m.to).map((m) => m.to as string))).sort(),
+    [messages],
+  )
+  const edges = useMemo(() => {
+    const m = new Map<string, Edge>()
+    for (const msg of messages) {
+      const from = byCode.get(msg.from)
+      if (!from) continue
+      let to: { x: number; y: number } | null = null
+      if (msg.kind === 'post') to = HUB
+      else if (msg.kind === 'dm') to = msg.to ? (byCode.get(msg.to) ?? null) : null
+      else if (msg.kind === 'group' && msg.to) to = groupHubAt(groups, msg.to)
+      if (!to) continue
+      const key = `${msg.from}|${msg.kind}|${msg.to ?? ''}|${msg.round}`
+      const prev = m.get(key)
+      if (prev) prev.n += 1
+      else m.set(key, { key, from, to, kind: msg.kind, round: msg.round, n: 1, color: archetypeHex(from.archetype) })
+    }
+    return Array.from(m.values())
+  }, [messages, byCode, groups])
+
+  const spoke = new Set(messages.map((m) => m.from))
+  const quotedSet = new Set(quoted)
+
+  const stage = (round: Message['round']) => (round === 'A' ? 0.7 : round === 'B' ? 1.4 : 2.0)
+  const anim = !reduced
+
+  const label = run
+    ? `The crowd on ${run.simulation_date}: one dot per person sized by the money they hold, faded if asleep, ringed if they bought or sold; lines are the day's posts, messages and group talk. The verdict was ${run.verdict}.`
+    : 'The crowd as a town square: one dot per person sized by the money they hold; lines are a day’s messages. No stored day is available, so nothing is drawn yet.'
 
   return (
-    <svg
-      viewBox="0 0 980 420"
-      className={`h-auto w-full ${className}`}
-      role="img"
-      aria-label={
-        run
-          ? `Six cohorts of simulated investors, sized by the money they hold, send their orders through a ledger where a market-maker book takes the other side; the crowd verdict for ${run.simulation_date} is ${run.verdict}, with ${run.heads_buy} buying, ${run.heads_sell} selling and ${run.heads_hold} holding`
-          : 'Six cohorts of simulated investors send their orders through a ledger where a market-maker book takes the other side and a verdict is computed from the net flow; no stored day is available, so no numbers are shown'
-      }
-    >
-      {/* flow lines — width ∝ share of equity */}
-      {rows.map((c, i) => {
-        const y = ys[i] + heights[i] / 2
-        return (
-          <path
-            key={`flow-${c.id}`}
-            d={`M${NODE_X + NODE_W},${y} C${NODE_X + NODE_W + 70},${y} ${LEDGER_X - 70},${ledgerCy} ${LEDGER_X - 2},${ledgerCy}`}
-            fill="none"
-            stroke={archetypeHex(c.id)}
-            strokeWidth={1 + c.share * 14}
-            strokeOpacity={0.5}
-          />
-        )
-      })}
+    <svg viewBox={`0 0 ${W} ${H}`} className={`h-auto w-full ${className}`} role="img" aria-label={label}>
+      {/* edges first, under the dots */}
+      <g>
+        {edges.map((e, i) => {
+          const mx = (e.from.x + e.to.x) / 2
+          const my = (e.from.y + e.to.y) / 2
+          const bend = ((hash(e.key) % 41) - 20) * (e.kind === 'dm' ? 1.4 : 1)
+          const dx = e.to.x - e.from.x
+          const dy = e.to.y - e.from.y
+          const len = Math.hypot(dx, dy) || 1
+          const cx = mx + (-dy / len) * bend
+          const cy = my + (dx / len) * bend
+          const d = `M${e.from.x},${e.from.y} Q${cx},${cy} ${e.to.x},${e.to.y}`
+          const strong = e.round === 'A'
+          const width = Math.min(3, (strong ? 1.5 : 0.9) + (e.n - 1) * 0.5)
+          const opacity = e.kind === 'group' ? 0.45 : strong ? 0.8 : 0.5
+          const stroke = e.kind === 'dm' ? '#14140f' : e.color
+          const dash = e.kind === 'dm' ? '2 3' : e.kind === 'group' ? '1.5 3' : undefined
+          return (
+            <motion.path
+              key={e.key}
+              d={d}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={width}
+              strokeDasharray={dash}
+              initial={anim ? { pathLength: 0, opacity: 0 } : false}
+              animate={{ pathLength: 1, opacity }}
+              transition={anim ? { duration: 0.7, delay: stage(e.round) + (i % 7) * 0.05, ease: 'easeOut' } : { duration: 0 }}
+            >
+              <title>
+                {`${e.from.code} → ${e.kind === 'post' ? 'the feed' : e.kind === 'dm' ? 'a person' : 'a group'} · round ${e.round}${e.n > 1 ? ` · ${e.n} messages` : ''}`}
+              </title>
+            </motion.path>
+          )
+        })}
+      </g>
 
-      {/* cohort blocks */}
-      {rows.map((c, i) => {
-        const h = heights[i]
-        const color = archetypeHex(c.id)
-        const tall = h >= 44
+      {/* the feed */}
+      <circle cx={HUB.x} cy={HUB.y} r={10} fill="#faf9f4" stroke="#8a887f" />
+      <circle cx={HUB.x} cy={HUB.y} r={3} fill="#8a887f" />
+      <text x={HUB.x} y={HUB.y + 24} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+        the feed
+      </text>
+
+      {/* groups along the bottom */}
+      {groups.map((g) => {
+        const p = groupHubAt(groups, g)
         return (
-          <g key={c.id} transform={`translate(${NODE_X} ${ys[i]})`}>
-            <rect width={NODE_W} height={h} fill="#faf9f4" stroke="#dcd8cc" />
-            <rect width={3} height={h} fill={color} />
-            <text x={14} y={tall ? 18 : h / 2 + 4} fill="#14140f" fontSize={12.5} fontFamily={SANS} fontWeight={500}>
-              {c.label}
+          <g key={g}>
+            <circle cx={p.x} cy={p.y} r={7} fill="#faf9f4" stroke="#8a887f" strokeDasharray="2 2" />
+            <text x={p.x} y={p.y + 19} fill="#8a887f" fontSize={8.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
+              {g}
             </text>
-            {c.n !== null && (
-              <text
-                x={NODE_W - 12}
-                y={tall ? 18 : h / 2 + 4}
-                fill={color}
-                fontSize={12}
-                textAnchor="end"
-                fontFamily={MONO}
-                fontWeight={700}
-              >
-                {c.n} {c.n === 1 ? 'person' : 'people'}
-              </text>
-            )}
-            {tall && c.equity !== null && (
-              <text x={14} y={34} fill="#8a887f" fontSize={10} fontFamily={MONO}>
-                {usd(c.equity)} · {(c.share * 100).toFixed(0)}% of the money
-              </text>
-            )}
-            {tall && showActions && h >= 58 && (
-              <text x={14} y={50} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-                {c.buy} buy · {c.sell} sell · {c.hold} hold
-              </text>
-            )}
           </g>
         )
       })}
 
-      {/* ledger */}
-      <g transform={`translate(${LEDGER_X} ${LEDGER_Y})`}>
-        <rect width={LEDGER_W} height={LEDGER_H} fill="#faf9f4" stroke="#dcd8cc" />
-        <text x={14} y={24} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1.5">
-          LEDGER
-        </text>
-        <text x={14} y={42} fill="#6b6a63" fontSize={10} fontFamily={SANS}>
-          caps · fills at the close · fee
-        </text>
-        <line x1={14} y1={54} x2={LEDGER_W - 14} y2={54} stroke="#dcd8cc" />
-        <text x={14} y={76} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-          bought
-        </text>
-        <text x={LEDGER_W - 14} y={76} fill="#4a7c47" fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-          {run ? usd(run.buy_usd) : ''}
-        </text>
-        <text x={14} y={96} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-          sold
-        </text>
-        <text x={LEDGER_W - 14} y={96} fill="#a4462b" fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-          {run ? usd(run.sell_usd) : ''}
-        </text>
-        <text x={14} y={116} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-          net flow
-        </text>
-        <text x={LEDGER_W - 14} y={116} fill="#14140f" fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-          {run ? usdSigned(run.net_flow_usd) : ''}
-        </text>
-        <g transform={`translate(${LEDGER_W - 52} ${LEDGER_H - 24})`}>
-          <rect width={38} height={16} rx={8} fill="#f2f1ec" stroke="#4a7c47" strokeOpacity={0.5} />
-          <text x={19} y={11.5} fill="#4a7c47" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
-            MATH
+      {/* cluster labels */}
+      {ARCHETYPES.map((a, ai) => {
+        if (!dots.some((d) => d.archetype === a.id)) return null
+        const b = BEARINGS[ai]
+        const cx = HUB.x + Math.cos(b) * RX
+        const cy = HUB.y + Math.sin(b) * RY
+        const members = dots.filter((d) => d.archetype === a.id)
+        // Label above the upper clusters and below the lower ones, kept inside the square.
+        const extent = Math.max(...members.map((d) => Math.abs(d.y - cy) + d.r)) + 14
+        const lx = Math.min(W - 60, Math.max(60, cx))
+        const ly = Math.sin(b) < 0 ? cy - extent : cy + extent + 6
+        return (
+          <text key={a.id} x={lx} y={ly} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
+            {a.label.toLowerCase()}
           </text>
-        </g>
-      </g>
+        )
+      })}
 
-      {/* ledger ⇄ market maker */}
-      <line x1={LEDGER_X + LEDGER_W / 2} y1={LEDGER_Y + LEDGER_H} x2={LEDGER_X + LEDGER_W / 2} y2={MM_Y} stroke="#dcd8cc" strokeWidth={1.5} />
-      <path d={`M${LEDGER_X + LEDGER_W / 2 - 4.5},${MM_Y - 7} l4.5,7 4.5,-7 z`} fill="#a4462b" />
-      <path d={`M${LEDGER_X + LEDGER_W / 2 - 4.5},${LEDGER_Y + LEDGER_H + 7} l4.5,-7 4.5,7 z`} fill="#a4462b" />
-      <text x={LEDGER_X + LEDGER_W / 2 + 10} y={MM_Y - 14} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
-        the other side
-      </text>
-
-      {/* market-maker book */}
-      <g transform={`translate(${LEDGER_X} ${MM_Y})`}>
-        <rect width={LEDGER_W} height={MM_H} fill="#faf9f4" stroke="#dcd8cc" />
-        <text x={14} y={22} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1.5">
-          MARKET-MAKER BOOK
-        </text>
-        <text x={14} y={44} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-          inventory
-        </text>
-        <text x={LEDGER_W - 14} y={44} fill="#14140f" fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-          {run ? `${num(run.market_maker.inventory_btc, 2)} BTC` : ''}
-        </text>
-        <text x={14} y={64} fill="#6b6a63" fontSize={10} fontFamily={MONO}>
-          fees earned
-        </text>
-        <text x={LEDGER_W - 14} y={64} fill="#4a7c47" fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-          {run ? usd(run.market_maker.fee_income_usd) : ''}
-        </text>
-      </g>
-
-      {/* ledger → verdict */}
-      <path d={`M${LEDGER_X + LEDGER_W + 2},${ledgerCy} L${CARD_X - 10},${ledgerCy}`} stroke="#dcd8cc" strokeWidth={2} />
-      <path d={`M${CARD_X - 16},${ledgerCy - 5} l7,5 -7,5 z`} fill="#a4462b" />
-      <text x={(LEDGER_X + LEDGER_W + CARD_X) / 2} y={ledgerCy - 10} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
-        {run ? `${ratioPctSigned(run.flow_ratio)} of equity` : 'net flow ÷ equity'}
-      </text>
-
-      {/* verdict card */}
-      <g transform={`translate(${CARD_X} ${CARD_Y})`}>
-        <rect width={CARD_W} height={CARD_H} fill="#faf9f4" stroke="#dcd8cc" />
-        <text x={18} y={26} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1.5">
-          CROWD VERDICT{run ? ` · ${run.simulation_date}` : ''}
-        </text>
-        {run ? (
-          <>
-            <text x={18} y={62} fill={verdictColor} fontSize={30} fontFamily={SERIF}>
-              {run.verdict}
-            </text>
-            <text x={18} y={82} fill="#8a887f" fontSize={10.5} fontFamily={MONO}>
-              net flow {ratioPctSigned(run.flow_ratio)} · margin ±{(run.verdict_margin * 100).toFixed(0)}%
-            </text>
-            <line x1={18} y1={98} x2={CARD_W - 18} y2={98} stroke="#dcd8cc" />
-            {[
-              ['heads · buy / sell / hold', `${run.heads_buy} / ${run.heads_sell} / ${run.heads_hold}`, '#14140f'],
-              ['herding · headcount', num(run.headcount_herding, 3), '#14140f'],
-              ['herding · capital', num(run.capital_herding, 3), '#14140f'],
-              ['trap side', TRAP_LABEL[run.trap_side], run.trap_side === 'none' ? '#8a887f' : '#a4462b'],
-              ['fallbacks', `${run.n_fallback} of ${run.n_personas}`, '#14140f'],
-            ].map(([k, v, color], i) => (
-              <g key={k} transform={`translate(0 ${120 + i * 21})`}>
-                <text x={18} y={0} fill="#6b6a63" fontSize={10.5} fontFamily={MONO}>
-                  {k}
+      {/* the people */}
+      {dots.map((d, i) => {
+        const color = archetypeHex(d.archetype)
+        const ring = d.action === 'BUY' ? '#4a7c47' : d.action === 'SELL' ? '#a4462b' : null
+        const title = [
+          d.code,
+          archetypeLabel(d.archetype),
+          d.equity === null ? 'wallet n/a' : usd(d.equity),
+          d.asleep ? 'asleep' : d.action ? (d.reflex ? `${d.action.toLowerCase()} · reflex` : d.action.toLowerCase()) : run ? 'held' : '',
+          d.roundA ? 'round A' : '',
+          d.tools > 0 ? `${d.tools} tool call${d.tools === 1 ? '' : 's'}` : '',
+          spoke.has(d.code) ? 'spoke today' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        return (
+          <motion.g
+            key={d.code}
+            initial={anim ? { opacity: d.asleep ? 0.28 : 1, scale: 0.55 } : false}
+            animate={{ opacity: d.asleep ? 0.28 : 1, scale: 1 }}
+            transition={anim ? { duration: 0.45, delay: 0.1 + i * 0.015, ease: 'easeOut' } : { duration: 0 }}
+            style={{ transformOrigin: `${d.x}px ${d.y}px` }}
+          >
+            <title>{title}</title>
+            {quotedSet.has(d.code) && <circle cx={d.x} cy={d.y} r={d.r + 7} fill="none" stroke="#14140f" strokeOpacity={0.35} />}
+            {ring && (
+              <circle cx={d.x} cy={d.y} r={d.r + 3.5} fill="none" stroke={ring} strokeWidth={1.7} strokeDasharray={d.reflex ? '3 2.5' : undefined} />
+            )}
+            <circle cx={d.x} cy={d.y} r={d.r} fill={color} />
+            {d.roundA && (
+              <>
+                <circle cx={d.x + d.r * 0.75} cy={d.y - d.r * 0.75} r={6} fill="#faf9f4" stroke="#14140f" strokeWidth={0.8} />
+                <text x={d.x + d.r * 0.75} y={d.y - d.r * 0.75 + 2.8} fill="#14140f" fontSize={7.5} fontWeight={700} textAnchor="middle" fontFamily={MONO}>
+                  A
                 </text>
-                <text x={CARD_W - 18} y={0} fill={color} fontSize={11} textAnchor="end" fontFamily={MONO} fontWeight={700}>
-                  {v}
-                </text>
-              </g>
-            ))}
-          </>
-        ) : (
-          <>
-            <text x={18} y={62} fill="#8a887f" fontSize={22} fontFamily={SERIF}>
-              no stored day yet
-            </text>
-            <text x={18} y={84} fill="#8a887f" fontSize={10.5} fontFamily={MONO}>
-              numbers appear when the record has a day
-            </text>
-          </>
-        )}
-      </g>
+              </>
+            )}
+            {d.tools > 0 && !d.asleep && (
+              <circle cx={d.x - d.r * 0.8} cy={d.y + d.r * 0.8} r={3} fill="#faf9f4" stroke="#a4462b" strokeWidth={1} />
+            )}
+          </motion.g>
+        )
+      })}
+
+      {/* empty square */}
+      {dots.length === 0 && (
+        <text x={W / 2} y={H / 2 + 60} fill="#8a887f" fontSize={12} textAnchor="middle" fontFamily={MONO}>
+          {people ? 'no people in this population' : 'the people load from the record'}
+        </text>
+      )}
     </svg>
   )
 }

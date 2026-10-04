@@ -10,14 +10,14 @@ export function HowItWorks() {
       id="how-it-works"
       eyebrow="How a day works"
       title="From the morning paper to one accountable verdict"
-      lede="Prices, a six-theme newspaper and five sentiment scores go in. Thirty-six people with wallets read their own pages and each place one order. What comes out is what the ledger filled — and a verdict that is arithmetic over their money."
+      lede="Prices, a six-theme newspaper and five sentiment scores go in. A crowd of people with wallets, memories and opinions reads, talks and decides. What comes out is what the ledger filled — a verdict that is arithmetic over their money — with what they said printed beside it, never counted."
     >
-      <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
         {PIPELINE.map((step, i) => (
           <Reveal key={step.id} delay={i * 0.08} className="h-full">
             <li className="panel relative h-full p-6">
               <span className="num text-xs font-bold text-signature">{String(i + 1).padStart(2, '0')}</span>
-              {(i + 1) % 3 !== 0 && i < PIPELINE.length - 1 && (
+              {i < PIPELINE.length - 1 && (
                 <ArrowRight size={15} className="absolute right-4 top-6 text-ink-faint max-lg:hidden" aria-hidden />
               )}
               <h3 className="mt-3 text-base font-semibold leading-snug text-ink">{step.title}</h3>
@@ -31,7 +31,7 @@ export function HowItWorks() {
       <Reveal delay={0.2}>
         <div className="mt-10">
           <RouteButton to="/technology" variant="ghost">
-            Read the full chain
+            Read the full nine-step chain
             <ArrowRight size={15} />
           </RouteButton>
         </div>

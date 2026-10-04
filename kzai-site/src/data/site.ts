@@ -4,9 +4,9 @@ export const SITE = {
   slogan: 'Watch the crowd.',
   tagline: 'A simulated crowd that trades on paper and publishes its score',
   thesis:
-    "36 investors with wallets and memories read the day's paper, each places one order, and the market maker takes the other side. The verdict is arithmetic over their money. We publish what they did, what it cost them, and how it scored.",
+    "A crowd of investors with wallets, memories and opinions reads the day's paper, talks it over, and puts its money down. The verdict is what their money did, not what anyone said. We publish all of it: the orders, the words and the score.",
   subline:
-    '36 simulated investors trade one market on paper every day, with money they carry forward. We publish what they did and how it scored, denominators attached.',
+    'A simulated crowd trades one market on paper every day, with money they carry forward and words they leave behind. We publish what they did and how it scored, denominators attached.',
   contactEmail: 'kozanakyel@gmail.com',
   disclaimer: 'For informational purposes only. Not financial advice.',
   /** Pinned under every analyst note, verbatim from the API's own line. */

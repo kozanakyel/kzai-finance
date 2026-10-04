@@ -3,20 +3,22 @@ import { ARCHETYPES, TONE_HEX } from '../../data/personalities'
 import type { Archetype } from '../../data/personalities'
 import { useApi } from '../../hooks/useApi'
 import type { People, Person } from '../../lib/api'
-import { usd } from '../../lib/format'
+import { titleCase, usd } from '../../lib/format'
 import { Section } from '../layout/Section'
 import { RouteButton } from '../ui/Button'
 import { ErrorNote } from '../ui/DataState'
 import { Reveal } from '../ui/Reveal'
 
-function cohortLine(rows: Person[] | null): { people: string; equity: string; models: string } | null {
+function cohortLine(rows: Person[] | null): { people: string; equity: string; kinds: string } | null {
   if (rows === null) return null
   const equity = rows.reduce((s, p) => s + (p.equity_usd ?? 0), 0)
+  // Sub-types where the population has them (btc-v2); the models otherwise.
+  const subtypes = Array.from(new Set(rows.map((p) => p.subtype).filter((x): x is string => Boolean(x))))
   const models = Array.from(new Set(rows.map((p) => p.model.split('/').pop() ?? p.model)))
   return {
     people: `${rows.length} ${rows.length === 1 ? 'person' : 'people'}`,
     equity: rows.some((p) => p.equity_usd !== null) ? usd(equity) : 'n/a',
-    models: models.join(' · '),
+    kinds: (subtypes.length > 0 ? subtypes.map(titleCase) : models).join(' · '),
   }
 }
 
@@ -33,7 +35,7 @@ function ArchetypeCard({ a, rows, index }: { a: Archetype; rows: Person[] | null
           </span>
         </div>
         <p className="num mt-1 text-[11px] text-ink-faint">
-          {live ? `${live.equity} today · ${live.models}` : 'cohort size and wallets load from the record'}
+          {live ? `${live.equity} today · ${live.kinds}` : 'cohort size and wallets load from the record'}
         </p>
         <p className="mt-4 text-sm leading-relaxed text-ink-dim">{a.behavior}</p>
         <blockquote className="mt-3 border-l border-line pl-3 text-sm italic leading-relaxed text-ink">
@@ -55,8 +57,8 @@ export function PeopleTeaser() {
       id="people"
       wide
       eyebrow="The people"
-      title="Six archetypes, thirty-six wallets"
-      lede="Each person is minted from one of six behavioral-finance templates, then given their own wallet, loss tolerance, patience, reading map and model. Their decisions matter in proportion to the money they carry — because markets move on money, not headcount."
+      title="Six temperaments, one market"
+      lede="Every person belongs to one of six behavioral-finance temperaments and to a sub-type within it, with their own wallet, reflexes, reading map, friends and voice — written and reviewed, not rolled. Their decisions matter in proportion to the money they carry, because markets move on money, not headcount."
     >
       {people.status === 'error' && (
         <ErrorNote what="the live cohort sizes" detail={people.detail} httpStatus={people.httpStatus} className="mb-6" />
@@ -70,10 +72,10 @@ export function PeopleTeaser() {
       <Reveal delay={0.2}>
         <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3">
           <p className="text-sm leading-relaxed text-ink-dim">
-            Every person has a backstory, a wallet marked to the real close, and a journal in their own words.
+            Every person has a backstory, a wallet marked to the real close, and words of their own on the record.
           </p>
           <RouteButton to="/people" variant="ghost">
-            Meet all 36
+            Meet the crowd
             <ArrowRight size={15} />
           </RouteButton>
         </div>
