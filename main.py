@@ -26,6 +26,23 @@ crowd-evaluate
 
     python main.py crowd-evaluate --symbol BTCUSDT
 
+personas-sync
+    Upsert a population's home folders (ai/prompts/simulation/personas/<population>/)
+    into the personas table (plan 019 stage 1). Dry run by default. Zero cost.
+
+    python main.py personas-sync --population btc-v2 --apply
+
+personas-show
+    Print one person's folder (persona.yaml, card, voice) and their stored diary. Zero cost.
+
+    python main.py personas-show --population btc-v2 --code CAUT-04
+
+personas-onboard
+    Draft card.md / voice.md for the homes of a population that have none (one
+    gpt-5-mini call per person, ~$0.002). Drafts are written to the folder for review.
+
+    python main.py personas-onboard --population btc-v2 --code WHALE-03
+
 newspaper
     Fetch or create the day's multi-source paper (~$0.09; reading is $0).
 
@@ -183,6 +200,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     crowd_eval_parser.add_argument("--symbol", default=settings.default_symbol)
     crowd_eval_parser.add_argument("--population", default="btc-v1")
+
+    sync_parser = subparsers.add_parser(
+        "personas-sync",
+        help="Upsert a population's home folders into the personas table (plan 019 stage 1). "
+        "Dry run unless --apply.",
+    )
+    sync_parser.add_argument("--population", default="btc-v2")
+    sync_parser.add_argument("--symbol", default=settings.default_symbol)
+    sync_parser.add_argument("--apply", action="store_true", help="write the new and changed rows")
+
+    show_parser = subparsers.add_parser(
+        "personas-show", help="Print one person's home folder and their stored diary. Zero cost.",
+    )
+    show_parser.add_argument("--population", default="btc-v2")
+    show_parser.add_argument("--symbol", default=settings.default_symbol)
+    show_parser.add_argument("--code", required=True, help="persona code, e.g. CAUT-04")
+    show_parser.add_argument("--days", type=int, default=7, help="newest stored days to print")
+
+    onboard_parser = subparsers.add_parser(
+        "personas-onboard",
+        help="Draft card.md / voice.md for homes without one (one model call each); review before syncing.",
+    )
+    onboard_parser.add_argument("--population", default="btc-v2")
+    onboard_parser.add_argument("--code", default=None, help="one persona code; default: every home without a card")
+    onboard_parser.add_argument("--overwrite", action="store_true", help="redraft even where a card exists")
 
     return parser
 
@@ -656,6 +698,90 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
     return 0
 
 
+async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
+    """Folders -> personas table (plan 019 stage 1). Reports new / changed / unchanged."""
+    from ai.services.crowd.persona_homes import sync_population
+
+    store = store or DataStore()
+    await store.initialize()
+    report = await sync_population(store, args.population, args.symbol, apply=args.apply)
+    _sep()
+    print(f"  PERSONAS SYNC  {report.summary()}")
+    _sep("-")
+    for label, codes in (("new", report.new), ("changed", report.changed), ("only in table", report.only_in_table)):
+        if codes:
+            print(f"  {label:14}: {', '.join(codes)}")
+    if not args.apply and (report.new or report.changed):
+        print("  dry run - re-run with --apply to write")
+    _sep()
+    return 0
+
+
+async def handle_personas_show_command(args: argparse.Namespace) -> int:
+    """One person: the folder in full, then their newest stored days. Reads only."""
+    from ai.services.crowd.persona_homes import load_home, spec_to_yaml
+
+    try:
+        home = load_home(args.population, args.code)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"no valid home for {args.population}/{args.code}: {exc}")
+        return 1
+    _sep()
+    print(f"  {home.home_path}   {home.spec.archetype} / {home.spec.subtype}   model {home.spec.model}")
+    _sep("-")
+    print(spec_to_yaml(home.spec))
+    print("  CARD"); print(_wrap(home.card.strip()))
+    print("  VOICE"); print(_wrap(home.voice.strip() or "(none)"))
+    store = DataStore()
+    await store.initialize()
+    days = [d for d in await store.fetch_population_days(args.population, args.symbol) if d.persona_code == args.code]
+    _sep("-")
+    if not days:
+        print("  no stored days for this person")
+    for d in sorted(days, key=lambda x: x.simulation_date)[-args.days:]:
+        pnl = d.state_after.unrealized_pnl_pct
+        print(f"  {d.simulation_date}  {d.order.side.value:5}{d.decision.trigger[:20]:21}order ${d.order.usd:>11,.0f}"
+              f"  equity ${d.state_after.equity_usd:>11,.0f}  pnl {(f'{pnl:+.1f}%' if pnl is not None else 'n/a'):>7}  {d.state_after.mood}")
+        if d.decision.journal:
+            print(_wrap(d.decision.journal, indent="      > "))
+    _sep()
+    return 0
+
+
+async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
+    """Draft cards for homes without one. Writes the folder; a person reviews it."""
+    from ai.config.ai_settings import AI_SETTINGS
+    from ai.prompts.simulation.persona_stack import build_onboard_prompt
+    from ai.services.crowd.persona_homes import (
+        PERSONAS_ROOT, list_codes, load_archetype_base, load_home, load_subtype, write_home,
+    )
+    from ai.services.simulation.persona_onboard_service import PersonaOnboardService
+
+    codes = [args.code] if args.code else list_codes(args.population)
+    service = PersonaOnboardService(AI_SETTINGS.PERSONA_ONBOARD_CONFIG)
+    drafted = skipped = failed = 0
+    for code in codes:
+        home = load_home(args.population, code)
+        if home.card and not args.overwrite:
+            skipped += 1
+            continue
+        prompt = build_onboard_prompt(
+            home.spec.model_dump(mode="json", exclude_none=True),
+            load_archetype_base(home.spec.archetype), load_subtype(home.spec.archetype, home.spec.subtype),
+        )
+        try:
+            draft = await service.execute(prompt)
+        except Exception as exc:  # noqa: BLE001 - one person never stops the rest
+            failed += 1
+            print(f"  {code}: FAILED {str(exc)[:120]}")
+            continue
+        write_home(home.model_copy(update={"card": draft.card, "voice": draft.voice}), PERSONAS_ROOT, overwrite_prose=True)
+        drafted += 1
+        print(f"  {code}: drafted {draft.n_words} words")
+    print(f"  onboard {args.population}: drafted {drafted} · kept {skipped} · failed {failed} - review the folders, then personas-sync")
+    return 1 if failed else 0
+
+
 async def main_async(argv: Sequence[str] | None = None):
     import os
     import sys as _sys
@@ -692,6 +818,12 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_crowd_evaluate_command(args)
     if args.command == "crowd-day":
         return await handle_crowd_day_command(args)
+    if args.command == "personas-sync":
+        return await handle_personas_sync_command(args)
+    if args.command == "personas-show":
+        return await handle_personas_show_command(args)
+    if args.command == "personas-onboard":
+        return await handle_personas_onboard_command(args)
     raise SystemExit(f"unknown command: {args.command}")
 
 

@@ -1,0 +1,51 @@
+code: FOMO-01
+archetype: fomo_trader
+subtype: influencer_follower
+model: openai:gpt-5-mini
+reasoning_effort: low
+backstory: 27, junior developer, trades on a phone between meetings.
+traits:
+  loss_tolerance_pct: 6.9
+  patience_days: 3
+  leverage: 2.1
+  wealth_rank_in_cohort: 1
+  chase_sentiment: 0.49
+  chase_min_move_pct: 1.12
+  take_profit_pct: 3.15
+  max_buy_pct: 76.86
+wallet:
+  initial_cash_usd: 108324.84
+  initial_btc_fraction: 0.352
+reads:
+  social_pulse: full
+sees_whale_alert: true
+sees_retail_chatter: true
+reflexes:
+  stop_loss_pct: 6.9
+  stop_sell_pct: 80.0
+  take_profit_pct: 7.5
+  take_profit_sell_pct: 40.0
+income:
+  usd: 552.46
+  every: weekly
+  weekday: 4
+sizes:
+  buy:
+    light: 20.0
+    normal: 40.0
+    heavy: 75.0
+  sell:
+    light: 25.0
+    normal: 50.0
+    heavy: 100.0
+attention:
+  base: 0.75
+  big_move: 1.0
+  move_pct: 3.0
+round: B
+social:
+  follows:
+  - FOMO-03
+  friends: {}
+  groups:
+  - fomo-chat

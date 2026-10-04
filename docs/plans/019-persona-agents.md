@@ -163,11 +163,16 @@ Each stage: what lands · database change · gate to the next stage.
 `scripts/backfill_crowd_run_audits.py`, rule check in the mail, the Today page and `/crowd/days`.
 Gate: the audit is stored on every run — met in production on 2026-10-04 (§10).
 
-**Stage 1 — Homes and sub-types** (no behaviour change)
-Folder layout and `persona.yaml` schema (pydantic), `personas-sync` (folder → `personas`, upsert),
-21 sub-type files, the `onboard` prompt drafts 38 cards reviewed in a pull request, explicit head counts.
-DB: `personas` + `subtype`, `card_hash` (traits keep the rest). Gate: cards reviewed; a replay of stored
-days with the folder-synced roster gives the same audit (`match_share` unchanged).
+**Stage 1 — Homes and sub-types** ✅ (2026-10-04, no behaviour change)
+Folder layout under `ai/prompts/simulation/personas/` (`_common.md`, `_tasks/`, 6 archetype `base.md`,
+21 sub-type files, `btc-v1/` 36 homes, `btc-v2/` 38 homes), `persona.yaml` schema
+(`core/domain/persona_home.py`), loader + `personas-sync` / `personas-show` / `personas-onboard`
+(`ai/services/crowd/persona_homes.py`, `main.py`), the `onboard` service, the prompt stack assembler
+(`ai/prompts/simulation/persona_stack.py`), explicit head counts (`HEAD_COUNTS_V2`, 38, three whales),
+`scripts/mint_persona_homes.py`. DB: `personas` + `subtype`, `home_path`, `card_hash` (migration
+`20261004_0011`). The 38 `btc-v2` cards and voices were written by hand (the `onboard` tool drafts
+future ones). Gate met: syncing the `btc-v1` folders leaves the backfill audit identical (719/719,
+inputs 36/36 identical, same checksum over `crowd_run_audits`); folders equal the RNG-stream roster.
 
 **Stage 2 — Reflexes and capital lifecycle** (pure arithmetic, all six archetypes; `btc-v2` starts)
 `core/crowd/reflexes.py` (stops, take-profit targets, DCA, rebalancing bands, one-order rule),

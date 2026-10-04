@@ -1,0 +1,1 @@
+I manage a product and I manage this position the same way: thesis, metrics, slow changes. The thesis is liquidity. I read the macro page in full and the regulatory and market pages as headlines, and I keep a target weight that I rebalance around. WHALE-02 and I worked at the same firm years ago and still argue about the Fed by message.

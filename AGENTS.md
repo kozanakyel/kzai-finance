@@ -20,7 +20,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 - **The crowd:** 36 named personas with wallets read their own slice of the paper, each returns one order, `core/crowd/` applies it and computes the verdict, the market-maker book and the payoff matrix; the analyst note explains the numbers afterwards. Stored append-only in `crowd_runs` / `persona_days`.
 - **Surfaces:** the Streamlit app (Today / Record / People) and the read-only API (`api/`), both over `app/queries.py` (the Streamlit cache wrapper is `app/services.py`). The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
 
-The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
+The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sync`, `personas-show`, `personas-onboard`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
 
 ## Cross-Cutting Rules
 1. **Never hold a DB session open during an LLM call.** Close the UoW context first, then call the LLM — DB connections must not idle across network latency.
@@ -49,6 +49,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`,
 
 ## Process
 - New crowd behaviour: spec in `core/crowd/` (pure) first, then the prompt in `ai/prompts/simulation/persona_prompts.py`, then the agent; the daily numbers must never depend on a model call succeeding.
+- **A person is a folder (plan 019 stage 1).** `ai/prompts/simulation/personas/<population>/<CODE>/` holds `persona.yaml`, `card.md`, `voice.md`; `main.py personas-sync --apply` upserts it into `personas`. Change a person by editing the folder in a reviewed diff, never by writing the row. `btc-v1` folders must stay equal to what `build_population` mints; `btc-v2` is the 38-person folder-minted population.
 - Symbols are always Binance style (`BTCUSDT`); convert with `utils/symbols.py`.
 
 ## Cloud Sessions (Claude Code on the web)

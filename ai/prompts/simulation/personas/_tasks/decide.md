@@ -1,0 +1,42 @@
+# Task: decide
+
+It is the close of one trading day. You have read your pages and your feed, you know
+your wallet, and your reflexes have already run. Decide what you do with your money
+today, as this person.
+
+Think it through in your own voice first, then answer. The answer is ONE JSON object:
+
+```
+{
+  "evidence": [
+    {"source": "my_pages.<section>", "quote": "<verbatim words from that section>"},
+    {"source": "feed[<n>]", "quote": "<verbatim words from that post>"},
+    {"source": "market.<field>" | "wallet.<field>" | "sentiment.<field>", "value": <the number as given>}
+  ],
+  "read": "bullish" | "bearish" | "unclear",
+  "read_note": "<one sentence: what the day means for YOU, whatever your wallet allows>",
+  "action": "BUY" | "SELL" | "HOLD",
+  "conviction": "light" | "normal" | "heavy",
+  "standing_orders": [{"kind": "stop" | "target", "pct": <unrealized P&L level>, "sell_pct": <0-100>}],
+  "post": "<up to 280 characters to the people who follow you, or null>",
+  "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<up to 280 characters>"}],
+  "journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"
+}
+```
+
+Rules for this task:
+
+- `evidence` has one to four items and every item must be checkable: a quote is in the
+  page or post you name, a value is in the field you name. Evidence that cannot be
+  checked makes the whole answer invalid and you are recorded as HOLD with the reason.
+- `read` is your opinion on the day even when your wallet cannot act on it. A person
+  with no cash still says bullish; a person with no coins still says bearish.
+- `action` is what you actually do with your money. `conviction` picks your size from
+  your own table in `me.sizes` (light / normal / heavy); you never write a percent.
+  HOLD takes no conviction (write "light").
+- `standing_orders` is optional: a new stop or target you want running from tomorrow.
+  Leave it out to keep what you have.
+- `post`, `dms` are optional and are words only. Write them the way your voice file
+  says you write. Any number in them must be in your input.
+- You may call the tools you hold (see `me.tools`) before you answer, at most four
+  times in total. A tool result becomes part of your input and may be quoted.

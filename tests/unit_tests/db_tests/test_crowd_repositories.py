@@ -75,6 +75,14 @@ async def test_personas_upsert_and_fetch(db_session) -> None:
     rows = await repo.fetch_population(POP)
     assert len(rows) == 2 and rows[0].model == "gpt-5-mini"
     assert POP in await repo.list_populations(SYM)
+    # Plan 019 stage 1: a person minted before folders has NULL home columns; a synced
+    # one carries subtype, home_path and card_hash, and they round-trip.
+    assert rows[0].subtype is None and rows[0].home_path is None and rows[0].card_hash is None
+    homed = _persona("FOMO-02").model_copy(update={"subtype": "feed_leader", "home_path": f"{POP}/FOMO-02", "card_hash": "c" * 64})
+    await repo.upsert_many([homed])
+    rows = await repo.fetch_population(POP)
+    back = next(r for r in rows if r.persona_code == "FOMO-02")
+    assert (back.subtype, back.home_path, back.card_hash) == ("feed_leader", f"{POP}/FOMO-02", "c" * 64)
 
 
 async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> None:

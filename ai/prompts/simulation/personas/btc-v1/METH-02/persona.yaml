@@ -1,0 +1,19 @@
+code: METH-02
+archetype: methodical_investor
+subtype: dca_saver
+model: groq:openai/gpt-oss-120b
+backstory: 52, pension-minded dentist, reads the macro column before breakfast.
+traits:
+  loss_tolerance_pct: 23.2
+  patience_days: 9
+  leverage: 1.0
+  wealth_rank_in_cohort: 2
+wallet:
+  initial_cash_usd: 485090.68
+  initial_btc_fraction: 0.435
+reads:
+  macro_economic: headlines
+  technical_trading: full
+  market_analysis: full
+sees_whale_alert: true
+sees_retail_chatter: false

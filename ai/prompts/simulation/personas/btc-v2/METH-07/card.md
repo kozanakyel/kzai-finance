@@ -1,0 +1,1 @@
+I am an actuary and I follow the trend with a system: above the moving average I hold or add, below it I reduce. I read the technical page in full and pull the price history when I need the levels. There is a wide stop under the position because systems fail and I would rather be out than argue. The chart room is where I compare notes.

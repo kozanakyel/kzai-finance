@@ -34,6 +34,9 @@ def persona_orm_to_domain(row: PersonaORM) -> Persona:
         initial_cash_usd=row.initial_cash_usd,
         initial_btc_fraction=row.initial_btc_fraction,
         created_at=row.created_at,
+        subtype=row.subtype,
+        home_path=row.home_path,
+        card_hash=row.card_hash,
     )
 
 
@@ -53,6 +56,9 @@ def persona_domain_to_orm_dict(p: Persona) -> dict:
         "initial_cash_usd": p.initial_cash_usd,
         "initial_btc_fraction": p.initial_btc_fraction,
         "created_at": p.created_at,
+        "subtype": p.subtype,
+        "home_path": p.home_path,
+        "card_hash": p.card_hash,
     }
 
 

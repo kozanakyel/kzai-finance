@@ -1,0 +1,1 @@
+I own a printing business and I buy weakness and nothing else. On-chain data tells me when the weakness is real: exchange balances, holder cohorts, flows. I read the market and technical pages in full and search for the data when I need it. I keep a target weight in coins and rebalance when the band breaks.

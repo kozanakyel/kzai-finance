@@ -1,0 +1,291 @@
+"""Persona home folders (plan 019 stage 1) — free tier, no DB, no model.
+
+The folders under ``ai/prompts/simulation/personas/`` are the source of a person.
+These tests pin: the yaml contract, that every committed folder loads, the 38-person
+matrix, that ``btc-v1`` folders say exactly what the RNG-stream builder says (so a
+sync changes no stored audit), per-person seeding, idempotent sync, and the stack.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+import yaml
+
+from ai.config.crowd_config import (
+    ARCHETYPE_TEMPLATES,
+    DEFAULT_POPULATION_ID,
+    HEAD_COUNTS_V2,
+    POPULATION_SIZE_V2,
+    SUBTYPE_TEMPLATES,
+    subtypes_of,
+)
+from ai.prompts.simulation.persona_stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
+from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES
+from ai.services.crowd import persona_homes as homes
+from ai.services.crowd.population_builder import build_population
+from core.domain.persona_home import PersonaSpec, Sizes
+
+pytestmark = pytest.mark.free
+
+SYM = "BTCUSDT"
+
+
+class _Store:
+    def __init__(self, personas=()):
+        self.personas = {p.persona_code: p for p in personas}
+        self.upserts = 0
+
+    async def fetch_personas(self, population_id):
+        return [p for p in self.personas.values() if p.population_id == population_id]
+
+    async def upsert_personas(self, personas):
+        self.upserts += 1
+        for p in personas:
+            self.personas[p.persona_code] = p
+
+
+# ── the yaml contract ────────────────────────────────────────────────────────
+
+def test_persona_yaml_contract_rejects_what_it_must() -> None:
+    base = {"code": "X-01", "archetype": "speculator", "subtype": "fader", "model": "openai:gpt-5-mini",
+            "wallet": {"initial_cash_usd": 100.0}}
+    PersonaSpec.model_validate(base)
+    with pytest.raises(ValueError):
+        PersonaSpec.model_validate({**base, "model": "gpt-5-mini"})            # provider missing
+    with pytest.raises(ValueError):
+        PersonaSpec.model_validate({**base, "reads": {"social_pulse": "skim"}})  # unknown depth
+    with pytest.raises(ValueError):
+        PersonaSpec.model_validate({**base, "reflexes": {"dca": {"weekday": 0}}})   # no amount
+    with pytest.raises(ValueError):
+        PersonaSpec.model_validate({**base, "income": {"usd": 10, "every": "weekly"}})  # no weekday
+    with pytest.raises(ValueError):
+        Sizes(buy={"light": 10, "normal": 5, "heavy": 20}, sell={"light": 1, "normal": 2, "heavy": 3})
+    spec = PersonaSpec.model_validate(base)
+    assert spec.reflexes is None and spec.sizes is None and spec.round is None, "unset blocks stay None"
+
+
+def test_every_committed_folder_loads_and_matches_its_code() -> None:
+    for population in homes.list_populations():
+        loaded = homes.load_population_homes(population)
+        assert loaded, population
+        for h in loaded:
+            assert h.home_path == f"{population}/{h.spec.code}"
+            assert h.spec.archetype in ARCHETYPE_TEMPLATES
+            assert h.spec.subtype in SUBTYPE_TEMPLATES
+            assert SUBTYPE_TEMPLATES[h.spec.subtype].archetype == h.spec.archetype, h.spec.code
+            assert set(h.spec.reads) <= set(NEWSPAPER_THEMES), h.spec.code
+            assert h.card and h.card_hash == homes.card_hash(h.card)
+
+
+def test_a_bad_yaml_is_refused_not_repaired(tmp_path: Path) -> None:
+    folder = tmp_path / "pop" / "SPEC-09"
+    folder.mkdir(parents=True)
+    (folder / "persona.yaml").write_text(yaml.safe_dump({"code": "SPEC-01", "archetype": "speculator", "subtype": "fader",
+                                                          "model": "openai:gpt-5-mini", "wallet": {"initial_cash_usd": 1}}))
+    with pytest.raises(ValueError):
+        homes.load_home("pop", "SPEC-09", tmp_path)       # code does not match the folder
+    with pytest.raises(FileNotFoundError):
+        homes.load_home("pop", "SPEC-10", tmp_path)
+
+
+# ── the 38-person matrix ─────────────────────────────────────────────────────
+
+def test_head_counts_are_explicit_and_the_subtype_matrix_sums_to_them() -> None:
+    assert POPULATION_SIZE_V2 == 38
+    assert HEAD_COUNTS_V2["whale_accumulator"] == 3
+    for archetype, n in HEAD_COUNTS_V2.items():
+        assert sum(t.count for t in subtypes_of(archetype)) == n, archetype
+    assert len(SUBTYPE_TEMPLATES) == 21
+    for t in SUBTYPE_TEMPLATES.values():
+        assert t.round in ("A", "B")
+        assert 0 <= t.attention[0] <= t.attention[1] <= 1
+        assert t.sizes_buy[0] <= t.sizes_buy[1] <= t.sizes_buy[2] <= 100
+        if t.reads:
+            assert set(t.reads) <= set(NEWSPAPER_THEMES), t.name
+
+
+def test_btc_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
+    loaded = homes.load_population_homes("btc-v2")
+    assert len(loaded) == POPULATION_SIZE_V2
+    by_arch = Counter(h.spec.archetype for h in loaded)
+    assert by_arch == Counter(HEAD_COUNTS_V2)
+    by_sub = Counter(h.spec.subtype for h in loaded)
+    assert by_sub == Counter({t.name: t.count for t in SUBTYPE_TEMPLATES.values()})
+    v1_codes = {h.spec.code for h in homes.load_population_homes("btc-v1")}
+    v2_codes = {h.spec.code for h in loaded}
+    assert v1_codes < v2_codes and v2_codes - v1_codes == {"WHALE-02", "WHALE-03"}
+    # Same total capital, and the whale cohort's total is unchanged by the split.
+    whales = [h.spec.wallet.initial_cash_usd for h in loaded if h.spec.archetype == "whale_accumulator"]
+    v1_whale = sum(p.initial_cash_usd for p in build_population("btc-v1", SYM) if p.archetype == "whale_accumulator")
+    assert sum(whales) == pytest.approx(v1_whale, rel=1e-6)
+    assert sum(h.spec.wallet.initial_cash_usd for h in loaded) == pytest.approx(10_000_000.0, rel=1e-6)
+    # The social graph only names people who exist, and friendships are mutual.
+    by_code = {h.spec.code: h for h in loaded}
+    for h in loaded:
+        social = h.spec.social
+        assert social is not None
+        for code in social.follows + list(social.friends):
+            assert code in by_code, (h.spec.code, code)
+            assert code != h.spec.code
+        for friend in social.friends:
+            assert h.spec.code in by_code[friend].spec.social.friends, (h.spec.code, friend)
+    rounds = {h.spec.round for h in loaded}
+    assert rounds == {"A", "B"}
+    assert sum(1 for h in loaded if h.spec.round == "A") == 6, "the plan's six early movers"
+
+
+def test_btc_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
+    """Minting from folders means WHALE-02 appearing cannot shift METH-04's wallet:
+    every draw is seeded by population and code, not by position in one stream."""
+    import importlib
+    mint = importlib.import_module("scripts.mint_persona_homes")
+    a = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
+    b = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
+    assert a == b, "deterministic"
+    on_disk = {h.spec.code: h.spec for h in homes.load_population_homes("btc-v2")}
+    assert a == on_disk, "the committed folders are what the mint produces"
+    # Dropping one whale from the split changes whale wallets only.
+    original = dict(mint.WHALE_SHARES)
+    try:
+        mint.WHALE_SHARES.update({"WHALE-01": 0.6, "WHALE-02": 0.3, "WHALE-03": 0.1})
+        shifted = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
+    finally:
+        mint.WHALE_SHARES.clear()
+        mint.WHALE_SHARES.update(original)
+    for code, spec in a.items():
+        if spec.archetype == "whale_accumulator":
+            continue
+        assert shifted[code] == spec, code
+
+
+# ── btc-v1: folders say what the table says ──────────────────────────────────
+
+def test_btc_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
+    """The stage 1 gate: syncing the folders changes nothing the audit reads —
+    traits, reads, wallets and models equal what ``build_population`` minted."""
+    built = {p.persona_code: p for p in build_population("btc-v1", SYM, seed=42)}
+    loaded = homes.load_population_homes("btc-v1")
+    assert len(loaded) == len(built) == 36
+    for h in loaded:
+        p = homes.home_to_persona(h, SYM, built[h.spec.code].created_at)
+        b = built[h.spec.code]
+        assert p.traits == b.traits, h.spec.code
+        assert p.reads == b.reads and p.model_key == b.model_key and p.reasoning_effort == b.reasoning_effort
+        assert p.initial_cash_usd == b.initial_cash_usd and p.initial_btc_fraction == b.initial_btc_fraction
+        assert (p.sees_whale_alert, p.sees_retail_chatter) == (b.sees_whale_alert, b.sees_retail_chatter)
+        assert p.subtype and p.home_path == f"btc-v1/{h.spec.code}" and p.card_hash
+        assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no stage 2+ blocks on btc-v1"
+
+
+def test_default_population_is_still_v1_until_stage_two() -> None:
+    assert DEFAULT_POPULATION_ID == "btc-v1"
+
+
+# ── sync ─────────────────────────────────────────────────────────────────────
+
+async def test_sync_is_idempotent_and_never_deletes() -> None:
+    store = _Store()
+    first = await homes.sync_population(store, "btc-v2", SYM, apply=True)
+    assert first.n_homes == 38 and len(first.new) == 38 and store.upserts == 1
+    second = await homes.sync_population(store, "btc-v2", SYM, apply=True)
+    assert second.new == [] and second.changed == [] and len(second.unchanged) == 38
+    assert store.upserts == 1, "nothing to write the second time"
+    # A row the folders no longer carry is reported, never removed.
+    ghost = store.personas["FOMO-01"].model_copy(update={"persona_code": "FOMO-99"})
+    store.personas["FOMO-99"] = ghost
+    third = await homes.sync_population(store, "btc-v2", SYM, apply=False)
+    assert third.only_in_table == ["FOMO-99"] and "FOMO-99" in store.personas
+    assert "dry run" in third.summary()
+
+
+async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) -> None:
+    created = datetime(2026, 9, 17, 12, 0)
+    v1 = homes.load_home("btc-v1", "CAUT-04")
+    store = _Store([homes.home_to_persona(v1, SYM, created)])
+    # Copy the folder, change only the card, sync from the copy.
+    folder = tmp_path / "btc-v1" / "CAUT-04"
+    folder.mkdir(parents=True)
+    (folder / "persona.yaml").write_text(homes.spec_to_yaml(v1.spec), encoding="utf-8")
+    (folder / "card.md").write_text("I teach chemistry and I read the regulatory page first.\n", encoding="utf-8")
+    report = await homes.sync_population(store, "btc-v1", SYM, apply=True, root=tmp_path)
+    assert report.changed == ["CAUT-04"]
+    stored = store.personas["CAUT-04"]
+    assert stored.created_at == created, "sync never rewrites when a person was minted"
+    assert stored.card_hash == homes.card_hash("I teach chemistry and I read the regulatory page first.\n")
+    assert stored.traits == homes.home_to_persona(v1, SYM).traits, "a card change touches no number"
+
+
+# ── the prompt stack and the onboard prompt ──────────────────────────────────
+
+def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> None:
+    common, base, sub = homes.load_common(), homes.load_archetype_base("cautious_investor"), homes.load_subtype("cautious_investor", "regulatory_worrier")
+    assert common and base and sub
+    card = homes.load_home("btc-v2", "CAUT-04").card
+    prompt = assemble_system_prompt(common, base, sub, card, beliefs=None, voice="Dry.", task=homes.load_task("decide"))
+    parts = prompt.split(LAYER_SEPARATOR)
+    assert parts[0].startswith("# Common rules") and parts[1].startswith("# Archetype") and parts[2].startswith("# Sub-type")
+    assert parts[3].startswith("# My card") and parts[4].startswith("# My voice") and parts[5].startswith("# Task: decide")
+    assert "# My beliefs" not in prompt
+    with_beliefs = assemble_system_prompt(common, base, sub, card, beliefs=["Filings move me."])
+    assert "# My beliefs" in with_beliefs and "- Filings move me." in with_beliefs
+    assert prompt.index("# Common rules") < prompt.index("# My card"), "shared before personal"
+    for task in homes.TASKS:
+        assert homes.load_task(task).startswith(f"# Task: {task}")
+    with pytest.raises(ValueError):
+        homes.load_task("gossip")
+
+
+def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None:
+    from ai.config.crowd_config import ARCHETYPE_SPECS
+
+    on_disk = homes.list_subtypes()
+    for archetype, spec in ARCHETYPE_SPECS.items():
+        base = homes.load_archetype_base(archetype)
+        assert base.startswith("# Archetype"), archetype
+        assert "Hard caps" in base and "TRIGGERS" not in base, "tendencies in prose, no predicates"
+        if archetype != "fomo_trader":   # FOMO's cap is the person's own me.max_buy_pct
+            assert f"{spec.max_buy_pct_cash:.0f}%" in base, archetype
+        assert set(on_disk[archetype]) == {t.name for t in subtypes_of(archetype)}, archetype
+        for t in subtypes_of(archetype):
+            assert homes.load_subtype(archetype, t.name).startswith("# Sub-type"), t.name
+
+
+def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
+    h = homes.load_home("btc-v2", "FOMO-03")
+    prompt = build_onboard_prompt(h.spec.model_dump(mode="json", exclude_none=True), "BASE", "SUB")
+    assert prompt.startswith('{"code": "FOMO-03"') and '"archetype_text": "BASE"' in prompt and '"subtype_text": "SUB"' in prompt
+    assert "CAUT-04" in prompt, "the sibling edge travels with the person"
+
+
+async def test_onboard_service_parses_and_refuses_a_card_outside_the_word_range() -> None:
+    from ai.config.ai_settings import LLMModelServiceConfig
+    from ai.services.simulation.persona_onboard_service import PersonaOnboardService
+    from core.exceptions.errors import ExternalAPIError
+    from core.llm.interfaces import IChatCompletionModel
+
+    class _LLM(IChatCompletionModel):
+        def __init__(self, reply):
+            self.reply = reply
+
+        async def create_chat_completion(self, **kwargs):
+            return self.reply
+
+        async def stream_chat_completion(self, *a, **k):  # pragma: no cover
+            yield ""
+
+        def get_last_usage(self):
+            return {}
+
+    def svc(reply):
+        return PersonaOnboardService(LLMModelServiceConfig(service=_LLM(reply), system_prompt="", model="m", max_tokens=10))
+
+    good = '{"card": "' + " ".join(["word"] * 80) + '", "voice": "Dry."}'
+    draft = await svc(good).execute("{}")
+    assert draft.n_words == 80 and draft.voice == "Dry."
+    with pytest.raises(ExternalAPIError):
+        await svc('{"card": "too short", "voice": ""}').execute("{}")
+    with pytest.raises(ExternalAPIError):
+        await svc("not json").execute("{}")

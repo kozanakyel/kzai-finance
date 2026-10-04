@@ -23,6 +23,24 @@ TOTAL_CROWD_CAPITAL_USD = 10_000_000.0
 # Head count of the whole population; per-archetype counts follow population_share.
 DEFAULT_POPULATION_SIZE = 36
 
+# The population the daily pipeline, the app and the API default to. One constant,
+# so the plan 019 switch from ``btc-v1`` (minted from the RNG stream) to ``btc-v2``
+# (minted from the home folders, 38 people) is one line.
+DEFAULT_POPULATION_ID = "btc-v1"
+
+# Plan 019: explicit head counts for the folder-minted population. ``head_counts(38)``
+# from population_share would give the whale cohort one person; the owner's decision
+# (2026-10-04) splits the whale into three people with the same total capital.
+HEAD_COUNTS_V2: dict[str, int] = {
+    FinancialPersonalityType.FOMO_TRADER.value: 9,
+    FinancialPersonalityType.METHODICAL_INVESTOR.value: 7,
+    FinancialPersonalityType.WHALE_ACCUMULATOR.value: 3,
+    FinancialPersonalityType.CAUTIOUS_INVESTOR.value: 11,
+    FinancialPersonalityType.SPECULATOR.value: 5,
+    FinancialPersonalityType.PANIC_SELLER.value: 3,
+}
+POPULATION_SIZE_V2 = sum(HEAD_COUNTS_V2.values())   # 38
+
 # Round-robin order of the model pool. Personas are assigned so that every
 # archetype has members on at least two models; the whale is pinned to the first.
 MODEL_POOL_ORDER: tuple[str, ...] = (
@@ -239,6 +257,153 @@ RETAIL_ARCHETYPES: tuple[str, ...] = (
     FinancialPersonalityType.PANIC_SELLER.value,
     FinancialPersonalityType.CAUTIOUS_INVESTOR.value,
 )
+
+
+class SubtypeTemplate(BaseModel):
+    """What kind of FOMO trader, whale, ... a person is (plan 019 stage 1).
+
+    The archetype says how someone tends to behave; the sub-type says what they read,
+    which tools they hold, which standing orders they run, whether they move early
+    (Round A) and how often they look. Ranges are drawn per person, seeded by
+    ``<population>:<code>``, when a home folder is minted; the folder is the source
+    afterwards. Prose for the prompt stack lives beside it in
+    ``ai/prompts/simulation/personas/archetypes/<archetype>/subtypes/<name>.md``.
+    """
+
+    name: str
+    archetype: str
+    label: str
+    count: int = Field(ge=1)
+    # Sections read in full / as headlines. None = draw from the archetype template.
+    reads: dict[str, str] | None = None
+    round: str = "B"
+    attention: tuple[float, float] = (0.6, 0.95)        # (base, big_move) probability of looking
+    tools: dict = Field(default_factory=dict)            # core.domain.persona_home.Tools shape
+    # Stage 2 standing orders, as ranges (lo, hi) drawn per person; None = none.
+    stop_loss_pct: tuple[float, float] | None = None
+    stop_sell_pct: float = 100.0
+    take_profit_pct: tuple[float, float] | None = None
+    take_profit_sell_pct: float = 50.0
+    dca_weekday: int | None = None                       # 0 = Monday
+    dca_pct_cash: tuple[float, float] | None = None
+    rebalance_target: tuple[float, float] | None = None  # target BTC weight range
+    rebalance_band: float = 0.08
+    income_weekly_pct_of_start: tuple[float, float] | None = None   # weekly deposit as % of start equity
+    income_weekday: int = 4                              # Friday pay
+    # Stage 3 conviction -> size (% of cash for BUY, % of holdings for SELL).
+    sizes_buy: tuple[float, float, float] = (5.0, 10.0, 20.0)
+    sizes_sell: tuple[float, float, float] = (10.0, 25.0, 50.0)
+
+
+_FOMO = FinancialPersonalityType.FOMO_TRADER.value
+_METH = FinancialPersonalityType.METHODICAL_INVESTOR.value
+_WHALE = FinancialPersonalityType.WHALE_ACCUMULATOR.value
+_CAUT = FinancialPersonalityType.CAUTIOUS_INVESTOR.value
+_SPEC = FinancialPersonalityType.SPECULATOR.value
+_PANIC = FinancialPersonalityType.PANIC_SELLER.value
+
+SUBTYPE_TEMPLATES: dict[str, SubtypeTemplate] = {
+    t.name: t for t in (
+        # ── FOMO (9) ────────────────────────────────────────────────────────
+        SubtypeTemplate(name="feed_leader", archetype=_FOMO, label="Feed leader", count=1,
+                        reads={"social_pulse": "full", "market_analysis": "headlines"}, round="A",
+                        attention=(0.95, 1.0), tools={"read_section": 1},
+                        stop_loss_pct=(5.0, 9.0), stop_sell_pct=80.0, take_profit_pct=(6.0, 12.0), take_profit_sell_pct=40.0,
+                        income_weekly_pct_of_start=(0.5, 1.0), sizes_buy=(20.0, 45.0, 80.0), sizes_sell=(25.0, 50.0, 100.0)),
+        SubtypeTemplate(name="influencer_follower", archetype=_FOMO, label="Influencer follower", count=4,
+                        reads={"social_pulse": "full"}, attention=(0.75, 1.0), tools={},
+                        stop_loss_pct=(4.0, 8.0), stop_sell_pct=80.0, take_profit_pct=(4.0, 10.0), take_profit_sell_pct=40.0,
+                        income_weekly_pct_of_start=(0.5, 1.5), sizes_buy=(20.0, 40.0, 75.0), sizes_sell=(25.0, 50.0, 100.0)),
+        SubtypeTemplate(name="etf_wave_newcomer", archetype=_FOMO, label="ETF-wave newcomer", count=2,
+                        reads={"social_pulse": "headlines", "market_analysis": "full"}, attention=(0.6, 0.95), tools={},
+                        stop_loss_pct=(8.0, 14.0), stop_sell_pct=60.0, take_profit_pct=(10.0, 18.0), take_profit_sell_pct=30.0,
+                        income_weekly_pct_of_start=(1.0, 2.0), sizes_buy=(15.0, 30.0, 60.0), sizes_sell=(20.0, 40.0, 80.0)),
+        SubtypeTemplate(name="revenge_trader", archetype=_FOMO, label="Revenge trader", count=2,
+                        reads={"social_pulse": "full", "technical_trading": "headlines"}, attention=(0.85, 1.0), tools={},
+                        stop_loss_pct=(3.0, 6.0), stop_sell_pct=100.0, take_profit_pct=(3.0, 7.0), take_profit_sell_pct=50.0,
+                        income_weekly_pct_of_start=(0.5, 1.0), sizes_buy=(30.0, 60.0, 90.0), sizes_sell=(30.0, 60.0, 100.0)),
+        # ── Methodical (7) ──────────────────────────────────────────────────
+        SubtypeTemplate(name="dca_saver", archetype=_METH, label="DCA saver", count=2,
+                        reads={"macro_economic": "headlines", "market_analysis": "headlines"}, attention=(0.3, 0.7), tools={},
+                        dca_weekday=0, dca_pct_cash=(2.0, 4.0), income_weekly_pct_of_start=(0.3, 0.6),
+                        sizes_buy=(3.0, 6.0, 10.0), sizes_sell=(5.0, 10.0, 20.0)),
+        SubtypeTemplate(name="on_chain_analyst", archetype=_METH, label="On-chain analyst", count=2,
+                        reads={"market_analysis": "full", "technical_trading": "full", "macro_economic": "headlines"},
+                        attention=(0.7, 0.95), tools={"web_search": {"per_day": 1, "topic": "news"}, "read_section": 2},
+                        rebalance_target=(0.55, 0.7), rebalance_band=0.1,
+                        sizes_buy=(5.0, 10.0, 15.0), sizes_sell=(10.0, 20.0, 40.0)),
+        SubtypeTemplate(name="macro_liquidity", archetype=_METH, label="Macro liquidity", count=2,
+                        reads={"macro_economic": "full", "regulatory_political": "headlines", "market_analysis": "headlines"},
+                        attention=(0.6, 0.9), tools={"read_section": 2}, rebalance_target=(0.5, 0.7), rebalance_band=0.1,
+                        sizes_buy=(5.0, 10.0, 15.0), sizes_sell=(10.0, 20.0, 40.0)),
+        SubtypeTemplate(name="trend_follower", archetype=_METH, label="Trend follower", count=1,
+                        reads={"technical_trading": "full", "market_analysis": "headlines"}, attention=(0.8, 1.0),
+                        tools={"price_history": 1}, stop_loss_pct=(12.0, 18.0), stop_sell_pct=40.0,
+                        sizes_buy=(5.0, 10.0, 15.0), sizes_sell=(10.0, 25.0, 40.0)),
+        # ── Whale (3) ───────────────────────────────────────────────────────
+        SubtypeTemplate(name="family_office", archetype=_WHALE, label="Family office", count=1,
+                        reads={"macro_economic": "full", "regulatory_political": "full", "market_analysis": "full", "geopolitical_global": "headlines"},
+                        round="A", attention=(0.9, 1.0), tools={"web_search": {"per_day": 1, "topic": "finance"}, "read_section": 2},
+                        rebalance_target=(0.55, 0.7), rebalance_band=0.12, sizes_buy=(5.0, 12.0, 25.0), sizes_sell=(3.0, 8.0, 15.0)),
+        SubtypeTemplate(name="og_holder", archetype=_WHALE, label="OG holder", count=1,
+                        reads={"macro_economic": "headlines", "regulatory_political": "full", "social_pulse": "headlines"},
+                        round="A", attention=(0.7, 1.0), tools={"read_section": 1},
+                        take_profit_pct=(25.0, 40.0), take_profit_sell_pct=10.0, sizes_buy=(3.0, 8.0, 15.0), sizes_sell=(3.0, 8.0, 15.0)),
+        SubtypeTemplate(name="corporate_treasury", archetype=_WHALE, label="Corporate treasury", count=1,
+                        reads={"macro_economic": "full", "regulatory_political": "full"}, round="A", attention=(0.5, 0.9),
+                        tools={}, dca_weekday=0, dca_pct_cash=(3.0, 6.0), income_weekly_pct_of_start=(0.4, 0.8),
+                        sizes_buy=(3.0, 6.0, 12.0), sizes_sell=(1.0, 2.0, 4.0)),
+        # ── Cautious (11) ───────────────────────────────────────────────────
+        SubtypeTemplate(name="capital_preserver", archetype=_CAUT, label="Capital preserver", count=3,
+                        reads={"macro_economic": "full", "regulatory_political": "headlines", "geopolitical_global": "headlines"},
+                        attention=(0.5, 0.9), tools={}, stop_loss_pct=(6.0, 10.0), stop_sell_pct=50.0,
+                        rebalance_target=(0.2, 0.35), rebalance_band=0.08, sizes_buy=(2.0, 5.0, 10.0), sizes_sell=(5.0, 12.0, 25.0)),
+        SubtypeTemplate(name="regulatory_worrier", archetype=_CAUT, label="Regulatory worrier", count=3,
+                        reads={"regulatory_political": "full", "macro_economic": "full", "geopolitical_global": "headlines"},
+                        attention=(0.55, 0.95), tools={"web_search": {"per_day": 2, "topic": "news"}, "read_section": 2},
+                        stop_loss_pct=(8.0, 12.0), stop_sell_pct=50.0, sizes_buy=(3.0, 6.0, 9.0), sizes_sell=(6.0, 12.0, 20.0)),
+        SubtypeTemplate(name="sleep_at_night_parent", archetype=_CAUT, label="Sleep-at-night parent", count=3,
+                        reads={"macro_economic": "headlines", "regulatory_political": "headlines"}, attention=(0.3, 0.8),
+                        tools={}, stop_loss_pct=(10.0, 15.0), stop_sell_pct=50.0, income_weekly_pct_of_start=(0.3, 0.8),
+                        sizes_buy=(2.0, 4.0, 8.0), sizes_sell=(5.0, 10.0, 25.0)),
+        SubtypeTemplate(name="skeptic", archetype=_CAUT, label="Skeptic", count=2,
+                        reads={"macro_economic": "full", "regulatory_political": "full", "market_analysis": "headlines"},
+                        attention=(0.5, 0.9), tools={"read_section": 1}, take_profit_pct=(8.0, 15.0), take_profit_sell_pct=25.0,
+                        sizes_buy=(1.0, 2.0, 4.0), sizes_sell=(8.0, 15.0, 25.0)),
+        # ── Speculator (5) ──────────────────────────────────────────────────
+        SubtypeTemplate(name="breakout_trader", archetype=_SPEC, label="Breakout trader", count=2,
+                        reads={"technical_trading": "full", "market_analysis": "headlines"}, attention=(0.9, 1.0),
+                        tools={"price_history": 1}, stop_loss_pct=(2.5, 5.0), stop_sell_pct=100.0,
+                        take_profit_pct=(6.0, 10.0), take_profit_sell_pct=50.0, sizes_buy=(25.0, 50.0, 80.0), sizes_sell=(50.0, 75.0, 100.0)),
+        SubtypeTemplate(name="news_trader", archetype=_SPEC, label="News trader", count=2,
+                        reads={"market_analysis": "full", "technical_trading": "headlines", "social_pulse": "headlines"},
+                        round="A", attention=(0.9, 1.0), tools={"web_search": {"per_day": 3, "topic": "news"}, "read_section": 2},
+                        stop_loss_pct=(3.0, 5.0), stop_sell_pct=100.0, take_profit_pct=(6.0, 10.0), take_profit_sell_pct=60.0,
+                        sizes_buy=(20.0, 45.0, 80.0), sizes_sell=(50.0, 75.0, 100.0)),
+        SubtypeTemplate(name="fader", archetype=_SPEC, label="Fader", count=1,
+                        reads={"technical_trading": "full", "market_analysis": "full"}, attention=(0.85, 1.0),
+                        tools={"price_history": 1}, stop_loss_pct=(3.0, 5.0), stop_sell_pct=100.0,
+                        take_profit_pct=(4.0, 8.0), take_profit_sell_pct=60.0, sizes_buy=(20.0, 40.0, 70.0), sizes_sell=(40.0, 70.0, 100.0)),
+        # ── Panic (3) ───────────────────────────────────────────────────────
+        SubtypeTemplate(name="doom_scroller", archetype=_PANIC, label="Doom-scroller", count=1,
+                        reads={"social_pulse": "full", "geopolitical_global": "headlines"}, attention=(0.9, 1.0),
+                        tools={}, stop_loss_pct=(2.0, 4.0), stop_sell_pct=80.0, income_weekly_pct_of_start=(0.5, 1.0),
+                        sizes_buy=(10.0, 20.0, 40.0), sizes_sell=(40.0, 70.0, 100.0)),
+        SubtypeTemplate(name="survivor_2022", archetype=_PANIC, label="2022 survivor", count=1,
+                        reads={"regulatory_political": "full", "social_pulse": "headlines", "geopolitical_global": "headlines"},
+                        attention=(0.7, 1.0), tools={"read_section": 1}, stop_loss_pct=(3.0, 5.0), stop_sell_pct=100.0,
+                        sizes_buy=(10.0, 20.0, 35.0), sizes_sell=(50.0, 80.0, 100.0)),
+        SubtypeTemplate(name="liquidated_newbie", archetype=_PANIC, label="Liquidated newbie", count=1,
+                        reads={"social_pulse": "full", "market_analysis": "headlines"}, attention=(0.8, 1.0), tools={},
+                        stop_loss_pct=(2.0, 4.0), stop_sell_pct=100.0, income_weekly_pct_of_start=(0.5, 1.0),
+                        sizes_buy=(10.0, 25.0, 50.0), sizes_sell=(40.0, 70.0, 100.0)),
+    )
+}
+
+
+def subtypes_of(archetype: str) -> list[SubtypeTemplate]:
+    """The archetype's sub-types in registry order (the order codes are assigned in)."""
+    return [t for t in SUBTYPE_TEMPLATES.values() if t.archetype == archetype]
 
 
 def head_counts(population_size: int = DEFAULT_POPULATION_SIZE) -> dict[str, int]:

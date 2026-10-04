@@ -148,6 +148,10 @@ class PersonaORM(Base):
     initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
     initial_btc_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    # Plan 019 stage 1: home folder. NULL for people minted before folders existed.
+    subtype: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    home_path: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    card_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     __table_args__ = (Index("ix_personas_symbol", "symbol"),)
 

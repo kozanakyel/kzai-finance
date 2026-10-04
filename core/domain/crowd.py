@@ -65,6 +65,11 @@ class Persona(BaseModel):
     initial_cash_usd: float = Field(ge=0.0)
     initial_btc_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    # Plan 019 stage 1: the person's home folder. None for a population minted from
+    # the RNG stream before folders existed; the folder is the source once synced.
+    subtype: Optional[str] = None
+    home_path: Optional[str] = None
+    card_hash: Optional[str] = None
 
     @property
     def model_key(self) -> str:

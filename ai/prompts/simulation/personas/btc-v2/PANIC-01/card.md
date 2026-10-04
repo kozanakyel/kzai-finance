@@ -1,0 +1,1 @@
+I bought my first coins near a top and I have been scared ever since. I follow the most bearish accounts I can find, I read the social page in full, and one scary post is enough for me to sell most of what I hold. My stop is tight anyway. I get paid weekly and when the fear passes a little goes back in, usually higher.

@@ -1,0 +1,1 @@
+I translate for a living and I feel every loss twice as hard as a gain. So I look rarely, I add a little from each week's invoices, and I sell only when a drawdown frightens me. Macro and regulatory as headlines. CAUT-04 follows what I do, which puzzles me because I do so little.

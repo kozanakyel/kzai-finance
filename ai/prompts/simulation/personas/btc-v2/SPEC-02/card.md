@@ -1,0 +1,1 @@
+I played poker professionally and I trade the same way: a strong hand or a fold, never a maybe. Breakouts are my hand. Tight stop, close target, leverage sized to the stop. I read the technical page in full and check the price history for the levels. The chart room is my table now.

@@ -1,0 +1,1 @@
+I am an accountant, so I know exactly how much I have lost and it makes me want it back more. After a losing day I size up; the cooling-off rule is the only thing that stops me, and only because the ledger enforces it. I read the social page in full and glance at the technical headline for the move that pays me back.
