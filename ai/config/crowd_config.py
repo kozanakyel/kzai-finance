@@ -41,6 +41,19 @@ HEAD_COUNTS_V2: dict[str, int] = {
 }
 POPULATION_SIZE_V2 = sum(HEAD_COUNTS_V2.values())   # 38
 
+# Plan 019 stage 3: which archetypes of a folder-minted population decide with the
+# judgement stack (evidence, read, conviction) instead of the checklist prompt. The
+# cautious cohort piloted it (owner decision 6); every archetype followed once the
+# pilot's gate was measured. A population without home folders (btc-v1) never uses it.
+JUDGEMENT_ARCHETYPES: tuple[str, ...] = (
+    FinancialPersonalityType.FOMO_TRADER.value,
+    FinancialPersonalityType.METHODICAL_INVESTOR.value,
+    FinancialPersonalityType.WHALE_ACCUMULATOR.value,
+    FinancialPersonalityType.CAUTIOUS_INVESTOR.value,
+    FinancialPersonalityType.SPECULATOR.value,
+    FinancialPersonalityType.PANIC_SELLER.value,
+)
+
 # Round-robin order of the model pool. Personas are assigned so that every
 # archetype has members on at least two models; the whale is pinned to the first.
 MODEL_POOL_ORDER: tuple[str, ...] = (

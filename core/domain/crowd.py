@@ -125,6 +125,23 @@ class PersonaState(BaseModel):
 
 # Where a persona day's order came from (plan 019 stage 2).
 ORDER_SOURCES: tuple[str, ...] = ("decision", "reflex", "schedule", "asleep")
+READS: tuple[str, ...] = ("bullish", "bearish", "unclear")
+CONVICTIONS: tuple[str, ...] = ("light", "normal", "heavy")
+JUDGEMENT_TRIGGER = "judgement"      # persona_days.trigger for a stage 3 decision
+
+
+class Evidence(BaseModel):
+    """One checkable item behind a decision (plan 019 stage 3): a verbatim quote from a
+    page or post the person was shown, or a number from a named input field."""
+
+    source: str
+    quote: Optional[str] = None
+    value: Optional[float | int | str] = None
+
+
+class DirectMessage(BaseModel):
+    to: str
+    text: str = Field(max_length=280)
 
 
 class PersonaDecision(BaseModel):
@@ -133,6 +150,12 @@ class PersonaDecision(BaseModel):
     Plan 019 stage 2: ``order_source`` says whether a model decided ("decision") or
     a standing order ("reflex": stop, target, rebalance) or a schedule ("schedule":
     DCA) placed the day's order with no call at all. Old rows default to "decision".
+
+    Plan 019 stage 3 (judgement): ``read`` is the person's opinion on the day whatever
+    their wallet allows; ``conviction`` picked ``size_pct`` from their own table;
+    ``evidence`` is what the validator checked (``grounding_ok``); ``standing_orders``,
+    ``post`` and ``dms`` are words and standing instructions, never money. A checklist
+    decision (plans 015–018) leaves them at their defaults, so old rows still load.
     """
 
     trigger: str = "none"
@@ -143,6 +166,15 @@ class PersonaDecision(BaseModel):
     is_fallback: bool = False
     fallback_reason: str = ""
     order_source: str = "decision"
+    read: Optional[str] = None
+    read_note: str = ""
+    conviction: Optional[str] = None
+    evidence: list[Evidence] = Field(default_factory=list)
+    grounding_ok: Optional[bool] = None
+    standing_orders: list[StandingOrder] = Field(default_factory=list)
+    post: Optional[str] = None
+    dms: list[DirectMessage] = Field(default_factory=list)
+    prompt_version: str = "018"       # "018" checklist · "019" judgement stack
 
 
 class PersonaOrder(BaseModel):
@@ -179,6 +211,27 @@ class PersonaDayRecord(BaseModel):
     tokens_out: int = 0
     cost_usd: float = 0.0
     deposit_usd: float = 0.0            # plan 019 stage 2: cash that arrived today, before the order
+    n_tool_calls: int = 0               # plan 019 stage 4: read-only tool calls made while deciding
+
+
+class PersonaToolCall(BaseModel):
+    """One read-only tool call a person made while deciding (plan 019 stage 4). Append-only;
+    a replay re-reads ``result`` for ``web_search`` and never searches again."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    persona_code: str = ""
+    symbol: str = ""
+    simulation_date: Optional[date] = None
+    called_at: datetime = Field(default_factory=datetime.utcnow)
+    tool: str
+    arguments: dict = Field(default_factory=dict)
+    result: str
+    ok: bool = True
+    n_results: int = 0
+    n_dropped_after_close: int = 0
+    cost_usd: float = 0.0
 
 
 class MarketMakerBook(BaseModel):
@@ -234,6 +287,14 @@ class CrowdRunRecord(BaseModel):
 
     verdict: str = "neutral"
     verdict_margin: float = 0.0
+    # Plan 019 stage 3: what the awake people think, beside what their money did.
+    # Equity-weighted (bullish − bearish) / equity of everyone with a read; None when
+    # nobody gave one. pent_up_buy_usd is the equity of people who read bullish and
+    # cannot buy (all-in), pent_up_sell_usd the cash of bears who hold no coins.
+    # Reported, never counted as flow: the verdict stays verdict_from_flow.
+    belief_balance: Optional[float] = None
+    pent_up_buy_usd: Optional[float] = None
+    pent_up_sell_usd: Optional[float] = None
 
     market_maker: MarketMakerBook = Field(default_factory=MarketMakerBook)
     forced_flows: list[ForcedFlow] = Field(default_factory=list)

@@ -71,6 +71,16 @@ class _Store:
     async def upsert_crowd_run_audit(self, audit):
         self.audits.append(audit)
 
+    # Plan 019 stage 4: the tool snapshot reads a person's history and stored searches.
+    async def fetch_population_days(self, population_id, symbol):
+        return [d for _, days in self.runs for d in days]
+
+    async def append_persona_tool_calls(self, calls):
+        self.tool_calls = getattr(self, "tool_calls", []) + list(calls)
+
+    async def fetch_persona_tool_calls(self, population_id, symbol, day):
+        return [c for c in getattr(self, "tool_calls", []) if c.simulation_date == day]
+
 
 async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())

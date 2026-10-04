@@ -15,25 +15,37 @@ runs. The chain never creates a paper.
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import date, datetime, timedelta
 
 from ai.agents.simulation.persona_agent import PersonaAgent, PersonaCallResult
+from ai.agents.simulation.persona_tools import SearchBudget, ToolRunner, ToolSnapshot, tool_schemas
 from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.config.ai_settings import AI_SETTINGS
 from ai.config.crowd_config import (
     ARCHETYPE_SPECS,
+    JUDGEMENT_ARCHETYPES,
     RETAIL_ARCHETYPES,
     TRIGGER_TRAIT_KEYS,
     estimate_cost_usd,
 )
 from ai.evaluation.checklist_audit import CURRENT_RULE_VERSION, audit_decision, audit_run
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
+from ai.prompts.simulation.persona_stack import assemble_system_prompt
 from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import build_market_stats, latest_rsi
-from ai.services.crowd.persona_homes import list_codes, sync_population
+from ai.services.crowd.persona_homes import (
+    list_codes,
+    load_archetype_base,
+    load_common,
+    load_population_homes,
+    load_subtype,
+    load_task,
+    sync_population,
+)
 from core.crowd import (
     cohort_flows,
     DEFAULT_IMPACT_COEFFICIENT,
@@ -42,6 +54,8 @@ from core.crowd import (
     aggregate_flows,
     apply_deposit,
     apply_order,
+    apply_standing_orders,
+    belief_balance,
     crowd_implied_move_pct,
     deposit_for,
     disarm_reflex,
@@ -63,6 +77,7 @@ from core.crowd import (
 from core.domain.crowd import (
     CrowdRunAudit,
     CrowdRunRecord,
+    JUDGEMENT_TRIGGER,
     MarketMakerBook,
     OrderSide,
     Persona,
@@ -71,6 +86,7 @@ from core.domain.crowd import (
     ReadDepth,
 )
 from core.domain.entities import DailyPrice, DailySentiment
+from core.domain.persona_home import Tools
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
 from infra.libs.tracing import drop_store, get_current_run_tree, traceable
@@ -209,6 +225,109 @@ def build_persona_payload(
         "wallet": wallet_block(state),
         "my_journal": list(state.journal),
     }
+
+
+def build_judgement_payload(
+    persona: Persona,
+    state: PersonaState,
+    market: dict,
+    sentiment: dict,
+    digest: dict[str, str | None] | None,
+    feed: list[dict] | None = None,
+    experience: list[str] | None = None,
+    tool_results: list[dict] | None = None,
+) -> dict:
+    """The ten-block user message of the ``decide`` task (plan 019 stage 3). The person's
+    own size table, friends and tools ride in ``me``; the standing orders that run for
+    them in code are a block of their own; the census chatter of the checklist prompt is
+    replaced by the feed (stage 5) and is absent here."""
+    traits = persona.traits
+    social = traits.get("social") or {}
+    return {
+        "me": {
+            "code": persona.persona_code,
+            "archetype": persona.archetype,
+            "subtype": persona.subtype,
+            "backstory": traits.get("backstory", ""),
+            "loss_tolerance_pct": traits.get("loss_tolerance_pct"),
+            "patience_days": traits.get("patience_days"),
+            "leverage": traits.get("leverage"),
+            "cooling_off": state.losing_streak >= 2,
+            "sizes": traits.get("sizes"),
+            "friends": social.get("friends") or {},
+            "tools": traits.get("tools"),
+        },
+        "market": market,
+        "sentiment": sentiment,
+        "my_pages": pages_for(persona, digest),
+        "feed": feed,
+        "wallet": wallet_block(state),
+        "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
+        "my_experience": experience,
+        "my_journal": list(state.journal),
+        "tool_results": tool_results,
+    }
+
+
+class JudgementStack:
+    """The texts of one population's home folders, loaded once per run, and the
+    six-layer system prompt they assemble for each person (plan 019 stage 3)."""
+
+    def __init__(self, population_id: str) -> None:
+        self.population_id = population_id
+        self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
+        self.common = load_common()
+        self.task = load_task("decide")
+        self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
+
+    def uses_judgement(self, persona: Persona) -> bool:
+        """A person decides by judgement when they have a home, a conviction -> size table
+        (a person without one cannot be asked for a conviction: ``btc-v1`` keeps the
+        checklist) and their archetype is switched on."""
+        return (
+            persona.home_path is not None
+            and persona.persona_code in self.homes
+            and bool(persona.traits.get("sizes"))
+            and persona.archetype in JUDGEMENT_ARCHETYPES
+        )
+
+    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None) -> str:
+        home = self.homes[persona.persona_code]
+        card = self.card_overrides.get(persona.persona_code, home.card)
+        return assemble_system_prompt(
+            self.common, load_archetype_base(persona.archetype),
+            load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.task,
+        )
+
+
+def tools_of(persona: Persona) -> Tools | None:
+    """The person's tool budgets from their yaml (``traits["tools"]``), or None."""
+    block = persona.traits.get("tools")
+    return Tools.model_validate(block) if block else None
+
+
+def _live_searcher():
+    """Tavily, live runs only. None when no key is configured: the tool says 'unavailable'."""
+    try:
+        from core.config.settings import settings
+        if not settings.tavily_api_key:
+            return None
+        from infra.services.tavily_service import TavilyService
+
+        service = TavilyService()
+
+        async def search(query: str, topic: str) -> list[dict]:
+            result = await service.search(query, search_depth="basic", topic=topic, max_results=5)
+            return list(result.results)
+
+        return search
+    except Exception:  # noqa: BLE001 - no search is a disclosed absence, never a crash
+        return None
+
+
+def load_judgement_stack(population_id: str) -> JudgementStack | None:
+    """The stack for a population with home folders; None for one minted from the RNG stream."""
+    return JudgementStack(population_id) if list_codes(population_id) else None
 
 
 def market_block(day: date, prices: list[DailyPrice]) -> tuple[dict, float] | None:
@@ -395,9 +514,12 @@ def build_analyst_payload(
         "cohorts": cohorts,
         "notable_journals": [
             {"code": d.persona_code, "archetype": d.archetype, "action": d.order.side.value,
-             "trigger": d.decision.trigger, "journal": d.decision.journal}
+             "trigger": d.decision.trigger, "read": d.decision.read, "conviction": d.decision.conviction,
+             "journal": d.decision.journal}
             for d in notable
         ],
+        # Plan 019 stage 3: what the awake people thought, beside what their money did.
+        "belief": record.payload.get("belief"),
         "yesterday": (
             {"date": previous.simulation_date.isoformat(), "verdict": previous.verdict,
              "net_flow_usd": previous.net_flow_usd, "heads_buy": previous.heads_buy,
@@ -482,6 +604,7 @@ def _crowd_day_summary(record):
         "market_maker": record.market_maker.model_dump(),
         "n_personas": record.n_personas, "n_fallback": record.n_fallback,
         "n_reflex_orders": record.n_reflex_orders, "deposits_usd": record.deposits_usd,
+        "belief_balance": record.belief_balance, "pent_up_buy_usd": record.pent_up_buy_usd,
         "cost_usd": record.cost_usd, "warnings": record.warnings,
         "narrative_fallback": (record.payload.get("narrative") or {}).get("is_fallback"),
     }
@@ -514,6 +637,8 @@ async def run_crowd_day(
 
     personas = await ensure_population(store, population_id, symbol, seed=seed)
     personas_by_code = {p.persona_code: p for p in personas}
+    stack = load_judgement_stack(population_id)
+    judging = {p.persona_code for p in personas if stack is not None and stack.uses_judgement(p)}
 
     prices = await store.fetch_prices(symbol, day - timedelta(days=LOOKBACK_DAYS), day)
     built = market_block(day, prices)
@@ -573,17 +698,60 @@ async def run_crowd_day(
         states_before[p.persona_code] = state
 
     payloads = {
-        p.persona_code: build_persona_payload(
-            p, states_before[p.persona_code], market, sentiment, digest,
-            social_for(p, yesterday, personas_by_code),
+        p.persona_code: (
+            build_judgement_payload(p, states_before[p.persona_code], market, sentiment, digest)
+            if p.persona_code in judging
+            else build_persona_payload(
+                p, states_before[p.persona_code], market, sentiment, digest,
+                social_for(p, yesterday, personas_by_code),
+            )
         )
         for p in personas
     }
 
+    # Plan 019 stage 4: the read-only tool snapshot, loaded before any model turn. A
+    # replay re-reads the live day's stored searches and never calls Tavily.
+    runners: dict[str, ToolRunner] = {}
+    schemas: dict[str, list[dict]] = {}
+    if judging:
+        history = await store.fetch_population_days(population_id, symbol)
+        my_days: dict[str, list[PersonaDayRecord]] = {}
+        for d in history:
+            if d.simulation_date < day:
+                my_days.setdefault(d.persona_code, []).append(d)
+        stored_searches: dict[str, dict[str, list]] = {}
+        if mode != "live":
+            try:
+                for call in await store.fetch_persona_tool_calls(population_id, symbol, day):
+                    if call.tool == "web_search" and call.ok:
+                        stored_searches.setdefault(call.persona_code, {})[str(call.arguments.get("query", "")).strip().lower()] = json.loads(call.result)
+            except Exception as exc:  # noqa: BLE001 - a replay without the table still runs
+                warnings.append(f"Stored tool calls could not be read for the replay: {exc!r}")
+        searcher = _live_searcher() if mode == "live" else None
+        budget = SearchBudget()
+        for p in personas:
+            if p.persona_code not in judging or p.persona_code in fills:
+                continue
+            tools = tools_of(p)
+            snapshot = ToolSnapshot(
+                day=day, digest=digest, prices=prices, my_days=my_days.get(p.persona_code, []), feed=None,
+                tools=tools, live=mode == "live", searcher=searcher,
+                stored_searches=stored_searches.get(p.persona_code, {}), search_budget=budget,
+            )
+            runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
+            schemas[p.persona_code] = tool_schemas(tools, has_feed=False)
+
     # ── the only paid step: N persona calls, no DB session open ──────────────
     sem = asyncio.Semaphore(concurrency or AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
     asked = [p for p in personas if p.persona_code not in fills]
-    agents = {p.persona_code: PersonaAgent(p) for p in asked}
+    agents = {
+        p.persona_code: (
+            PersonaAgent(p, system_prompt=stack.system_prompt(p), judgement=True,
+                         tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
+            if p.persona_code in judging else PersonaAgent(p)
+        )
+        for p in asked
+    }
 
     async def one(code: str):
         async with sem:
@@ -607,6 +775,8 @@ async def run_crowd_day(
         call = results[p.persona_code]
         spec = personal_spec(ARCHETYPE_SPECS[p.archetype], p.traits)
         after, order = apply_order(states_before[p.persona_code], call.decision, close, spec, day)
+        # Plan 019 stage 3: a stop or target the person asked for runs from tomorrow.
+        after = apply_standing_orders(after, call.decision.standing_orders)
         orders.append(order)
         states_after.append(after)
         day_records.append(
@@ -617,8 +787,10 @@ async def run_crowd_day(
                 state_before=states_before[p.persona_code], input_hash=call.input_hash,
                 decision=call.decision, order=order, state_after=after,
                 latency_s=call.latency_s, tokens_in=call.tokens_in,
-                tokens_out=call.tokens_out, cost_usd=call.cost_usd,
+                tokens_out=call.tokens_out,
+                cost_usd=round(call.cost_usd + sum(c.cost_usd for c in (runners[p.persona_code].calls if p.persona_code in runners else [])), 6),
                 deposit_usd=deposits[p.persona_code],
+                n_tool_calls=len(runners[p.persona_code].calls) if p.persona_code in runners else 0,
             )
         )
 
@@ -631,9 +803,17 @@ async def run_crowd_day(
         for d in day_records
         if d.decision.order_source in ("reflex", "schedule") and d.order.side != OrderSide.HOLD
     ]
+    beliefs = belief_balance([
+        (d.decision.read, d.state_after,
+         *order_capacity(states_before[d.persona_code], personal_spec(ARCHETYPE_SPECS[d.archetype], personas_by_code[d.persona_code].traits), close))
+        for d in day_records
+    ])
     n_fallback = sum(1 for r in results.values() if r.decision.is_fallback)
-    if n_fallback:
-        warnings.append(f"{n_fallback} persona call(s) failed and were recorded as HOLD (is_fallback)")
+    n_ungrounded = sum(1 for r in results.values() if r.decision.fallback_reason.startswith("ungrounded"))
+    if n_fallback - n_ungrounded:
+        warnings.append(f"{n_fallback - n_ungrounded} persona call(s) failed and were recorded as HOLD (is_fallback)")
+    if n_ungrounded:
+        warnings.append(f"{n_ungrounded} judgement answer(s) cited evidence that is not in the input and were recorded as HOLD")
     # A decision to trade that the ledger could not fill (below the minimum order, or
     # nothing to spend/sell) is stored as a HOLD order; say so, or the head count hides it.
     n_unfilled = sum(
@@ -659,10 +839,13 @@ async def run_crowd_day(
             "crowd_implied_move_pct": crowd_implied_move_pct(flows["flow_ratio"], impact_coefficient),
             "verdict": verdict_from_flow(flows["flow_ratio"], verdict_margin),
             "verdict_margin": verdict_margin,
+            "belief_balance": beliefs["belief_balance"],
+            "pent_up_buy_usd": beliefs["pent_up_buy_usd"],
+            "pent_up_sell_usd": beliefs["pent_up_sell_usd"],
             "market_maker": book,
             "forced_flows": matrix,
             "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
-            "cost_usd": round(sum(r.cost_usd for r in results.values()), 6),
+            "cost_usd": round(sum(d.cost_usd for d in day_records), 6),
             "warnings": warnings,
             "payload": {
                 "market": market,
@@ -670,6 +853,10 @@ async def run_crowd_day(
                 "newspaper_sections_present": sorted(k for k, v in (digest or {}).items() if v),
                 "cohort_flows": cohort_flows([(d.archetype, d.order) for d in day_records]),
                 "reflex_fills": reflex_fills,
+                "belief": beliefs,
+                "n_judgement": len(judging),
+                "n_tool_calls": sum(len(r.calls) for r in runners.values()),
+                "n_searches": sum(1 for r in runners.values() for c in r.calls if c.tool == "web_search" and c.ok),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
                 "seed": seed,
@@ -698,6 +885,18 @@ async def run_crowd_day(
         logger.warning("crowd_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
         return record.model_copy(update={"warnings": warnings + [f"NOT STORED: {exc!r}"]})
 
+    # Plan 019 stage 4: the tool calls, appended after the run; a failure is a warning.
+    tool_calls = [
+        c.model_copy(update={"run_id": record.run_id, "population_id": population_id, "persona_code": code,
+                             "symbol": symbol, "simulation_date": day})
+        for code, runner in runners.items() for c in runner.calls
+    ]
+    if tool_calls:
+        try:
+            await store.append_persona_tool_calls(tool_calls)
+        except Exception as exc:  # noqa: BLE001 - the run is stored; the calls are telemetry for replays
+            logger.warning("crowd_tool_calls_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+
     # Plan 019 stage 0: derived, so it is written after the run and never sinks it.
     try:
         audit = audit_day(record, personas, day_records, payloads)
@@ -711,9 +910,9 @@ async def run_crowd_day(
 
     logger.info(
         "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d "
-        "reflex=%d deposits=%.0f fallback=%d cost=$%.4f",
+        "reflex=%d deposits=%.0f belief=%s fallback=%d cost=$%.4f",
         symbol, day, mode, record.verdict, record.net_flow_usd, record.gross_flow_usd,
         record.heads_buy, record.heads_sell, record.heads_hold, record.n_reflex_orders,
-        record.deposits_usd, n_fallback, record.cost_usd,
+        record.deposits_usd, record.belief_balance, n_fallback, record.cost_usd,
     )
     return record

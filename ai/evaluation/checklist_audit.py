@@ -25,7 +25,7 @@ from datetime import date, datetime
 from typing import Iterable, Optional
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunAudit, OrderSide, PersonaRuleAudit
+from core.domain.crowd import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaRuleAudit
 
 RULE_VERSIONS: tuple[str, ...] = ("015", "018")
 CURRENT_RULE_VERSION = "018"
@@ -228,7 +228,14 @@ def audit_decision(
     strict, alt = checklist_outcome(archetype, payload, version)
     answered = (llm_trigger or "none", OrderSide(llm_action))
     evaluated = not is_fallback and order_source == "decision"
-    match = (answered == strict or answered == alt) if evaluated else None
+    if not evaluated:
+        match = None
+    elif answered[0] == JUDGEMENT_TRIGGER:
+        # Plan 019 stage 3: a judgement decision names no trigger, so the rule table is
+        # compared on the action alone — the agency metric "rule-reproducibility".
+        match = answered[1] == strict[1] or (alt is not None and answered[1] == alt[1])
+    else:
+        match = answered == strict or answered == alt
     return PersonaRuleAudit(
         persona_code=persona_code,
         archetype=archetype,

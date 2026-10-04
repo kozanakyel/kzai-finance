@@ -9,7 +9,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
     ICrowdRunRepository,
@@ -30,6 +30,7 @@ from infra.db.mappers import (
 )
 from infra.db.models import (
     CrowdRunAuditORM,
+    PersonaToolCallORM,
     CrowdRunORM,
     DailyNewspaperORM,
     PersonaDayORM,
@@ -637,3 +638,28 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.crowd_run_audit_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_tool_calls (plan 019 stage 4) ───────────────────────────────
+
+    async def append_tool_calls(self, calls: Iterable[PersonaToolCall]) -> None:
+        rows = [crowd_mapper.tool_call_domain_to_orm_dict(c) for c in calls]
+        if not rows:
+            return
+        stmt = insert(PersonaToolCallORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaToolCallORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_tool_calls(self, population_id: str, symbol: str, day: date) -> list[PersonaToolCall]:
+        stmt = (
+            select(PersonaToolCallORM)
+            .where(
+                and_(
+                    PersonaToolCallORM.population_id == population_id,
+                    PersonaToolCallORM.symbol == symbol,
+                    PersonaToolCallORM.simulation_date == day,
+                )
+            )
+            .order_by(PersonaToolCallORM.called_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]

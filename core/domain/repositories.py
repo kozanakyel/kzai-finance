@@ -6,7 +6,7 @@ from datetime import date
 from typing import Iterable
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 
@@ -309,6 +309,17 @@ class IDataStore(ABC):
     ) -> list[CrowdRunAudit]:
         raise NotImplementedError
 
+    @abstractmethod
+    async def append_persona_tool_calls(self, calls: Iterable[PersonaToolCall]) -> None:
+        """Append-only (plan 019 stage 4); conflict target the UUID."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_tool_calls(
+        self, population_id: str, symbol: str, day: date
+    ) -> list[PersonaToolCall]:
+        raise NotImplementedError
+
 
 # ── Plan 015: the ledgered crowd ────────────────────────────────────────────
 
@@ -372,4 +383,12 @@ class ICrowdRunRepository(ABC):
     async def fetch_audits(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[CrowdRunAudit]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_tool_calls(self, calls: Iterable[PersonaToolCall]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_tool_calls(self, population_id: str, symbol: str, day: date) -> list[PersonaToolCall]:
         raise NotImplementedError

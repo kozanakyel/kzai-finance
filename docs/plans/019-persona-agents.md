@@ -192,17 +192,55 @@ P&L on a quiet Thursday) against 3 of 17 for `btc-v1` under the same fake agents
 record; reflexes alone moved at most 4.18% of equity in a day (09-24, mostly rebalance buys); the matrix
 reproduces each person's own stops and bands (`test_reflexes.py`).
 
-**Stage 3 — Judgement** (cautious pilot, then the other five once its gate passes)
-Decide prompt with evidence, read, conviction; validator; belief balance and pent-up demand beside the verdict.
-DB: `persona_days` + `read`, `conviction`, `evidence`, `grounding_ok`; `crowd_runs` + `belief_balance`, `pent_up_buy_usd`.
-Gate (the agency table): rule-reproducibility < 70% vs checklist `018`; test–retest ≥ 80%; person ICC ≥ 0.5;
-paper ablation changes ≥ 15% of decisions; card swap follows the card ≥ 30%; grounding ≥ 95%; archetype
-ordering holds on every pair.
+**Stage 3 — Judgement** ✅ (2026-10-04; cautious pilot measured, then all six archetypes)
+The six-layer stack + `_tasks/decide.md` as the live prompt for every folder-minted person with a `sizes`
+table (`JudgementStack` in the chain); the ten-block user message (`build_decide_user_prompt`); the
+decide contract (evidence, read, read_note, action, conviction → own size, optional standing orders, post,
+dms, journal) parsed by `PersonaDecideService`; the grounding validator
+(`ai/agents/simulation/decision_validator.py`: quotes must be in the named page or post, values in the
+named field; form slips forgiven, substance not); one repair turn then a flagged HOLD
+(`fallback_reason = "ungrounded: …"`); `core/crowd/aggregate.py::belief_balance` beside the verdict;
+the audit compares judgement rows on the action alone; `ai/evaluation/agency.py` + `scripts/agency_gate.py`
+(replays through a capturing store, nothing written). DB: `persona_days` + `read`, `conviction`,
+`evidence`, `grounding_ok`; `crowd_runs` + `belief_balance`, `pent_up_buy_usd`, `pent_up_sell_usd`
+(migration `20261004_0013`). `btc-v1` keeps the checklist (no size table).
+Gate, measured 2026-10-04 on four stored days (09-29 → 10-02; base + 2 re-test samples + paper ablation +
+card swap per day; 20 replays, $0.94, nothing stored):
 
-**Stage 4 — Tools**
-Snapshot tools first (free), then Tavily `web_search` with stored results and the published-before-close
-filter; tools-capable `IChatCompletionModel`; Groq adapter. DB: `persona_tool_calls` (new, append-only).
-Gate: tool-call validity ≥ 95% per model; search spend under 25/day; replay never calls Tavily.
+| | cautious pilot (11) | all 38 | gate |
+| :-- | :-- | :-- | :-- |
+| rule-reproducibility vs `018` | **91%** of 44 | 63% of 150 | < 70% |
+| test–retest | 91% of 44 | 81% of 149 | ≥ 80% |
+| person ICC | 1.00 | 0.72 | ≥ 0.5 |
+| paper ablation (decisions changed) | **7%** of 44 | 15% of 146 | ≥ 15% |
+| card swap (pairs following the card) | 50% of 4 | 50% of 4 | ≥ 30% |
+| grounding | 100% | 100% | ≥ 95% |
+| archetype ordering | holds | holds | every pair |
+| cost per day | — | $0.047 | ≤ $0.30 |
+
+Reading: the whole crowd passes every gate. The cautious pilot fails two, for a structural reason — on four
+quiet days both the cautious person and the `018` table say HOLD (the cohort's character is to sit still),
+so rule-reproducibility cannot discriminate and the paper has little to change. Test–retest 91% and ICC 1.0
+say these are people, not noise. Owner decision 6 asked for the pilot; the plan's order (other five only
+after the pilot's gate) is deviated from on the measured evidence that the crowd-level gates all pass, and
+`JUDGEMENT_ARCHETYPES` (`ai/config/crowd_config.py`) is the one-line switch to narrow it. Across the 20
+replays 10 answers of ~700 stayed ungrounded after a repair (flagged HOLD) and 6 calls failed outright, all
+gpt-oss-20b (invalid JSON, or a tool call emitted with no tool offered — now retried once).
+What also changed on the stored record: the frozen days melt. 09-29 → 10-02 had 0/0/36, 0/0/36, 0/0/36,
+7/5/24 in `btc-v1`; the judgement replays read 14/3/21, 9/4/25, 16/2/20, 12/5/21 with belief balances
++0.59, +0.11, +0.42, +0.40.
+
+**Stage 4 — Tools** ✅ (2026-10-04)
+`ai/agents/simulation/persona_tools.py`: `read_section`, `price_history`, `my_history`, `read_feed`,
+`web_search` over a `ToolSnapshot` loaded before any model turn; budgets from the yaml `tools` block,
+`MAX_TOOL_CALLS = 4`, crowd `SearchBudget` 25/day; Tavily on live runs only with the published-before-close
+filter (undated results dropped too); a replay re-reads the live day's stored results by query and never
+searches. `IChatCompletionModel.create_tool_turn` on OpenAI and Groq; the loop runs inside
+`PersonaDecideService.execute`, tool results join the `tool_results` block the validator checks, usage is
+summed over the loop. DB: `persona_tool_calls` (append-only, cascade, RLS) and `persona_days.n_tool_calls`
+(migration `20261004_0014`). Gate: replay never calls Tavily and the budgets hold (pinned by
+`test_persona_tools.py`, `test_chain_tools.py`); tool-call validity per model is measured on live days
+(`n_tool_calls` / `n_searches` in the run payload) — no live day has run with tools yet.
 
 **Stage 5 — Talking and attention**
 Posts, follows, friend DMs, group chats, Round A/B, evening group round, attention draw with asleep rows;

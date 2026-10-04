@@ -29,6 +29,15 @@ Rules for this task:
 - `evidence` has one to four items and every item must be checkable: a quote is in the
   page or post you name, a value is in the field you name. Evidence that cannot be
   checked makes the whole answer invalid and you are recorded as HOLD with the reason.
+- Evidence form, exactly:
+  - a number from the input: `{"source": "market.price_change_24h_pct", "value": -0.4}` —
+    `source` is `<block>.<field>` (`market.rsi`, `wallet.unrealized_pnl_pct`,
+    `sentiment.fed`, `wallet.cash_usd`), `value` is the number as given, no quote;
+  - words you read: `{"source": "my_pages.regulatory_political", "quote": "<copy the words
+    exactly as they appear>"}` or `{"source": "feed[0]", "quote": "..."}` — never retyped,
+    never summarised, never your own words;
+  - never a number under `quote`, never a whole block (`"market"`) as a source, never a
+    field in angle brackets.
 - `read` is your opinion on the day even when your wallet cannot act on it. A person
   with no cash still says bullish; a person with no coins still says bearish.
 - `action` is what you actually do with your money. `conviction` picks your size from

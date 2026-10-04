@@ -115,6 +115,27 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
     assert len(all_days) == 2
 
 
+async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> None:
+    """Plan 019 stage 4: a replay re-reads the live day's searches; a duplicate id is ignored."""
+    from core.domain.crowd import PersonaToolCall
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 7)
+    run = _run(d1, datetime(2026, 1, 7, 0, 17))
+    await repo.append_run(run, [_day(run, persona, "tooled")])
+    call = PersonaToolCall(run_id=run.run_id, population_id=POP, persona_code="FOMO-01", symbol=SYM, simulation_date=d1,
+                           tool="web_search", arguments={"query": "etf flows"}, result='[{"title": "T"}]', n_results=1,
+                           n_dropped_after_close=2, cost_usd=0.008)
+    await repo.append_tool_calls([call, call.model_copy(update={"tool": "read_section", "arguments": {"name": "macro_economic"}, "result": "text", "id": __import__("uuid").uuid4()})])
+    await repo.append_tool_calls([call])          # same id again: no duplicate
+    rows = await repo.fetch_tool_calls(POP, SYM, d1)
+    assert [r.tool for r in rows] == ["web_search", "read_section"]
+    assert rows[0].arguments == {"query": "etf flows"} and rows[0].n_dropped_after_close == 2 and rows[0].cost_usd == 0.008
+    assert await repo.fetch_tool_calls(POP, SYM, d1 + timedelta(days=1)) == []
+
+
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
     """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""

@@ -5,6 +5,25 @@ caller (``ai/services/crowd/persona_homes.py`` reads the files; prompt modules d
 I/O). One system prompt is six layers; the task prompt says which job the call is;
 the user message carries the day as JSON.
 
+JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decide`` task)
+-----------------------------------------------------------------------------------------
+{
+  "me":        {"code", "archetype", "subtype", "backstory", "loss_tolerance_pct", "patience_days",
+                "leverage", "cooling_off", "sizes": {"buy": {light, normal, heavy}, "sell": {...}},
+                "friends": {code: relationship}, "tools": {...} | null},
+  "market":    {"date", "close", "price_change_24h_pct", "price_change_7d_pct", "rsi", "volatility", "vol_regime"},
+  "sentiment": {"overall", "trader", "bitcoin", "fed", "politics"}   (each nullable),
+  "my_pages":  {section: text} | null,
+  "feed":      [{"from", "text", "when"}] | null          (stage 5; posts and DMs addressed to me),
+  "wallet":    {... as the checklist prompt ...},
+  "my_standing_orders": {"stop": {...}, "target": {...}, "rebalance": {...}, "dca": {...}} | null,
+  "my_experience": [text] | null                         (stage 6; facts from my own trades),
+  "my_journal": [text],
+  "tool_results": [{"tool", "arguments", "result"}] | null   (stage 4)
+}
+Every block is always present, null when empty, in this order; the hash of the message
+is the stored ``input_hash``.
+
 JSON INPUT SCHEMA (``build_onboard_prompt``, the user message of the ``onboard`` task)
 -------------------------------------------------------------------------------------
 {
@@ -49,6 +68,35 @@ def assemble_system_prompt(
     return LAYER_SEPARATOR.join(layer for layer in layers if layer)
 
 
+DECIDE_INPUT_BLOCKS: tuple[str, ...] = (
+    "me", "market", "sentiment", "my_pages", "feed", "wallet",
+    "my_standing_orders", "my_experience", "my_journal", "tool_results",
+)
+
+
+def build_decide_user_prompt(payload: dict) -> str:
+    """The day as one JSON object, blocks in fixed order, missing blocks as null."""
+    return json.dumps({block: payload.get(block) for block in DECIDE_INPUT_BLOCKS}, ensure_ascii=False)
+
+
+def build_repair_prompt(original_user_prompt: str, previous_answer: str, errors: list[str]) -> str:
+    """The one repair turn: the same input, the person's last answer, and what the
+    validator could not check. The answer must again be the full JSON object."""
+    return json.dumps(
+        {
+            "input": json.loads(original_user_prompt),
+            "your_previous_answer": previous_answer[:4000],
+            "what_could_not_be_checked": errors,
+            "instruction": (
+                "Answer again with the full JSON object. Keep only evidence you can quote verbatim "
+                "from your pages or name from a field in the input; drop or fix the rest. Numbers in a "
+                "post or message must appear in the input."
+            ),
+        },
+        ensure_ascii=False,
+    )
+
+
 def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: str) -> str:
     """User message for the ``onboard`` task: the person's numbers plus the two texts
     the card has to be consistent with."""
@@ -56,4 +104,11 @@ def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: 
     return json.dumps(payload, ensure_ascii=False)
 
 
-__all__ = ["LAYER_SEPARATOR", "assemble_system_prompt", "build_onboard_prompt"]
+__all__ = [
+    "DECIDE_INPUT_BLOCKS",
+    "LAYER_SEPARATOR",
+    "assemble_system_prompt",
+    "build_decide_user_prompt",
+    "build_onboard_prompt",
+    "build_repair_prompt",
+]

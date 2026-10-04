@@ -2,7 +2,11 @@
 
 ## Purpose
 Thin LLM service wrappers for the ledgered crowd: `persona_decision_service.py`
-(one instance per persona call, returns a validated `PersonaDecision`) and
+(checklist prompt, plans 015–018, returns a validated `PersonaDecision`),
+`persona_decide_service.py` (the judgement `decide` task of plan 019 stage 3: parses,
+maps conviction to the person's own size table from `me.sizes` inside the prompt, runs
+the grounding validator and raises `UngroundedAnswer` so the agent can repair once),
+`persona_onboard_service.py` (drafts a card and voice for a new home folder) and
 `crowd_analyst_service.py` (one call per day, returns a `CrowdNarrative`). The
 personality/scenario/game-theory/market-maker services of the six-archetype chain
 were deleted on 2026-09-18 (plan 016 stage 2).
