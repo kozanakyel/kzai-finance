@@ -9,7 +9,11 @@ the grounding validator and raises `UngroundedAnswer` so the agent can repair on
 `persona_onboard_service.py` (drafts a card and voice for a new home folder),
 `persona_talk_service.py` (the evening `talk` task of plan 019 stage 5: one group message in
 the person's voice, every number checked against the input — a message with an invented
-number raises and nothing is stored for that person; words never move money) and
+number raises and nothing is stored for that person; words never move money),
+`persona_reflect_service.py` (the Sunday `reflect` task of plan 019 stage 6: one to three
+beliefs, each kept only when its `from_fact` is one of the person's `my_experience` facts and
+its numbers are in the input — `core/crowd/experience.py::beliefs_grounded`; an empty reply
+keeps last week's beliefs) and
 `crowd_analyst_service.py` (one call per day, returns a `CrowdNarrative`). The
 personality/scenario/game-theory/market-maker services of the six-archetype chain
 were deleted on 2026-09-18 (plan 016 stage 2).

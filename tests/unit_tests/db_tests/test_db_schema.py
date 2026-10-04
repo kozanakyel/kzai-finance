@@ -26,6 +26,7 @@ def test_schema_has_expected_tables():
         "crowd_run_audits",
         "persona_tool_calls",   # plan 019 stage 4
         "persona_messages",     # plan 019 stage 5
+        "persona_beliefs",      # plan 019 stage 6
     }
 
 

@@ -9,7 +9,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaMessage, PersonaToolCall
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage, PersonaToolCall
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
     ICrowdRunRepository,
@@ -30,6 +30,7 @@ from infra.db.mappers import (
 )
 from infra.db.models import (
     CrowdRunAuditORM,
+    PersonaBeliefORM,
     PersonaMessageORM,
     PersonaToolCallORM,
     CrowdRunORM,
@@ -692,3 +693,49 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.message_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── Plan 019 stage 6: beliefs, append-only ──────────────────────────────
+
+    async def append_beliefs(self, beliefs: Iterable[PersonaBelief]) -> None:
+        rows = [crowd_mapper.belief_domain_to_orm_dict(b) for b in beliefs]
+        if not rows:
+            return
+        stmt = insert(PersonaBeliefORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaBeliefORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_beliefs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaBelief]:
+        stmt = (
+            select(PersonaBeliefORM)
+            .where(
+                and_(
+                    PersonaBeliefORM.population_id == population_id,
+                    PersonaBeliefORM.symbol == symbol,
+                    PersonaBeliefORM.simulation_date >= start_date,
+                    PersonaBeliefORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(PersonaBeliefORM.simulation_date.asc(), PersonaBeliefORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.belief_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def fetch_latest_beliefs(self, population_id: str, symbol: str) -> dict[str, list[PersonaBelief]]:
+        """The rows of each person's newest reflection date (a reflection is one to three rows)."""
+        stmt = (
+            select(PersonaBeliefORM)
+            .where(and_(PersonaBeliefORM.population_id == population_id, PersonaBeliefORM.symbol == symbol))
+            .order_by(PersonaBeliefORM.simulation_date.asc(), PersonaBeliefORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        latest: dict[str, list[PersonaBelief]] = {}
+        for row in result.scalars().all():
+            b = crowd_mapper.belief_orm_to_domain(row)
+            current = latest.get(b.persona_code)
+            if current and current[0].simulation_date == b.simulation_date:
+                current.append(b)
+            else:
+                latest[b.persona_code] = [b]
+        return latest

@@ -12,10 +12,19 @@ from core.domain.crowd import (
     PersonaOrder,
     PersonaRuleAudit,
     PersonaState,
+    PersonaBelief,
     PersonaMessage,
     PersonaToolCall,
 )
-from infra.db.models import CrowdRunAuditORM, CrowdRunORM, PersonaDayORM, PersonaMessageORM, PersonaORM, PersonaToolCallORM
+from infra.db.models import (
+    CrowdRunAuditORM,
+    CrowdRunORM,
+    PersonaBeliefORM,
+    PersonaDayORM,
+    PersonaMessageORM,
+    PersonaORM,
+    PersonaToolCallORM,
+)
 
 
 # ── personas ────────────────────────────────────────────────────────────────
@@ -305,4 +314,22 @@ def message_domain_to_orm_dict(m: PersonaMessage) -> dict:
         "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol,
         "simulation_date": m.simulation_date, "round": m.round, "sender": m.sender, "kind": m.kind,
         "recipient": m.recipient, "text": m.text, "reply_to": m.reply_to, "grounded": m.grounded, "created_at": m.created_at,
+    }
+
+
+# ── persona_beliefs (plan 019 stage 6) ──────────────────────────────────────
+
+def belief_orm_to_domain(row: PersonaBeliefORM) -> PersonaBelief:
+    return PersonaBelief(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, persona_code=row.persona_code,
+        symbol=row.symbol, simulation_date=row.simulation_date, text=row.text, from_fact=row.from_fact,
+        note=row.note, created_at=row.created_at,
+    )
+
+
+def belief_domain_to_orm_dict(b: PersonaBelief) -> dict:
+    return {
+        "id": b.id, "run_id": b.run_id, "population_id": b.population_id, "persona_code": b.persona_code,
+        "symbol": b.symbol, "simulation_date": b.simulation_date, "text": b.text, "from_fact": b.from_fact,
+        "note": b.note, "created_at": b.created_at,
     }

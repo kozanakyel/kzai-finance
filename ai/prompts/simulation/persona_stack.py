@@ -24,6 +24,16 @@ JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decid
 Every block is always present, null when empty, in this order; the hash of the message
 is the stored ``input_hash``.
 
+JSON INPUT SCHEMA (``build_reflect_user_prompt``, the user message of the ``reflect`` task)
+-------------------------------------------------------------------------------------------
+{
+  "me":            {"code", "archetype", "subtype"},
+  "my_experience": [text]            (facts computed from my own ledger rows; never null here),
+  "my_beliefs":    [text] | null     (what I wrote last Sunday),
+  "my_journal":    [text],
+  "week":          {"date", "close", "price_change_7d_pct"}
+}
+
 JSON INPUT SCHEMA (``build_onboard_prompt``, the user message of the ``onboard`` task)
 -------------------------------------------------------------------------------------
 {
@@ -88,6 +98,16 @@ def build_talk_user_prompt(payload: dict) -> str:
     return json.dumps({block: payload.get(block) for block in TALK_INPUT_BLOCKS}, ensure_ascii=False)
 
 
+REFLECT_INPUT_BLOCKS: tuple[str, ...] = ("me", "my_experience", "my_beliefs", "my_journal", "week")
+
+
+def build_reflect_user_prompt(payload: dict) -> str:
+    """The Sunday reflection (stage 6): who I am, the facts of my own trading
+    (``my_experience``, computed from the ledger), what I believed last week, my recent
+    journal lines and the week's numbers. Blocks in fixed order, missing blocks as null."""
+    return json.dumps({block: payload.get(block) for block in REFLECT_INPUT_BLOCKS}, ensure_ascii=False)
+
+
 def build_repair_prompt(original_user_prompt: str, previous_answer: str, errors: list[str]) -> str:
     """The one repair turn: the same input, the person's last answer, and what the
     validator could not check. The answer must again be the full JSON object."""
@@ -116,10 +136,12 @@ def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: 
 __all__ = [
     "DECIDE_INPUT_BLOCKS",
     "LAYER_SEPARATOR",
+    "REFLECT_INPUT_BLOCKS",
     "TALK_INPUT_BLOCKS",
     "assemble_system_prompt",
     "build_decide_user_prompt",
     "build_onboard_prompt",
+    "build_reflect_user_prompt",
     "build_repair_prompt",
     "build_talk_user_prompt",
 ]

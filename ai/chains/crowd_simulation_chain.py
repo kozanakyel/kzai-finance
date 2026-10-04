@@ -32,10 +32,11 @@ from ai.config.crowd_config import (
 )
 from ai.evaluation.checklist_audit import CURRENT_RULE_VERSION, audit_decision, audit_run
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
-from ai.prompts.simulation.persona_stack import assemble_system_prompt, build_talk_user_prompt
+from ai.prompts.simulation.persona_stack import assemble_system_prompt, build_reflect_user_prompt, build_talk_user_prompt
 from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
+from ai.services.simulation.persona_reflect_service import PersonaReflectService
 from ai.services.simulation.persona_talk_service import PersonaTalkService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import build_market_stats, latest_rsi
@@ -60,6 +61,7 @@ from core.crowd import (
     attention_from_traits,
     belief_balance,
     build_feed,
+    experience_facts,
     group_members,
     is_bored,
     looks_today,
@@ -90,6 +92,7 @@ from core.domain.crowd import (
     MarketMakerBook,
     OrderSide,
     Persona,
+    PersonaBelief,
     PersonaDayRecord,
     PersonaDecision,
     PersonaMessage,
@@ -291,7 +294,7 @@ class JudgementStack:
         self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
         self.common = load_common()
         self.task = load_task("decide")
-        self.tasks = {"decide": self.task, "talk": load_task("talk")}
+        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect")}
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:
@@ -650,6 +653,64 @@ async def _evening_round(
     return round(cost, 6)
 
 
+# ── the Sunday reflection (plan 019 stage 6) ─────────────────────────────────
+
+
+def reflect_service_factory(persona: Persona, stack) -> PersonaReflectService:
+    """The ``reflect`` service for one person. Module-level so hermetic tests replace it."""
+    config = AI_SETTINGS.persona_config(persona.model_key)
+    if persona.reasoning_effort:
+        config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+    return PersonaReflectService(config, stack.system_prompt(persona, task="reflect"))
+
+
+async def _reflect_round(
+    population_id: str,
+    day: date,
+    personas: list[Persona],
+    judging: set[str],
+    results: dict[str, PersonaCallResult],
+    asleep: dict[str, PersonaCallResult],
+    day_records: list[PersonaDayRecord],
+    experience: dict[str, list[str]],
+    beliefs_now: dict[str, list[PersonaBelief]],
+    stack,
+    market: dict,
+) -> tuple[list[PersonaBelief], float]:
+    """Every awake judging person with at least one fact rewrites their beliefs for the
+    week. A belief not written from one of their facts is dropped by the service; an
+    empty or failed reflection keeps last week's rows. Returns the rows and the cost."""
+    after = {d.persona_code: d for d in day_records}
+    out: list[PersonaBelief] = []
+    cost = 0.0
+    for p in personas:
+        code = p.persona_code
+        facts = experience.get(code) or []
+        if code not in judging or code in asleep or not facts:
+            continue
+        if code in results and results[code].decision.is_fallback:
+            continue
+        payload = {
+            "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+            "my_experience": facts,
+            "my_beliefs": [b.text for b in beliefs_now.get(code, [])] or None,
+            "my_journal": list(after[code].state_after.journal) if code in after else [],
+            "week": {"date": day.isoformat(), "close": market.get("close"),
+                     "price_change_7d_pct": market.get("price_change_7d_pct")},
+        }
+        try:
+            service = reflect_service_factory(p, stack)
+            reply = await service.execute(build_reflect_user_prompt(payload))
+            usage = service.last_usage() if hasattr(service, "last_usage") else {}
+            cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            for b in reply.beliefs:
+                out.append(PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
+                                         note=reply.note or None))
+        except Exception as exc:  # noqa: BLE001 - last week's beliefs stand
+            logger.info({"message": "persona_reflect_skipped", "persona": code, "error": str(exc)[:160]})
+    return out, round(cost, 6)
+
+
 # ── the chain ────────────────────────────────────────────────────────────────
 
 @traceable(run_type="chain", name="population", tags=["crowd"], process_inputs=drop_store,
@@ -808,9 +869,27 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001 - a database without the table still runs
             warnings.append(f"Yesterday's messages could not be read: {exc!r}")
 
+    # Plan 019 stage 6: my own history as facts, and what I wrote on my last reflection.
+    # Read before any model turn; a database without the beliefs table still runs.
+    my_days: dict[str, list[PersonaDayRecord]] = {}
+    experience: dict[str, list[str]] = {}
+    beliefs_now: dict[str, list[PersonaBelief]] = {}
+    if judging:
+        for d in await store.fetch_population_days(population_id, symbol):
+            if d.simulation_date < day:
+                my_days.setdefault(d.persona_code, []).append(d)
+        for code, mine in my_days.items():
+            mine.sort(key=lambda d: d.simulation_date)
+            experience[code] = experience_facts(mine, day)
+        try:
+            beliefs_now = await store.fetch_latest_persona_beliefs(population_id, symbol)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"Beliefs could not be read: {exc!r}")
+
     def judgement_payload(p: Persona, feed: list[dict] | None) -> dict:
         return build_judgement_payload(
-            p, states_before[p.persona_code], market, sentiment, digest, feed=feed, bored=bored.get(p.persona_code, False),
+            p, states_before[p.persona_code], market, sentiment, digest, feed=feed,
+            experience=experience.get(p.persona_code) or None, bored=bored.get(p.persona_code, False),
         )
 
     payloads = {
@@ -830,11 +909,6 @@ async def run_crowd_day(
     runners: dict[str, ToolRunner] = {}
     schemas: dict[str, list[dict]] = {}
     if judging:
-        history = await store.fetch_population_days(population_id, symbol)
-        my_days: dict[str, list[PersonaDayRecord]] = {}
-        for d in history:
-            if d.simulation_date < day:
-                my_days.setdefault(d.persona_code, []).append(d)
         stored_searches: dict[str, dict[str, list]] = {}
         if mode != "live":
             try:
@@ -869,7 +943,8 @@ async def run_crowd_day(
 
     def make_agent(p: Persona) -> PersonaAgent:
         if p.persona_code in judging:
-            return PersonaAgent(p, system_prompt=stack.system_prompt(p), judgement=True,
+            mine = [b.text for b in beliefs_now.get(p.persona_code, [])] or None
+            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine), judgement=True,
                                 tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
         return PersonaAgent(p)
 
@@ -947,6 +1022,15 @@ async def run_crowd_day(
         for d in day_records
         if d.decision.order_source in ("reflex", "schedule") and d.order.side != OrderSide.HOLD
     ]
+    # Plan 019 stage 6: Sunday reflection. Words about my own week, written from the facts
+    # of my ledger; stored as beliefs after the run and read into the stack from Monday.
+    new_beliefs: list[PersonaBelief] = []
+    reflect_cost = 0.0
+    if judging and day.weekday() == 6:
+        new_beliefs, reflect_cost = await _reflect_round(
+            population_id, day, personas, judging, results, asleep, day_records, experience, beliefs_now, stack, market,
+        )
+
     beliefs = belief_balance([
         (d.decision.read, d.state_after,
          *order_capacity(states_before[d.persona_code], personal_spec(ARCHETYPE_SPECS[d.archetype], personas_by_code[d.persona_code].traits), close))
@@ -990,7 +1074,7 @@ async def run_crowd_day(
             "market_maker": book,
             "forced_flows": matrix,
             "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
-            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost, 6),
+            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost, 6),
             "warnings": warnings,
             "payload": {
                 "market": market,
@@ -1003,6 +1087,7 @@ async def run_crowd_day(
                 "n_tool_calls": sum(len(r.calls) for r in runners.values()),
                 "n_messages": len(messages),
                 "top_posts": top_posts(messages),
+                "n_beliefs": len(new_beliefs),
                 "n_searches": sum(1 for r in runners.values() for c in r.calls if c.tool == "web_search" and c.ok),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
@@ -1053,6 +1138,16 @@ async def run_crowd_day(
             ])
         except Exception as exc:  # noqa: BLE001 - words are telemetry for tomorrow's feed
             logger.warning("crowd_messages_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+
+    # Plan 019 stage 6: the Sunday beliefs, appended after the run; a failure is a warning.
+    if new_beliefs:
+        try:
+            await store.append_persona_beliefs([
+                b.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
+                for b in new_beliefs
+            ])
+        except Exception as exc:  # noqa: BLE001 - beliefs are words; the day's numbers are stored
+            logger.warning("crowd_beliefs_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     # Plan 019 stage 0: derived, so it is written after the run and never sinks it.
     try:

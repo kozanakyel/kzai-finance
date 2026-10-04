@@ -259,6 +259,24 @@ class PersonaMessage(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class PersonaBelief(BaseModel):
+    """One sentence a person wrote about their own trading on a Sunday reflection (plan 019
+    stage 6), with the ``my_experience`` fact it was written from. Append-only in
+    ``persona_beliefs``; the newest reflection date is the person's current beliefs. Words:
+    they enter the prompt stack and never the ledger."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    persona_code: str = ""
+    symbol: str = ""
+    simulation_date: Optional[date] = None
+    text: str = Field(max_length=280)
+    from_fact: str
+    note: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class MarketMakerBook(BaseModel):
     """The computed liquidity provider: it takes the other side of net crowd flow."""
 

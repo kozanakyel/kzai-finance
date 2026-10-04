@@ -62,6 +62,13 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
   inside `PersonaDecideService.execute` through `IChatCompletionModel.create_tool_turn`;
   a tool result joins the `tool_results` block, so a quote from it is checkable evidence.
 
+## Memory (plan 019 stage 6)
+- `my_experience` in the decide input is computed by `core/crowd/experience.py` from the
+  person's own `persona_days` rows; the validator accepts it as an evidence source
+  (`my_experience`, quoted verbatim). `# My beliefs` is a stack layer from `persona_beliefs`
+  (the Sunday `reflect` task, `PersonaReflectService`). Both are words the person reads; the
+  caps and sizes the agent is held to come from the yaml and `personal_spec`, never from them.
+
 ## Talking and attention (plan 019 stage 5)
 - The agent is unchanged: a decision may carry a `post` (reaches followers) and `dms` (reach
   the named friends only); the chain turns them into `persona_messages` rows

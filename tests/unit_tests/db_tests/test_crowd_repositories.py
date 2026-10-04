@@ -163,6 +163,31 @@ async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -
     assert (await repo.fetch_persona_days(run.run_id))[0].round == "A"
 
 
+async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_session) -> None:
+    """Plan 019 stage 6: two Sundays of beliefs both survive; the latest date per person is current."""
+    from core.domain.crowd import PersonaBelief
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    sunday1, sunday2 = date(2026, 1, 11), date(2026, 1, 18)
+    run1, run2 = _run(sunday1, datetime(2026, 1, 12, 0, 17)), _run(sunday2, datetime(2026, 1, 19, 0, 17))
+    await repo.append_run(run1, [_day(run1, persona, "w1")])
+    await repo.append_run(run2, [_day(run2, persona, "w2")])
+    first = PersonaBelief(run_id=run1.run_id, population_id=POP, persona_code="FOMO-01", symbol=SYM, simulation_date=sunday1,
+                          text="Chasing cost me.", from_fact="0 of my 2 buys were above my entry 7 days later.", note="ouch")
+    second = first.model_copy(update={"id": __import__("uuid").uuid4(), "run_id": run2.run_id, "simulation_date": sunday2,
+                                      "text": "I wait for a close above the high.", "note": None})
+    third = second.model_copy(update={"id": __import__("uuid").uuid4(), "text": "Smaller size."})
+    await repo.append_beliefs([first, second, third])
+    await repo.append_beliefs([first])            # same id again: no duplicate
+    assert len(await repo.fetch_beliefs(POP, SYM, sunday1, sunday2)) == 3
+    latest = await repo.fetch_latest_beliefs(POP, SYM)
+    assert [b.text for b in latest["FOMO-01"]] == ["I wait for a close above the high.", "Smaller size."]
+    assert latest["FOMO-01"][0].from_fact == first.from_fact and latest["FOMO-01"][0].note is None
+    assert (await repo.fetch_beliefs(POP, SYM, sunday1, sunday1))[0].note == "ouch"
+
+
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
     """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""

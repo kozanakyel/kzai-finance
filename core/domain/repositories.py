@@ -6,7 +6,7 @@ from datetime import date
 from typing import Iterable
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaMessage, PersonaToolCall
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage, PersonaToolCall
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 
@@ -331,6 +331,22 @@ class IDataStore(ABC):
     ) -> list[PersonaMessage]:
         raise NotImplementedError
 
+    @abstractmethod
+    async def append_persona_beliefs(self, beliefs: Iterable[PersonaBelief]) -> None:
+        """Append-only (plan 019 stage 6)."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest_persona_beliefs(self, population_id: str, symbol: str) -> dict[str, list[PersonaBelief]]:
+        """Each person's beliefs from their newest reflection date; people without any are absent."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_beliefs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaBelief]:
+        raise NotImplementedError
+
 
 # ── Plan 015: the ledgered crowd ────────────────────────────────────────────
 
@@ -412,4 +428,18 @@ class ICrowdRunRepository(ABC):
     async def fetch_messages(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[PersonaMessage]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_beliefs(self, beliefs: Iterable[PersonaBelief]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_latest_beliefs(self, population_id: str, symbol: str) -> dict[str, list[PersonaBelief]]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_beliefs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaBelief]:
         raise NotImplementedError

@@ -259,9 +259,20 @@ run with rule-following agents the seeded draw sleeps 13 of 38 on a quiet day an
 (`test_chain_talking.py`); influence (a Round B decision changed by a Round A post) is measured on live
 days from `persona_messages` × `persona_days` — no live day has run with talking yet.
 
-**Stage 6 — Memory**
-`core/crowd/experience.py` (`my_experience` facts), weekly `reflect` → beliefs. DB: `persona_beliefs` (new, append-only).
-Gate: ≥ 95% of beliefs cite a ledger fact they were written from.
+**Stage 6 — Memory** ✅ (2026-10-04)
+`core/crowd/experience.py::experience_facts` turns a person's own `persona_days` rows of the last 30 days into
+first-person facts (trades and quiet days, buys above entry and sells below sale price a week later, realized
+P&L and deepest drawdown, deposits, which standing orders fired, days not looked); every number is read
+from the ledger and a person without history gets `null`, never zeros. The facts are the `my_experience`
+block of every judging person's decide input. On Sundays the chain runs the `reflect` task
+(`PersonaReflectService`, `_tasks/reflect.md`, `build_reflect_user_prompt`) for every awake judging person
+with facts; the service keeps only beliefs whose `from_fact` is one of the person's facts
+(`beliefs_grounded`) and whose numbers are in the input, and a failed or empty reflection keeps last
+week's rows. Beliefs are appended to `persona_beliefs` after the run (migration `20261004_0016`, append-only,
+cascade, RLS) and read into the stack's beliefs layer from the next day (`JudgementStack.system_prompt(p,
+beliefs)`); the ledger never sees them — `test_chain_memory.py` pins that a belief changes no cap and no
+size. Gate (≥ 95% of beliefs cite a ledger fact): structurally 100% — a belief without a fact is dropped
+before it is stored; measured on live Sundays from `persona_beliefs.from_fact` × `my_experience`.
 
 **Stage 7 — Surfaces and docs**
 People page (card, posts, DMs, beliefs over time), Record by sub-type and net of deposits, README and

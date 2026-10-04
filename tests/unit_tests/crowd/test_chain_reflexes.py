@@ -88,6 +88,23 @@ class _Store:
     async def fetch_persona_messages(self, population_id, symbol, start, end):
         return [m for m in getattr(self, "messages", []) if start <= m.simulation_date <= end]
 
+    # Plan 019 stage 6: Sunday beliefs, the newest reflection date per person is current.
+    async def append_persona_beliefs(self, beliefs):
+        self.beliefs = getattr(self, "beliefs", []) + list(beliefs)
+
+    async def fetch_latest_persona_beliefs(self, population_id, symbol):
+        latest: dict = {}
+        for b in sorted(getattr(self, "beliefs", []), key=lambda b: (b.simulation_date, b.created_at)):
+            cur = latest.get(b.persona_code)
+            if cur and cur[0].simulation_date == b.simulation_date:
+                cur.append(b)
+            else:
+                latest[b.persona_code] = [b]
+        return latest
+
+    async def fetch_persona_beliefs(self, population_id, symbol, start, end):
+        return [b for b in getattr(self, "beliefs", []) if start <= b.simulation_date <= end]
+
 
 async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())

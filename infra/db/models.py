@@ -365,3 +365,28 @@ class PersonaMessageORM(Base):
         Index("ix_persona_messages_run", "run_id"),
         Index("ix_persona_messages_population_date", "population_id", "simulation_date"),
     )
+
+
+class PersonaBeliefORM(Base):
+    """Append-only beliefs from the Sunday reflection (plan 019 stage 6). Words that enter
+    the prompt stack; the newest reflection date per person is their current set."""
+
+    __tablename__ = "persona_beliefs"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(String(280), nullable=False)
+    from_fact: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_beliefs_run", "run_id"),
+        Index("ix_persona_beliefs_persona_date", "population_id", "persona_code", "simulation_date"),
+    )
