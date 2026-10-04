@@ -9,7 +9,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
     ICrowdRunRepository,
@@ -29,6 +29,7 @@ from infra.db.mappers import (
     simulation_mapper,
 )
 from infra.db.models import (
+    CrowdRunAuditORM,
     CrowdRunORM,
     DailyNewspaperORM,
     PersonaDayORM,
@@ -604,3 +605,35 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.persona_day_orm_to_domain(r) for r in result.scalars().all()]
+
+    async def upsert_audit(self, audit: CrowdRunAudit) -> None:
+        """The audit is recomputable, so a second write of the same run replaces it."""
+        row = crowd_mapper.crowd_run_audit_domain_to_orm_dict(audit)
+        stmt = insert(CrowdRunAuditORM).values([row])
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[CrowdRunAuditORM.run_id, CrowdRunAuditORM.rule_version],
+            set_={k: getattr(stmt.excluded, k) for k in row if k not in ("run_id", "rule_version")},
+        )
+        await self._session.execute(stmt)
+
+    async def fetch_audits(
+        self,
+        population_id: str,
+        symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[CrowdRunAudit]:
+        stmt = (
+            select(CrowdRunAuditORM)
+            .where(
+                and_(
+                    CrowdRunAuditORM.population_id == population_id,
+                    CrowdRunAuditORM.symbol == symbol,
+                    CrowdRunAuditORM.simulation_date >= start_date,
+                    CrowdRunAuditORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(CrowdRunAuditORM.simulation_date.asc(), CrowdRunAuditORM.computed_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.crowd_run_audit_orm_to_domain(r) for r in result.scalars().all()]

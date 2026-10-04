@@ -1,0 +1,238 @@
+# Plan 019 — Persona agents: from a rule table to 38 people who decide
+
+**Status:** agreed 2026-10-04 (owner: yes to all six decisions below). Stage 0 implemented
+2026-10-04 on branch `ccr-8ba8e9f2-vycww0` and tested on the local database. Production
+migration and backfill are pending: the cloud session's `SUPABASE_ACCESS_TOKEN` is
+expired (Management API 401), see §10. Stages 1–7 are planned, not started.
+
+Evidence and research: [`docs/notes/2026-10-01-persona-agency.md`](../notes/2026-10-01-persona-agency.md).
+Visual version of this plan (diagrams): the "Plan 019 Persona Agents" artifact.
+
+---
+
+## 1. Why
+
+On every stored day (2026-09-17 → 09-30, 612 persona-days) the model's trigger and
+action equal what a 60-line Python transcription of the prompt says: 611 of 611 on all
+four models. The newspaper changed one trade. Sizes copy the worked examples. 15 of 17
+verdicts are unchanged with zero model calls. The prompt asks the model to evaluate a
+checklist, and it does exactly that.
+
+Plan 018 made people *different* (own thresholds). It cannot make them *decide*: a
+decision a function reproduces is not the model's. This plan moves the mechanical parts
+into code, where they are honest and free, and gives the model a real decision with its
+own inputs — reading, character, memory, tools and people it talks to.
+
+## 2. Owner decisions (2026-10-04)
+
+| # | Decision | Answer |
+| :-- | :-- | :-- |
+| 1 | Once a person decides, a replay is a fresh sample, not a byte-identical copy | Accepted; measured by test–retest |
+| 2 | Population 36 → 38: the whale splits into three people with the same total capital | Yes |
+| 3 | Tavily search budget: crowd cap 25 searches/day (≈$6/month at most) | Yes; check the newspaper's monthly credit use first |
+| 4 | A person may say one thing and do another (a whale talking down a market it buys) | Yes, recorded and measured |
+| 5 | Home folders live under `ai/prompts/simulation/personas/` | Yes (keeps "prompts only in ai/prompts") |
+| 6 | Judgement pilot on the cautious cohort | Yes |
+| 7 | Every stage states what it changes for every archetype (§6) | Added by the owner |
+| 8 | Every stage lands with its own tests (§8) | Added by the owner |
+| 9 | Fix the all-HOLD freeze: profit-taking, money that runs out, belief without cash (§3) | Added by the owner |
+
+## 3. The all-HOLD days: what happened and what fixes it
+
+**What the record shows** (stored runs; 10-01 → 10-03 could not be read this session, §10):
+
+| Day | Heads | 24h / 7d | What held everyone |
+| :-- | :-- | :-- | :-- |
+| 09-17 Thu | 0/0/36 | +0.96 / +0.45 | quiet tape; FOMO had cash but trader mood was −0.25 |
+| 09-19 Sat | 0/0/36 | +0.95 / +5.67 | quiet tape; trader mood −0.3 |
+| 09-28 Mon | 0/0/36 | −1.81 / −4.23 | 9 FOMO decided BUY on mood +0.55 and could not pay; methodical's only quiet-day buy needs a positive week |
+| 09-29 Tue | 0/0/36 | −0.57 / −3.72 | same |
+| 09-30 Wed | 0/0/36 | +0.05 / −0.81 | same, and nothing moved |
+
+Two causes, not one:
+
+1. **A dead band.** Every trigger in every prompt needs a price move (24h beyond ±2–3%, a
+   7-day trend, RSI extremes, volatility > 4). On a quiet tape nobody has a reason, with
+   or without cash — 09-17 and 09-19 froze while FOMO still had $760k.
+2. **FOMO is all-in, not ruined.** On 09-30, 8 of 9 FOMO traders held under $6 of cash
+   and 91.8% of the cohort's equity in BTC, *up* 3.2–5.3%. Their only exits needed a red
+   day (`take_profit`) or a loss (`capitulation`). The rest of the crowd was not broke:
+   $5.0M cash, 48% of equity.
+
+Plan 019 alone fixes part of it. Judgement (stage 3) gives people reasons that are not
+price thresholds (a filing, boredom, a friend's post). But judgement may still — rightly —
+say HOLD on a quiet day. What real crowds have and ours does not is **scheduled money**,
+so this plan adds a capital lifecycle (stage 2), all arithmetic in `core/crowd/`:
+
+| Mechanism | Who | What it does on a quiet day |
+| :-- | :-- | :-- |
+| **Take-profit standing order** at the person's own target, no red day needed | FOMO, speculators, OG whale | Recycles BTC into cash. On 09-30 FOMO-01 (+5.29% vs own 4.74%) would have sold |
+| **DCA schedule** | DCA savers (weekly, Monday), corporate treasury (weekly budget) | Buys regardless of the tape; 09-21 and 09-28 were Mondays |
+| **Rebalancing band** around an own target BTC weight | methodical, cautious, family office | Sells after rallies, buys after dips — two-way flow without a forecast |
+| **Income deposits** on a schedule | FOMO, cautious parents, panic sellers, DCA savers | New cash arrives, so an all-in cohort can act again. Disclosed as `deposits_usd`, never counted as flow |
+| **Boredom** | everyone with `patience_days` (already a trait, unused) | After N quiet days attention rises and the prompt says so |
+
+And **belief without cash** — the owner's "get the intent even when the money is gone":
+from stage 3 every awake person returns `read` (bullish / bearish / unclear) whatever
+their wallet. The run publishes a **belief balance** (heads and equity-weighted
+bullish−bearish) and **pent-up demand** (BUY wanted but unfillable, in dollars) *beside*
+the money verdict. The verdict stays `verdict_from_flow` over ledgered orders: belief is
+reported, never counted as money. Broke people still post, so their mood reaches people
+with cash through the feed (stage 5).
+
+Not in this plan: population turnover (ruined people leave, newcomers arrive after
+rallies — Layer C of the 2026-09-18 note). It is the natural plan 020.
+
+## 4. The architecture (summary; the artifact has the diagrams)
+
+- **Home folder per person** (`ai/prompts/simulation/personas/<population>/<CODE>/`):
+  `persona.yaml` (identity, sub-type, reflex thresholds, conviction→size table, target
+  weight, income, attention, tools, follows/friends/groups), `card.md` (first person: who I
+  am, what happened to me), `voice.md`. Committed to git (the daily run is a fresh GitHub
+  Actions runner; the API is a container), synced into `personas` by `personas-sync`.
+- **21 sub-types in 6 archetypes**, explicit head counts: FOMO 9, methodical 7, whale 3,
+  cautious 11, speculator 5, panic 3 = 38. (`head_counts(38)` from `population_share`
+  would give whale 1, so counts become explicit.)
+- **Prompt stack**: common rules → archetype base → sub-type → card → beliefs → voice,
+  plus one task prompt (`decide`, `talk`, `reflect`, `onboard`), plus the day's blocks.
+- **A day**: wake (mark to market, reflexes, deposits, attention) → Round A (6 early
+  movers decide, post, DM) → Round B (everyone else awake reads A, decides, replies) →
+  ledger, verdict, book, payoff → analyst note. Sunday: reflect.
+- **Decide output**: `evidence[]` (validated: quotes must be in my pages, numbers in my
+  input), `read`, `action`, `conviction` (light/normal/heavy → my own size), optional
+  `standing_orders`, `post`, `dms`, `journal`. No trigger names, no free size number.
+- **Tools** (read-only): `read_section`, `price_history`, `my_history`, `read_feed`,
+  `web_search` (Tavily, live only, results stored, published-before-close filter; replay
+  re-reads stored results). ≤ 4 calls per decision.
+- **Memory**: `my_experience` facts computed from the ledger; weekly beliefs written by
+  the person, stored append-only.
+
+### Problems the impact survey found, and the decision for each
+
+| Problem | Decision |
+| :-- | :-- |
+| Splitting WHALE-01's wallet mid-record needs a ledger event and double-counts start equity in `evaluate_crowd` | Mint a new population **`btc-v2`** (same codes for the existing 36, fresh wallets, same total capital) at stage 2 go-live. `btc-v1` stops and stays as a scored record. The `btc-v1` default moves to one constant |
+| Adding whales shifts every later person's random draws (`build_population` uses one stream) | `btc-v2` is minted from the folders, not from the RNG stream; draws are per person (`<population>:<code>` seed) |
+| One order per person per day is assumed by flows, heads and the ledger | Kept: if a reflex or schedule fills, that is the day's order and the person is told; no second order that day |
+| Asleep people would have no row, breaking equity sums, heads and carry-forward | Asleep people get a row: marked to market, `decision.asleep = True`, HOLD, no call, empty `input_hash`; `crowd_runs.heads_asleep` added |
+| Tavily has no published-before filter; services expose only `execute(prompt)` | Filter results by `published_date` client-side and store them; the decide service runs its tool loop inside `execute(prompt)` with tool executors injected at construction; `IChatCompletionModel` gains a tools-capable method, Groq adapter implements it |
+| Old `persona_days` rows carry `trigger`, `size_pct`, `confidence` | New `PersonaDecision` fields all default; old fields stay readable; `persona_days.trigger` stores the reflex name or `"judgement"` |
+| API `people` dicts are untyped (kzai.org client) | Keys are only added; `trigger`/`confidence`/`requested_pct` stay (null where meaningless) until the client moves; announced before stage 3 |
+
+## 5. Impact register: what else changes, and in which stage
+
+| Area | What breaks or changes | Stage |
+| :-- | :-- | :-- |
+| **Daily mail** (`infra/services/daily_mail.py`) | Rule-check line beside the heads (**done**) · reflex fills, deposits, capacity · `buy/sell/hold/asleep` in the subject · belief balance and pent-up demand beside the verdict · two or three quoted posts · belief changes on Sundays · cohort table by sub-type | 0 · 2 · 5 · 3 · 5 · 6 · 1 |
+| **Analyst note** (`crowd_analyst_prompt.py`, `build_analyst_payload`) | Drop "trigger" language and the hard-coded 36; payload gains reflex fills, belief balance, evidence highlights, top posts; watch items read the standing-order book instead of "trigger Y fires" | 2 · 3 · 5 |
+| **Game theory / payoff matrix** (`forced_flows`, `trap_side`) | Today: archetype constants (`forced_sell_pct`, `chase_pct`) applied to everyone. Becomes: each person's actual standing orders (stops, take-profits, rebalancing bands, DCA) evaluated at each shock — fully arithmetic and per person. `trap_side` recalibrated on that book; judgement is never assumed in the matrix | 2 |
+| **App** (Today, People, Record, Home) | Rule-check caption and per-person "rule table says" column (**done**) · "The 36 people" → n · People page shows card, sub-type, follows, posts, beliefs · Record by sub-type and net of deposits | 0 · 1 · 5 · 6 |
+| **API** | `rule_check` on `/crowd/days` (**done**) · new keys only, per §4 · feed endpoints via `app/queries.py` loaders | 0 · 3 · 5 |
+| **Evaluation** (`crowd_record.py`) | Start equity + deposits (money-weighted P&L), asleep rows, sub-type grouping, new population | 2 · 5 |
+| **Rules and docs** | Root, `ai/agents/simulation`, `ai/prompts`, `ai/chains`, `ai/services/simulation`, `infra/db` AGENTS.md; README and `docs/ARCHITECTURE.md` sentences on "36", "triggers in priority order", "retail chatter", "caps from the archetype spec" | each stage updates what it changes |
+| **Tests that assert today's behaviour** | `test_persona_agent.py` (trigger/size/confidence contract), `test_population.py` (counts, one whale, shares), `test_aggregate.py` (forced-flow constants), `test_analyst.py`, `test_daily_mail.py` (subject `0/0/36`), `test_api.py`, `test_persona_live.py` (cost tier) | rewritten in the stage that changes the behaviour, never skipped |
+| **Scripts / CLI** | `crowd-day` trigger column; `ESTIMATED_USD_PER_CROWD_DAY`; workflow timeout; `btc-v1` defaults | 2 · 3 · 4 |
+
+## 6. Every stage, for every archetype
+
+| Stage | FOMO (9) | Methodical (7) | Whale (1 → 3) | Cautious (11) | Speculator (5) | Panic (3) |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| **0 Measure** ✅ | audited; capacity shows the all-in cohort | audited | audited | audited | audited | audited |
+| **1 Homes & sub-types** | feed leader, influencer follower ×4, ETF-wave newcomer ×2, revenge trader ×2 | DCA saver ×2, on-chain analyst ×2, macro ×2, trend follower | family office, OG holder, corporate treasury | capital preserver ×3, regulatory worrier ×3, sleep-at-night parent ×3, skeptic ×2 | breakout ×2, news trader ×2, fader | doom-scroller, 2022 survivor, liquidated newbie |
+| **2 Reflexes & capital** | stop (capitulation), own take-profit target, salary deposits | DCA (savers), rebalancing band | treasury DCA, OG take-profit, family-office band | stop (drawdown flinch), band, parent deposits | stop, take-profit 8% | red-day stop, small deposits |
+| **3 Judgement** | chase/hold from feed and evidence | thesis read of macro/technical pages | accumulate/distribute read, may talk ≠ trade | **pilot**: reads filings vs rumours | levels and headlines | reads danger in the paper |
+| **4 Tools** | `read_feed` | `price_history`; analysts `web_search` | family office `web_search` | worriers `web_search` | news traders `web_search` ×3, `price_history` | `read_feed` |
+| **5 Talking + attention** | feed leader posts in Round A; followers react same day | rarely look (DCA days, weekly review) | all Round A; whale alerts become posts | parents look ~2×/week; sibling DMs | news traders Round A | follow the loudest bears |
+| **6 Memory** | may learn the wrong lesson from a lucky win | updates slowly | thinks in quarters | "trims on Fed fear cost me" | stops tighten after losses | remembers pain, not the lesson |
+| **7 Surfaces & docs** | cohort + sub-type tables everywhere | ← | ← | ← | ← | ← |
+
+## 7. Stages
+
+Each stage: what lands · database change · gate to the next stage.
+
+**Stage 0 — Measure** ✅ (2026-10-04)
+`ai/evaluation/checklist_audit.py` (frozen rule versions `015` and `018`), `core/crowd/ledger.py::order_capacity`,
+`crowd_run_audits` table (migration `20261004_0010`), chain writes the audit after each stored run,
+`scripts/backfill_crowd_run_audits.py`, rule check in the mail, the Today page and `/crowd/days`.
+Gate: the audit is stored on every run (production pending §10).
+
+**Stage 1 — Homes and sub-types** (no behaviour change)
+Folder layout and `persona.yaml` schema (pydantic), `personas-sync` (folder → `personas`, upsert),
+21 sub-type files, the `onboard` prompt drafts 38 cards reviewed in a pull request, explicit head counts.
+DB: `personas` + `subtype`, `card_hash` (traits keep the rest). Gate: cards reviewed; a replay of stored
+days with the folder-synced roster gives the same audit (`match_share` unchanged).
+
+**Stage 2 — Reflexes and capital lifecycle** (pure arithmetic, all six archetypes; `btc-v2` starts)
+`core/crowd/reflexes.py` (stops, take-profit targets, DCA, rebalancing bands, one-order rule),
+`core/crowd/income.py` (scheduled deposits), per-person payoff matrix, capacity and deposits in the mail.
+Risk-exit triggers leave the prompts (rule version `019a`; the audit keeps `018` as the baseline).
+DB: `crowd_runs` + `deposits_usd`, `n_reflex_orders`; `persona_days` + `order_source` (`reflex`/`schedule`/`decision`).
+Gate (replay 09-17 → latest on stored papers): money conserved including deposits; fewer all-HOLD days with
+no day where reflexes alone move > 5% of equity; payoff matrix reproduces each person's own stops.
+
+**Stage 3 — Judgement** (cautious pilot, then the other five once its gate passes)
+Decide prompt with evidence, read, conviction; validator; belief balance and pent-up demand beside the verdict.
+DB: `persona_days` + `read`, `conviction`, `evidence`, `grounding_ok`; `crowd_runs` + `belief_balance`, `pent_up_buy_usd`.
+Gate (the agency table): rule-reproducibility < 70% vs checklist `018`; test–retest ≥ 80%; person ICC ≥ 0.5;
+paper ablation changes ≥ 15% of decisions; card swap follows the card ≥ 30%; grounding ≥ 95%; archetype
+ordering holds on every pair.
+
+**Stage 4 — Tools**
+Snapshot tools first (free), then Tavily `web_search` with stored results and the published-before-close
+filter; tools-capable `IChatCompletionModel`; Groq adapter. DB: `persona_tool_calls` (new, append-only).
+Gate: tool-call validity ≥ 95% per model; search spend under 25/day; replay never calls Tavily.
+
+**Stage 5 — Talking and attention**
+Posts, follows, friend DMs, group chats, Round A/B, evening group round, attention draw with asleep rows;
+census `retail_chatter` / `whale_alert` retired. DB: `persona_messages` (new, append-only); `crowd_runs` + `heads_asleep`.
+Gate: influence measurable; all-one-direction days no more frequent than in the stage 3 replay.
+
+**Stage 6 — Memory**
+`core/crowd/experience.py` (`my_experience` facts), weekly `reflect` → beliefs. DB: `persona_beliefs` (new, append-only).
+Gate: ≥ 95% of beliefs cite a ledger fact they were written from.
+
+**Stage 7 — Surfaces and docs**
+People page (card, posts, DMs, beliefs over time), Record by sub-type and net of deposits, README and
+ARCHITECTURE rewritten, API client notified. Gate: the agency table per cohort on 30 live days.
+
+## 8. Tests in every stage
+
+Every stage lands with free-tier tests (pure, mocked at `*Service.execute`) and, where it touches
+the schema, db-tier tests on the local Postgres (`python -m pytest --run-db`). Tests that pin
+today's behaviour are rewritten in the stage that changes it — never skipped or deleted silently.
+
+| Stage | Free tier | DB tier |
+| :-- | :-- | :-- |
+| 0 ✅ | rule table vs prompt text; every archetype's triggers, nulls, text conditions both ways; FOMO 015 vs 018; capacity; `run_crowd_day` end to end with fake agents (audit stored, deviant named, failed write never sinks the run); rebuilt inputs byte-identical incl. JSONB key order; mail/app/API rule check incl. a database without the table | audit upsert per (run, version), recompute replaces, null stays null; schema + migration |
+| 1 | yaml schema validation; sync is idempotent; explicit head counts sum to 38; codes stable; per-person seeds | `personas` new columns round-trip |
+| 2 | each reflex fires exactly at its level and only once a day; money conservation with deposits (property test); rebalancing returns toward target; per-person payoff matrix; one-order rule | new columns; `order_source` round-trip |
+| 3 | output contract parse; validator rejects invented quotes/numbers; conviction→size mapping; belief balance never enters the verdict; fallback is a flagged HOLD | decision fields round-trip; old rows still load |
+| 4 | tool loop budget; published-after-close results dropped; replay reads stored results and never calls Tavily (mock asserts zero calls) | `persona_tool_calls` append-only |
+| 5 | Round A posts reach Round B the same day, B posts next day; asleep rows keep equity sums; attention draw seeded | `persona_messages` |
+| 6 | experience facts from a known ledger; beliefs cannot change caps | `persona_beliefs` |
+| 7 | page shaping, API keys only added | — |
+
+Cost-tier (`--run-cost`) checks per stage: one live persona call per pool model on the new contract.
+
+## 9. Cost
+
+Today ≈ $0.03/day. Plan 019 estimate: ≈ $0.09/day models (≈ 26 awake of 38, 2–4 turns each, ~10 talk
+replies, weekly reflection) + ≤ $0.20/day Tavily (cap 25 basic searches at ~$0.008) ≈ $6–9/month.
+
+## 10. Stage 0 rollout status (2026-10-04)
+
+- Local: `alembic upgrade head` → `20261004_0010`, downgrade and re-upgrade clean; offline SQL for the
+  HTTPS path renders. 304 free tests and the crowd db tests pass. Two failures in
+  `tests/unit_tests/db_tests/test_storage_repositories.py` (`NewsItem` NameError, IndexError) fail the same
+  way on the base commit and are not from this change.
+- Backfill verified end to end on the local database: rebuilt inputs byte-identical (36/36 per run),
+  counts identical to the chain's own audit.
+- Validated against the production snapshot read on 2026-10-01: 611/611 decisions reproduced, 27 with a
+  text condition in play — the same numbers as the research note.
+- **Production: not applied.** The cloud session's `SUPABASE_ACCESS_TOKEN` returns 401. With a renewed
+  token: `python scripts/alembic_via_https.py` (dry run) then `--apply`; then
+  `python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply` from a machine with database
+  access. Migrate before merging: the chain's audit write is guarded, but the table should exist when
+  the cron first runs the new code.
+
+*For informational purposes only. Not financial advice.*

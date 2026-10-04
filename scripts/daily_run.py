@@ -356,8 +356,16 @@ async def mail_results(
         except Exception as exc:  # noqa: BLE001 - still send the failure mail
             logger.error("daily_mail could not load the crowd run for %s: %r", symbol, exc)
             record = None
+        audit = None
+        if record is not None:
+            try:   # plan 019 stage 0; a missing audit prints "not computed"
+                audits = await store.fetch_crowd_run_audits(population_id, symbol, target_date, target_date)
+                mine_audits = [a for a in audits if a.run_id == record.run_id]
+                audit = max(mine_audits, key=lambda a: a.computed_at) if mine_audits else None
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("daily_mail could not load the run audit for %s: %r", symbol, exc)
         try:
-            content = compose_daily_mail(target_date, symbol, mine, record)
+            content = compose_daily_mail(target_date, symbol, mine, record, audit)
         except Exception as exc:  # noqa: BLE001
             logger.error("daily_mail compose FAILED for %s: %r", symbol, exc)
             continue

@@ -202,3 +202,66 @@ class CrowdRunRecord(BaseModel):
     cost_usd: float = 0.0
     warnings: list[str] = Field(default_factory=list)
     payload: dict = Field(default_factory=dict)
+
+
+class PersonaRuleAudit(BaseModel):
+    """One decision checked against the checklist the prompt gave (plan 019 stage 0).
+
+    ``rule_*`` is the checklist's answer with every text condition read as false;
+    ``alt_*`` is set only when reading the text conditions as true changes it.
+    ``match`` is None for a fallback: the model never answered, so there is nothing
+    to compare.
+    """
+
+    persona_code: str
+    archetype: str
+    model: str = ""
+    is_fallback: bool = False
+    llm_trigger: str = "none"
+    llm_action: OrderSide = OrderSide.HOLD
+    rule_trigger: str = "none"
+    rule_action: OrderSide = OrderSide.HOLD
+    alt_trigger: Optional[str] = None
+    alt_action: Optional[OrderSide] = None
+    match: Optional[bool] = None
+    can_buy: bool = False
+    can_sell: bool = False
+
+
+class CrowdRunAudit(BaseModel):
+    """How much of one run a fixed rule table reproduces, and who could trade at all.
+
+    Derived and deterministic: recomputing it from the same run gives the same row,
+    so unlike ``crowd_runs`` it may be upserted. ``match_share`` is None when no
+    decision was evaluated; ``cash_share`` is None when the crowd has no equity.
+    """
+
+    run_id: UUID
+    population_id: str
+    symbol: str
+    simulation_date: date
+    rule_version: str
+    computed_at: datetime = Field(default_factory=datetime.utcnow)
+    n_people: int = 0                  # everyone in the run, fallbacks included
+    n_evaluated: int = 0
+    n_match: int = 0
+    match_share: Optional[float] = None
+    n_judgement: int = 0
+    n_rule_trades: int = 0
+    n_llm_trades: int = 0
+    n_can_buy: int = 0
+    n_can_sell: int = 0
+    cash_share: Optional[float] = None
+    items: list[PersonaRuleAudit] = Field(default_factory=list)
+
+    def summary(self) -> str:
+        """One line for the mail, the app and the API, so all three say the same."""
+        n = self.n_people
+        if self.match_share is None:
+            return f"rule check: no decision evaluated · checklist {self.rule_version}"
+        cash = f"{self.cash_share:.0%}" if self.cash_share is not None else "n/a"
+        return (
+            f"rule table reproduces {self.n_match}/{self.n_evaluated} decisions ({self.match_share:.0%}) · "
+            f"checklist {self.rule_version} · could buy {self.n_can_buy}/{n} · "
+            f"could sell {self.n_can_sell}/{n} · cash {cash} of equity"
+        )

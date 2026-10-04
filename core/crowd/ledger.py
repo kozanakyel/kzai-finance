@@ -74,6 +74,17 @@ def personal_spec(spec: ArchetypeSpec, traits: dict) -> ArchetypeSpec:
     return spec.model_copy(update={"max_buy_pct_cash": max(0.0, float(own))})
 
 
+def order_capacity(state: PersonaState, spec: ArchetypeSpec, price: float) -> tuple[bool, bool]:
+    """``(can_buy, can_sell)``: whether an order at the person's cap would clear
+    ``MIN_ORDER_USD``. A FOMO trader with $4 left can decide BUY but cannot buy;
+    this says so before anyone asks (plan 019 stage 0)."""
+    if price <= 0:
+        raise ValueError("price must be positive")
+    can_buy = state.cash_usd * spec.max_buy_pct_cash / 100.0 >= MIN_ORDER_USD
+    can_sell = state.btc_units * price * spec.max_sell_pct_holdings / 100.0 >= MIN_ORDER_USD
+    return can_buy, can_sell
+
+
 def _mood(state: PersonaState) -> str:
     """A label the prompt can read. Derived, never asked for."""
     pnl = state.unrealized_pnl_pct
@@ -271,5 +282,6 @@ __all__ = [
     "apply_order",
     "initial_state",
     "mark_to_market",
+    "order_capacity",
     "personal_spec",
 ]

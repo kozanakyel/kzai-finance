@@ -24,6 +24,7 @@ from core.crowd.ledger import (
     apply_order,
     initial_state,
     mark_to_market,
+    order_capacity,
     personal_spec,
 )
 
@@ -40,6 +41,7 @@ __all__ = [
     "initial_state",
     "mark_to_market",
     "MIN_ORDER_USD",
+    "order_capacity",
     "personal_spec",
     "run_mode",
     "settled_day",

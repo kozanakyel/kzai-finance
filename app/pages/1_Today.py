@@ -71,6 +71,8 @@ with left:
         f"calls {run.n_called}/{run.n_personas}, fallbacks {run.n_fallback} · "
         f"cost ${run.cost_usd:.4f}"
     ))
+    # Plan 019 stage 0: how much of today a fixed rule table reproduces, and who could trade.
+    st.caption(md(view.audit.summary() if view.audit else "rule check not computed for this run"))
 with right:
     st.plotly_chart(
         charts.herding_gauge(run.headcount_herding, run.capital_herding),
@@ -149,7 +151,7 @@ else:
 
 # ── The 36 people ────────────────────────────────────────────────────────────
 st.divider()
-people = persona_rows(view.persona_days)
+people = persona_rows(view.persona_days, view.audit)
 st.subheader(f"The people ({len(people)})")
 
 filt_col, sort_col = st.columns([3, 2])
@@ -160,7 +162,8 @@ shown.sort(key=lambda r: (r[sort_by] is None, r[sort_by] if r[sort_by] is not No
            reverse=sort_by in ("order_usd", "equity_usd", "pnl_pct"))
 
 table = pd.DataFrame(shown)[
-    ["code", "model", "action", "trigger", "order_usd", "equity_usd", "pnl_pct", "mood", "fallback"]
+    ["code", "model", "action", "trigger", "rule_trigger", "rule_match", "order_usd", "equity_usd",
+     "pnl_pct", "mood", "fallback"]
 ] if shown else pd.DataFrame()
 st.dataframe(
     table,
@@ -170,9 +173,15 @@ st.dataframe(
         "order_usd": st.column_config.NumberColumn("order $", format="$%,.0f"),
         "equity_usd": st.column_config.NumberColumn("equity $", format="$%,.0f"),
         "pnl_pct": st.column_config.NumberColumn("P&L %", format="%+.1f%%"),
+        "rule_trigger": st.column_config.TextColumn("rule table says"),
+        "rule_match": st.column_config.CheckboxColumn("same as rule"),
     },
 )
-st.caption("P&L % is unrealized on the open position; it is n/a for people holding nothing.")
+st.caption(
+    "P&L % is unrealized on the open position; it is n/a for people holding nothing. "
+    "\"rule table says\" is the fixed checklist's answer on the same input (a / b when reading "
+    "the paper could change it); empty when no audit was computed for this run."
+)
 
 with st.expander("Journals — what each person wrote today"):
     for r in shown:
