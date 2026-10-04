@@ -1,11 +1,14 @@
 # kzai.org — Watch the crowd
 
-The public site for KZAI Finance: 36 simulated investors with wallets trade one
-market on paper every day, and this site shows what they did, how the record
-scores so far, and who those people are. Every live number is read from the
-record's read-only API (`https://api.kzai.org`, schema at `/docs`); constants
-are allowed only for history (the v1 post-mortem numbers) and the 30-day
-credibility floor, and both are labelled as such.
+The public site for KZAI Finance: a simulated crowd of investors with wallets,
+memories and opinions trades one market on paper every day, talks it over, and
+this site shows what they did, what they said, how the record scores so far,
+and who those people are. Every live number is read from the record's
+read-only API (`https://api.kzai.org`, schema at `/docs`); constants are
+allowed only for history (the v1 post-mortem numbers), the 30-day credibility
+floor and the names of the populations that have run, and all are labelled as
+such. Head counts are never typed: the crowd is whatever `/crowd/people`
+returns.
 
 React 19 + Vite 6 + Tailwind 4 + react-router 7, deployed by Netlify from
 `main`.
@@ -14,20 +17,37 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, deployed by Netlify from
 
 | Route         | Reads                                   | Shows                                                                                   |
 | :------------ | :-------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `/`           | `/crowd/latest`, `/crowd/people`, `/crowd/record` | slogan, the live verdict strip, the crowd-flow diagram, how a day works, the people, what we score |
-| `/today`      | `/crowd/record` (dates), `/crowd/days/{date}`, `/newspaper/{date}` | one stored day: verdict, flows, herding, the book, the payoff matrix, the analyst note, the paper, 36 rows |
-| `/record`     | `/crowd/record`                         | credibility banner, tiles, two SVG line charts with table views, cohort / correlation / verdict / model tables |
-| `/people`     | `/crowd/people`                         | archetype filter, roster table, one card per person                                     |
-| `/technology` | `/health`                               | the three layers, the crowd-chain and newspaper diagrams, engineering rules, the API panel |
+| `/`           | `/crowd/latest`, `/crowd/people`, `/crowd/days/{newest}`, `/crowd/record` | slogan, the live verdict strip, the town-square diagram (people as dots, the day's messages as lines, the verdict with belief beside it), how a day works, the people, what we score |
+| `/today`      | `/crowd/record` (dates), `/crowd/days/{date}`, `/crowd/tool-calls/{date}`, `/newspaper/{date}` | one stored day: verdict with belief and the checklist audit, flows, who moved, the day's messages by round, one row per person with evidence and tool calls, the payoff matrix, the analyst note, the paper |
+| `/record`     | `/crowd/record`                         | population badge and archive links, credibility banner, tiles, two SVG line charts, cohort tables by archetype and sub-type, correlation / verdict / model tables |
+| `/people`     | `/crowd/people`                         | archetype filter, roster table, cards grouped archetype → sub-type with reflexes, tools, social graph, beliefs and recent words |
+| `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
 | `/history`    | —                                       | the v1 post-mortem paper and audit, the second window, what the audit pointed to and what shipped |
 
 `/science` → `/history` and `/roadmap` → `/history#next` are 301 redirects in
 `netlify.toml`.
 
+## Populations
+
+The API serves more than one crowd. Without `?population=` a request resolves
+to the newest population with stored runs, and the site never names that
+default; every page prints the population the response came back with. With
+`?population=btc-v1` on `/today`, `/record` or `/people` the page shows that
+crowd instead (the hook `usePopulation` threads the parameter onto every API
+path and keeps it on in-site links), and the badge says the URL pinned it. The
+footer and the Record page link each population on record. A population with
+no stored day yet renders its 404 reason where the numbers would be.
+
+The plan 019 keys (`asleep`, `round`, `order_source`, `read`, `conviction`,
+`evidence`, messages, beliefs, tool calls, `belief_line`, `rule_check`) are
+null or empty on the checklist population `btc-v1`; the pages render that as
+"no judgement" / `n/a`, never as zero or neutral.
+
 ## The proxy and the two environment variables
 
 The browser never holds the API key. `netlify/functions/kzai.mts` serves
-`/api/*`, allowlists the six endpoints the site reads, adds
+`/api/*`, allowlists the nine endpoints the site reads (and the `symbol`,
+`population`, `start`, `end` query parameters), adds
 `Authorization: Bearer ${KZAI_API_KEY}` server-side, forwards the upstream
 status and body verbatim (so a 404's `detail` reaches the page) and sets CDN
 cache headers (`s-maxage=300`) so one upstream call per five minutes per path
@@ -55,11 +75,12 @@ merging to `main`.
 
 ## Rules the site keeps
 
-- No number about the present is typed by hand.
+- No number about the present is typed by hand — not even the head count.
 - Every rate travels with its denominator; null renders as `n/a`, never 0.
 - Below 30 scored days the site says so, above the fold.
 - Degraded beats fake: an API error prints its reason where the numbers would be.
-- The retired six-agent chain is history, not present — it lives only on `/history`.
+- The retired six-agent chain is history, not present — it lives only on `/history`; the checklist crowd (`btc-v1`) is an archive, reachable by `?population=`.
+- Words are published beside money and never counted as money: the belief line, pent-up demand and every quote carry an "opinion, not money" or "simulated" label.
 - The disclaimer stays on every page that shows numbers.
 
 *For informational purposes only. Not financial advice.*

@@ -40,6 +40,13 @@ export const TIMELINE: HistoryEvent[] = [
     body:
       'The six-archetype chain, its report and PDF renderers and their commands were removed from the codebase — about 2,800 lines. The 21 stored verdicts stay in the database and remain scoreable; the code lives in git history and its behaviour in the paper.',
   },
+  {
+    id: 'plan-019',
+    date: '2026-10-04',
+    title: 'Plan 019: from a rule table to people who decide',
+    body:
+      'A replay showed that 611 of 611 stored decisions of the ledgered crowd were reproduced by sixty lines of Python: the model had been executing a 22-predicate checklist, not judging. The crowd was rebuilt as written persona agents in 21 sub-types, each with a home folder: reflexes that run in code before any model call, an attention level that decides who looks, two rounds a day in which the early movers post and the rest read and reply, up to four read-only tools, a validator that checks every quote and number, weekly beliefs written on Sundays, and a checklist audit stored every day so the change stays measurable. The verdict is unchanged — pure dollar flow, no model votes — with the belief balance published beside it. Population btc-v2 starts 2026-10-05 from fresh wallets; btc-v1 stays on record.',
+  },
 ]
 
 export type AuditMapping = {
@@ -57,7 +64,7 @@ export const AUDIT_TO_CROWD: AuditMapping[] = [
     priority: 'Priority 1',
     pointedTo: 'Unfreeze the heavy agents — the Methodical Investor held 31 of 31 runs, the Whale moved once.',
     shipped:
-      'Wallets and caps. The whale is one person with the largest wallet, a loss tolerance and a patience; it accumulates and distributes on its own rules, and its action is public to everyone else the next morning.',
+      'Wallets and caps. In btc-v1 the whale was one person with the largest wallet, a loss tolerance and a patience; btc-v2 splits the same capital across three. They accumulate and distribute on their own rules, and their action is public to everyone else the next morning.',
     status: 'shipped',
   },
   {
@@ -65,7 +72,7 @@ export const AUDIT_TO_CROWD: AuditMapping[] = [
     priority: 'Priority 2',
     pointedTo: 'A real "no signal" branch — the vote had no structural way to say nothing is happening.',
     shipped:
-      'Verdict by flow with a margin. Unless net order flow clears a fixed share of crowd equity, the day is neutral. On the first live day all 36 held and the verdict was neutral.',
+      'Verdict by flow with a margin. Unless net order flow clears a fixed share of crowd equity, the day is neutral. On the first live day of btc-v1 everyone held and the verdict was neutral.',
     status: 'shipped',
   },
   {

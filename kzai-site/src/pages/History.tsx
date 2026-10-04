@@ -30,7 +30,7 @@ export function History() {
                 <span
                   aria-hidden
                   className={`absolute -left-[38.5px] top-1.5 size-2.5 rounded-full ${
-                    e.id === 'plan-015' ? 'bg-bullish ring-4 ring-bullish/20' : 'bg-ink-faint'
+                    e.id === 'plan-015' || e.id === 'plan-019' ? 'bg-bullish ring-4 ring-bullish/20' : 'bg-ink-faint'
                   }`}
                 />
                 <div className="panel p-6">
@@ -109,7 +109,7 @@ export function History() {
           <p className="num mt-3 text-xs text-ink-faint">
             Short-term bias at the 1-day horizon, all prompt versions pooled, ±1% band. At 7 days the simulation
             scored 16.7% (4/24) against a best baseline of 37.5%. History: the v1 window, {TRACK_RECORD.liveSince}{' '}
-            is when the live crowd record began.
+            is when the live crowd record began with population btc-v1.
           </p>
         </Reveal>
 

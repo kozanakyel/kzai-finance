@@ -72,7 +72,7 @@ export function LineChart({
   )
 
   return (
-    <figure className="panel p-4 sm:p-6">
+    <figure className="panel min-w-0 p-4 sm:p-6">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-3">
         <span className="num text-xs uppercase tracking-[0.16em] text-ink-faint">{title}</span>
         <button

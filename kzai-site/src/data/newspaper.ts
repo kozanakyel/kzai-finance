@@ -1,7 +1,7 @@
 /**
  * Content for the newspaper diagram on /technology. Source of truth:
  * juve/README.md "Newspaper routing" — six themes, one search route each
- * with a fallback, distilled into one daily paper that 36 people read at
+ * with a fallback, distilled into one daily paper that the crowd reads at
  * their own depth.
  */
 
