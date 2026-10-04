@@ -3,12 +3,16 @@
 ## Purpose
 FastAPI over the stored record: `/health`, `/crowd/latest`, `/crowd/days/{date}`,
 `/crowd/record`, `/crowd/people`, `/crowd/messages/{date}`, `/crowd/beliefs`,
-`/newspaper/{date}`. It reads rows and computes the pure evaluator; it never calls a
+`/crowd/tool-calls/{date}`, `/newspaper/{date}`. It reads rows and computes the pure evaluator; it never calls a
 model and never writes. Plan 019 stage 7 added keys only: `people[*]` gained
 `round`, `follows`, `friends`, `groups`, `tools`, `reflexes`, `beliefs`,
 `recent_messages`; `/crowd/days` gained `belief_line` and `messages`; the record
 gained `subtype_cohorts` and `n_asleep`. A database without the stage 5–6 tables
-serves empty lists, never an error (`app/queries.py::_optional`). The Monza site
+serves empty lists, never an error (`app/queries.py::_optional`). After stage 7 the day's
+`people[*]` rows gained the judgement keys (`prompt_version`, `read`, `read_note`,
+`conviction`, `evidence`, `grounding_ok`, `n_tool_calls`, `standing_orders`; None or empty
+for checklist, reflex and asleep rows) and `/crowd/tool-calls/{date}` lists the day's tool
+calls without their stored result text (third-party snippets never leave the database). The Monza site
 (plan 017) reads these endpoints instead of hand-copied constants.
 
 ## Rules

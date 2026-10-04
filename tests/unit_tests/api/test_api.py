@@ -29,6 +29,7 @@ from core.domain.crowd import (
     PersonaOrder,
     PersonaRuleAudit,
     PersonaState,
+    PersonaToolCall,
 )
 from core.domain.entities import DailyNewspaper, DailyPrice
 
@@ -74,6 +75,24 @@ class FakeStore:
                                  model_provider="openai", model="gpt-5-mini", initial_cash_usd=100),
                          Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b",
                                  model_provider="groq", model="gpt-oss-20b", initial_cash_usd=100)]
+        # Plan 019 stage 3/4: A-01 judged on D2 with evidence and one tool call.
+        self.days[2] = self.days[2].model_copy(update={
+            "n_tool_calls": 1, "round": "A",
+            "decision": PersonaDecision.model_validate({**self.days[2].decision.model_dump(),
+                "trigger": "judgement", "prompt_version": "019", "read": "bullish", "read_note": "flows in",
+                "conviction": "normal", "grounding_ok": True,
+                "evidence": [{"source": "market.price_change_24h_pct", "value": 1.2}],
+                "standing_orders": [{"kind": "stop", "pct": -8.0, "sell_pct": 50.0}],
+            }),
+        })
+        self.tool_calls = [
+            PersonaToolCall(run_id=self.r2.run_id, population_id=POP, persona_code="A-01", symbol=SYM,
+                            simulation_date=D2, called_at=T0 + timedelta(days=1, minutes=2), tool="web_search",
+                            arguments={"query": "bitcoin etf flows"}, result="third-party snippet text",
+                            n_results=5, n_dropped_after_close=1, cost_usd=0.008),
+            PersonaToolCall(run_id=UUID(int=7), population_id=POP, persona_code="B-01", symbol=SYM,
+                            simulation_date=D2, tool="price_history", arguments={"days": 30}, result="older run"),
+        ]
         self.calls = 0
         self.audit_error = False
         self.audits = [CrowdRunAudit(
@@ -124,6 +143,9 @@ class FakeStore:
                     PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
                                    sender="A-01", kind="dm", recipient="B-01", text="Read it.")]
         return []
+
+    async def fetch_persona_tool_calls(self, population_id, symbol, day):
+        return [c for c in self.tool_calls if population_id == POP and c.simulation_date == day]
 
     async def fetch_latest_persona_beliefs(self, population_id, symbol):
         from core.domain.crowd import PersonaBelief
@@ -183,7 +205,8 @@ def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
 
 def test_every_data_route_needs_the_bearer_key(client):
     for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18",
-                 "/crowd/messages/2026-09-18", "/crowd/beliefs"):
+                 "/crowd/messages/2026-09-18", "/crowd/beliefs",
+                 "/crowd/tool-calls/2026-09-18"):
         assert client.get(path).status_code == 401, path
         assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
         assert client.get(path, headers=AUTH).status_code == 200, path
@@ -297,3 +320,28 @@ def test_messages_beliefs_and_people_keys_are_only_added(client):
     person = client.get("/crowd/people", headers=AUTH).json()["people"][0]
     assert person["beliefs"][0]["text"] == "I chase less." and person["recent_messages"][0]["kind"] == "post"
     assert person["follows"] == [] and person["round"] is None and person["last_journal"] == "hi <there>", "old keys stay"
+
+
+def test_day_rows_carry_the_judgement_and_old_rows_stay_empty(client):
+    """After stage 7: read, conviction and evidence travel, so the site never has to guess them."""
+    people = {p["code"]: p for p in client.get("/crowd/days/2026-09-18", headers=AUTH).json()["people"]}
+    a = people["A-01"]
+    assert (a["prompt_version"], a["read"], a["conviction"], a["grounding_ok"], a["n_tool_calls"]) == ("019", "bullish", "normal", True, 1)
+    assert a["evidence"] == [{"source": "market.price_change_24h_pct", "quote": None, "value": 1.2}]
+    assert a["standing_orders"] == [{"kind": "stop", "pct": -8.0, "sell_pct": 50.0}] and a["read_note"] == "flows in"
+    b = people["B-01"]
+    assert (b["prompt_version"], b["read"], b["conviction"], b["grounding_ok"]) == ("018", None, None, None)
+    assert b["evidence"] == [] and b["standing_orders"] == [] and b["n_tool_calls"] == 0, "nobody judged: empty, not invented"
+
+
+def test_tool_calls_list_the_query_and_count_but_never_the_result_text(client):
+    body = client.get("/crowd/tool-calls/2026-09-18", headers=AUTH).json()
+    assert body["date"] == "2026-09-18" and body["population"] == POP
+    assert [(c["code"], c["tool"]) for c in body["tool_calls"]] == [("A-01", "web_search")], "only the day's newest run"
+    call = body["tool_calls"][0]
+    assert call["arguments"] == {"query": "bitcoin etf flows"} and call["n_results"] == 5 and call["n_dropped_after_close"] == 1
+    assert "result" not in call and "third-party" not in str(body)
+    assert client.get("/crowd/tool-calls/2026-09-17", headers=AUTH).json()["tool_calls"] == []
+    missing = client.get("/crowd/tool-calls/2026-09-01", headers=AUTH)
+    assert missing.status_code == 404 and "no crowd run stored" in missing.json()["detail"]
+
