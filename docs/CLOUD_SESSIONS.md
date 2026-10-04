@@ -42,6 +42,14 @@ custom Supabase domain would not help, it only fronts the REST/Auth API).
    Offline mode renders DDL only: a migration that reads data via `op.get_bind()` must run
    from a TCP-capable host (your machine or GitHub Actions). Try every migration on the local
    DB first.
+4. **Data backfills that need asyncpg → `scripts/crowd_mirror_via_https.py`.** `pull` copies
+   the crowd tables (`personas`, `daily_newspapers`, `crowd_runs`, `persona_days`) for one
+   population from production into the local Postgres through the Management API, losslessly
+   (json/jsonb travel as text, so rebuilt persona inputs hash-match `input_hash`); the backfill
+   then runs locally; `push-audits --apply` upserts the resulting `crowd_run_audits` rows back,
+   one request = one transaction. Production's append-only tables are only ever read. First
+   used 2026-10-04 for the plan 019 stage 0 backfill: 20 runs, 719/719 decisions, checksums
+   equal on both sides.
 
 ## Environment setup script vs. the hook
 

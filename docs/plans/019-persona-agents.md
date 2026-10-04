@@ -1,9 +1,9 @@
 # Plan 019 — Persona agents: from a rule table to 38 people who decide
 
-**Status:** agreed 2026-10-04 (owner: yes to all six decisions below). Stage 0 implemented
-2026-10-04 on branch `ccr-8ba8e9f2-vycww0` and tested on the local database. Production
-migration and backfill are pending: the cloud session's `SUPABASE_ACCESS_TOKEN` is
-expired (Management API 401), see §10. Stages 1–7 are planned, not started.
+**Status:** agreed 2026-10-04 (owner: yes to all six decisions below). Stage 0 merged to
+`dev` and **live in production since 2026-10-04**: migration `20261004_0010` applied, the
+20 stored runs audited (719/719 decisions reproduced), see §10. Stages 1–7 are planned,
+not started.
 
 Evidence and research: [`docs/notes/2026-10-01-persona-agency.md`](../notes/2026-10-01-persona-agency.md).
 Visual version of this plan (diagrams): the "Plan 019 Persona Agents" artifact.
@@ -39,7 +39,7 @@ own inputs — reading, character, memory, tools and people it talks to.
 
 ## 3. The all-HOLD days: what happened and what fixes it
 
-**What the record shows** (stored runs; 10-01 → 10-03 could not be read this session, §10):
+**What the record shows** (stored runs through 10-03):
 
 | Day | Heads | 24h / 7d | What held everyone |
 | :-- | :-- | :-- | :-- |
@@ -48,6 +48,13 @@ own inputs — reading, character, memory, tools and people it talks to.
 | 09-28 Mon | 0/0/36 | −1.81 / −4.23 | 9 FOMO decided BUY on mood +0.55 and could not pay; methodical's only quiet-day buy needs a positive week |
 | 09-29 Tue | 0/0/36 | −0.57 / −3.72 | same |
 | 09-30 Wed | 0/0/36 | +0.05 / −0.81 | same, and nothing moved |
+| 10-01 Thu | 0/0/36 | +1.43 / +0.43 | quiet tape; trader mood −0.45 |
+| 10-03 Sat | 0/0/36 | +0.33 / +0.43 | quiet tape; trader mood +0.5 but FOMO had $224k cash across 9 people |
+
+10-02 Fri broke the freeze (7/5/24, −0.40 / +0.49): 7 methodical BUY ($106k), 3 FOMO SELL
+($139k, take-profit) and 2 panic SELL ($22k) — a bitcoin mood of +0.72 with a Fed mood of −0.7.
+Seven of the seventeen stored days are frozen; the audit (`crowd_run_audits`) now records the
+capacity behind each one.
 
 Two causes, not one:
 
@@ -154,7 +161,7 @@ Each stage: what lands · database change · gate to the next stage.
 `ai/evaluation/checklist_audit.py` (frozen rule versions `015` and `018`), `core/crowd/ledger.py::order_capacity`,
 `crowd_run_audits` table (migration `20261004_0010`), chain writes the audit after each stored run,
 `scripts/backfill_crowd_run_audits.py`, rule check in the mail, the Today page and `/crowd/days`.
-Gate: the audit is stored on every run (production pending §10).
+Gate: the audit is stored on every run — met in production on 2026-10-04 (§10).
 
 **Stage 1 — Homes and sub-types** (no behaviour change)
 Folder layout and `persona.yaml` schema (pydantic), `personas-sync` (folder → `personas`, upsert),
@@ -229,10 +236,15 @@ replies, weekly reflection) + ≤ $0.20/day Tavily (cap 25 basic searches at ~$0
   counts identical to the chain's own audit.
 - Validated against the production snapshot read on 2026-10-01: 611/611 decisions reproduced, 27 with a
   text condition in play — the same numbers as the research note.
-- **Production: not applied.** The cloud session's `SUPABASE_ACCESS_TOKEN` returns 401. With a renewed
-  token: `python scripts/alembic_via_https.py` (dry run) then `--apply`; then
-  `python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply` from a machine with database
-  access. Migrate before merging: the chain's audit write is guarded, but the table should exist when
-  the cron first runs the new code.
+- **Production: applied 2026-10-04** with the renewed `SUPABASE_ACCESS_TOKEN`.
+  `python scripts/alembic_via_https.py --apply` took `alembic_version` from `20260917_0009` to
+  `20261004_0010` in one transaction. The backfill ran through the HTTPS mirror
+  (`scripts/crowd_mirror_via_https.py pull` → `backfill_crowd_run_audits.py --apply` on the local
+  copy → `push-audits --apply`): 20 runs (09-17 → 10-03, 17 live + 3 replay), 719/719 decisions
+  reproduced, checklist `015` for runs generated before plan 018 and `018` after. Rebuilt inputs
+  hash-match `input_hash` 36/36 on every run generated with the current prompt and 27/36 on the
+  twelve earlier runs, where the nine FOMO prompts changed in plan 018 — the audit does not depend
+  on the prompt text, so those runs are still fully evaluated. A checksum over all 20 rows is equal
+  on the local and the production table. The daily cron will write the next audit itself.
 
 *For informational purposes only. Not financial advice.*
