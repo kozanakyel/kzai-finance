@@ -1,9 +1,11 @@
 # Plan 019 — Persona agents: from a rule table to 38 people who decide
 
-**Status:** agreed 2026-10-04 (owner: yes to all six decisions below). Stage 0 merged to
-`dev` and **live in production since 2026-10-04**: migration `20261004_0010` applied, the
-20 stored runs audited (719/719 decisions reproduced), see §10. Stages 1–7 are planned,
-not started.
+**Status:** implemented 2026-10-04 (owner: yes to all six decisions below). Stage 0 went
+live on 2026-10-04 (migration `20261004_0010`, 719/719 decisions reproduced, §10); stages
+1–7 were built and tested the same day on `plan-019-stages` and merged to `dev` and
+`main`, with migrations `20261004_0011` → `0016` applied to production over HTTPS (§11).
+`btc-v2` is the default population from the first daily run after the merge; `btc-v1`
+stays stored and scored.
 
 Evidence and research: [`docs/notes/2026-10-01-persona-agency.md`](../notes/2026-10-01-persona-agency.md).
 Visual version of this plan (diagrams): the "Plan 019 Persona Agents" artifact.
@@ -274,9 +276,19 @@ beliefs)`); the ledger never sees them — `test_chain_memory.py` pins that a be
 size. Gate (≥ 95% of beliefs cite a ledger fact): structurally 100% — a belief without a fact is dropped
 before it is stored; measured on live Sundays from `persona_beliefs.from_fact` × `my_experience`.
 
-**Stage 7 — Surfaces and docs**
-People page (card, posts, DMs, beliefs over time), Record by sub-type and net of deposits, README and
-ARCHITECTURE rewritten, API client notified. Gate: the agency table per cohort on 30 live days.
+**Stage 7 — Surfaces and docs** ✅ (2026-10-04)
+People page: sub-type and round in the roster, each card with who they follow, friends and groups, tools,
+current beliefs with the fact behind each, and the last week's posts, DMs and group messages. Today: heads
+asleep, deposits, reflex fills and the belief line beside the verdict; order source and round per person;
+"What they said". Record: P&L net of deposits, asleep rows, and the cohort table by sub-type
+(`evaluate_crowd(..., personas)` → `subtype_cohorts`, one helper for both tables). Mail: belief line,
+Sunday "beliefs rewritten", net flow by sub-type. API: keys only added (`people[*]` round / follows /
+friends / groups / tools / reflexes / beliefs / recent_messages; `/crowd/days` belief_line + messages;
+record subtype_cohorts + n_asleep) plus `/crowd/messages/{date}` and `/crowd/beliefs`; a database without
+the new tables serves empty lists. README and `docs/ARCHITECTURE.md` rewritten for the 38-person crowd.
+Gate (the agency table per cohort on 30 live days): measured from `persona_days` / `persona_messages` /
+`persona_beliefs` as the live days accrue — `scripts/agency_gate.py` is the tool; no live day of `btc-v2`
+has run yet.
 
 ## 8. Tests in every stage
 
@@ -324,3 +336,19 @@ replies, weekly reflection) + ≤ $0.20/day Tavily (cap 25 basic searches at ~$0
   on the local and the production table. The daily cron will write the next audit itself.
 
 *For informational purposes only. Not financial advice.*
+
+
+## 11. Stages 1–7 rollout status (2026-10-04)
+
+- Built on `plan-019-stages` in one session, one commit per stage, every stage with free-tier tests
+  (pure, fakes at `*Service.execute` / `PersonaAgent`, the crowd conftest replaces the talk and reflect
+  services) and db-tier tests on the local Postgres; local schema `alembic upgrade head` → `20261004_0016`,
+  every migration downgraded and re-applied clean.
+- Production: `python scripts/alembic_via_https.py --apply` ran `20261004_0011` → `20261004_0016` over
+  HTTPS (new tables `persona_tool_calls`, `persona_messages`, `persona_beliefs`, all append-only with RLS;
+  new nullable or defaulted columns on `personas`, `crowd_runs`, `persona_days`). No row was rewritten.
+- The first live `btc-v2` day is the next scheduled run; `main.py personas-sync --apply` runs inside
+  `ensure_population` on first use, so the roster is written from the folders by the chain itself.
+- Open measurements (all need live days): tool-call validity per model (stage 4), influence and the
+  share of one-direction days (stage 5), the belief-citation rate on stored rows (stage 6, structurally
+  100%), the agency table per cohort over 30 live days (stage 7).

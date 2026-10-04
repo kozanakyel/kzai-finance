@@ -2,8 +2,13 @@
 
 ## Purpose
 FastAPI over the stored record: `/health`, `/crowd/latest`, `/crowd/days/{date}`,
-`/crowd/record`, `/crowd/people`, `/newspaper/{date}`. It reads rows and computes
-the pure evaluator; it never calls a model and never writes. The Monza site
+`/crowd/record`, `/crowd/people`, `/crowd/messages/{date}`, `/crowd/beliefs`,
+`/newspaper/{date}`. It reads rows and computes the pure evaluator; it never calls a
+model and never writes. Plan 019 stage 7 added keys only: `people[*]` gained
+`round`, `follows`, `friends`, `groups`, `tools`, `reflexes`, `beliefs`,
+`recent_messages`; `/crowd/days` gained `belief_line` and `messages`; the record
+gained `subtype_cohorts` and `n_asleep`. A database without the stage 5–6 tables
+serves empty lists, never an error (`app/queries.py::_optional`). The Monza site
 (plan 017) reads these endpoints instead of hand-copied constants.
 
 ## Rules

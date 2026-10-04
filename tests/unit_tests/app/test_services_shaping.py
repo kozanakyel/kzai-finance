@@ -189,3 +189,37 @@ def test_persona_rows_join_the_rule_check_and_leave_it_none_without_one():
     view = rule_check_view(audit)
     assert "items" not in view and view["summary"].startswith("rule table reproduces 1/1")
     assert rule_check_view(None) is None
+
+
+def test_people_rows_carry_beliefs_recent_words_and_the_social_graph():
+    """Plan 019 stage 7: the People page's new keys; everything is None or empty, never guessed."""
+    from core.domain.crowd import PersonaBelief, PersonaMessage
+
+    p_a = Persona(population_id=POP, persona_code="A-01", symbol=SYM, archetype="a", model_provider="openai", model="m",
+                  initial_cash_usd=1000, subtype="feed_leader",
+                  traits={"round": "A", "social": {"follows": ["B-01"], "friends": {"B-01": "sister"}, "groups": ["g"]},
+                          "tools": {"read_feed": 2}})
+    p_b = Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b", model_provider="groq", model="g", initial_cash_usd=500)
+    beliefs = {"A-01": [PersonaBelief(persona_code="A-01", simulation_date=D2, text="I chase less.", from_fact="fact one")]}
+    msgs = [PersonaMessage(simulation_date=D1, round="A", sender="A-01", kind="post", text="first"),
+            PersonaMessage(simulation_date=D2, round="A", sender="A-01", kind="dm", recipient="B-01", text="second"),
+            PersonaMessage(simulation_date=D2, round="evening", sender="B-01", kind="group", recipient="g", text="third")]
+    a, b = services.people_rows([p_a, p_b], {}, beliefs, msgs)
+    assert a["round"] == "A" and a["follows"] == ["B-01"] and a["friends"] == {"B-01": "sister"} and a["groups"] == ["g"]
+    assert a["beliefs"] == [{"text": "I chase less.", "from_fact": "fact one", "date": D2}] and a["beliefs_as_of"] == D2
+    assert [m["text"] for m in a["recent_messages"]] == ["first", "second"] and a["recent_messages"][1]["to"] == "B-01"
+    assert b["beliefs"] == [] and b["beliefs_as_of"] is None and b["round"] is None and b["tools"] is None
+    assert [m["kind"] for m in b["recent_messages"]] == ["group"]
+    assert services.people_rows([p_a], {})[0]["recent_messages"] == [], "no messages handed in is no words, not an error"
+
+
+def test_verdict_and_belief_lines_say_who_slept_and_what_was_believed():
+    run = _run(D1, T0, verdict="bearish").model_copy(update={"heads_asleep": 7})
+    assert "10/6/20 buy/sell/hold (7 asleep)" in services.verdict_line(run)
+    assert "asleep" not in services.verdict_line(_run(D1, T0))
+    assert services.belief_line(_run(D1, T0)) is None, "a checklist run has no belief block"
+    believed = run.model_copy(update={"belief_balance": 0.42, "pent_up_buy_usd": 1200.0, "pent_up_sell_usd": 0.0,
+                                      "payload": {"belief": {"heads_bullish": 14, "heads_bearish": 3, "heads_unclear": 2, "heads_no_read": 19}}})
+    assert services.belief_line(believed) == "belief balance +0.42 · bullish/bearish/unclear/no read 14/3/2/19 · pent-up buy $1,200 sell $0"
+    unmeasured = believed.model_copy(update={"belief_balance": None, "pent_up_buy_usd": None})
+    assert services.belief_line(unmeasured).startswith("belief balance n/a") and "pent-up" not in services.belief_line(unmeasured)

@@ -115,6 +115,27 @@ class FakeStore:
             raise RuntimeError("relation crowd_run_audits does not exist")
         return [a for a in self.audits if start <= a.simulation_date <= end]
 
+    # Plan 019 stage 5–7: words and beliefs; a store without them is tolerated by the loaders.
+    async def fetch_persona_messages(self, population_id, symbol, start, end):
+        from core.domain.crowd import PersonaMessage
+        if population_id == POP and start <= D2 <= end:
+            return [PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
+                                   sender="A-01", kind="post", text="Adding <here>."),
+                    PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
+                                   sender="A-01", kind="dm", recipient="B-01", text="Read it.")]
+        return []
+
+    async def fetch_latest_persona_beliefs(self, population_id, symbol):
+        from core.domain.crowd import PersonaBelief
+        if population_id != POP:
+            return {}
+        return {"A-01": [PersonaBelief(run_id=self.r2.run_id, population_id=POP, persona_code="A-01", symbol=SYM,
+                                       simulation_date=D2, text="I chase less.", from_fact="0 of my 1 buys were above my entry 7 days later.")]}
+
+    async def fetch_persona_beliefs(self, population_id, symbol, start, end):
+        latest = await self.fetch_latest_persona_beliefs(population_id, symbol)
+        return [b for rows in latest.values() for b in rows if start <= b.simulation_date <= end]
+
     async def fetch_newspapers(self, symbol, start, end):
         if start <= D2 <= end:
             return [DailyNewspaper(date=D2, generated_at=T0, digest={"macro": "Fed held.", "social": None},
@@ -161,7 +182,8 @@ def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
 
 
 def test_every_data_route_needs_the_bearer_key(client):
-    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18"):
+    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18",
+                 "/crowd/messages/2026-09-18", "/crowd/beliefs"):
         assert client.get(path).status_code == 401, path
         assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
         assert client.get(path, headers=AUTH).status_code == 200, path
@@ -257,3 +279,21 @@ def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
     client.store.audit_error = True
     other = client.get("/crowd/days/2026-09-17", headers=AUTH).json()
     assert other["rule_check"] is None and len(other["people"]) == 2
+
+
+def test_messages_beliefs_and_people_keys_are_only_added(client):
+    """Plan 019 stage 7: the day's words and the beliefs travel; a day without them is an empty list."""
+    msgs = client.get("/crowd/messages/2026-09-18", headers=AUTH).json()
+    assert [(m["from"], m["kind"], m["to"]) for m in msgs["messages"]] == [("A-01", "post", None), ("A-01", "dm", "B-01")]
+    assert msgs["messages"][0]["text"] == "Adding <here>." and msgs["date"] == "2026-09-18"
+    assert client.get("/crowd/messages/2026-09-17", headers=AUTH).json()["messages"] == []
+    beliefs = client.get("/crowd/beliefs", headers=AUTH).json()
+    assert beliefs["start"] is None and [b["code"] for b in beliefs["beliefs"]] == ["A-01"]
+    assert beliefs["beliefs"][0]["from_fact"].startswith("0 of my 1 buys")
+    ranged = client.get("/crowd/beliefs", headers=AUTH, params={"start": "2026-09-01", "end": "2026-09-17"}).json()
+    assert ranged["beliefs"] == [] and ranged["end"] == "2026-09-17"
+    day = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    assert len(day["messages"]) == 2 and day["belief_line"] is None, "a checklist run has no belief block"
+    person = client.get("/crowd/people", headers=AUTH).json()["people"][0]
+    assert person["beliefs"][0]["text"] == "I chase less." and person["recent_messages"][0]["kind"] == "post"
+    assert person["follows"] == [] and person["round"] is None and person["last_journal"] == "hi <there>", "old keys stay"

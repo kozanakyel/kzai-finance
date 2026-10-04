@@ -1081,6 +1081,13 @@ async def run_crowd_day(
                 "sentiment": sentiment,
                 "newspaper_sections_present": sorted(k for k, v in (digest or {}).items() if v),
                 "cohort_flows": cohort_flows([(d.archetype, d.order) for d in day_records]),
+                # Plan 019 stage 7: the same table by sub-type (folder-minted people only).
+                "subtype_cohort_flows": [
+                    {**row, "subtype": row.pop("archetype")} for row in cohort_flows([
+                        (personas_by_code[d.persona_code].subtype, d.order) for d in day_records
+                        if personas_by_code[d.persona_code].subtype
+                    ])
+                ],
                 "reflex_fills": reflex_fills,
                 "belief": beliefs,
                 "n_judgement": len(judging),

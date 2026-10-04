@@ -40,13 +40,17 @@ from app.queries import (  # noqa: E402,F401 - re-exported for the pages and tes
     DEFAULT_POPULATION,
     DEFAULT_SYMBOL,
     NARRATIVE_SECTIONS,
+    RECENT_MESSAGE_DAYS,
     CrowdDay,
     EquitySeries,
+    belief_line,
+    beliefs_view,
     crowd_days,
     equity_series,
     evaluate_crowd,
     is_credible,
     make_crowd_day,
+    messages_view,
     newest_run,
     payoff_rows,
     persona_rows,
@@ -57,7 +61,7 @@ from app.queries import (  # noqa: E402,F401 - re-exported for the pages and tes
     verdict_line,
 )
 from core.config.settings import settings  # noqa: E402
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord  # noqa: E402
+from core.domain.crowd import CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage  # noqa: E402
 from core.domain.entities import DailyPrice  # noqa: E402
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE  # noqa: E402,F401
 
@@ -144,11 +148,34 @@ def get_latest_persona_states(population_id: str, symbol: str) -> dict[str, Pers
     )
 
 
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading what people said…")
+def get_messages(population_id: str, symbol: str, start: date, end: date) -> list[PersonaMessage]:
+    """Posts, DMs and group messages in a date range (plan 019 stage 5); [] on a database without them."""
+    async def work(store):
+        try:
+            return await store.fetch_persona_messages(population_id, symbol, start, end)
+        except Exception:  # noqa: BLE001 - older schema
+            return []
+    return _run_with_fresh_store(work)
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner="Loading beliefs…")
+def get_latest_beliefs(population_id: str, symbol: str) -> dict[str, list[PersonaBelief]]:
+    """Each person's current beliefs (plan 019 stage 6); {} on a database without them."""
+    async def work(store):
+        try:
+            return await store.fetch_latest_persona_beliefs(population_id, symbol)
+        except Exception:  # noqa: BLE001 - older schema
+            return {}
+    return _run_with_fresh_store(work)
+
+
 def clear_caches() -> None:
     """Drop every cached read (there is no write path in the app any more)."""
     for loader in (
         get_crowd_runs, get_persona_days, get_population_days,
         get_prices, get_personas, get_latest_persona_states, active_population,
+        get_messages, get_latest_beliefs,
     ):
         loader.clear()
 
@@ -167,7 +194,7 @@ def crowd_day(population_id: str, symbol: str, day: date) -> CrowdDay | None:
     run, n_runs = pick_day_run(get_crowd_runs(population_id, symbol), day)
     if run is None:
         return None
-    return make_crowd_day(run, get_persona_days(run.run_id), n_runs)
+    return make_crowd_day(run, get_persona_days(run.run_id), n_runs, None, get_messages(population_id, symbol, day, day))
 
 
 def crowd_record(population_id: str, symbol: str) -> CrowdTrackRecord | None:
@@ -175,4 +202,5 @@ def crowd_record(population_id: str, symbol: str) -> CrowdTrackRecord | None:
     runs = get_crowd_runs(population_id, symbol)
     if not runs:
         return None
-    return evaluate_crowd(runs, get_population_days(population_id, symbol), get_prices(symbol))
+    return evaluate_crowd(runs, get_population_days(population_id, symbol), get_prices(symbol),
+                          personas=get_personas(population_id))

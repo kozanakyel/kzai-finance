@@ -15,7 +15,9 @@ GET /health                    db reachable, newest day, schema head        (no 
 GET /crowd/latest              newest crowd_run with narrative + verdict line
 GET /crowd/days/{date}         one run, its people, payoff matrix, note
 GET /crowd/record              CrowdTrackRecord + credibility + equity series
-GET /crowd/people              personas + latest wallets
+GET /crowd/people              personas + latest wallets, beliefs, recent words, who they know
+GET /crowd/messages/{date}     the day's posts, DMs and group messages (plan 019 stage 7)
+GET /crowd/beliefs             current beliefs per person, or a date range (plan 019 stage 7)
 GET /newspaper/{date}          digest sections, sources_ok, warnings (no raw payload)
 
 ``symbol`` and ``population`` are optional query parameters everywhere they apply.
@@ -34,11 +36,13 @@ from sqlalchemy import text
 
 from api.deps import TTLCache, get_cache, get_store, require_key
 from api.schemas import (
+    BeliefsOut,
     CrowdDayOut,
     CrowdLatest,
     CrowdRecordOut,
     EquitySeriesOut,
     Health,
+    MessagesOut,
     NewspaperOut,
     PeopleOut,
     SchemaState,
@@ -46,11 +50,15 @@ from api.schemas import (
 from app.queries import (
     DEFAULT_POPULATION,
     DEFAULT_SYMBOL,
+    belief_line,
+    load_beliefs,
     load_crowd_day,
     load_latest,
+    load_messages,
     load_newspaper,
     load_people,
     load_record,
+    messages_view,
     payoff_rows,
     persona_rows,
     resolve_population,
@@ -206,7 +214,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             run=view.run, n_runs_stored=view.n_runs_stored, market=view.market, sentiment=view.sentiment,
             narrative=view.narrative, has_note=view.has_note, sections_present=view.sections_present,
             payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days, view.audit),
-            rule_check=rule_check_view(view.audit),
+            rule_check=rule_check_view(view.audit), belief_line=belief_line(view.run),
+            messages=messages_view(view.messages),
         )
 
     @app.get("/crowd/record", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])
@@ -235,6 +244,25 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no personas stored for {population}")
         as_of = max((r["as_of"] for r in rows if r["as_of"]), default=None)
         return PeopleOut(population=population, symbol=symbol, as_of=as_of, people=rows)
+
+    @app.get("/crowd/messages/{day}", response_model=MessagesOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_messages(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                             store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> MessagesOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"messages:{population}:{symbol}:{day}", lambda: load_messages(store, population, symbol, day)
+        )
+        return MessagesOut(population=population, symbol=symbol, date=day, messages=rows)
+
+    @app.get("/crowd/beliefs", response_model=BeliefsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_beliefs(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                            start: date | None = Query(default=None), end: date | None = Query(default=None),
+                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> BeliefsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"beliefs:{population}:{symbol}:{start}:{end}", lambda: load_beliefs(store, population, symbol, start, end)
+        )
+        return BeliefsOut(population=population, symbol=symbol, start=start, end=end, beliefs=rows)
 
     # ── newspaper ─────────────────────────────────────────────────────────────
     @app.get("/newspaper/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])

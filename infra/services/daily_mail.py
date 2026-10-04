@@ -115,6 +115,29 @@ def _posts_line(record: CrowdRunRecord) -> str:
     return " · ".join(f"{p['code']} ({p['round']}): \"{p['text']}\"" for p in posts[:3])
 
 
+def _belief_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 3/7: what the awake people thought, beside what their money did.
+    A run before judgement has no belief block and says so."""
+    belief = record.payload.get("belief") or {}
+    if not belief:
+        return "n/a (checklist population)"
+    bal = f"{record.belief_balance:+.2f}" if record.belief_balance is not None else "n/a"
+    line = (
+        f"balance {bal} · bullish/bearish/unclear/no read {belief.get('heads_bullish', 0)}/{belief.get('heads_bearish', 0)}/"
+        f"{belief.get('heads_unclear', 0)}/{belief.get('heads_no_read', 0)}"
+    )
+    if record.pent_up_buy_usd is not None and record.pent_up_sell_usd is not None:
+        line += f" · pent-up buy {_usd(record.pent_up_buy_usd)} sell {_usd(record.pent_up_sell_usd)}"
+    n_beliefs = record.payload.get("n_beliefs")
+    if n_beliefs:
+        line += f" · {n_beliefs} beliefs rewritten tonight (Sunday reflection)"
+    return line
+
+
+def _subtype_rows(record: CrowdRunRecord) -> list[dict]:
+    return list(record.payload.get("subtype_cohort_flows") or [])
+
+
 def compose_daily_mail(
     day: date,
     symbol: str,
@@ -173,6 +196,7 @@ def compose_daily_mail(
             f"crowd equity {_usd(record.crowd_equity_usd)}",
             f"Rule check: {_rule_check(audit)}",
             f"Reflexes: {_reflex_line(record)}",
+            f"Belief: {_belief_line(record)}",
             f"Said: {_posts_line(record)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
@@ -191,6 +215,13 @@ def compose_daily_mail(
                 lines.append(
                     f"  {c['archetype']:<22} n {c['n']:>2}  buy/sell/hold {c['buys']}/{c['sells']}/{c['holds']}  "
                     f"buy {_usd(c['buy_usd'])}  sell {_usd(c['sell_usd'])}  net {_usd_signed(c['net_usd'])}"
+                )
+        if _subtype_rows(record):
+            lines.append("Net flow by sub-type:")
+            for c in _subtype_rows(record):
+                lines.append(
+                    f"  {c['subtype']:<22} n {c['n']:>2}  buy/sell/hold {c['buys']}/{c['sells']}/{c['holds']}  "
+                    f"net {_usd_signed(c['net_usd'])}"
                 )
         lines.append(
             f"Calls {record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"
@@ -248,6 +279,7 @@ def compose_daily_mail(
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
             ("Rule check", _rule_check(audit)),
             ("Reflexes", _reflex_line(record)),
+            ("Belief", _belief_line(record)),
             ("Said", _posts_line(record)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
             ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
@@ -284,6 +316,19 @@ def compose_daily_mail(
                     f'<td style="padding:2px 10px">{c["buys"]}/{c["sells"]}/{c["holds"]}</td>'
                     f'<td style="padding:2px 10px;text-align:right">{_usd(c["buy_usd"])}</td>'
                     f'<td style="padding:2px 10px;text-align:right">{_usd(c["sell_usd"])}</td>'
+                    f'<td style="padding:2px 0 2px 10px;text-align:right;color:{net_color}"><b>{_usd_signed(c["net_usd"])}</b></td></tr>'
+                )
+            parts.append("</table>")
+        if _subtype_rows(record):
+            parts.append('<p style="margin:12px 0 4px;color:#6b7280;font-size:13px">Net flow by sub-type</p>')
+            parts.append('<table style="border-collapse:collapse;font-size:13px;width:100%">'
+                         '<tr style="color:#6b7280"><td style="padding:2px 10px 2px 0">sub-type</td><td style="padding:2px 10px">buy/sell/hold</td>'
+                         '<td style="padding:2px 0 2px 10px;text-align:right">net</td></tr>')
+            for c in _subtype_rows(record):
+                net_color = "#1e8e4e" if c["net_usd"] > 0 else "#c0392b" if c["net_usd"] < 0 else "#6b7280"
+                parts.append(
+                    f'<tr><td style="padding:2px 10px 2px 0">{e(str(c["subtype"]).replace("_", " "))} <span style="color:#9ca3af">n {c["n"]}</span></td>'
+                    f'<td style="padding:2px 10px">{c["buys"]}/{c["sells"]}/{c["holds"]}</td>'
                     f'<td style="padding:2px 0 2px 10px;text-align:right;color:{net_color}"><b>{_usd_signed(c["net_usd"])}</b></td></tr>'
                 )
             parts.append("</table>")

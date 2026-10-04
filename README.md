@@ -19,11 +19,16 @@ only. Not financial advice.*
 
 1. A price chart is an output. The thing that produces it is a **crowd**: people
    with different money, psychology, horizons and information diets.
-2. So we build the crowd: 36 people from six archetypes, each with a wallet,
-   a reading habit, a loss tolerance, a patience, and a model that plays them.
-3. A language model answers one question per person per day: *given who you
-   are, what you hold and what you read, which of your rules fires, and how much
-   do you move?* It returns an order, not an opinion.
+2. So we build the crowd: 38 people from six archetypes and 21 sub-types
+   (population `btc-v2`, plan 019), each with a home folder in git, a wallet, a
+   reading habit, standing orders, friends and a model that plays them. The
+   36-person `btc-v1` record stays stored and scored.
+3. A language model answers one question per awake person per day: *given who
+   you are, what you hold, what you read and what your friends said, what do you
+   do, with what evidence?* It returns a read, an action and a conviction; the
+   person's own size table turns conviction into a percent. Stops, profit
+   targets, DCA schedules and rebalancing bands fire in code before anyone is
+   asked, and a person who does not look today is a stored HOLD with no call.
 4. **Arithmetic does the rest.** A ledger fills the orders, marks wallets to the
    real close, computes P&L and mood; aggregation turns the orders into dollar
    flows, a market-maker book and a payoff matrix. No language model votes.
@@ -45,8 +50,8 @@ flowchart LR
     NP["daily newspaper\n1 query-gen call → 6 searches\n(each fragile section has a fallback)\n→ 1 distillation → 6 sections"]
     SENT["sentiment\n1 call over the digest\n5 scores"]
     MTM["mark to market (0 LLM)\nyesterday's wallet at today's close\nP&L · drawdown · streak · regret · mood"]
-    INP["36 inputs (0 LLM)\nme · market · sentiment · my_pages\nsocial · wallet · my_journal"]
-    P36["36 persona calls\ngpt-5-mini · gpt-5-nano\ngpt-oss-120b · gpt-oss-20b\n→ trigger · order · journal"]
+    INP["per-person inputs (0 LLM)\nme · market · sentiment · my_pages · feed\nwallet · standing orders · my_experience · my_journal\nreflexes and the attention draw run here"]
+    P36["persona judgement calls (≈26 awake of 38)\ngpt-5-mini · gpt-5-nano · gpt-oss-120b · gpt-oss-20b\nRound A → Round B · read-only tools ≤ 4\n→ evidence · read · action · conviction · post · DMs"]
     LED["ledger (0 LLM)\ncapped order at the close\nfee · money conserved"]
     AGG["aggregate (0 LLM)\n$ flows · herding ×2\nMM book · payoff matrix\nverdict: neutral unless |flow| > 1%"]
     AN["analyst note\n1 gpt-5-mini call\nexplains the numbers, never votes"]
@@ -68,8 +73,9 @@ experiment. Missing inputs degrade honestly: no paper means every person reads
 null pages, no sentiment row means null scores, a failed call is a HOLD stored
 with the error.
 
-Cost: about **$0.12 per symbol per day** (newspaper ~$0.09, 36 persona calls
-~$0.025, analyst ~$0.003).
+Cost: about **$0.15–0.35 per symbol per day** (newspaper ~$0.09; the judgement
+calls measured $0.047 a day on the stage 3 gate; evening talk and the Sunday
+reflection add cents; Tavily is capped at 25 searches ≈ $0.20; analyst ~$0.003).
 
 ---
 
@@ -84,33 +90,45 @@ sequenceDiagram
 
     DB->>L: newest row: wallet after, journal
     L->>C: mark_to_market → wallet before (P&L, drawdown, streak, regret, mood)
-    C->>C: build input: me · market · sentiment · my_pages (at reading depth) · social · wallet · my_journal
-    C->>M: archetype system prompt + input JSON (sha256 stored)
-    M-->>C: trigger · BUY/SELL/HOLD · size_pct · confidence · journal (own words)
-    C->>L: apply_order (cap by archetype spec, fill at close, fee)
+    L->>C: reflexes first: a stop, target, DCA or band that applies is the day's order (no call)
+    C->>C: attention draw (seeded): asleep → HOLD, no call, a stored row
+    C->>C: build input: me · market · sentiment · my_pages · feed · wallet · my_standing_orders · my_experience · my_journal · tool_results
+    C->>M: stacked system prompt (common → archetype → sub-type → card → beliefs → voice + task) + input JSON (sha256 stored)
+    M-->>C: evidence · read · BUY/SELL/HOLD · conviction · standing_orders · post · dms · journal (own words)
+    C->>C: validator: every quote in the named page, every number in the input; one repair, then a flagged HOLD
+    C->>L: apply_order (conviction → the person's own size; caps by archetype spec, fill at close, fee)
     L-->>C: wallet after · executed order
     C->>DB: append: wallet before · input hash · decision · order · wallet after · model · tokens · cost
 ```
 
-The archetype prompt never contains a person; the person arrives in the user
-message. That split is what lets six templates produce 36 different people, and
-it is why the trigger a model names can be checked against the input afterwards
-(802 of 804 numeric triggers matched on the 33-day replay).
+The shared layers (common rules, archetype base, sub-type) never contain a
+person; the person is their own `card.md`, their beliefs and their `voice.md`,
+read from a home folder under `ai/prompts/simulation/personas/<population>/<CODE>/`
+and synced into the `personas` table. Six bases, 21 sub-type files and one card
+each are what make 38 different people, and the evidence a model names is
+checked against the input afterwards: a quote must be in the page it cites, a
+number in the field it names, or the answer is repaired once and then stored as
+a flagged HOLD.
 
-Each archetype's prompt lists its triggers **in priority order** with numeric
-conditions, a size cap that mirrors the ledger, and three worked examples with
-wallet states. HOLD is the default; the model must name the trigger it acted on
-or return `none`. Prompts: `ai/prompts/simulation/persona_prompts.py`.
+The `btc-v1` population (36 people, 2026-09-17 → 2026-10-03) ran the older
+checklist prompts (`ai/prompts/simulation/persona_prompts.py`): triggers in
+priority order with numeric conditions. A frozen copy of that rule table
+(`ai/evaluation/checklist_audit.py`) still audits every run — on `btc-v1` it
+reproduced 719 of 719 decisions, which is why plan 019 exists. Design and
+measurements: `docs/plans/019-persona-agents.md`.
 
 ---
 
 ## 4. The population
 
-The six archetypes are templates. Head count follows population share, wallet
-totals follow capital share (lognormal inside a cohort), and each person also
-draws a loss tolerance, a patience, a leverage, a backstory, a reading depth per
-section, and a model from the pool (stratified so every cohort spans at least
-two models; the whale is pinned to the strongest).
+The six archetypes are templates; the 21 sub-types inside them say what kind of
+FOMO trader or whale someone is. In `btc-v2` the head counts are explicit (FOMO 9,
+methodical 7, whale 3, cautious 11, speculator 5, panic 3 = 38), wallet totals
+follow capital share (the three whales split the old whale's capital 50/30/20),
+and each person's folder fixes their stop, target, DCA or rebalancing band, their
+size table, their attention, their tools, who they follow and who their friends
+are. The table below is the `btc-v1` roster; `main.py personas-show btc-v2`
+prints the current one.
 
 | Archetype | People | Capital | Inner voice | Encoded bias |
 | :--- | --: | --: | :--- | :--- |
@@ -122,9 +140,12 @@ two models; the whale is pinned to the strongest).
 | Whale / accumulator | 1 | 35% | *"I accumulate while the crowd is selling."* | Largely bias-immune; fades the others |
 
 **Who reads what.** Each person receives only their sections of the paper, at
-their own depth (full section or headline). Everyone sees yesterday's whale
-action as a public alert; social readers also see retail chatter as counts
-("most FOMO traders bought yesterday"), never wallets.
+their own depth (full section or headline). In `btc-v2` the census lines are
+gone: influence travels along edges people actually have — a post reaches its
+author's followers, a DM its named friend, a group message the group — and
+Round A (the feed leader, the news traders, the whales) is read by Round B the
+same day. `btc-v1` saw yesterday's whale action as a public alert and retail
+chatter as counts.
 
 | Archetype | macro | regulatory | market | geopolitical | technical | social |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
