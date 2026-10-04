@@ -13,6 +13,17 @@ export const TRACK_RECORD = {
 } as const
 
 /**
+ * Populations the record has run. A name is the one constant the site keeps
+ * about a population, so the archive stays linkable after the API's default
+ * moves on; every count, date and figure about it comes from `/crowd/record`
+ * with `?population=`.
+ */
+export const POPULATIONS = [
+  { id: 'btc-v1', label: 'the checklist crowd', plan: 'plans 015–018', note: 'rule table, one order each, no talk' },
+  { id: 'btc-v2', label: 'the persona agents', plan: 'plan 019', note: 'reflexes, attention, two rounds, tools, talk' },
+] as const
+
+/**
  * The closed v1 observation window — published, not buried. History, from
  * the 2026-08-14 reality audit and the v1 post-mortem paper.
  */
@@ -30,7 +41,7 @@ export const V1_RECORD = {
  * second. Source: juve/README.md ("What we score") and plan 015.
  */
 export const SCORING_RULES = [
-  'Cohort P&L marked to real closes comes first: which of the six cohorts made money, against buy-and-hold over the same days.',
+  'Cohort P&L marked to real closes comes first, net of deposits: which of the six cohorts made money, against buy-and-hold over the same days. New cash is never a gain.',
   'Then the market-maker book: whether taking the other side of the crowd earned money, fees included.',
   'Then activity against the realized move — does the crowd trade harder on the days the market moves — and the crowd-implied move against the real one.',
   'Verdict direction is secondary, scored at the next real close in a ±1% band, and always printed beside the always-neutral baseline and the verdict spread.',

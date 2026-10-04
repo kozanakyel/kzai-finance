@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { ExternalLink, FileText, Mail } from 'lucide-react'
+import { Archive, ExternalLink, FileText, Mail } from 'lucide-react'
 import { NAV, SITE } from '../../data/site'
 import { PAPER } from '../../data/paper'
+import { POPULATIONS } from '../../data/trackRecord'
 import { useApi } from '../../hooks/useApi'
 import type { Health } from '../../lib/api'
 import { Container } from './Container'
@@ -67,6 +68,16 @@ export function Footer() {
                 <FileText size={14} className="mt-0.5 shrink-0" />
                 Read the paper: the v1 post-mortem (PDF)
               </a>
+              {POPULATIONS.map((p) => (
+                <Link
+                  key={p.id}
+                  to={`/record?population=${p.id}`}
+                  className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
+                >
+                  <Archive size={14} className="mt-0.5 shrink-0" />
+                  Record of {p.id}, {p.label}
+                </Link>
+              ))}
               <a
                 href={SITE.apiDocsUrl}
                 target="_blank"
