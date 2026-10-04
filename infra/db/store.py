@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine
@@ -206,4 +206,21 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_days_for_population(population_id, symbol)
+        return rows
+
+    # ── Plan 019 stage 0: the checklist audit ───────────────────────────────
+
+    async def upsert_crowd_run_audit(self, audit: CrowdRunAudit) -> None:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.upsert_audit(audit)
+
+    async def fetch_crowd_run_audits(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunAudit]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_audits(population_id, symbol, start_date, end_date)
         return rows

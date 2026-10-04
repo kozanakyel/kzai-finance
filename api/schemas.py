@@ -48,7 +48,8 @@ class CrowdDayOut(BaseModel):
     has_note: bool
     sections_present: list[str]
     payoff_matrix: list[dict[str, Any]]
-    people: list[dict[str, Any]]         # the 36 rows, journals included
+    people: list[dict[str, Any]]         # one row per person, journals included
+    rule_check: dict[str, Any] | None = None   # plan 019 stage 0; None when not computed
 
 
 class EquitySeriesOut(BaseModel):

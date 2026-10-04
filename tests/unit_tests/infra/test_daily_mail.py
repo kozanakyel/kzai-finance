@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
-from core.domain.crowd import CrowdRunRecord, ForcedFlow, MarketMakerBook
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
 from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
 
 pytestmark = pytest.mark.free
@@ -106,3 +106,21 @@ async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
     assert await send_daily_mail(mail, ResendService(api_key="re_x")) is None
     monkeypatch.setattr(settings_module.settings, "daily_mail_to", "someone@example.org")
     assert await send_daily_mail(mail, ResendService(api_key="")) is None
+
+
+def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
+    """Plan 019 stage 0: the share of the day a fixed rule table reproduces, and who
+    could trade at all, printed next to the head count."""
+    record = _record()
+    audit = CrowdRunAudit(
+        run_id=record.run_id, population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY,
+        rule_version="018", n_people=36, n_evaluated=36, n_match=36, match_share=1.0,
+        n_can_buy=28, n_can_sell=36, cash_share=0.4795,
+    )
+    with_audit = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record, audit)
+    assert "Rule check: rule table reproduces 36/36 decisions (100%) · checklist 018" in with_audit.text
+    assert "cash 48% of equity" in with_audit.text
+    assert ">Rule check</td>" in with_audit.html and "could buy 28/36 · could sell 36/36" in with_audit.html
+    without = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
+    assert "Rule check: not computed for this run" in without.text
+    assert without.subject == with_audit.subject, "the audit never changes the verdict line"

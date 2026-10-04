@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
     MarketMakerBook,
@@ -9,9 +10,10 @@ from core.domain.crowd import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaOrder,
+    PersonaRuleAudit,
     PersonaState,
 )
-from infra.db.models import CrowdRunORM, PersonaDayORM, PersonaORM
+from infra.db.models import CrowdRunAuditORM, CrowdRunORM, PersonaDayORM, PersonaORM
 
 
 # ── personas ────────────────────────────────────────────────────────────────
@@ -188,4 +190,50 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "decision": d.decision.model_dump(mode="json"),
         "order_detail": d.order.model_dump(mode="json"),
         "state_after": d.state_after.model_dump(mode="json"),
+    }
+
+
+# ── crowd_run_audits (plan 019 stage 0) ─────────────────────────────────────
+
+def crowd_run_audit_orm_to_domain(row: CrowdRunAuditORM) -> CrowdRunAudit:
+    return CrowdRunAudit(
+        run_id=row.run_id,
+        population_id=row.population_id,
+        symbol=row.symbol,
+        simulation_date=row.simulation_date,
+        rule_version=row.rule_version,
+        computed_at=row.computed_at,
+        n_people=row.n_people,
+        n_evaluated=row.n_evaluated,
+        n_match=row.n_match,
+        match_share=row.match_share,
+        n_judgement=row.n_judgement,
+        n_rule_trades=row.n_rule_trades,
+        n_llm_trades=row.n_llm_trades,
+        n_can_buy=row.n_can_buy,
+        n_can_sell=row.n_can_sell,
+        cash_share=row.cash_share,
+        items=[PersonaRuleAudit.model_validate(item) for item in (row.details or [])],
+    )
+
+
+def crowd_run_audit_domain_to_orm_dict(a: CrowdRunAudit) -> dict:
+    return {
+        "run_id": a.run_id,
+        "rule_version": a.rule_version,
+        "population_id": a.population_id,
+        "symbol": a.symbol,
+        "simulation_date": a.simulation_date,
+        "computed_at": a.computed_at,
+        "n_people": a.n_people,
+        "n_evaluated": a.n_evaluated,
+        "n_match": a.n_match,
+        "match_share": a.match_share,
+        "n_judgement": a.n_judgement,
+        "n_rule_trades": a.n_rule_trades,
+        "n_llm_trades": a.n_llm_trades,
+        "n_can_buy": a.n_can_buy,
+        "n_can_sell": a.n_can_sell,
+        "cash_share": a.cash_share,
+        "details": [item.model_dump(mode="json") for item in a.items],
     }

@@ -105,3 +105,38 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
 
     all_days = await repo.fetch_days_for_population(POP, SYM)
     assert len(all_days) == 2
+
+
+async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
+    """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
+    instead of adding a second one, while a second rule version sits beside it."""
+    from core.domain.crowd import CrowdRunAudit, PersonaRuleAudit
+
+    persona = _persona()
+    await PersonaRepository(db_session).upsert_many([persona])
+    repo = CrowdRunRepository(db_session)
+    d1 = date(2026, 1, 6)
+    run = _run(d1, datetime(2026, 1, 6, 0, 17))
+    await repo.append_run(run, [_day(run, persona, "audited")])
+
+    item = PersonaRuleAudit(
+        persona_code="FOMO-01", archetype="fomo_trader", model="openai:gpt-5-nano",
+        llm_trigger="momentum_chase", llm_action=OrderSide.BUY,
+        rule_trigger="none", rule_action=OrderSide.HOLD, match=False, can_buy=True, can_sell=False,
+    )
+    audit = CrowdRunAudit(
+        run_id=run.run_id, population_id=POP, symbol=SYM, simulation_date=d1, rule_version="018",
+        n_people=1, n_evaluated=1, n_match=0, match_share=0.0, n_rule_trades=0, n_llm_trades=1,
+        n_can_buy=1, n_can_sell=0, cash_share=None, items=[item],
+    )
+    await repo.upsert_audit(audit)
+    await repo.upsert_audit(audit.model_copy(update={"n_match": 1, "match_share": 1.0}))
+    await repo.upsert_audit(audit.model_copy(update={"rule_version": "015"}))
+
+    rows = await repo.fetch_audits(POP, SYM, d1, d1)
+    assert sorted(r.rule_version for r in rows) == ["015", "018"]
+    current = next(r for r in rows if r.rule_version == "018")
+    assert current.match_share == 1.0 and current.n_match == 1, "the recompute replaced the row"
+    assert current.cash_share is None, "unmeasured stays null"
+    assert current.items[0].llm_action == OrderSide.BUY and current.items[0].match is False
+    assert await repo.fetch_audits(POP, SYM, d1 + timedelta(days=1), d1 + timedelta(days=2)) == []

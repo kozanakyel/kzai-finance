@@ -250,3 +250,39 @@ class PersonaDayORM(Base):
         Index("ix_persona_days_run", "run_id"),
         Index("ix_persona_days_persona_date", "population_id", "persona_code", "simulation_date"),
     )
+
+
+class CrowdRunAuditORM(Base):
+    """Derived per-run audit (plan 019 stage 0): how much of a run a fixed rule
+    table reproduces, and who could trade at all.
+
+    Unlike ``crowd_runs`` this is recomputable from stored rows, so it is upserted
+    on ``(run_id, rule_version)``: a recompute is the same number, never a rewrite
+    of history. ``details`` holds one ``PersonaRuleAudit`` per person.
+    """
+
+    __tablename__ = "crowd_run_audits"
+
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), primary_key=True
+    )
+    rule_version: Mapped[str] = mapped_column(String(10), primary_key=True)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    n_people: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_evaluated: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_match: Mapped[int] = mapped_column(Integer, nullable=False)
+    match_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    n_judgement: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_rule_trades: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_llm_trades: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_can_buy: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_can_sell: Mapped[int] = mapped_column(Integer, nullable=False)
+    cash_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    details = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_crowd_run_audits_population_date", "population_id", "simulation_date"),
+    )

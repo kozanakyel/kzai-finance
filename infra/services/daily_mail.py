@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from core.config.settings import settings
-from core.domain.crowd import CrowdRunRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord
 from infra.libs.logger import get_logger
 from infra.services.resend_service import ResendService
 
@@ -88,16 +88,24 @@ def _run_url() -> str | None:
     return None
 
 
+def _rule_check(audit: CrowdRunAudit | None) -> str:
+    """Plan 019 stage 0: how much of the day a fixed rule table reproduces."""
+    return audit.summary() if audit is not None else "not computed for this run"
+
+
 def compose_daily_mail(
     day: date,
     symbol: str,
     results: dict[str, str],
     record: CrowdRunRecord | None,
+    audit: CrowdRunAudit | None = None,
 ) -> MailContent:
     """Subject + plain text + HTML for one symbol-day.
 
     ``record`` is the newest stored crowd run for the day (None when the crowd
     step produced nothing). ``results`` is the runner's step → status map.
+    ``audit`` is that run's checklist audit (plan 019 stage 0), printed beside the
+    head count; None prints "not computed", never a guess.
     """
     bad = sorted(k for k, v in results.items() if v not in OK_STATUSES)
     narrative = (record.payload.get("narrative") if record else None) or {}
@@ -139,6 +147,7 @@ def compose_daily_mail(
             f"herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · "
             f"capital {record.capital_herding if record.capital_herding is not None else 'n/a'} · "
             f"crowd equity {_usd(record.crowd_equity_usd)}",
+            f"Rule check: {_rule_check(audit)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
@@ -211,6 +220,7 @@ def compose_daily_mail(
             ("Close", f"{_usd(record.close)} · 24h {m.get('price_change_24h_pct')}% · 7d {m.get('price_change_7d_pct')}% · RSI {m.get('rsi')} · vol {m.get('vol_regime')}"),
             ("Net flow", f"{_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
+            ("Rule check", _rule_check(audit)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
             ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),

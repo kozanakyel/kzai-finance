@@ -10,6 +10,8 @@ Top-level pipeline composers that orchestrate agents and services in order.
   concurrently, applies every order through `core/crowd/ledger.py`, aggregates the
   verdict, market-maker book and payoff matrix in `core/crowd/aggregate.py`, then
   (`narrate=True`) adds the analyst note to the run payload and appends the row.
+  After the row is stored it writes the run's checklist audit (`audit_day`, plan 019
+  stage 0); `rebuild_payloads` rebuilds a stored run's inputs for the backfill.
 
 The six-archetype chains (`crypto_analysis_chain`, `daily_report_chain`,
 `financial_simulation_chain`, `weekly_report_chain`, `customer_report_chain`) were
@@ -27,3 +29,8 @@ them now lives in `core/analytics/market_stats.py`.
    depend on a model call succeeding.
 5. **Append-only.** `crowd_runs` / `persona_days` are never rewritten; a day run twice
    adds rows. Replays re-read the paper stored on that day and never search.
+6. **The audit follows the run, never the other way round.** `crowd_run_audits` is
+   written after `append_crowd_run` succeeds and a failure there is a log warning, not a
+   lost day. The audit reads the payloads the personas were given; a rebuild from stored
+   rows must restore `MARKET_KEYS` / `SENTIMENT_KEYS` order (JSONB reorders keys) so its
+   prompt hash equals the stored `input_hash`.

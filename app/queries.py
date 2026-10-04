@@ -19,7 +19,7 @@ from typing import Any
 
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
@@ -67,13 +67,19 @@ class CrowdDay:
     sentiment: dict = field(default_factory=dict)
     narrative: dict = field(default_factory=dict)
     sections_present: list[str] = field(default_factory=list)
+    audit: CrowdRunAudit | None = None       # plan 019 stage 0; None when not computed
 
     @property
     def has_note(self) -> bool:
         return bool(self.narrative) and not self.narrative.get("is_fallback")
 
 
-def make_crowd_day(run: CrowdRunRecord, persona_days: list[PersonaDayRecord], n_runs_stored: int) -> CrowdDay:
+def make_crowd_day(
+    run: CrowdRunRecord,
+    persona_days: list[PersonaDayRecord],
+    n_runs_stored: int,
+    audit: CrowdRunAudit | None = None,
+) -> CrowdDay:
     payload = run.payload or {}
     return CrowdDay(
         run=run,
@@ -83,7 +89,21 @@ def make_crowd_day(run: CrowdRunRecord, persona_days: list[PersonaDayRecord], n_
         sentiment=payload.get("sentiment") or {},
         narrative=payload.get("narrative") or {},
         sections_present=list(payload.get("newspaper_sections_present") or []),
+        audit=audit,
     )
+
+
+def pick_run_audit(audits: list[CrowdRunAudit], run: CrowdRunRecord) -> CrowdRunAudit | None:
+    """The newest audit computed for exactly this run (the same day can have several)."""
+    mine = [a for a in audits if a.run_id == run.run_id]
+    return max(mine, key=lambda a: a.computed_at) if mine else None
+
+
+def rule_check_view(audit: CrowdRunAudit | None) -> dict | None:
+    """The audit without its per-person items, for the API and the page header."""
+    if audit is None:
+        return None
+    return {**audit.model_dump(mode="json", exclude={"items"}), "summary": audit.summary()}
 
 
 def verdict_line(run: CrowdRunRecord) -> str:
@@ -96,11 +116,18 @@ def verdict_line(run: CrowdRunRecord) -> str:
     )
 
 
-def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
-    """The 36-person table, sorted archetype then code, as flat dicts."""
+def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = None) -> list[dict]:
+    """The people table, sorted archetype then code, as flat dicts.
+
+    With an audit (plan 019 stage 0) each row also says what the fixed rule table
+    answered for that person and whether the model said the same; without one both
+    keys are None, never guessed.
+    """
+    checked = {i.persona_code: i for i in (audit.items if audit else [])}
     rows = []
     for d in sorted(days, key=lambda x: (x.archetype, x.persona_code)):
         after = d.state_after
+        check = checked.get(d.persona_code)
         rows.append(
             {
                 "code": d.persona_code,
@@ -123,6 +150,11 @@ def persona_rows(days: list[PersonaDayRecord]) -> list[dict]:
                 "journal": d.decision.journal,
                 "cost_usd": d.cost_usd,
                 "latency_s": d.latency_s,
+                "rule_trigger": (
+                    None if check is None
+                    else check.rule_trigger + (f" / {check.alt_trigger}" if check.alt_trigger else "")
+                ),
+                "rule_match": None if check is None else check.match,
             }
         )
     return rows
@@ -273,7 +305,11 @@ async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> C
     run, n_runs = pick_day_run(runs, day)
     if run is None:
         return None
-    return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs)
+    try:
+        audit = pick_run_audit(await store.fetch_crowd_run_audits(population_id, symbol, day, day), run)
+    except Exception:  # noqa: BLE001 - a database without the audit table still shows the day
+        audit = None
+    return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs, audit)
 
 
 async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrackRecord, EquitySeries] | None:

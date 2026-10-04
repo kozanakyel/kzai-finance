@@ -5,7 +5,7 @@
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
 - `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
 - `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
-- `docs/` — direction and product docs: `ROADMAP.md`, `VALUE_PROPOSITION_CANVAS.md`, and numbered step-plans under `docs/plans/` (see `docs/README.md`).
+- `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem paper under `docs/paper/`.
 
 ## Layer Dependency Direction
 ```text
@@ -42,6 +42,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `newspaper`,
 17. **LangSmith spans form one tree per symbol-day.** `scripts/daily_run.py::run_symbol_one` is the root (`daily_run`); steps, `crowd_day`, each `persona <code>` and `analyst_note` hang under it, and every `llm` span calls `infra/libs/tracing.py::report_llm_usage` so tokens and cost show per call. New entry points get `@traceable` with `process_inputs=drop_store`; free-tier tests run with tracing disabled (`tests/conftest.py`).
 
 ## Crowd Invariants
+- **Every run is audited (plan 019 stage 0).** `ai/evaluation/checklist_audit.py` checks each decision against a frozen rule table on the exact input and counts who could buy or sell at all; the chain upserts it to `crowd_run_audits` after the run is stored, and the mail, app and API print `CrowdRunAudit.summary()` beside the head count. A failed audit never sinks a run (`scripts/backfill_crowd_run_audits.py` fills gaps). Rule versions are frozen: add one, never edit one.
 - **No language model votes on the verdict.** The verdict is `core/crowd/aggregate.py::verdict_from_flow` over ledgered orders; the analyst note explains it afterwards and never feeds back.
 - **Every order passes the ledger.** `core/crowd/ledger.py` applies archetype caps, fees and state updates; an agent returns a decision, never money.
 - **Nullable statistics stay `None`.** `unrealized_pnl_pct`, `capital_herding`, correlations below 3 days — render `n/a`, never 0.

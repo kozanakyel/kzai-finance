@@ -53,6 +53,7 @@ from app.queries import (
     load_record,
     payoff_rows,
     persona_rows,
+    rule_check_view,
     verdict_line,
     is_credible,
 )
@@ -191,7 +192,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         return CrowdDayOut(
             run=view.run, n_runs_stored=view.n_runs_stored, market=view.market, sentiment=view.sentiment,
             narrative=view.narrative, has_note=view.has_note, sections_present=view.sections_present,
-            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days),
+            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days, view.audit),
+            rule_check=rule_check_view(view.audit),
         )
 
     @app.get("/crowd/record", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])

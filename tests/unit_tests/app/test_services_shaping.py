@@ -12,6 +12,7 @@ import pytest
 
 from app import services
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
     MarketMakerBook,
@@ -20,6 +21,7 @@ from core.domain.crowd import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaOrder,
+    PersonaRuleAudit,
     PersonaState,
 )
 from core.domain.entities import DailyPrice
@@ -161,3 +163,29 @@ def test_services_imports_no_model_clients():
     forbidden = ("ai.chains", "ai.agents", "infra.llm", "import openai", "import groq", "langchain")
     imports = [line for line in source.splitlines() if line.lstrip().startswith(("import ", "from "))]
     assert not [line for line in imports if any(f in line for f in forbidden)], imports
+
+
+def test_persona_rows_join_the_rule_check_and_leave_it_none_without_one():
+    from app.queries import pick_run_audit, rule_check_view
+
+    run = _run(D1, T0)
+    days = [_day(run, "PANIC-02", "panic_seller", 100, 90, OrderSide.SELL), _day(run, "CAUT-01", "cautious", 100, 100)]
+    items = [
+        PersonaRuleAudit(persona_code="PANIC-02", archetype="panic_seller", llm_trigger="headline_shock",
+                         llm_action=OrderSide.SELL, rule_trigger="none", alt_trigger="headline_shock",
+                         alt_action=OrderSide.SELL, match=True),
+    ]
+    audit = CrowdRunAudit(run_id=run.run_id, population_id=POP, symbol=SYM, simulation_date=D1,
+                          rule_version="018", n_evaluated=1, n_match=1, match_share=1.0, items=items)
+    rows = {r["code"]: r for r in services.persona_rows(days, audit)}
+    assert rows["PANIC-02"]["rule_trigger"] == "none / headline_shock" and rows["PANIC-02"]["rule_match"] is True
+    assert rows["CAUT-01"]["rule_trigger"] is None and rows["CAUT-01"]["rule_match"] is None
+    assert all(r["rule_match"] is None for r in services.persona_rows(days))
+
+    other = audit.model_copy(update={"run_id": _run(D1, T0).run_id})
+    older = audit.model_copy(update={"computed_at": datetime(2026, 1, 1), "n_match": 0})
+    assert pick_run_audit([other, older, audit], run) is audit
+    assert pick_run_audit([other], run) is None
+    view = rule_check_view(audit)
+    assert "items" not in view and view["summary"].startswith("rule table reproduces 1/1")
+    assert rule_check_view(None) is None

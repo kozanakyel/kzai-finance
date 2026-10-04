@@ -6,7 +6,7 @@ from datetime import date
 from typing import Iterable
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 
@@ -291,6 +291,19 @@ class IDataStore(ABC):
     ) -> list[PersonaDayRecord]:
         raise NotImplementedError
 
+    # ── Plan 019 stage 0: the checklist audit ───────────────────────────────
+
+    @abstractmethod
+    async def upsert_crowd_run_audit(self, audit: CrowdRunAudit) -> None:
+        """Derived and deterministic, so an upsert on (run_id, rule_version)."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_crowd_run_audits(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunAudit]:
+        raise NotImplementedError
+
 
 # ── Plan 015: the ledgered crowd ────────────────────────────────────────────
 
@@ -344,4 +357,14 @@ class ICrowdRunRepository(ABC):
     async def fetch_days_for_population(
         self, population_id: str, symbol: str
     ) -> list[PersonaDayRecord]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upsert_audit(self, audit: CrowdRunAudit) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_audits(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[CrowdRunAudit]:
         raise NotImplementedError

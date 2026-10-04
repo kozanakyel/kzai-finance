@@ -26,6 +26,7 @@ from ai.config.crowd_config import (
     TRIGGER_TRAIT_KEYS,
     estimate_cost_usd,
 )
+from ai.evaluation.checklist_audit import CURRENT_RULE_VERSION, audit_decision, audit_run
 from ai.prompts.simulation.crowd_analyst_prompt import build_crowd_analyst_prompt
 from ai.schemas.simulation.crowd_narrative import CrowdNarrative
 from ai.schemas.simulation.personality import FinancialPersonalityType
@@ -43,6 +44,7 @@ from core.crowd import (
     forced_flows,
     initial_state,
     mark_to_market,
+    order_capacity,
     personal_spec,
     run_mode,
     trap_side,
@@ -50,6 +52,7 @@ from core.crowd import (
     verdict_from_flow,
 )
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     MarketMakerBook,
     OrderSide,
@@ -66,6 +69,12 @@ from infra.libs.tracing import drop_store, get_current_run_tree, traceable
 logger = get_logger("ai.chains.crowd_simulation")
 
 LOOKBACK_DAYS = 40          # enough closes for RSI(14) and the vol regime
+# Key order of the market and sentiment blocks as the personas receive them. JSONB
+# reorders object keys, so a rebuild from crowd_runs.payload restores this order.
+MARKET_KEYS: tuple[str, ...] = (
+    "date", "close", "price_change_24h_pct", "price_change_7d_pct", "rsi", "volatility", "vol_regime",
+)
+SENTIMENT_KEYS: tuple[str, ...] = ("overall", "trader", "bitcoin", "fed", "politics")
 HEADLINE_CHARS = 160
 WHALE = FinancialPersonalityType.WHALE_ACCUMULATOR.value
 
@@ -215,13 +224,75 @@ def market_block(day: date, prices: list[DailyPrice]) -> tuple[dict, float] | No
 
 def sentiment_block(row: DailySentiment | None) -> dict:
     if row is None:
-        return {"overall": None, "trader": None, "bitcoin": None, "fed": None, "politics": None}
+        return dict.fromkeys(SENTIMENT_KEYS)
     return {
         "overall": row.overall_sentiment,
         "trader": row.trader_sentiment,
         "bitcoin": row.bitcoin_sentiment,
         "fed": row.fed_sentiment,
         "politics": row.politics_sentiment,
+    }
+
+
+def _in_order(stored: dict, keys: tuple[str, ...]) -> dict:
+    """``stored`` with ``keys`` first in that order, then anything else as stored."""
+    return {**{k: stored[k] for k in keys if k in stored}, **{k: v for k, v in stored.items() if k not in keys}}
+
+
+# ── the checklist audit (plan 019 stage 0; pure) ─────────────────────────────
+
+def audit_day(
+    record: CrowdRunRecord,
+    personas: list[Persona],
+    day_records: list[PersonaDayRecord],
+    payloads: dict[str, dict],
+    version: str = CURRENT_RULE_VERSION,
+) -> CrowdRunAudit:
+    """Check every decision against the fixed rule table on the exact payload the
+    person saw, and count who could trade at all. No model, no I/O."""
+    by_code = {p.persona_code: p for p in personas}
+    items = []
+    cash = equity = 0.0
+    for d in day_records:
+        persona = by_code[d.persona_code]
+        spec = personal_spec(ARCHETYPE_SPECS[persona.archetype], persona.traits)
+        can_buy, can_sell = order_capacity(d.state_before, spec, record.close)
+        cash += d.state_before.cash_usd
+        equity += d.state_before.cash_usd + d.state_before.btc_units * record.close
+        items.append(
+            audit_decision(
+                d.persona_code, d.archetype, d.model, payloads[d.persona_code],
+                d.decision.trigger, d.decision.action, d.decision.is_fallback,
+                can_buy, can_sell, version,
+            )
+        )
+    return audit_run(
+        record.run_id, record.population_id, record.symbol, record.simulation_date,
+        items, cash, equity, version,
+    )
+
+
+def rebuild_payloads(
+    record: CrowdRunRecord,
+    personas: list[Persona],
+    day_records: list[PersonaDayRecord],
+    yesterday: dict[str, PersonaDayRecord],
+    digest: dict[str, str | None] | None,
+) -> dict[str, dict]:
+    """The inputs a stored run's people saw, rebuilt from stored rows: wallet before,
+    the run's market and sentiment, the stored paper, and social signals from the
+    previous run. Used to audit runs stored before the audit existed; comparing
+    ``sha256(build_persona_user_prompt(...))`` with ``input_hash`` says whether the
+    rebuild is byte-identical (traits added later, e.g. by plan 018, change it)."""
+    by_code = {p.persona_code: p for p in personas}
+    market = _in_order(record.payload.get("market") or {}, MARKET_KEYS)
+    sentiment = _in_order(record.payload.get("sentiment") or {}, SENTIMENT_KEYS)
+    return {
+        d.persona_code: build_persona_payload(
+            by_code[d.persona_code], d.state_before, market, sentiment, digest,
+            social_for(by_code[d.persona_code], yesterday, by_code),
+        )
+        for d in day_records
     }
 
 
@@ -574,6 +645,17 @@ async def run_crowd_day(
     except Exception as exc:  # noqa: BLE001 - the calls are already paid for
         logger.warning("crowd_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
         return record.model_copy(update={"warnings": warnings + [f"NOT STORED: {exc!r}"]})
+
+    # Plan 019 stage 0: derived, so it is written after the run and never sinks it.
+    try:
+        audit = audit_day(record, personas, day_records, payloads)
+        await store.upsert_crowd_run_audit(audit)
+        logger.info(
+            "crowd_audit_done date=%s rule=%s match=%s/%s can_buy=%d can_sell=%d",
+            day, audit.rule_version, audit.n_match, audit.n_evaluated, audit.n_can_buy, audit.n_can_sell,
+        )
+    except Exception as exc:  # noqa: BLE001 - the run is stored; the audit can be backfilled
+        logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     logger.info(
         "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d fallback=%d cost=$%.4f",

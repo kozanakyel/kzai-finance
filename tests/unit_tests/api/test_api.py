@@ -18,6 +18,7 @@ from api import main as api_main
 from api.main import create_app
 from core.config import settings as settings_module
 from core.domain.crowd import (
+    CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
     MarketMakerBook,
@@ -26,6 +27,7 @@ from core.domain.crowd import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaOrder,
+    PersonaRuleAudit,
     PersonaState,
 )
 from core.domain.entities import DailyNewspaper, DailyPrice
@@ -73,6 +75,14 @@ class FakeStore:
                          Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b",
                                  model_provider="groq", model="gpt-oss-20b", initial_cash_usd=100)]
         self.calls = 0
+        self.audit_error = False
+        self.audits = [CrowdRunAudit(
+            run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, rule_version="018",
+            n_people=2, n_evaluated=2, n_match=2, match_share=1.0, n_can_buy=2, n_can_sell=1, cash_share=0.9,
+            items=[PersonaRuleAudit(persona_code="A-01", archetype="a", llm_action=OrderSide.BUY,
+                                    llm_trigger="momentum_chase", rule_trigger="momentum_chase",
+                                    rule_action=OrderSide.BUY, match=True)],
+        )]
 
     async def fetch_all_crowd_runs(self, population_id, symbol):
         self.calls += 1
@@ -96,6 +106,11 @@ class FakeStore:
 
     async def fetch_latest_persona_states(self, population_id, symbol, before):
         return {"A-01": self.days[2], "B-01": self.days[3]}
+
+    async def fetch_crowd_run_audits(self, population_id, symbol, start, end):
+        if self.audit_error:
+            raise RuntimeError("relation crowd_run_audits does not exist")
+        return [a for a in self.audits if start <= a.simulation_date <= end]
 
     async def fetch_newspapers(self, symbol, start, end):
         if start <= D2 <= end:
@@ -213,3 +228,16 @@ def test_api_imports_no_streamlit_or_model_clients():
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
         assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.chains", "ai.agents", "infra.llm", "openai", "groq"))], lines
+
+
+def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
+    body = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    assert body["rule_check"]["match_share"] == 1.0 and "items" not in body["rule_check"]
+    assert body["rule_check"]["summary"].startswith("rule table reproduces 2/2 decisions")
+    people = {p["code"]: p for p in body["people"]}
+    assert people["A-01"]["rule_trigger"] == "momentum_chase" and people["A-01"]["rule_match"] is True
+    assert people["B-01"]["rule_match"] is None
+
+    client.store.audit_error = True
+    other = client.get("/crowd/days/2026-09-17", headers=AUTH).json()
+    assert other["rule_check"] is None and len(other["people"]) == 2
