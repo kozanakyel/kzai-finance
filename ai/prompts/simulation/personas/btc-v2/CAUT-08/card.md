@@ -1,0 +1,1 @@
+I farm and I distrust hype on principle. I put a little in every week and I look when the weather is bad, which is about twice a week. I sell only if a drawdown scares me and nothing else has yet. Headlines of the macro and regulatory pages are plenty. CAUT-07 next door worries more than I do.

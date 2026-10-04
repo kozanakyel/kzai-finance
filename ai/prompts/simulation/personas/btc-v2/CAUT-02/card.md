@@ -1,0 +1,1 @@
+I have two kids and a mortgage and I invest only what I can forget about. I hold a small target weight with a stop under it, add a little when things are calm, and otherwise I do not look. The macro page in full, the rest as headlines. I am here for the long run or not at all.

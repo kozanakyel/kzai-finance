@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -12,7 +14,7 @@ from openai import AsyncOpenAI, NOT_GIVEN
 from core.config.settings import settings
 from core.exceptions.errors import ExternalAPIError
 from core.llm.enums import OpenAIModelEnums
-from core.llm.interfaces import IChatCompletionModel
+from core.llm.interfaces import IChatCompletionModel, ToolTurn
 from infra.libs.logger import get_logger
 
 logger = get_logger("infra.llm.openai")
@@ -149,6 +151,52 @@ class OpenAIService(IChatCompletionModel):
                 f"reasoning before any output was produced — raise max_tokens."
             )
         return content
+
+    async def create_tool_turn(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        model: str | None = None,
+        max_tokens: int = 8192,
+        response_format: Any | None = None,
+        temperature: float = 0.7,
+        reasoning_effort: str | None = None,
+    ) -> ToolTurn:
+        """Plan 019 stage 4: one chat-completions turn with function tools over a transcript."""
+        resolved_model = model or self.default_model
+        effort_kw = (
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort and self._is_gpt5_family(resolved_model)
+            else {}
+        )
+        response = await self.client.chat.completions.create(
+            model=resolved_model,
+            messages=messages,
+            tools=tools if tools else NOT_GIVEN,
+            tool_choice="auto" if tools else NOT_GIVEN,
+            max_completion_tokens=max_tokens,
+            response_format=response_format if response_format is not None else NOT_GIVEN,
+            temperature=self._resolve_chat_temperature(resolved_model, temperature),
+            **effort_kw,
+        )
+        self._usage = self._normalize_usage(getattr(response, "usage", None))
+        choice = response.choices[0]
+        message = choice.message
+        calls = []
+        for tc in getattr(message, "tool_calls", None) or []:
+            try:
+                arguments = json.loads(tc.function.arguments or "{}")
+            except json.JSONDecodeError:
+                arguments = {"_raw": tc.function.arguments}
+            calls.append({"id": tc.id, "name": tc.function.name, "arguments": arguments})
+        assistant = {"role": "assistant", "content": message.content or ""}
+        if calls:
+            assistant["tool_calls"] = [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"], ensure_ascii=False)}}
+                for c in calls
+            ]
+        return ToolTurn(content=(message.content or "").strip(), tool_calls=calls,
+                        finish_reason=choice.finish_reason or "stop", assistant_message=assistant)
 
     async def create_response(
         self,

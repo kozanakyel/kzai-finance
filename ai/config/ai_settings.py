@@ -104,6 +104,19 @@ class AISettings(BaseModel):
         )
     )
 
+    # Plan 019 stage 1: drafts a new person's card and voice from their persona.yaml.
+    # One call per person, once; a human reviews the folder before it is synced.
+    PERSONA_ONBOARD_CONFIG: LLMModelServiceConfig = Field(
+        default_factory=lambda: LLMModelServiceConfig(
+            service=_make_openai(),
+            system_prompt="",  # the layered stack is assembled per person by the CLI
+            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            max_tokens=MIN_COMPLETION_TOKENS,
+            response_format={"type": "json_object"},
+            reasoning_effort="low",
+        )
+    )
+
     # ── Plan 015: persona model pool ─────────────────────────────────────────
     # Each persona is pinned to one pool entry (its `model_key`). Configs are minted
     # per agent by `persona_config()` so token usage is read per instance, not off

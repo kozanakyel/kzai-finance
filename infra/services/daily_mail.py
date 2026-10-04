@@ -93,6 +93,51 @@ def _rule_check(audit: CrowdRunAudit | None) -> str:
     return audit.summary() if audit is not None else "not computed for this run"
 
 
+def _reflex_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 2: orders no model placed, and the cash that arrived today."""
+    fills = list(record.payload.get("reflex_fills") or [])
+    if not fills and not record.deposits_usd:
+        return "no standing order fired · no deposits"
+    names = ", ".join(f"{f['code']} {f['name']} {_usd_signed(f['usd'])}" for f in fills[:6])
+    more = f" (+{len(fills) - 6} more)" if len(fills) > 6 else ""
+    return (
+        f"{record.n_reflex_orders} standing-order fill(s)"
+        + (f": {names}{more}" if names else "")
+        + f" · deposits {_usd(record.deposits_usd)}"
+    )
+
+
+def _posts_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 5: the day's first posts, quoted; words never move the numbers."""
+    posts = list(record.payload.get("top_posts") or [])
+    if not posts:
+        return "no posts today" if record.payload.get("n_messages") is not None else "n/a"
+    return " · ".join(f"{p['code']} ({p['round']}): \"{p['text']}\"" for p in posts[:3])
+
+
+def _belief_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 3/7: what the awake people thought, beside what their money did.
+    A run before judgement has no belief block and says so."""
+    belief = record.payload.get("belief") or {}
+    if not belief:
+        return "n/a (checklist population)"
+    bal = f"{record.belief_balance:+.2f}" if record.belief_balance is not None else "n/a"
+    line = (
+        f"balance {bal} · bullish/bearish/unclear/no read {belief.get('heads_bullish', 0)}/{belief.get('heads_bearish', 0)}/"
+        f"{belief.get('heads_unclear', 0)}/{belief.get('heads_no_read', 0)}"
+    )
+    if record.pent_up_buy_usd is not None and record.pent_up_sell_usd is not None:
+        line += f" · pent-up buy {_usd(record.pent_up_buy_usd)} sell {_usd(record.pent_up_sell_usd)}"
+    n_beliefs = record.payload.get("n_beliefs")
+    if n_beliefs:
+        line += f" · {n_beliefs} beliefs rewritten tonight (Sunday reflection)"
+    return line
+
+
+def _subtype_rows(record: CrowdRunRecord) -> list[dict]:
+    return list(record.payload.get("subtype_cohort_flows") or [])
+
+
 def compose_daily_mail(
     day: date,
     symbol: str,
@@ -123,6 +168,7 @@ def compose_daily_mail(
         subject = (
             f"{'WARN · ' if warn else ''}KZAI {symbol} {day} · {record.verdict.upper()} · "
             f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold}"
+            + (f"/asleep {record.heads_asleep}" if record.heads_asleep else "")
         )
         if record.trap_side != "none":
             subject += f" · {record.trap_side.replace('_', ' ')}"
@@ -144,10 +190,14 @@ def compose_daily_mail(
             f"Net flow {_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · "
             f"gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%",
             f"Heads buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · "
+            f"asleep {record.heads_asleep} · "
             f"herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · "
             f"capital {record.capital_herding if record.capital_herding is not None else 'n/a'} · "
             f"crowd equity {_usd(record.crowd_equity_usd)}",
             f"Rule check: {_rule_check(audit)}",
+            f"Reflexes: {_reflex_line(record)}",
+            f"Belief: {_belief_line(record)}",
+            f"Said: {_posts_line(record)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
@@ -165,6 +215,13 @@ def compose_daily_mail(
                 lines.append(
                     f"  {c['archetype']:<22} n {c['n']:>2}  buy/sell/hold {c['buys']}/{c['sells']}/{c['holds']}  "
                     f"buy {_usd(c['buy_usd'])}  sell {_usd(c['sell_usd'])}  net {_usd_signed(c['net_usd'])}"
+                )
+        if _subtype_rows(record):
+            lines.append("Net flow by sub-type:")
+            for c in _subtype_rows(record):
+                lines.append(
+                    f"  {c['subtype']:<22} n {c['n']:>2}  buy/sell/hold {c['buys']}/{c['sells']}/{c['holds']}  "
+                    f"net {_usd_signed(c['net_usd'])}"
                 )
         lines.append(
             f"Calls {record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"
@@ -221,6 +278,9 @@ def compose_daily_mail(
             ("Net flow", f"{_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
             ("Rule check", _rule_check(audit)),
+            ("Reflexes", _reflex_line(record)),
+            ("Belief", _belief_line(record)),
+            ("Said", _posts_line(record)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
             ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),
@@ -256,6 +316,19 @@ def compose_daily_mail(
                     f'<td style="padding:2px 10px">{c["buys"]}/{c["sells"]}/{c["holds"]}</td>'
                     f'<td style="padding:2px 10px;text-align:right">{_usd(c["buy_usd"])}</td>'
                     f'<td style="padding:2px 10px;text-align:right">{_usd(c["sell_usd"])}</td>'
+                    f'<td style="padding:2px 0 2px 10px;text-align:right;color:{net_color}"><b>{_usd_signed(c["net_usd"])}</b></td></tr>'
+                )
+            parts.append("</table>")
+        if _subtype_rows(record):
+            parts.append('<p style="margin:12px 0 4px;color:#6b7280;font-size:13px">Net flow by sub-type</p>')
+            parts.append('<table style="border-collapse:collapse;font-size:13px;width:100%">'
+                         '<tr style="color:#6b7280"><td style="padding:2px 10px 2px 0">sub-type</td><td style="padding:2px 10px">buy/sell/hold</td>'
+                         '<td style="padding:2px 0 2px 10px;text-align:right">net</td></tr>')
+            for c in _subtype_rows(record):
+                net_color = "#1e8e4e" if c["net_usd"] > 0 else "#c0392b" if c["net_usd"] < 0 else "#6b7280"
+                parts.append(
+                    f'<tr><td style="padding:2px 10px 2px 0">{e(str(c["subtype"]).replace("_", " "))} <span style="color:#9ca3af">n {c["n"]}</span></td>'
+                    f'<td style="padding:2px 10px">{c["buys"]}/{c["sells"]}/{c["holds"]}</td>'
                     f'<td style="padding:2px 0 2px 10px;text-align:right;color:{net_color}"><b>{_usd_signed(c["net_usd"])}</b></td></tr>'
                 )
             parts.append("</table>")

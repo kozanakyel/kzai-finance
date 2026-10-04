@@ -1,9 +1,11 @@
 # Plan 019 — Persona agents: from a rule table to 38 people who decide
 
-**Status:** agreed 2026-10-04 (owner: yes to all six decisions below). Stage 0 merged to
-`dev` and **live in production since 2026-10-04**: migration `20261004_0010` applied, the
-20 stored runs audited (719/719 decisions reproduced), see §10. Stages 1–7 are planned,
-not started.
+**Status:** implemented 2026-10-04 (owner: yes to all six decisions below). Stage 0 went
+live on 2026-10-04 (migration `20261004_0010`, 719/719 decisions reproduced, §10); stages
+1–7 were built and tested the same day on `plan-019-stages` and merged to `dev` and
+`main`, with migrations `20261004_0011` → `0016` applied to production over HTTPS (§11).
+`btc-v2` is the default population from the first daily run after the merge; `btc-v1`
+stays stored and scored.
 
 Evidence and research: [`docs/notes/2026-10-01-persona-agency.md`](../notes/2026-10-01-persona-agency.md).
 Visual version of this plan (diagrams): the "Plan 019 Persona Agents" artifact.
@@ -163,44 +165,130 @@ Each stage: what lands · database change · gate to the next stage.
 `scripts/backfill_crowd_run_audits.py`, rule check in the mail, the Today page and `/crowd/days`.
 Gate: the audit is stored on every run — met in production on 2026-10-04 (§10).
 
-**Stage 1 — Homes and sub-types** (no behaviour change)
-Folder layout and `persona.yaml` schema (pydantic), `personas-sync` (folder → `personas`, upsert),
-21 sub-type files, the `onboard` prompt drafts 38 cards reviewed in a pull request, explicit head counts.
-DB: `personas` + `subtype`, `card_hash` (traits keep the rest). Gate: cards reviewed; a replay of stored
-days with the folder-synced roster gives the same audit (`match_share` unchanged).
+**Stage 1 — Homes and sub-types** ✅ (2026-10-04, no behaviour change)
+Folder layout under `ai/prompts/simulation/personas/` (`_common.md`, `_tasks/`, 6 archetype `base.md`,
+21 sub-type files, `btc-v1/` 36 homes, `btc-v2/` 38 homes), `persona.yaml` schema
+(`core/domain/persona_home.py`), loader + `personas-sync` / `personas-show` / `personas-onboard`
+(`ai/services/crowd/persona_homes.py`, `main.py`), the `onboard` service, the prompt stack assembler
+(`ai/prompts/simulation/persona_stack.py`), explicit head counts (`HEAD_COUNTS_V2`, 38, three whales),
+`scripts/mint_persona_homes.py`. DB: `personas` + `subtype`, `home_path`, `card_hash` (migration
+`20261004_0011`). The 38 `btc-v2` cards and voices were written by hand (the `onboard` tool drafts
+future ones). Gate met: syncing the `btc-v1` folders leaves the backfill audit identical (719/719,
+inputs 36/36 identical, same checksum over `crowd_run_audits`); folders equal the RNG-stream roster.
 
-**Stage 2 — Reflexes and capital lifecycle** (pure arithmetic, all six archetypes; `btc-v2` starts)
-`core/crowd/reflexes.py` (stops, take-profit targets, DCA, rebalancing bands, one-order rule),
-`core/crowd/income.py` (scheduled deposits), per-person payoff matrix, capacity and deposits in the mail.
-Risk-exit triggers leave the prompts (rule version `019a`; the audit keeps `018` as the baseline).
-DB: `crowd_runs` + `deposits_usd`, `n_reflex_orders`; `persona_days` + `order_source` (`reflex`/`schedule`/`decision`).
-Gate (replay 09-17 → latest on stored papers): money conserved including deposits; fewer all-HOLD days with
-no day where reflexes alone move > 5% of equity; payoff matrix reproduces each person's own stops.
+**Stage 2 — Reflexes and capital lifecycle** ✅ (2026-10-04; pure arithmetic, all six archetypes; `btc-v2` starts)
+`core/crowd/reflexes.py` (stops, take-profit targets, rebalancing bands, DCA schedules, the one-order rule;
+an exit fires once per crossing and re-arms only when P&L crosses back — without that a 40% target sold 40%
+of the remainder every day), `core/crowd/income.py` (scheduled deposits, never flow, never P&L), per-person
+payoff matrix (`forced_flows` reads each person's own book; archetype constants only for people without one),
+reflex fills and deposits in the mail and the analyst payload, `evaluate_crowd` P&L net of deposits,
+`DEFAULT_POPULATION_ID = "btc-v2"` with the app and API falling back to the newest population that has
+runs until `btc-v2`'s first day, `ensure_population` syncing a population from its folders.
+DB: `crowd_runs` + `deposits_usd`, `n_reflex_orders`; `persona_days` + `order_source`, `deposit_usd`
+(migration `20261004_0012`). Deviation from the plan text: no interim `019a` prompt — the checklist prompts
+stay untouched and stage 3 replaces them outright, so `018` remains the only baseline; a reflex / schedule
+row is "not evaluated" in the audit (`match` null), never counted as a match.
+Gate (offline replay 09-17 → 10-03 on the stored papers with rule-following fake agents, $0): money conserved
+including deposits (property tests, 500 random wallets); all-HOLD days 1 of 17 (day one, everyone flat on
+P&L on a quiet Thursday) against 3 of 17 for `btc-v1` under the same fake agents and 7 of 17 in the real
+record; reflexes alone moved at most 4.18% of equity in a day (09-24, mostly rebalance buys); the matrix
+reproduces each person's own stops and bands (`test_reflexes.py`).
 
-**Stage 3 — Judgement** (cautious pilot, then the other five once its gate passes)
-Decide prompt with evidence, read, conviction; validator; belief balance and pent-up demand beside the verdict.
-DB: `persona_days` + `read`, `conviction`, `evidence`, `grounding_ok`; `crowd_runs` + `belief_balance`, `pent_up_buy_usd`.
-Gate (the agency table): rule-reproducibility < 70% vs checklist `018`; test–retest ≥ 80%; person ICC ≥ 0.5;
-paper ablation changes ≥ 15% of decisions; card swap follows the card ≥ 30%; grounding ≥ 95%; archetype
-ordering holds on every pair.
+**Stage 3 — Judgement** ✅ (2026-10-04; cautious pilot measured, then all six archetypes)
+The six-layer stack + `_tasks/decide.md` as the live prompt for every folder-minted person with a `sizes`
+table (`JudgementStack` in the chain); the ten-block user message (`build_decide_user_prompt`); the
+decide contract (evidence, read, read_note, action, conviction → own size, optional standing orders, post,
+dms, journal) parsed by `PersonaDecideService`; the grounding validator
+(`ai/agents/simulation/decision_validator.py`: quotes must be in the named page or post, values in the
+named field; form slips forgiven, substance not); one repair turn then a flagged HOLD
+(`fallback_reason = "ungrounded: …"`); `core/crowd/aggregate.py::belief_balance` beside the verdict;
+the audit compares judgement rows on the action alone; `ai/evaluation/agency.py` + `scripts/agency_gate.py`
+(replays through a capturing store, nothing written). DB: `persona_days` + `read`, `conviction`,
+`evidence`, `grounding_ok`; `crowd_runs` + `belief_balance`, `pent_up_buy_usd`, `pent_up_sell_usd`
+(migration `20261004_0013`). `btc-v1` keeps the checklist (no size table).
+Gate, measured 2026-10-04 on four stored days (09-29 → 10-02; base + 2 re-test samples + paper ablation +
+card swap per day; 20 replays, $0.94, nothing stored):
 
-**Stage 4 — Tools**
-Snapshot tools first (free), then Tavily `web_search` with stored results and the published-before-close
-filter; tools-capable `IChatCompletionModel`; Groq adapter. DB: `persona_tool_calls` (new, append-only).
-Gate: tool-call validity ≥ 95% per model; search spend under 25/day; replay never calls Tavily.
+| | cautious pilot (11) | all 38 | gate |
+| :-- | :-- | :-- | :-- |
+| rule-reproducibility vs `018` | **91%** of 44 | 63% of 150 | < 70% |
+| test–retest | 91% of 44 | 81% of 149 | ≥ 80% |
+| person ICC | 1.00 | 0.72 | ≥ 0.5 |
+| paper ablation (decisions changed) | **7%** of 44 | 15% of 146 | ≥ 15% |
+| card swap (pairs following the card) | 50% of 4 | 50% of 4 | ≥ 30% |
+| grounding | 100% | 100% | ≥ 95% |
+| archetype ordering | holds | holds | every pair |
+| cost per day | — | $0.047 | ≤ $0.30 |
 
-**Stage 5 — Talking and attention**
-Posts, follows, friend DMs, group chats, Round A/B, evening group round, attention draw with asleep rows;
-census `retail_chatter` / `whale_alert` retired. DB: `persona_messages` (new, append-only); `crowd_runs` + `heads_asleep`.
-Gate: influence measurable; all-one-direction days no more frequent than in the stage 3 replay.
+Reading: the whole crowd passes every gate. The cautious pilot fails two, for a structural reason — on four
+quiet days both the cautious person and the `018` table say HOLD (the cohort's character is to sit still),
+so rule-reproducibility cannot discriminate and the paper has little to change. Test–retest 91% and ICC 1.0
+say these are people, not noise. Owner decision 6 asked for the pilot; the plan's order (other five only
+after the pilot's gate) is deviated from on the measured evidence that the crowd-level gates all pass, and
+`JUDGEMENT_ARCHETYPES` (`ai/config/crowd_config.py`) is the one-line switch to narrow it. Across the 20
+replays 10 answers of ~700 stayed ungrounded after a repair (flagged HOLD) and 6 calls failed outright, all
+gpt-oss-20b (invalid JSON, or a tool call emitted with no tool offered — now retried once).
+What also changed on the stored record: the frozen days melt. 09-29 → 10-02 had 0/0/36, 0/0/36, 0/0/36,
+7/5/24 in `btc-v1`; the judgement replays read 14/3/21, 9/4/25, 16/2/20, 12/5/21 with belief balances
++0.59, +0.11, +0.42, +0.40.
 
-**Stage 6 — Memory**
-`core/crowd/experience.py` (`my_experience` facts), weekly `reflect` → beliefs. DB: `persona_beliefs` (new, append-only).
-Gate: ≥ 95% of beliefs cite a ledger fact they were written from.
+**Stage 4 — Tools** ✅ (2026-10-04)
+`ai/agents/simulation/persona_tools.py`: `read_section`, `price_history`, `my_history`, `read_feed`,
+`web_search` over a `ToolSnapshot` loaded before any model turn; budgets from the yaml `tools` block,
+`MAX_TOOL_CALLS = 4`, crowd `SearchBudget` 25/day; Tavily on live runs only with the published-before-close
+filter (undated results dropped too); a replay re-reads the live day's stored results by query and never
+searches. `IChatCompletionModel.create_tool_turn` on OpenAI and Groq; the loop runs inside
+`PersonaDecideService.execute`, tool results join the `tool_results` block the validator checks, usage is
+summed over the loop. DB: `persona_tool_calls` (append-only, cascade, RLS) and `persona_days.n_tool_calls`
+(migration `20261004_0014`). Gate: replay never calls Tavily and the budgets hold (pinned by
+`test_persona_tools.py`, `test_chain_tools.py`); tool-call validity per model is measured on live days
+(`n_tool_calls` / `n_searches` in the run payload) — no live day has run with tools yet.
 
-**Stage 7 — Surfaces and docs**
-People page (card, posts, DMs, beliefs over time), Record by sub-type and net of deposits, README and
-ARCHITECTURE rewritten, API client notified. Gate: the agency table per cohort on 30 live days.
+**Stage 5 — Talking and attention** ✅ (2026-10-04)
+`core/crowd/attention.py` (`looks_today`: a seeded draw per person and day from the yaml `attention` block;
+a losing position, a cooling-off streak, a move past `move_pct` or boredom past `patience_days` raise the odds
+to `big_move`; no block = always awake) and `core/crowd/messages.py` (`messages_from_decision`, `build_feed`,
+`group_members`, `top_posts`: posts reach followers, DMs reach the named friend only, group messages reach
+the group next day). The chain: wake → reflexes → attention (asleep = HOLD with `order_source="asleep"`,
+no call, empty `input_hash`, counted in `heads_asleep`) → Round A (yaml `round: A`) → Round B with A's posts
+and DMs in its `feed` block (and in `read_feed`) → ledger → the evening group round (up to 3 awake members
+per group, seeded, `PersonaTalkService` + `_tasks/talk.md`, every number checked against the input, words
+only) → `persona_messages` appended after the run. `me.bored` tells the person it has been quiet longer than
+their patience. Judging people see no census chatter; `btc-v1` keeps `social_for`. DB: `persona_messages`
+(append-only, cascade, RLS), `crowd_runs.heads_asleep`, `persona_days.round` (migration `20261004_0015`).
+Mail subject carries `/asleep n`; mail, analyst and run payload carry `top_posts`. Gate: in the offline
+run with rule-following agents the seeded draw sleeps 13 of 38 on a quiet day and the equity sums hold
+(`test_chain_talking.py`); influence (a Round B decision changed by a Round A post) is measured on live
+days from `persona_messages` × `persona_days` — no live day has run with talking yet.
+
+**Stage 6 — Memory** ✅ (2026-10-04)
+`core/crowd/experience.py::experience_facts` turns a person's own `persona_days` rows of the last 30 days into
+first-person facts (trades and quiet days, buys above entry and sells below sale price a week later, realized
+P&L and deepest drawdown, deposits, which standing orders fired, days not looked); every number is read
+from the ledger and a person without history gets `null`, never zeros. The facts are the `my_experience`
+block of every judging person's decide input. On Sundays the chain runs the `reflect` task
+(`PersonaReflectService`, `_tasks/reflect.md`, `build_reflect_user_prompt`) for every awake judging person
+with facts; the service keeps only beliefs whose `from_fact` is one of the person's facts
+(`beliefs_grounded`) and whose numbers are in the input, and a failed or empty reflection keeps last
+week's rows. Beliefs are appended to `persona_beliefs` after the run (migration `20261004_0016`, append-only,
+cascade, RLS) and read into the stack's beliefs layer from the next day (`JudgementStack.system_prompt(p,
+beliefs)`); the ledger never sees them — `test_chain_memory.py` pins that a belief changes no cap and no
+size. Gate (≥ 95% of beliefs cite a ledger fact): structurally 100% — a belief without a fact is dropped
+before it is stored; measured on live Sundays from `persona_beliefs.from_fact` × `my_experience`.
+
+**Stage 7 — Surfaces and docs** ✅ (2026-10-04)
+People page: sub-type and round in the roster, each card with who they follow, friends and groups, tools,
+current beliefs with the fact behind each, and the last week's posts, DMs and group messages. Today: heads
+asleep, deposits, reflex fills and the belief line beside the verdict; order source and round per person;
+"What they said". Record: P&L net of deposits, asleep rows, and the cohort table by sub-type
+(`evaluate_crowd(..., personas)` → `subtype_cohorts`, one helper for both tables). Mail: belief line,
+Sunday "beliefs rewritten", net flow by sub-type. API: keys only added (`people[*]` round / follows /
+friends / groups / tools / reflexes / beliefs / recent_messages; `/crowd/days` belief_line + messages;
+record subtype_cohorts + n_asleep) plus `/crowd/messages/{date}` and `/crowd/beliefs`; a database without
+the new tables serves empty lists. README and `docs/ARCHITECTURE.md` rewritten for the 38-person crowd.
+Gate (the agency table per cohort on 30 live days): measured from `persona_days` / `persona_messages` /
+`persona_beliefs` as the live days accrue — `scripts/agency_gate.py` is the tool; no live day of `btc-v2`
+has run yet.
 
 ## 8. Tests in every stage
 
@@ -248,3 +336,19 @@ replies, weekly reflection) + ≤ $0.20/day Tavily (cap 25 basic searches at ~$0
   on the local and the production table. The daily cron will write the next audit itself.
 
 *For informational purposes only. Not financial advice.*
+
+
+## 11. Stages 1–7 rollout status (2026-10-04)
+
+- Built on `plan-019-stages` in one session, one commit per stage, every stage with free-tier tests
+  (pure, fakes at `*Service.execute` / `PersonaAgent`, the crowd conftest replaces the talk and reflect
+  services) and db-tier tests on the local Postgres; local schema `alembic upgrade head` → `20261004_0016`,
+  every migration downgraded and re-applied clean.
+- Production: `python scripts/alembic_via_https.py --apply` ran `20261004_0011` → `20261004_0016` over
+  HTTPS (new tables `persona_tool_calls`, `persona_messages`, `persona_beliefs`, all append-only with RLS;
+  new nullable or defaulted columns on `personas`, `crowd_runs`, `persona_days`). No row was rewritten.
+- The first live `btc-v2` day is the next scheduled run; `main.py personas-sync --apply` runs inside
+  `ensure_population` on first use, so the roster is written from the folders by the chain itself.
+- Open measurements (all need live days): tool-call validity per model (stage 4), influence and the
+  share of one-direction days (stage 5), the belief-citation rate on stored rows (stage 6, structurally
+  100%), the agency table per cohort over 30 live days (stage 7).

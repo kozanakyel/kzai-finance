@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
+from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage, PersonaToolCall
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine
@@ -158,6 +158,13 @@ class DataStore(IDataStore):
             assert uow.personas is not None
             await uow.personas.upsert_many(items)
 
+    async def list_populations(self, symbol: str) -> list[str]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.personas is not None
+            rows = await uow.personas.list_populations(symbol)
+        return rows
+
     async def append_crowd_run(
         self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
     ) -> None:
@@ -223,4 +230,69 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_audits(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── Plan 019 stage 4: tool calls ────────────────────────────────────────
+
+    async def append_persona_tool_calls(self, calls: Iterable[PersonaToolCall]) -> None:
+        await self._ensure_initialized()
+        items = list(calls)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_tool_calls(items)
+
+    async def fetch_persona_tool_calls(self, population_id: str, symbol: str, day: date) -> list[PersonaToolCall]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_tool_calls(population_id, symbol, day)
+        return rows
+
+    # ── Plan 019 stage 5: messages ──────────────────────────────────────────
+
+    async def append_persona_messages(self, messages: Iterable[PersonaMessage]) -> None:
+        await self._ensure_initialized()
+        items = list(messages)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_messages(items)
+
+    async def fetch_persona_messages(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaMessage]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── Plan 019 stage 6: beliefs ───────────────────────────────────────────
+
+    async def append_persona_beliefs(self, beliefs: Iterable[PersonaBelief]) -> None:
+        await self._ensure_initialized()
+        items = list(beliefs)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_beliefs(items)
+
+    async def fetch_latest_persona_beliefs(self, population_id: str, symbol: str) -> dict[str, list[PersonaBelief]]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_latest_beliefs(population_id, symbol)
+        return rows
+
+    async def fetch_persona_beliefs(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaBelief]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_beliefs(population_id, symbol, start_date, end_date)
         return rows

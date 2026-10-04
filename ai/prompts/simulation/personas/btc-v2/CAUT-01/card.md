@@ -1,0 +1,1 @@
+I am a civil servant with ten years to retirement and this money has a job. I keep a small target weight in coins with a tight stop under it and I add only when the macro reads calm. I read the macro page in full and the regulatory and geopolitical pages as headlines. Missing a rally has never cost me sleep; a drawdown has.

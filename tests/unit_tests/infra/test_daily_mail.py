@@ -52,6 +52,18 @@ def test_result_subject_carries_verdict_heads_and_trap_side():
     assert "~$295.98M" in mail.html and "shorts exposed" in mail.html
 
 
+def test_asleep_heads_and_posts_are_in_the_subject_and_the_body():
+    """Plan 019 stage 5: who did not look is counted, never hidden; the day's words are quoted."""
+    record = _record(heads_asleep=13, heads_hold=23, payload={**_record().payload, "n_messages": 2,
+                     "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Adding. Don't fade this."}]})
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
+    assert "buy/sell/hold 0/0/23/asleep 13 · shorts exposed" in mail.subject
+    assert "asleep 13" in mail.text and "Said: FOMO-03 (A): \"Adding. Don't fade this.\"" in mail.text
+    assert "Adding. Don&#x27;t fade this." in mail.html or "Adding. Don't fade this." in mail.html
+    quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
+    assert "/asleep" not in quiet.subject and "Said: n/a" in quiet.text, "a run before stage 5 says n/a, not silence"
+
+
 def test_verdict_line_prints_the_magnitude_not_the_margin_alone():
     neutral = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record(flow_ratio=0.002))
     assert "NEUTRAL · net flow +0.20% of equity · inside the ±1% margin" in neutral.text
@@ -106,6 +118,21 @@ async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
     assert await send_daily_mail(mail, ResendService(api_key="re_x")) is None
     monkeypatch.setattr(settings_module.settings, "daily_mail_to", "someone@example.org")
     assert await send_daily_mail(mail, ResendService(api_key="")) is None
+
+
+def test_reflex_fills_and_deposits_are_printed_as_what_they_are():
+    """Plan 019 stage 2: orders no model placed, and new cash, beside the heads."""
+    quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
+    assert "Reflexes: no standing order fired · no deposits" in quiet.text
+    rec = _record(n_reflex_orders=2, deposits_usd=1234.6, payload={
+        **_record().payload,
+        "reflex_fills": [{"code": "FOMO-03", "name": "take_profit", "source": "reflex", "side": "SELL", "usd": -4200.0},
+                         {"code": "METH-01", "name": "dca", "source": "schedule", "side": "BUY", "usd": 900.0}],
+    })
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec)
+    assert "Reflexes: 2 standing-order fill(s): FOMO-03 take_profit -$4,200, METH-01 dca +$900 · deposits $1,235" in mail.text
+    assert ">Reflexes</td>" in mail.html
+    assert mail.subject == quiet.subject, "reflexes never change the verdict line"
 
 
 def test_rule_check_sits_beside_the_heads_and_is_never_guessed():

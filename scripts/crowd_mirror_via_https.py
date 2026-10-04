@@ -10,8 +10,8 @@ Management API (one HTTPS request = one transaction):
     python scripts/crowd_mirror_via_https.py push-audits          # dry run: counts the rows it would upsert
     python scripts/crowd_mirror_via_https.py push-audits --apply  # local crowd_run_audits -> production
 
-``pull`` copies ``personas``, ``daily_newspapers``, ``crowd_runs`` and ``persona_days`` for one
-population and symbol. It is lossless: json/jsonb columns travel as text and are cast back
+``pull`` copies ``prices``, ``sentiments``, ``personas``, ``daily_newspapers``, ``crowd_runs`` and
+``persona_days`` for one population and symbol (so a replay can run locally). It is lossless: json/jsonb columns travel as text and are cast back
 locally, so numeric spelling (``1.10``) and key order match production byte for byte — the
 rebuilt persona inputs then hash-match ``persona_days.input_hash`` exactly as they would on
 production. ``--reset`` truncates the four local tables (and ``crowd_run_audits``) first;
@@ -37,7 +37,7 @@ import asyncpg
 import httpx
 
 MGMT_API = "https://api.supabase.com/v1/projects/{ref}/database/query"
-PULL_TABLES = ("personas", "daily_newspapers", "crowd_runs", "persona_days")
+PULL_TABLES = ("prices", "sentiments", "personas", "daily_newspapers", "crowd_runs", "persona_days")
 AUDIT_TABLE = "crowd_run_audits"
 AUDIT_KEYS = ("run_id", "rule_version")
 JSON_TYPES = ("json", "jsonb")
@@ -72,12 +72,19 @@ def _query(sql: str) -> list[dict]:
 
 
 async def _columns(conn: asyncpg.Connection, table: str) -> list[tuple[str, str]]:
+    """Local columns that production also has. A column the local schema gained from a
+    migration production has not run yet is left out, so it takes its local default."""
     rows = await conn.fetch(
         "select column_name, data_type from information_schema.columns "
         "where table_schema = 'public' and table_name = $1 order by ordinal_position",
         table,
     )
-    return [(r["column_name"], r["data_type"]) for r in rows]
+    remote = {
+        r["column_name"] for r in _query(
+            f"select column_name from information_schema.columns where table_schema = 'public' and table_name = '{table}'"
+        )
+    }
+    return [(r["column_name"], r["data_type"]) for r in rows if r["column_name"] in remote]
 
 
 def _select_as_text(cols: list[tuple[str, str]], table: str, where: str) -> str:
@@ -109,9 +116,13 @@ async def pull(population_id: str, symbol: str, reset: bool) -> int:
     conn = await asyncpg.connect(_local_dsn())
     try:
         if reset:
-            await conn.execute(f"truncate persona_days, {AUDIT_TABLE}, crowd_runs, daily_newspapers, personas")
+            await conn.execute(f"truncate persona_days, {AUDIT_TABLE}, crowd_runs, daily_newspapers, personas, prices, sentiments")
             print("local crowd tables truncated")
         cols = {t: await _columns(conn, t) for t in PULL_TABLES}
+
+        for table in ("prices", "sentiments"):   # the inputs a replay reads; small
+            n = await _load_local(conn, table, cols[table], _query(_select_as_text(cols[table], table, f"symbol = '{symbol}'")))
+            print(f"{table} +{n}")
 
         n = await _load_local(conn, "personas", cols["personas"],
                               _query(_select_as_text(cols["personas"], "personas", f"population_id = '{population_id}'")))

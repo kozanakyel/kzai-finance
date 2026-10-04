@@ -78,7 +78,7 @@ def _agent_factory(deviant: str | None = None):
     class _Agent:
         """Answers exactly what the rule table says; ``deviant`` buys regardless."""
 
-        def __init__(self, persona) -> None:
+        def __init__(self, persona, **kwargs) -> None:
             self.persona = persona
 
         async def run(self, payload):

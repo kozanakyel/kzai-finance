@@ -21,31 +21,34 @@ from app.components.ui import (
     zero_cost_footer,
 )
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     NARRATIVE_SECTIONS,
+    belief_line,
     crowd_day,
     crowd_days,
     get_crowd_runs,
+    messages_view,
     payoff_rows,
     persona_rows,
 )
 
+POPULATION = active_population()
 page_setup("Today", "📅")
 st.title("Today")
 st.caption("One stored day: what the crowd did, what the book absorbed, what the note said.")
 
-runs = get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+runs = get_crowd_runs(POPULATION, DEFAULT_SYMBOL)
 days = crowd_days(runs)
 if not days:
-    st.info(f"No crowd run stored yet for {DEFAULT_SYMBOL} / {DEFAULT_POPULATION}.")
+    st.info(f"No crowd run stored yet for {DEFAULT_SYMBOL} / {POPULATION}.")
     zero_cost_footer()
     st.stop()
 
 day = st.sidebar.selectbox("Day", days, index=0, format_func=lambda d: d.isoformat())
-st.sidebar.caption(f"{DEFAULT_SYMBOL} · population {DEFAULT_POPULATION} · {len(days)} stored days")
+st.sidebar.caption(f"{DEFAULT_SYMBOL} · population {POPULATION} · {len(days)} stored days")
 
-view = crowd_day(DEFAULT_POPULATION, DEFAULT_SYMBOL, day)
+view = crowd_day(POPULATION, DEFAULT_SYMBOL, day)
 if view is None:
     st.error(f"No run found for {day}.")
     st.stop()
@@ -64,13 +67,19 @@ with left:
     f1, f2, f3, f4 = st.columns(4)
     f1.metric("Net flow", f"${run.net_flow_usd:,.0f}", f"{run.flow_ratio * 100:+.2f}% of equity")
     f2.metric("Gross flow", f"${run.gross_flow_usd:,.0f}", f"activity {run.activity_ratio * 100:.2f}%")
-    f3.metric("Heads buy / sell / hold", f"{run.heads_buy} / {run.heads_sell} / {run.heads_hold}")
-    f4.metric("Crowd equity", f"${run.crowd_equity_usd:,.0f}")
+    f3.metric("Heads buy / sell / hold", f"{run.heads_buy} / {run.heads_sell} / {run.heads_hold}",
+              f"{run.heads_asleep} asleep" if run.heads_asleep else None)
+    f4.metric("Crowd equity", f"${run.crowd_equity_usd:,.0f}",
+              f"deposits ${run.deposits_usd:,.0f}" if run.deposits_usd else None)
     st.caption(md(
         f"Implied move {na(run.crowd_implied_move_pct, '{:+.2f}%')} · "
-        f"calls {run.n_called}/{run.n_personas}, fallbacks {run.n_fallback} · "
+        f"calls {run.n_called}/{run.n_personas}, fallbacks {run.n_fallback}, reflex fills {run.n_reflex_orders} · "
         f"cost ${run.cost_usd:.4f}"
     ))
+    # Plan 019 stage 3: what the awake people thought, beside what their money did.
+    believed = belief_line(run)
+    if believed:
+        st.caption(md(believed + " — reported beside the verdict, never counted in it"))
     # Plan 019 stage 0: how much of today a fixed rule table reproduces, and who could trade.
     st.caption(md(view.audit.summary() if view.audit else "rule check not computed for this run"))
 with right:
@@ -149,7 +158,7 @@ elif nar:
 else:
     st.write("No note stored for this day (notes are written by runs after 2026-09-17).")
 
-# ── The 36 people ────────────────────────────────────────────────────────────
+# ── The people ───────────────────────────────────────────────────────────────
 st.divider()
 people = persona_rows(view.persona_days, view.audit)
 st.subheader(f"The people ({len(people)})")
@@ -162,8 +171,8 @@ shown.sort(key=lambda r: (r[sort_by] is None, r[sort_by] if r[sort_by] is not No
            reverse=sort_by in ("order_usd", "equity_usd", "pnl_pct"))
 
 table = pd.DataFrame(shown)[
-    ["code", "model", "action", "trigger", "rule_trigger", "rule_match", "order_usd", "equity_usd",
-     "pnl_pct", "mood", "fallback"]
+    ["code", "model", "action", "order_source", "round", "trigger", "rule_trigger", "rule_match", "order_usd",
+     "equity_usd", "pnl_pct", "mood", "fallback"]
 ] if shown else pd.DataFrame()
 st.dataframe(
     table,
@@ -175,13 +184,25 @@ st.dataframe(
         "pnl_pct": st.column_config.NumberColumn("P&L %", format="%+.1f%%"),
         "rule_trigger": st.column_config.TextColumn("rule table says"),
         "rule_match": st.column_config.CheckboxColumn("same as rule"),
+        "order_source": st.column_config.TextColumn("source"),
     },
 )
 st.caption(
+    "source: decision (the person was asked) · reflex / schedule (a standing order filled, no call) · "
+    "asleep (did not look today, no call). round A people decide before round B reads them. "
     "P&L % is unrealized on the open position; it is n/a for people holding nothing. "
     "\"rule table says\" is the fixed checklist's answer on the same input (a / b when reading "
     "the paper could change it); empty when no audit was computed for this run."
 )
+
+# Plan 019 stage 5: the day's words. Words never move money.
+said = messages_view(view.messages)
+with st.expander(f"What they said — {len(said)} posts, DMs and group messages"):
+    if not said:
+        st.write("No messages stored for this day (talking starts with the btc-v2 population).")
+    for m in said:
+        to = f" → {m['to']}" if m["to"] else ""
+        st.markdown(f"**{m['from']}**{to} · {m['kind']} · round {m['round']}: {md(m['text'])}")
 
 with st.expander("Journals — what each person wrote today"):
     for r in shown:

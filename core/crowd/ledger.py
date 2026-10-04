@@ -192,6 +192,7 @@ def apply_order(
                 "avg_entry": avg_entry,
                 "last_actions": _push(state.last_actions, "BUY", MAX_LAST_ACTIONS),
                 "journal": _push(state.journal, decision.journal, MAX_JOURNAL),
+                "days_since_trade": 0,
             }
         )
         new = _revalue(new, price)
@@ -223,6 +224,7 @@ def apply_order(
                 "last_sale_date": today,
                 "last_actions": _push(state.last_actions, "SELL", MAX_LAST_ACTIONS),
                 "journal": _push(state.journal, decision.journal, MAX_JOURNAL),
+                "days_since_trade": 0,
             }
         )
         if new.btc_units == 0.0:
@@ -247,6 +249,7 @@ def _hold(
         update={
             "last_actions": _push(state.last_actions, "HOLD", MAX_LAST_ACTIONS),
             "journal": _push(state.journal, decision.journal, MAX_JOURNAL),
+            "days_since_trade": state.days_since_trade + 1,
         }
     )
     return _revalue(new, price)

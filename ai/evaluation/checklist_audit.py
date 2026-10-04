@@ -25,7 +25,7 @@ from datetime import date, datetime
 from typing import Iterable, Optional
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunAudit, OrderSide, PersonaRuleAudit
+from core.domain.crowd import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaRuleAudit
 
 RULE_VERSIONS: tuple[str, ...] = ("015", "018")
 CURRENT_RULE_VERSION = "018"
@@ -221,15 +221,27 @@ def audit_decision(
     can_buy: bool,
     can_sell: bool,
     version: str = CURRENT_RULE_VERSION,
+    order_source: str = "decision",
 ) -> PersonaRuleAudit:
+    """``match`` is None when there is no model answer to compare: a fallback, or an
+    order a reflex / schedule placed without a call (plan 019 stage 2)."""
     strict, alt = checklist_outcome(archetype, payload, version)
     answered = (llm_trigger or "none", OrderSide(llm_action))
-    match = None if is_fallback else (answered == strict or answered == alt)
+    evaluated = not is_fallback and order_source == "decision"
+    if not evaluated:
+        match = None
+    elif answered[0] == JUDGEMENT_TRIGGER:
+        # Plan 019 stage 3: a judgement decision names no trigger, so the rule table is
+        # compared on the action alone — the agency metric "rule-reproducibility".
+        match = answered[1] == strict[1] or (alt is not None and answered[1] == alt[1])
+    else:
+        match = answered == strict or answered == alt
     return PersonaRuleAudit(
         persona_code=persona_code,
         archetype=archetype,
         model=model,
         is_fallback=is_fallback,
+        order_source=order_source,
         llm_trigger=answered[0],
         llm_action=answered[1],
         rule_trigger=strict[0],

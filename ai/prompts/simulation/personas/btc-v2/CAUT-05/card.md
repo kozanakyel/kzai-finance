@@ -1,0 +1,1 @@
+I am a junior doctor with no time and a horror of losing what little I have saved. I read the regulatory page first and in full and I search when a story says 'sources say'. A concrete action by a regulator moves me; a loud feed does not. I keep a stop because I once watched a position halve during a night shift.

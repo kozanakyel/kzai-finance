@@ -85,6 +85,48 @@ def aggregate_flows(
     }
 
 
+def belief_balance(
+    rows: list[tuple[str | None, PersonaState, bool, bool]],
+) -> dict:
+    """What the awake people think, beside what their money did (plan 019 stage 3).
+
+    ``rows`` are ``(read, state_after, can_buy, can_sell)`` per person. Heads are
+    counted per read; the balance is equity-weighted (bullish − bearish) over the
+    equity of everyone who gave a read, None when nobody did (never 0). Pent-up
+    demand is the equity of bulls who cannot buy and the cash of bears who cannot
+    sell: belief the ledger could not turn into an order. Nothing here enters the
+    verdict.
+    """
+    heads = {"bullish": 0, "bearish": 0, "unclear": 0, "none": 0}
+    equity_bull = equity_bear = equity_read = 0.0
+    pent_buy = pent_sell = 0.0
+    for read, state, can_buy, can_sell in rows:
+        key = read if read in ("bullish", "bearish", "unclear") else "none"
+        heads[key] += 1
+        if key == "none":
+            continue
+        equity_read += state.equity_usd
+        if key == "bullish":
+            equity_bull += state.equity_usd
+            if not can_buy:
+                pent_buy += state.equity_usd
+        elif key == "bearish":
+            equity_bear += state.equity_usd
+            if not can_sell:
+                pent_sell += state.cash_usd
+    n_read = heads["bullish"] + heads["bearish"] + heads["unclear"]
+    return {
+        "heads_bullish": heads["bullish"],
+        "heads_bearish": heads["bearish"],
+        "heads_unclear": heads["unclear"],
+        "heads_no_read": heads["none"],
+        "belief_balance_heads": round((heads["bullish"] - heads["bearish"]) / n_read, 4) if n_read else None,
+        "belief_balance": round((equity_bull - equity_bear) / equity_read, 4) if equity_read > 0 else None,
+        "pent_up_buy_usd": round(pent_buy, 2) if n_read else None,
+        "pent_up_sell_usd": round(pent_sell, 2) if n_read else None,
+    }
+
+
 def verdict_from_flow(flow_ratio: float, margin: float = DEFAULT_VERDICT_MARGIN) -> str:
     """Neutral is the default; a direction needs net flow beyond ``margin`` of equity."""
     if flow_ratio > margin:
@@ -126,6 +168,36 @@ def update_market_maker(
     )
 
 
+def _own_rules_at_shock(persona: Persona, state: PersonaState, shocked: float) -> tuple[float, float] | None:
+    """``(forced_sell_usd, forced_buy_usd)`` from the person's own standing orders at the
+    shocked price (plan 019 stage 2), or None when the person has none and the archetype
+    constants apply. Stops and targets sell their share; a rebalance band trades back to
+    its target; schedules do not react to price."""
+    from core.crowd.reflexes import btc_weight, effective_reflexes
+
+    reflexes = effective_reflexes(persona.traits, state)
+    if reflexes is None:
+        return None
+    sell = buy = 0.0
+    held = state.btc_units > 0 and state.avg_entry
+    pnl = (shocked - state.avg_entry) / state.avg_entry * 100 if held else None
+    if pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct:
+        sell = state.btc_units * shocked * reflexes.stop_sell_pct / 100.0
+    elif pnl is not None and reflexes.take_profit_pct is not None and pnl >= reflexes.take_profit_pct:
+        sell = state.btc_units * shocked * reflexes.take_profit_sell_pct / 100.0
+    elif reflexes.rebalance is not None:
+        shocked_state = state.model_copy(update={"equity_usd": state.cash_usd + state.btc_units * shocked})
+        weight = btc_weight(shocked_state, shocked)
+        band = reflexes.rebalance
+        if weight is not None:
+            equity = shocked_state.equity_usd
+            if weight > band.target_btc_weight + band.band:
+                sell = (weight - band.target_btc_weight) * equity
+            elif weight < band.target_btc_weight - band.band:
+                buy = min(state.cash_usd, (band.target_btc_weight - weight) * equity)
+    return sell, buy
+
+
 def forced_flows(
     personas: list[Persona],
     states: list[PersonaState],
@@ -135,10 +207,13 @@ def forced_flows(
 ) -> list[ForcedFlow]:
     """What the crowd's own rules would do at each price shock, from real positions.
 
-    A downward shock forces a sale from every holder whose unrealized P&L after the
-    shock breaks their ``loss_tolerance_pct`` trait; an upward shock forces a chase
-    from every cash-holding member whose archetype has a ``chase_pct``. This is the
-    game theorist's payoff matrix, computed instead of narrated.
+    Plan 019 stage 2: a person with standing orders (``traits["reflexes"]``, or stops
+    and targets they asked for) is evaluated on exactly those — their stop sells its
+    share, their target sells its share, their rebalance band trades back to target —
+    at the shocked price. A person without them falls back to the archetype constants
+    of plan 015: a downward shock past ``loss_tolerance_pct`` forces ``forced_sell_pct``
+    of holdings, an upward shock makes a cash holder chase ``chase_pct``. Judgement is
+    never assumed. This is the game theorist's payoff matrix, computed instead of narrated.
     """
     out: list[ForcedFlow] = []
     for shock in shocks_pct:
@@ -150,6 +225,16 @@ def forced_flows(
         for persona, state in zip(personas, states):
             spec = specs.get(persona.archetype)
             if spec is None:
+                continue
+            own = _own_rules_at_shock(persona, state, shocked)
+            if own is not None:
+                sell, buy = own
+                if sell > 0:
+                    sell_usd += sell
+                    n_sell += 1
+                if buy > 0:
+                    buy_usd += buy
+                    n_buy += 1
                 continue
             tolerance = float(persona.traits.get("loss_tolerance_pct", 8.0))
             if shock < 0 and state.btc_units > 0 and state.avg_entry:
