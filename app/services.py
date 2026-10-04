@@ -53,6 +53,7 @@ from app.queries import (  # noqa: E402,F401 - re-exported for the pages and tes
     people_rows,
     pick_day_run,
     reads_summary,
+    resolve_population,
     verdict_line,
 )
 from core.config.settings import settings  # noqa: E402
@@ -147,9 +148,16 @@ def clear_caches() -> None:
     """Drop every cached read (there is no write path in the app any more)."""
     for loader in (
         get_crowd_runs, get_persona_days, get_population_days,
-        get_prices, get_personas, get_latest_persona_states,
+        get_prices, get_personas, get_latest_persona_states, active_population,
     ):
         loader.clear()
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def active_population(symbol: str = DEFAULT_SYMBOL) -> str:
+    """The population the pages show (plan 019 stage 2): the default once it has a
+    stored day, the newest population with runs before that."""
+    return _run_with_fresh_store(lambda store: resolve_population(store, symbol))
 
 
 # ── Page-level compositions over the cached loaders ──────────────────────────

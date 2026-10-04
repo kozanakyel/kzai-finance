@@ -260,6 +260,11 @@ class IDataStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def list_populations(self, symbol: str) -> list[str]:
+        """Population ids with at least one persona for the symbol (plan 019 stage 2)."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def append_crowd_run(
         self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
     ) -> None:

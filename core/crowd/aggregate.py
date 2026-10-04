@@ -126,6 +126,36 @@ def update_market_maker(
     )
 
 
+def _own_rules_at_shock(persona: Persona, state: PersonaState, shocked: float) -> tuple[float, float] | None:
+    """``(forced_sell_usd, forced_buy_usd)`` from the person's own standing orders at the
+    shocked price (plan 019 stage 2), or None when the person has none and the archetype
+    constants apply. Stops and targets sell their share; a rebalance band trades back to
+    its target; schedules do not react to price."""
+    from core.crowd.reflexes import btc_weight, effective_reflexes
+
+    reflexes = effective_reflexes(persona.traits, state)
+    if reflexes is None:
+        return None
+    sell = buy = 0.0
+    held = state.btc_units > 0 and state.avg_entry
+    pnl = (shocked - state.avg_entry) / state.avg_entry * 100 if held else None
+    if pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct:
+        sell = state.btc_units * shocked * reflexes.stop_sell_pct / 100.0
+    elif pnl is not None and reflexes.take_profit_pct is not None and pnl >= reflexes.take_profit_pct:
+        sell = state.btc_units * shocked * reflexes.take_profit_sell_pct / 100.0
+    elif reflexes.rebalance is not None:
+        shocked_state = state.model_copy(update={"equity_usd": state.cash_usd + state.btc_units * shocked})
+        weight = btc_weight(shocked_state, shocked)
+        band = reflexes.rebalance
+        if weight is not None:
+            equity = shocked_state.equity_usd
+            if weight > band.target_btc_weight + band.band:
+                sell = (weight - band.target_btc_weight) * equity
+            elif weight < band.target_btc_weight - band.band:
+                buy = min(state.cash_usd, (band.target_btc_weight - weight) * equity)
+    return sell, buy
+
+
 def forced_flows(
     personas: list[Persona],
     states: list[PersonaState],
@@ -135,10 +165,13 @@ def forced_flows(
 ) -> list[ForcedFlow]:
     """What the crowd's own rules would do at each price shock, from real positions.
 
-    A downward shock forces a sale from every holder whose unrealized P&L after the
-    shock breaks their ``loss_tolerance_pct`` trait; an upward shock forces a chase
-    from every cash-holding member whose archetype has a ``chase_pct``. This is the
-    game theorist's payoff matrix, computed instead of narrated.
+    Plan 019 stage 2: a person with standing orders (``traits["reflexes"]``, or stops
+    and targets they asked for) is evaluated on exactly those — their stop sells its
+    share, their target sells its share, their rebalance band trades back to target —
+    at the shocked price. A person without them falls back to the archetype constants
+    of plan 015: a downward shock past ``loss_tolerance_pct`` forces ``forced_sell_pct``
+    of holdings, an upward shock makes a cash holder chase ``chase_pct``. Judgement is
+    never assumed. This is the game theorist's payoff matrix, computed instead of narrated.
     """
     out: list[ForcedFlow] = []
     for shock in shocks_pct:
@@ -150,6 +183,16 @@ def forced_flows(
         for persona, state in zip(personas, states):
             spec = specs.get(persona.archetype)
             if spec is None:
+                continue
+            own = _own_rules_at_shock(persona, state, shocked)
+            if own is not None:
+                sell, buy = own
+                if sell > 0:
+                    sell_usd += sell
+                    n_sell += 1
+                if buy > 0:
+                    buy_usd += buy
+                    n_buy += 1
                 continue
             tolerance = float(persona.traits.get("loss_tolerance_pct", 8.0))
             if shock < 0 and state.btc_units > 0 and state.avg_entry:

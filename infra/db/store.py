@@ -158,6 +158,13 @@ class DataStore(IDataStore):
             assert uow.personas is not None
             await uow.personas.upsert_many(items)
 
+    async def list_populations(self, symbol: str) -> list[str]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.personas is not None
+            rows = await uow.personas.list_populations(symbol)
+        return rows
+
     async def append_crowd_run(
         self, run: CrowdRunRecord, persona_days: Iterable[PersonaDayRecord]
     ) -> None:

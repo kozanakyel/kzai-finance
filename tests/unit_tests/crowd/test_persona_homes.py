@@ -180,8 +180,8 @@ def test_btc_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
         assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no stage 2+ blocks on btc-v1"
 
 
-def test_default_population_is_still_v1_until_stage_two() -> None:
-    assert DEFAULT_POPULATION_ID == "btc-v1"
+def test_default_population_is_the_folder_minted_one_since_stage_two() -> None:
+    assert DEFAULT_POPULATION_ID == "btc-v2"
 
 
 # ── sync ─────────────────────────────────────────────────────────────────────

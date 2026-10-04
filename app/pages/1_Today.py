@@ -21,7 +21,7 @@ from app.components.ui import (
     zero_cost_footer,
 )
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     NARRATIVE_SECTIONS,
     crowd_day,
@@ -31,21 +31,22 @@ from app.services import (
     persona_rows,
 )
 
+POPULATION = active_population()
 page_setup("Today", "📅")
 st.title("Today")
 st.caption("One stored day: what the crowd did, what the book absorbed, what the note said.")
 
-runs = get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+runs = get_crowd_runs(POPULATION, DEFAULT_SYMBOL)
 days = crowd_days(runs)
 if not days:
-    st.info(f"No crowd run stored yet for {DEFAULT_SYMBOL} / {DEFAULT_POPULATION}.")
+    st.info(f"No crowd run stored yet for {DEFAULT_SYMBOL} / {POPULATION}.")
     zero_cost_footer()
     st.stop()
 
 day = st.sidebar.selectbox("Day", days, index=0, format_func=lambda d: d.isoformat())
-st.sidebar.caption(f"{DEFAULT_SYMBOL} · population {DEFAULT_POPULATION} · {len(days)} stored days")
+st.sidebar.caption(f"{DEFAULT_SYMBOL} · population {POPULATION} · {len(days)} stored days")
 
-view = crowd_day(DEFAULT_POPULATION, DEFAULT_SYMBOL, day)
+view = crowd_day(POPULATION, DEFAULT_SYMBOL, day)
 if view is None:
     st.error(f"No run found for {day}.")
     st.stop()

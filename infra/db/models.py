@@ -175,6 +175,9 @@ class CrowdRunORM(Base):
     n_personas: Mapped[int] = mapped_column(Integer, nullable=False)
     n_called: Mapped[int] = mapped_column(Integer, nullable=False)
     n_fallback: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Plan 019 stage 2: orders placed by standing orders / schedules, and new cash today.
+    n_reflex_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    deposits_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
 
     buy_usd: Mapped[float] = mapped_column(Float, nullable=False)
     sell_usd: Mapped[float] = mapped_column(Float, nullable=False)
@@ -233,6 +236,9 @@ class PersonaDayORM(Base):
     action: Mapped[str] = mapped_column(String(6), nullable=False)
     trigger: Mapped[str] = mapped_column(String(40), nullable=False)
     is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Plan 019 stage 2: decision | reflex | schedule | asleep; cash that arrived today.
+    order_source: Mapped[str] = mapped_column(String(10), nullable=False, default="decision", server_default="decision")
+    deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
     order_usd: Mapped[float] = mapped_column(Float, nullable=False)
     order_btc: Mapped[float] = mapped_column(Float, nullable=False)
     cash_after: Mapped[float] = mapped_column(Float, nullable=False)

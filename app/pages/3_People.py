@@ -11,7 +11,7 @@ import streamlit as st
 
 from app.components.ui import md, mood_badge, na, page_setup, zero_cost_footer
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     get_latest_persona_states,
     get_personas,
@@ -19,20 +19,21 @@ from app.services import (
     reads_summary,
 )
 
+POPULATION = active_population()
 page_setup("People", "👥")
 st.title("People")
 st.caption("Generated once, stored, reused every day. Wallets are the newest stored state.")
 
-personas = get_personas(DEFAULT_POPULATION)
+personas = get_personas(POPULATION)
 if not personas:
-    st.info(f"No personas stored for population {DEFAULT_POPULATION}.")
+    st.info(f"No personas stored for population {POPULATION}.")
     zero_cost_footer()
     st.stop()
 
-rows = people_rows(personas, get_latest_persona_states(DEFAULT_POPULATION, DEFAULT_SYMBOL))
+rows = people_rows(personas, get_latest_persona_states(POPULATION, DEFAULT_SYMBOL))
 as_of = max((r["as_of"] for r in rows if r["as_of"]), default=None)
 st.sidebar.caption(
-    f"{len(rows)} people · population {DEFAULT_POPULATION} · wallets as of {as_of or 'n/a'}"
+    f"{len(rows)} people · population {POPULATION} · wallets as of {as_of or 'n/a'}"
 )
 
 archetypes = sorted({r["archetype"] for r in rows})

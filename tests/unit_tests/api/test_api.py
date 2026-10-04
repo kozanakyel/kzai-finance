@@ -104,6 +104,9 @@ class FakeStore:
     async def fetch_personas(self, population_id):
         return list(self.personas) if population_id == POP else []
 
+    async def list_populations(self, symbol):
+        return [POP]
+
     async def fetch_latest_persona_states(self, population_id, symbol, before):
         return {"A-01": self.days[2], "B-01": self.days[3]}
 
@@ -146,6 +149,15 @@ def test_health_is_open_and_reports_newest_day(client):
     assert body["status"] == "ok" and body["db_reachable"] is True
     assert body["newest_day"] == "2026-09-18" and body["n_days_stored"] == 2
     assert "Cache-Control" not in r.headers
+    # Plan 019 stage 2: the default population (btc-v2) has no runs in this store, so
+    # every endpoint resolves to the newest population that has them, and says which.
+    assert body["population"] == POP != api_main.DEFAULT_POPULATION
+
+
+def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
+    r = client.get("/crowd/latest", params={"population": "btc-v9"}, headers=AUTH)
+    assert r.status_code == 404 and "btc-v9" in r.json()["detail"]
+    assert client.get("/crowd/latest", headers=AUTH).json()["run"]["population_id"] == POP
 
 
 def test_every_data_route_needs_the_bearer_key(client):
@@ -209,8 +221,12 @@ def test_newspaper_omits_the_raw_payload(client):
 def test_cache_absorbs_repeated_reads(client):
     before = client.store.calls
     client.get("/crowd/latest", headers=AUTH)
+    after_first = client.store.calls
+    # The first read resolves the population (the empty default, then the one with runs)
+    # and loads the latest run; everything, the resolution included, is cached after that.
+    assert after_first == before + 3
     client.get("/crowd/latest", headers=AUTH)
-    assert client.store.calls == before + 1
+    assert client.store.calls == after_first
 
 
 def test_cors_allows_the_site_origin_only(client):

@@ -22,16 +22,20 @@ from core.domain.entities import DailyPrice
 
 
 class CohortPnL(BaseModel):
+    """P&L is net of deposits (plan 019 stage 2): new cash is not a gain."""
+
     archetype: str
     n_personas: int
     start_equity_usd: float
     end_equity_usd: float
+    deposits_usd: float = 0.0
     pnl_usd: float
     pnl_pct: float | None
     n_buys: int
     n_sells: int
     n_holds: int
     n_fallback: int
+    n_reflex_orders: int = 0
 
 
 class ModelBehaviour(BaseModel):
@@ -55,6 +59,7 @@ class CrowdTrackRecord(BaseModel):
     cohorts: list[CohortPnL] = Field(default_factory=list)
     crowd_start_equity_usd: float = 0.0
     crowd_end_equity_usd: float = 0.0
+    crowd_deposits_usd: float = 0.0          # plan 019 stage 2; P&L below is net of it
     buy_and_hold_pct: float | None = None
     crowd_pnl_pct: float | None = None
 
@@ -122,31 +127,40 @@ def evaluate_crowd(
     cohort_n: Counter = Counter()
     cohort_actions: dict[str, Counter] = defaultdict(Counter)
     cohort_fallback: Counter = Counter()
+    cohort_deposits: dict[str, float] = defaultdict(float)
+    cohort_reflex: Counter = Counter()
     for code, rows in by_persona.items():
         rows.sort(key=lambda r: r.simulation_date)
         arch = rows[0].archetype
         cohort_n[arch] += 1
-        cohort_start[arch] += rows[0].state_before.equity_usd
+        # Start equity before the first day's deposit: state_before already carries it,
+        # so take it back out and count every deposit in the window separately.
+        cohort_start[arch] += rows[0].state_before.equity_usd - rows[0].deposit_usd
         # End equity marked at the last scored day's close (state_after is at that close).
         cohort_end[arch] += rows[-1].state_after.equity_usd
         for r in rows:
             cohort_actions[arch][r.order.side.value] += 1
+            cohort_deposits[arch] += r.deposit_usd
             if r.decision.is_fallback:
                 cohort_fallback[arch] += 1
+            if r.decision.order_source in ("reflex", "schedule") and r.order.side.value != "HOLD":
+                cohort_reflex[arch] += 1
     cohorts = []
     for arch in sorted(cohort_n):
-        s, e = cohort_start[arch], cohort_end[arch]
+        s, e, dep = cohort_start[arch], cohort_end[arch], cohort_deposits[arch]
         cohorts.append(
             CohortPnL(
                 archetype=arch, n_personas=cohort_n[arch],
-                start_equity_usd=round(s, 2), end_equity_usd=round(e, 2),
-                pnl_usd=round(e - s, 2), pnl_pct=round((e - s) / s * 100, 3) if s else None,
+                start_equity_usd=round(s, 2), end_equity_usd=round(e, 2), deposits_usd=round(dep, 2),
+                pnl_usd=round(e - s - dep, 2), pnl_pct=round((e - s - dep) / s * 100, 3) if s else None,
                 n_buys=cohort_actions[arch]["BUY"], n_sells=cohort_actions[arch]["SELL"],
                 n_holds=cohort_actions[arch]["HOLD"], n_fallback=cohort_fallback[arch],
+                n_reflex_orders=cohort_reflex[arch],
             )
         )
     crowd_start = sum(cohort_start.values())
     crowd_end = sum(cohort_end.values())
+    crowd_deposits = sum(cohort_deposits.values())
     first_close = close_by_date.get(first_day, scored[0].close)
     last_close = close_by_date.get(last_day, scored[-1].close)
     bah = (last_close - first_close) / first_close * 100 if first_close else None
@@ -208,8 +222,11 @@ def evaluate_crowd(
         mode_counts=dict(Counter(r.mode for r in scored)),
         cohorts=cohorts,
         crowd_start_equity_usd=round(crowd_start, 2), crowd_end_equity_usd=round(crowd_end, 2),
+        crowd_deposits_usd=round(crowd_deposits, 2),
         buy_and_hold_pct=round(bah, 3) if bah is not None else None,
-        crowd_pnl_pct=round((crowd_end - crowd_start) / crowd_start * 100, 3) if crowd_start else None,
+        crowd_pnl_pct=(
+            round((crowd_end - crowd_start - crowd_deposits) / crowd_start * 100, 3) if crowd_start else None
+        ),
         mm_start_equity_usd=mm_start, mm_end_equity_usd=round(mm_end, 2),
         mm_pnl_usd=round(mm_end - mm_start, 2), mm_fee_income_usd=round(mm_fees, 2),
         corr_activity_absret=_corr(activity, absret),

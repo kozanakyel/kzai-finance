@@ -93,6 +93,20 @@ def _rule_check(audit: CrowdRunAudit | None) -> str:
     return audit.summary() if audit is not None else "not computed for this run"
 
 
+def _reflex_line(record: CrowdRunRecord) -> str:
+    """Plan 019 stage 2: orders no model placed, and the cash that arrived today."""
+    fills = list(record.payload.get("reflex_fills") or [])
+    if not fills and not record.deposits_usd:
+        return "no standing order fired · no deposits"
+    names = ", ".join(f"{f['code']} {f['name']} {_usd_signed(f['usd'])}" for f in fills[:6])
+    more = f" (+{len(fills) - 6} more)" if len(fills) > 6 else ""
+    return (
+        f"{record.n_reflex_orders} standing-order fill(s)"
+        + (f": {names}{more}" if names else "")
+        + f" · deposits {_usd(record.deposits_usd)}"
+    )
+
+
 def compose_daily_mail(
     day: date,
     symbol: str,
@@ -148,6 +162,7 @@ def compose_daily_mail(
             f"capital {record.capital_herding if record.capital_herding is not None else 'n/a'} · "
             f"crowd equity {_usd(record.crowd_equity_usd)}",
             f"Rule check: {_rule_check(audit)}",
+            f"Reflexes: {_reflex_line(record)}",
             f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
@@ -221,6 +236,7 @@ def compose_daily_mail(
             ("Net flow", f"{_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · herding heads {record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
             ("Rule check", _rule_check(audit)),
+            ("Reflexes", _reflex_line(record)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
             ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),

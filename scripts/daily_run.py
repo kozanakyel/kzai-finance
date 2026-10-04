@@ -59,6 +59,7 @@ if str(REPO_ROOT) not in sys.path:
 # manual one behave identically.
 os.chdir(REPO_ROOT)
 
+from ai.config.crowd_config import DEFAULT_POPULATION_ID  # noqa: E402
 from core.config.settings import settings  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 from infra.libs.logger import get_logger  # noqa: E402
@@ -123,7 +124,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--population",
-        default="btc-v1",
+        default=DEFAULT_POPULATION_ID,
         help="Crowd population id; minted on first use (default: %(default)s)",
     )
     parser.add_argument("--seed", type=int, default=42, help="Population seed if it has to be minted")

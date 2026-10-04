@@ -108,6 +108,21 @@ async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
     assert await send_daily_mail(mail, ResendService(api_key="")) is None
 
 
+def test_reflex_fills_and_deposits_are_printed_as_what_they_are():
+    """Plan 019 stage 2: orders no model placed, and new cash, beside the heads."""
+    quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
+    assert "Reflexes: no standing order fired · no deposits" in quiet.text
+    rec = _record(n_reflex_orders=2, deposits_usd=1234.6, payload={
+        **_record().payload,
+        "reflex_fills": [{"code": "FOMO-03", "name": "take_profit", "source": "reflex", "side": "SELL", "usd": -4200.0},
+                         {"code": "METH-01", "name": "dca", "source": "schedule", "side": "BUY", "usd": 900.0}],
+    })
+    mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec)
+    assert "Reflexes: 2 standing-order fill(s): FOMO-03 take_profit -$4,200, METH-01 dca +$900 · deposits $1,235" in mail.text
+    assert ">Reflexes</td>" in mail.html
+    assert mail.subject == quiet.subject, "reflexes never change the verdict line"
+
+
 def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
     """Plan 019 stage 0: the share of the day a fixed rule table reproduces, and who
     could trade at all, printed next to the head count."""

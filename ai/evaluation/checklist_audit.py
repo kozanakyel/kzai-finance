@@ -221,15 +221,20 @@ def audit_decision(
     can_buy: bool,
     can_sell: bool,
     version: str = CURRENT_RULE_VERSION,
+    order_source: str = "decision",
 ) -> PersonaRuleAudit:
+    """``match`` is None when there is no model answer to compare: a fallback, or an
+    order a reflex / schedule placed without a call (plan 019 stage 2)."""
     strict, alt = checklist_outcome(archetype, payload, version)
     answered = (llm_trigger or "none", OrderSide(llm_action))
-    match = None if is_fallback else (answered == strict or answered == alt)
+    evaluated = not is_fallback and order_source == "decision"
+    match = (answered == strict or answered == alt) if evaluated else None
     return PersonaRuleAudit(
         persona_code=persona_code,
         archetype=archetype,
         model=model,
         is_fallback=is_fallback,
+        order_source=order_source,
         llm_trigger=answered[0],
         llm_action=answered[1],
         rule_trigger=strict[0],

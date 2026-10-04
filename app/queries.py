@@ -17,13 +17,14 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from ai.config.crowd_config import DEFAULT_POPULATION_ID
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
 from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyNewspaper, DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
-DEFAULT_POPULATION = "btc-v1"
+DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
 
 # The analyst note's four reads, in the order `main.py crowd-day` prints them.
@@ -135,6 +136,8 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
                 "model": d.model,
                 "action": d.order.side.value,
                 "trigger": d.decision.trigger,
+                "order_source": d.decision.order_source,      # plan 019 stage 2
+                "deposit_usd": round(d.deposit_usd, 2),
                 "order_usd": round(d.order.usd, 2),
                 "requested_pct": d.decision.size_pct,
                 "executed_pct": d.order.executed_pct,
@@ -244,6 +247,7 @@ def people_rows(personas: list[Persona], latest: dict[str, PersonaDayRecord]) ->
             {
                 "code": p.persona_code,
                 "archetype": p.archetype,
+                "subtype": p.subtype,                      # plan 019 stage 1
                 "model": p.model,
                 "reasoning_effort": p.reasoning_effort,
                 "backstory": p.traits.get("backstory", ""),
@@ -266,6 +270,7 @@ def people_rows(personas: list[Persona], latest: dict[str, PersonaDayRecord]) ->
                 "last_actions": [] if after is None else list(after.last_actions),
                 "last_journal": (after.journal[-1] if after and after.journal else ""),
                 "days_in_position": None if after is None else after.days_in_position,
+                "deposits_total_usd": None if after is None else round(after.deposits_total_usd, 2),
             }
         )
     return rows
@@ -292,6 +297,30 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 
 
 # ── Use-cases: one DataStore in, one endpoint's shape out ────────────────────
+
+async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
+    """The population a page or endpoint shows when none was asked for (plan 019 stage 2).
+
+    The default population is the one the daily pipeline writes (``btc-v2``); until
+    its first stored day the newest population that *has* runs is shown instead, so
+    the switch from ``btc-v1`` never leaves the surfaces empty. A store without
+    ``list_populations`` (older fakes) resolves to the preferred id.
+    """
+    preferred = preferred or DEFAULT_POPULATION
+    if await store.fetch_all_crowd_runs(preferred, symbol):
+        return preferred
+    lister = getattr(store, "list_populations", None)
+    if lister is None:
+        return preferred
+    try:
+        candidates = await lister(symbol)
+    except Exception:  # noqa: BLE001 - a listing failure must not hide the preferred population
+        return preferred
+    for population_id in sorted(candidates, reverse=True):
+        if population_id != preferred and await store.fetch_all_crowd_runs(population_id, symbol):
+            return population_id
+    return preferred
+
 
 async def load_latest(store, population_id: str, symbol: str) -> tuple[CrowdRunRecord | None, int]:
     """Newest run (latest of the newest day) and the number of distinct stored days."""

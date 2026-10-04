@@ -76,6 +76,8 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
         n_personas=row.n_personas,
         n_called=row.n_called,
         n_fallback=row.n_fallback,
+        n_reflex_orders=row.n_reflex_orders or 0,
+        deposits_usd=row.deposits_usd or 0.0,
         buy_usd=row.buy_usd,
         sell_usd=row.sell_usd,
         net_flow_usd=row.net_flow_usd,
@@ -117,6 +119,8 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "n_personas": r.n_personas,
         "n_called": r.n_called,
         "n_fallback": r.n_fallback,
+        "n_reflex_orders": r.n_reflex_orders,
+        "deposits_usd": r.deposits_usd,
         "buy_usd": r.buy_usd,
         "sell_usd": r.sell_usd,
         "net_flow_usd": r.net_flow_usd,
@@ -165,6 +169,7 @@ def persona_day_orm_to_domain(row: PersonaDayORM) -> PersonaDayRecord:
         tokens_in=row.tokens_in,
         tokens_out=row.tokens_out,
         cost_usd=row.cost_usd,
+        deposit_usd=row.deposit_usd or 0.0,
     )
 
 
@@ -181,6 +186,8 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "action": d.order.side.value,
         "trigger": d.decision.trigger[:40],
         "is_fallback": d.decision.is_fallback,
+        "order_source": d.decision.order_source,
+        "deposit_usd": d.deposit_usd,
         "order_usd": d.order.usd,
         "order_btc": d.order.btc,
         "cash_after": d.state_after.cash_usd,

@@ -9,7 +9,7 @@ through `evaluate`.
 Commands
 --------
 crowd
-    Run the 36-person ledgered crowd for one day or a replay range (~$0.03/day).
+    Run the ledgered crowd (38 people since plan 019 stage 2) for one day or a replay range (~$0.03/day).
 
     python main.py crowd --symbol BTCUSDT
     python main.py crowd --replay-from 2026-08-15 --replay-to 2026-09-16 --skip-if-exists
@@ -67,11 +67,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import time
 from datetime import date, datetime
 from typing import Sequence
 
 from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
+from ai.config.crowd_config import DEFAULT_POPULATION_ID
 from core.config.settings import settings
 from core.crowd.calendar import settled_day
 from infra.db.store import DataStore
@@ -167,7 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     crowd_parser = subparsers.add_parser(
         "crowd",
-        help="Run the ledgered 36-person crowd for one day or a replay range (plan 015). "
+        help="Run the ledgered crowd for one day or a replay range (plan 015 / 019). "
              "Papers are never created here: past days replay the paper stored on that day.",
     )
     crowd_parser.add_argument("--symbol", default=settings.default_symbol)
@@ -176,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
                               help="First day of a replay range (inclusive). Requires --replay-to.")
     crowd_parser.add_argument("--replay-to", type=_parse_date, default=None,
                               help="Last day of a replay range (inclusive).")
-    crowd_parser.add_argument("--population", default="btc-v1",
+    crowd_parser.add_argument("--population", default=DEFAULT_POPULATION_ID,
                               help="Population id; minted on first use (default: %(default)s)")
     crowd_parser.add_argument("--seed", type=int, default=42)
     crowd_parser.add_argument("--skip-if-exists", action="store_true",
@@ -189,7 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     crowd_day_parser.add_argument("--symbol", default=settings.default_symbol)
     crowd_day_parser.add_argument("--date", type=_parse_date, default=settled_day())
-    crowd_day_parser.add_argument("--population", default="btc-v1")
+    crowd_day_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
     crowd_day_parser.add_argument("--journals", action="store_true",
                                   help="Also print every person's journal line.")
 
@@ -199,21 +199,21 @@ def build_parser() -> argparse.ArgumentParser:
              "moves, verdict with denominator (zero LLM cost).",
     )
     crowd_eval_parser.add_argument("--symbol", default=settings.default_symbol)
-    crowd_eval_parser.add_argument("--population", default="btc-v1")
+    crowd_eval_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
 
     sync_parser = subparsers.add_parser(
         "personas-sync",
         help="Upsert a population's home folders into the personas table (plan 019 stage 1). "
         "Dry run unless --apply.",
     )
-    sync_parser.add_argument("--population", default="btc-v2")
+    sync_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
     sync_parser.add_argument("--symbol", default=settings.default_symbol)
     sync_parser.add_argument("--apply", action="store_true", help="write the new and changed rows")
 
     show_parser = subparsers.add_parser(
         "personas-show", help="Print one person's home folder and their stored diary. Zero cost.",
     )
-    show_parser.add_argument("--population", default="btc-v2")
+    show_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
     show_parser.add_argument("--symbol", default=settings.default_symbol)
     show_parser.add_argument("--code", required=True, help="persona code, e.g. CAUT-04")
     show_parser.add_argument("--days", type=int, default=7, help="newest stored days to print")
@@ -222,7 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
         "personas-onboard",
         help="Draft card.md / voice.md for homes without one (one model call each); review before syncing.",
     )
-    onboard_parser.add_argument("--population", default="btc-v2")
+    onboard_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
     onboard_parser.add_argument("--code", default=None, help="one persona code; default: every home without a card")
     onboard_parser.add_argument("--overwrite", action="store_true", help="redraft even where a card exists")
 
@@ -730,8 +730,10 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
     print(f"  {home.home_path}   {home.spec.archetype} / {home.spec.subtype}   model {home.spec.model}")
     _sep("-")
     print(spec_to_yaml(home.spec))
-    print("  CARD"); print(_wrap(home.card.strip()))
-    print("  VOICE"); print(_wrap(home.voice.strip() or "(none)"))
+    print("  CARD")
+    print(_wrap(home.card.strip()))
+    print("  VOICE")
+    print(_wrap(home.voice.strip() or "(none)"))
     store = DataStore()
     await store.initialize()
     days = [d for d in await store.fetch_population_days(args.population, args.symbol) if d.persona_code == args.code]
@@ -794,11 +796,7 @@ async def main_async(argv: Sequence[str] | None = None):
         except Exception:  # noqa: BLE001 - not a real console
             pass
     from dotenv import load_dotenv
-    from langsmith import traceable, Client
-
     load_dotenv(override=True)
-
-    client = Client()
 
     print("Project:", os.getenv("LANGSMITH_PROJECT"))
     print("Tracing:", os.getenv("LANGSMITH_TRACING"))

@@ -174,13 +174,23 @@ Folder layout under `ai/prompts/simulation/personas/` (`_common.md`, `_tasks/`, 
 future ones). Gate met: syncing the `btc-v1` folders leaves the backfill audit identical (719/719,
 inputs 36/36 identical, same checksum over `crowd_run_audits`); folders equal the RNG-stream roster.
 
-**Stage 2 — Reflexes and capital lifecycle** (pure arithmetic, all six archetypes; `btc-v2` starts)
-`core/crowd/reflexes.py` (stops, take-profit targets, DCA, rebalancing bands, one-order rule),
-`core/crowd/income.py` (scheduled deposits), per-person payoff matrix, capacity and deposits in the mail.
-Risk-exit triggers leave the prompts (rule version `019a`; the audit keeps `018` as the baseline).
-DB: `crowd_runs` + `deposits_usd`, `n_reflex_orders`; `persona_days` + `order_source` (`reflex`/`schedule`/`decision`).
-Gate (replay 09-17 → latest on stored papers): money conserved including deposits; fewer all-HOLD days with
-no day where reflexes alone move > 5% of equity; payoff matrix reproduces each person's own stops.
+**Stage 2 — Reflexes and capital lifecycle** ✅ (2026-10-04; pure arithmetic, all six archetypes; `btc-v2` starts)
+`core/crowd/reflexes.py` (stops, take-profit targets, rebalancing bands, DCA schedules, the one-order rule;
+an exit fires once per crossing and re-arms only when P&L crosses back — without that a 40% target sold 40%
+of the remainder every day), `core/crowd/income.py` (scheduled deposits, never flow, never P&L), per-person
+payoff matrix (`forced_flows` reads each person's own book; archetype constants only for people without one),
+reflex fills and deposits in the mail and the analyst payload, `evaluate_crowd` P&L net of deposits,
+`DEFAULT_POPULATION_ID = "btc-v2"` with the app and API falling back to the newest population that has
+runs until `btc-v2`'s first day, `ensure_population` syncing a population from its folders.
+DB: `crowd_runs` + `deposits_usd`, `n_reflex_orders`; `persona_days` + `order_source`, `deposit_usd`
+(migration `20261004_0012`). Deviation from the plan text: no interim `019a` prompt — the checklist prompts
+stay untouched and stage 3 replaces them outright, so `018` remains the only baseline; a reflex / schedule
+row is "not evaluated" in the audit (`match` null), never counted as a match.
+Gate (offline replay 09-17 → 10-03 on the stored papers with rule-following fake agents, $0): money conserved
+including deposits (property tests, 500 random wallets); all-HOLD days 1 of 17 (day one, everyone flat on
+P&L on a quiet Thursday) against 3 of 17 for `btc-v1` under the same fake agents and 7 of 17 in the real
+record; reflexes alone moved at most 4.18% of equity in a day (09-24, mostly rebalance buys); the matrix
+reproduces each person's own stops and bands (`test_reflexes.py`).
 
 **Stage 3 — Judgement** (cautious pilot, then the other five once its gate passes)
 Decide prompt with evidence, read, conviction; validator; belief balance and pent-up demand beside the verdict.

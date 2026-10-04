@@ -76,6 +76,20 @@ class Persona(BaseModel):
         return f"{self.model_provider}:{self.model}"
 
 
+class StandingOrder(BaseModel):
+    """A stop or a profit target a person asked to keep running (plan 019).
+
+    ``pct`` is the unrealized P&L level that fires it (negative for a stop, positive
+    for a target); ``sell_pct`` is the share of holdings sold when it does. It is
+    evaluated in ``core/crowd/reflexes.py`` before anyone is asked, so a person who
+    does not look today is still stopped out.
+    """
+
+    kind: str = Field(pattern="^(stop|target)$")
+    pct: float
+    sell_pct: float = Field(gt=0.0, le=100.0, default=100.0)
+
+
 class PersonaState(BaseModel):
     """A wallet plus the behavioural state the ledger derives from it.
 
@@ -99,10 +113,27 @@ class PersonaState(BaseModel):
     mood: str = "neutral"
     last_actions: list[str] = Field(default_factory=list)   # newest last, max 3
     journal: list[str] = Field(default_factory=list)        # newest last, max 5
+    # Plan 019 stage 2: new cash that arrived on a schedule, cumulative. It is never
+    # flow and never P&L — the evaluator subtracts it before scoring a wallet.
+    deposits_total_usd: float = Field(ge=0.0, default=0.0)
+    # Stops and targets the person asked for (stage 3); they override the yaml defaults.
+    standing_orders: list[StandingOrder] = Field(default_factory=list)
+    # Exits that fired and have not re-armed: a stop or target fires once per crossing,
+    # never day after day on the coins it left behind.
+    disarmed_reflexes: list[str] = Field(default_factory=list)
+
+
+# Where a persona day's order came from (plan 019 stage 2).
+ORDER_SOURCES: tuple[str, ...] = ("decision", "reflex", "schedule", "asleep")
 
 
 class PersonaDecision(BaseModel):
-    """What the model answered, validated. ``is_fallback`` marks a failed call."""
+    """What the model answered, validated. ``is_fallback`` marks a failed call.
+
+    Plan 019 stage 2: ``order_source`` says whether a model decided ("decision") or
+    a standing order ("reflex": stop, target, rebalance) or a schedule ("schedule":
+    DCA) placed the day's order with no call at all. Old rows default to "decision".
+    """
 
     trigger: str = "none"
     action: OrderSide = OrderSide.HOLD
@@ -111,6 +142,7 @@ class PersonaDecision(BaseModel):
     journal: str = ""
     is_fallback: bool = False
     fallback_reason: str = ""
+    order_source: str = "decision"
 
 
 class PersonaOrder(BaseModel):
@@ -146,6 +178,7 @@ class PersonaDayRecord(BaseModel):
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: float = 0.0
+    deposit_usd: float = 0.0            # plan 019 stage 2: cash that arrived today, before the order
 
 
 class MarketMakerBook(BaseModel):
@@ -181,6 +214,8 @@ class CrowdRunRecord(BaseModel):
     n_personas: int = 0
     n_called: int = 0
     n_fallback: int = 0
+    n_reflex_orders: int = 0            # plan 019 stage 2: orders placed by a reflex or a schedule
+    deposits_usd: float = 0.0           # plan 019 stage 2: new cash today, disclosed, never counted as flow
 
     buy_usd: float = 0.0
     sell_usd: float = 0.0
@@ -222,6 +257,7 @@ class PersonaRuleAudit(BaseModel):
     archetype: str
     model: str = ""
     is_fallback: bool = False
+    order_source: str = "decision"      # a reflex / schedule row has no model answer to compare
     llm_trigger: str = "none"
     llm_action: OrderSide = OrderSide.HOLD
     rule_trigger: str = "none"

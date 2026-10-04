@@ -18,6 +18,17 @@ from core.crowd.aggregate import (
     verdict_from_flow,
 )
 from core.crowd.calendar import run_mode, settled_day
+from core.crowd.income import apply_deposit, deposit_for, income_from_traits
+from core.crowd.reflexes import (
+    ReflexFill,
+    apply_standing_orders,
+    disarm_reflex,
+    effective_reflexes,
+    evaluate_reflexes,
+    rearm_reflexes,
+    reflexes_from_traits,
+    standing_orders_block,
+)
 from core.crowd.ledger import (
     DEFAULT_FEE_BPS,
     MIN_ORDER_USD,
@@ -29,6 +40,17 @@ from core.crowd.ledger import (
 )
 
 __all__ = [
+    "ReflexFill",
+    "apply_deposit",
+    "apply_standing_orders",
+    "deposit_for",
+    "disarm_reflex",
+    "effective_reflexes",
+    "evaluate_reflexes",
+    "income_from_traits",
+    "rearm_reflexes",
+    "reflexes_from_traits",
+    "standing_orders_block",
     "DEFAULT_FEE_BPS",
     "DEFAULT_IMPACT_COEFFICIENT",
     "DEFAULT_SHOCKS_PCT",

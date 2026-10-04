@@ -34,3 +34,4 @@ them now lives in `core/analytics/market_stats.py`.
    lost day. The audit reads the payloads the personas were given; a rebuild from stored
    rows must restore `MARKET_KEYS` / `SENTIMENT_KEYS` order (JSONB reorders keys) so its
    prompt hash equals the stored `input_hash`.
+7. **Deposits, then reflexes, then the people (plan 019 stage 2).** After mark-to-market the chain adds the day's scheduled deposit (`core/crowd/income.py`), re-arms and evaluates the person's standing orders (`core/crowd/reflexes.py`); a fill is the day's order with no model call and an empty `input_hash`, and `ensure_population` syncs a population that has home folders instead of minting it from the RNG stream. `me.standing_orders` is added to the payload only for people who have them, so older populations' stored hashes still rebuild.

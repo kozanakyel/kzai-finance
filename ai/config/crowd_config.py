@@ -26,7 +26,7 @@ DEFAULT_POPULATION_SIZE = 36
 # The population the daily pipeline, the app and the API default to. One constant,
 # so the plan 019 switch from ``btc-v1`` (minted from the RNG stream) to ``btc-v2``
 # (minted from the home folders, 38 people) is one line.
-DEFAULT_POPULATION_ID = "btc-v1"
+DEFAULT_POPULATION_ID = "btc-v2"      # since plan 019 stage 2; btc-v1 stays a scored record
 
 # Plan 019: explicit head counts for the folder-minted population. ``head_counts(38)``
 # from population_share would give the whale cohort one person; the owner's decision

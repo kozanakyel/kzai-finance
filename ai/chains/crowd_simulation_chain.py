@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 from datetime import date, datetime, timedelta
 
-from ai.agents.simulation.persona_agent import PersonaAgent
+from ai.agents.simulation.persona_agent import PersonaAgent, PersonaCallResult
 from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.config.ai_settings import AI_SETTINGS
 from ai.config.crowd_config import (
@@ -33,20 +33,29 @@ from ai.schemas.simulation.personality import FinancialPersonalityType
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
 from ai.services.crowd.population_builder import build_population
 from core.analytics import build_market_stats, latest_rsi
+from ai.services.crowd.persona_homes import list_codes, sync_population
 from core.crowd import (
     cohort_flows,
     DEFAULT_IMPACT_COEFFICIENT,
     DEFAULT_VERDICT_MARGIN,
     MIN_ORDER_USD,
     aggregate_flows,
+    apply_deposit,
     apply_order,
     crowd_implied_move_pct,
+    deposit_for,
+    disarm_reflex,
+    effective_reflexes,
+    evaluate_reflexes,
     forced_flows,
+    income_from_traits,
     initial_state,
     mark_to_market,
     order_capacity,
     personal_spec,
+    rearm_reflexes,
     run_mode,
+    standing_orders_block,
     trap_side,
     update_market_maker,
     verdict_from_flow,
@@ -176,6 +185,10 @@ def build_persona_payload(
     social: dict | None,
 ) -> dict:
     traits = persona.traits
+    # Plan 019 stage 2: a person with standing orders is told what runs for them in code.
+    # The key is present only for people who have them, so older populations' inputs
+    # (and their stored hashes) do not move.
+    standing = standing_orders_block(effective_reflexes(traits, state))
     return {
         "me": {
             "code": persona.persona_code,
@@ -187,6 +200,7 @@ def build_persona_payload(
             "cooling_off": state.losing_streak >= 2,
             # Plan 018: the person's own trigger thresholds, only when they have them.
             **{k: traits[k] for k in TRIGGER_TRAIT_KEYS if k in traits},
+            **({"standing_orders": standing} if standing else {}),
         },
         "market": market,
         "sentiment": sentiment,
@@ -263,7 +277,7 @@ def audit_day(
             audit_decision(
                 d.persona_code, d.archetype, d.model, payloads[d.persona_code],
                 d.decision.trigger, d.decision.action, d.decision.is_fallback,
-                can_buy, can_sell, version,
+                can_buy, can_sell, version, order_source=d.decision.order_source,
             )
         )
     return audit_run(
@@ -375,6 +389,9 @@ def build_analyst_payload(
         },
         "forced_flows": [f.model_dump(mode="json") for f in record.forced_flows],
         "trap_side": record.trap_side,
+        # Plan 019 stage 2: orders no model placed, and the cash that arrived today.
+        "reflex_fills": list(record.payload.get("reflex_fills") or []),
+        "deposits_usd": record.deposits_usd,
         "cohorts": cohorts,
         "notable_journals": [
             {"code": d.persona_code, "archetype": d.archetype, "action": d.order.side.value,
@@ -435,8 +452,16 @@ async def narrate_day(
 async def ensure_population(
     store: IDataStore, population_id: str, symbol: str, seed: int = 42
 ) -> list[Persona]:
+    """The stored roster; minted on first use. A population with home folders
+    (plan 019 stage 1, e.g. ``btc-v2``) is synced from them; one without (``btc-v1``
+    and test populations) is built from the RNG stream as before."""
     personas = await store.fetch_personas(population_id)
     if personas:
+        return personas
+    if list_codes(population_id):
+        report = await sync_population(store, population_id, symbol, apply=True)
+        personas = await store.fetch_personas(population_id)
+        logger.info("population_synced id=%s symbol=%s %s", population_id, symbol, report.summary())
         return personas
     personas = build_population(population_id, symbol, seed=seed)
     await store.upsert_personas(personas)
@@ -456,6 +481,7 @@ def _crowd_day_summary(record):
         "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
         "market_maker": record.market_maker.model_dump(),
         "n_personas": record.n_personas, "n_fallback": record.n_fallback,
+        "n_reflex_orders": record.n_reflex_orders, "deposits_usd": record.deposits_usd,
         "cost_usd": record.cost_usd, "warnings": record.warnings,
         "narrative_fallback": (record.payload.get("narrative") or {}).get("is_fallback"),
     }
@@ -523,14 +549,28 @@ async def run_crowd_day(
         warnings.append("Gap before this day — social signals reflect the last stored day, not yesterday")
         yesterday = previous
 
-    # Wake everyone up: value yesterday's wallet at today's close.
+    # Wake everyone up: value yesterday's wallet at today's close, add the cash that
+    # arrives today on a schedule (plan 019 stage 2), then run the reflexes.
     states_before: dict[str, PersonaState] = {}
+    deposits: dict[str, float] = {}
+    fills: dict[str, PersonaCallResult] = {}
     for p in personas:
         prev = previous.get(p.persona_code)
-        if prev is None:
-            states_before[p.persona_code] = initial_state(p, close)
-        else:
-            states_before[p.persona_code] = mark_to_market(prev.state_after, close, day)
+        state = initial_state(p, close) if prev is None else mark_to_market(prev.state_after, close, day)
+        usd = deposit_for(income_from_traits(p.traits), day)
+        if usd > 0:
+            state = apply_deposit(state, usd, close)
+        deposits[p.persona_code] = usd
+        reflexes = effective_reflexes(p.traits, state)
+        state = rearm_reflexes(state, reflexes)
+        fill = evaluate_reflexes(reflexes, state, close, day)
+        if fill is not None:
+            # The one-order rule: a standing order or a schedule is the day's order and
+            # the person is not asked. No call, no tokens, an automatic journal line.
+            # An exit that fires is disarmed until P&L crosses back over its level.
+            state = disarm_reflex(state, fill.name)
+            fills[p.persona_code] = PersonaCallResult(fill.decision, "", 0.0, 0, 0, 0.0)
+        states_before[p.persona_code] = state
 
     payloads = {
         p.persona_code: build_persona_payload(
@@ -542,14 +582,16 @@ async def run_crowd_day(
 
     # ── the only paid step: N persona calls, no DB session open ──────────────
     sem = asyncio.Semaphore(concurrency or AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
-    agents = {p.persona_code: PersonaAgent(p) for p in personas}
+    asked = [p for p in personas if p.persona_code not in fills]
+    agents = {p.persona_code: PersonaAgent(p) for p in asked}
 
     async def one(code: str):
         async with sem:
             return code, await agents[code].run(payloads[code])
 
     started = datetime.utcnow()
-    results = dict(await asyncio.gather(*(one(p.persona_code) for p in personas)))
+    results = dict(await asyncio.gather(*(one(p.persona_code) for p in asked)))
+    results.update(fills)
     for agent in agents.values():
         await agent.aclose()
 
@@ -576,12 +618,19 @@ async def run_crowd_day(
                 decision=call.decision, order=order, state_after=after,
                 latency_s=call.latency_s, tokens_in=call.tokens_in,
                 tokens_out=call.tokens_out, cost_usd=call.cost_usd,
+                deposit_usd=deposits[p.persona_code],
             )
         )
 
     flows = aggregate_flows(orders, states_after)
     book = update_market_maker(book, orders, close)
     matrix = forced_flows(personas, states_after, ARCHETYPE_SPECS, close)
+    reflex_fills = [
+        {"code": d.persona_code, "name": d.decision.trigger, "source": d.decision.order_source,
+         "side": d.order.side.value, "usd": d.order.usd}
+        for d in day_records
+        if d.decision.order_source in ("reflex", "schedule") and d.order.side != OrderSide.HOLD
+    ]
     n_fallback = sum(1 for r in results.values() if r.decision.is_fallback)
     if n_fallback:
         warnings.append(f"{n_fallback} persona call(s) failed and were recorded as HOLD (is_fallback)")
@@ -602,8 +651,10 @@ async def run_crowd_day(
     record = run_id_record.model_copy(
         update={
             "n_personas": len(personas),
-            "n_called": len(personas) - n_fallback,
+            "n_called": len(asked) - n_fallback,
             "n_fallback": n_fallback,
+            "n_reflex_orders": len(reflex_fills),
+            "deposits_usd": round(sum(deposits.values()), 2),
             **flows,
             "crowd_implied_move_pct": crowd_implied_move_pct(flows["flow_ratio"], impact_coefficient),
             "verdict": verdict_from_flow(flows["flow_ratio"], verdict_margin),
@@ -618,6 +669,7 @@ async def run_crowd_day(
                 "sentiment": sentiment,
                 "newspaper_sections_present": sorted(k for k, v in (digest or {}).items() if v),
                 "cohort_flows": cohort_flows([(d.archetype, d.order) for d in day_records]),
+                "reflex_fills": reflex_fills,
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
                 "seed": seed,
@@ -658,8 +710,10 @@ async def run_crowd_day(
         logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     logger.info(
-        "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d fallback=%d cost=$%.4f",
+        "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d "
+        "reflex=%d deposits=%.0f fallback=%d cost=$%.4f",
         symbol, day, mode, record.verdict, record.net_flow_usd, record.gross_flow_usd,
-        record.heads_buy, record.heads_sell, record.heads_hold, n_fallback, record.cost_usd,
+        record.heads_buy, record.heads_sell, record.heads_hold, record.n_reflex_orders,
+        record.deposits_usd, n_fallback, record.cost_usd,
     )
     return record

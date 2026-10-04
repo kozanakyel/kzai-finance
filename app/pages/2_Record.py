@@ -12,7 +12,7 @@ import streamlit as st
 from app.components import charts
 from app.components.ui import credibility_caveat, md, na, page_setup, pct, rate, usd, zero_cost_footer
 from app.services import (
-    DEFAULT_POPULATION,
+    active_population,
     DEFAULT_SYMBOL,
     MIN_CREDIBLE_SAMPLE,
     crowd_record,
@@ -23,13 +23,14 @@ from app.services import (
     is_credible,
 )
 
+POPULATION = active_population()
 page_setup("Record", "🎯")
 st.title("Record")
 st.caption("Every rate shows its denominator. Statistics that cannot be measured say n/a.")
 
-report = crowd_record(DEFAULT_POPULATION, DEFAULT_SYMBOL)
+report = crowd_record(POPULATION, DEFAULT_SYMBOL)
 if report is None or report.n_runs == 0:
-    st.info(f"No crowd runs stored yet for {DEFAULT_SYMBOL} / {DEFAULT_POPULATION}.")
+    st.info(f"No crowd runs stored yet for {DEFAULT_SYMBOL} / {POPULATION}.")
     zero_cost_footer()
     st.stop()
 
@@ -50,8 +51,8 @@ st.caption(md(
 
 # ── Charts ───────────────────────────────────────────────────────────────────
 series = equity_series(
-    get_crowd_runs(DEFAULT_POPULATION, DEFAULT_SYMBOL),
-    get_population_days(DEFAULT_POPULATION, DEFAULT_SYMBOL),
+    get_crowd_runs(POPULATION, DEFAULT_SYMBOL),
+    get_population_days(POPULATION, DEFAULT_SYMBOL),
     get_prices(DEFAULT_SYMBOL),
 )
 st.subheader("Crowd equity vs buy-and-hold")
