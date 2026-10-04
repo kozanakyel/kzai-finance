@@ -18,6 +18,7 @@ GET /crowd/record              CrowdTrackRecord + credibility + equity series
 GET /crowd/people              personas + latest wallets, beliefs, recent words, who they know
 GET /crowd/messages/{date}     the day's posts, DMs and group messages (plan 019 stage 7)
 GET /crowd/beliefs             current beliefs per person, or a date range (plan 019 stage 7)
+GET /crowd/tool-calls/{date}   who looked what up behind the day's run, without the result text
 GET /newspaper/{date}          digest sections, sources_ok, warnings (no raw payload)
 
 ``symbol`` and ``population`` are optional query parameters everywhere they apply.
@@ -46,6 +47,7 @@ from api.schemas import (
     NewspaperOut,
     PeopleOut,
     SchemaState,
+    ToolCallsOut,
 )
 from app.queries import (
     DEFAULT_POPULATION,
@@ -58,6 +60,7 @@ from app.queries import (
     load_newspaper,
     load_people,
     load_record,
+    load_tool_calls,
     messages_view,
     payoff_rows,
     persona_rows,
@@ -263,6 +266,17 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             f"beliefs:{population}:{symbol}:{start}:{end}", lambda: load_beliefs(store, population, symbol, start, end)
         )
         return BeliefsOut(population=population, symbol=symbol, start=start, end=end, beliefs=rows)
+
+    @app.get("/crowd/tool-calls/{day}", response_model=ToolCallsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_tool_calls(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                               store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> ToolCallsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"tool-calls:{population}:{symbol}:{day}", lambda: load_tool_calls(store, population, symbol, day)
+        )
+        if rows is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
+        return ToolCallsOut(population=population, symbol=symbol, date=day, tool_calls=rows)
 
     # ── newspaper ─────────────────────────────────────────────────────────────
     @app.get("/newspaper/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])

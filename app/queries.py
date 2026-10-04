@@ -20,7 +20,15 @@ from typing import Any
 from ai.config.crowd_config import DEFAULT_POPULATION_ID
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage
+from core.domain.crowd import (
+    CrowdRunAudit,
+    CrowdRunRecord,
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaMessage,
+    PersonaToolCall,
+)
 from core.domain.entities import DailyNewspaper, DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
@@ -151,6 +159,20 @@ def messages_view(messages: list[PersonaMessage]) -> list[dict]:
     ]
 
 
+def tool_calls_view(calls: list[PersonaToolCall]) -> list[dict]:
+    """Plan 019 stage 4: who looked what up, in call order. The stored ``result`` text
+    (search snippets, page extracts) is left out: it is third-party text, and the
+    surfaces need the query and the count, not the copy."""
+    return [
+        {
+            "code": c.persona_code, "tool": c.tool, "arguments": c.arguments, "ok": c.ok,
+            "n_results": c.n_results, "n_dropped_after_close": c.n_dropped_after_close,
+            "called_at": c.called_at, "cost_usd": c.cost_usd,
+        }
+        for c in sorted(calls, key=lambda c: c.called_at)
+    ]
+
+
 def beliefs_view(beliefs: list[PersonaBelief]) -> list[dict]:
     return [
         {"code": b.persona_code, "date": b.simulation_date, "text": b.text, "from_fact": b.from_fact, "note": b.note}
@@ -164,6 +186,10 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
     With an audit (plan 019 stage 0) each row also says what the fixed rule table
     answered for that person and whether the model said the same; without one both
     keys are None, never guessed.
+
+    The judgement keys (plan 019 stage 3/4: read, conviction, evidence, grounding,
+    tool-call count, standing orders) are None or empty for a checklist, reflex or
+    asleep row: nobody judged, so there is nothing to show.
     """
     checked = {i.persona_code: i for i in (audit.items if audit else [])}
     rows = []
@@ -201,6 +227,14 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
                     else check.rule_trigger + (f" / {check.alt_trigger}" if check.alt_trigger else "")
                 ),
                 "rule_match": None if check is None else check.match,
+                "prompt_version": d.decision.prompt_version,  # "018" checklist · "019" judgement
+                "read": d.decision.read,                      # bullish | bearish | unclear | None
+                "read_note": d.decision.read_note,
+                "conviction": d.decision.conviction,          # light | normal | heavy | None
+                "evidence": [e.model_dump(mode="json") for e in d.decision.evidence],
+                "grounding_ok": d.decision.grounding_ok,
+                "n_tool_calls": d.n_tool_calls,
+                "standing_orders": [s.model_dump(mode="json") for s in d.decision.standing_orders],
             }
         )
     return rows
@@ -421,6 +455,16 @@ async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> C
 async def load_messages(store, population_id: str, symbol: str, day: date) -> list[dict]:
     """Plan 019 stage 7: the words of one day (posts, DMs, group messages), oldest first."""
     return messages_view(await _optional(lambda: store.fetch_persona_messages(population_id, symbol, day, day), []))
+
+
+async def load_tool_calls(store, population_id: str, symbol: str, day: date) -> list[dict] | None:
+    """Plan 019 stage 4: the tool calls behind the day's newest run (the one
+    ``/crowd/days`` shows), oldest first. None when no run is stored for the day."""
+    run, _ = pick_day_run(await store.fetch_crowd_runs(population_id, symbol, day, day), day)
+    if run is None:
+        return None
+    calls = await _optional(lambda: store.fetch_persona_tool_calls(population_id, symbol, day), [])
+    return tool_calls_view([c for c in calls if c.run_id == run.run_id])
 
 
 async def load_beliefs(store, population_id: str, symbol: str, start: date | None = None, end: date | None = None) -> list[dict]:

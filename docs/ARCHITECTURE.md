@@ -46,23 +46,31 @@ flowchart TB
         MTM["Mark to market (0 LLM)\nyesterday's wallet at today's close\nP&L · drawdown · streak · regret · mood"]
         REF["Reflexes · deposits · attention (0 LLM)\nstop · target · DCA · band fill without a call\nasleep = HOLD, no call, a stored row"]
         INP["Per-person input (0 LLM)\nme · market · sentiment · my_pages · feed\nwallet · standing orders · my_experience · my_journal · sha256"]
-        P36["Judgement calls, Round A then Round B (≈26 awake of 38)\nstacked prompt · read-only tools ≤ 4 · validator\n→ evidence · read · action · conviction · post · DMs"]
-        LED["Ledger (0 LLM)\ncapped order at the close · fee\nmoney conserved"]
-        AGG["Aggregate (0 LLM)\n$ flows · herding ×2\nMM book takes the other side\npayoff matrix at ±3 / ±5%\nverdict: neutral unless |flow| > 1% of equity"]
+        P36["Judgement calls, Round A then Round B (≈26 awake of 38)\nstacked prompt · validator\n→ evidence · read · action · conviction · post · DMs"]
+        TOOLS["Read-only tools (≤ 4 per decision)\nread_section · price_history · my_history · read_feed\nweb_search = Tavily, live only, results stored"]
+        EVE["Evening group round (talk, words only)\ngroup messages for tomorrow's feed"]
+        LED["Ledger (0 LLM)\ncapped order at the close · fee\nmoney conserved · standing orders armed for tomorrow"]
+        REFL["Sunday reflection (reflect, words only)\nbeliefs written from my own ledger facts"]
+        AGG["Aggregate (0 LLM)\n$ flows · herding ×2 · heads asleep\nMM book takes the other side\npayoff matrix from each person's own standing orders\nverdict: neutral unless |flow| > 1% of equity\nbelief balance + pent-up demand beside it"]
         AN["Analyst note (1 gpt-5-mini call)\nexplains the book, the matrix, the cohorts\nnever votes, never forecasts"]
+        AUD["Checklist audit (0 LLM)\nwould the old rule table give the same order?"]
     end
 
-    DB[("crowd_runs · persona_days\nappend-only · UUID PK")]
-    EVAL["crowd-evaluate ($0)\ncohort P&L · MM P&L\nactivity vs |move| · verdict + n"]
+    DB[("crowd_runs · persona_days\npersona_tool_calls · persona_messages\npersona_beliefs · crowd_run_audits\nappend-only · UUID PK")]
+    EVAL["crowd-evaluate ($0)\ncohort P&L · MM P&L · reflex orders · asleep\nactivity vs |move| · verdict + n"]
+    GATE["scripts/agency_gate.py (replay)\nrule reproducibility · test-retest\nablation · card swap · grounding"]
 
     NP --> S
     INPUTS --> INP
-    PERS --> MTM --> REF --> INP --> P36 --> LED --> AGG --> AN --> DB --> EVAL
-    DB -. "latest persona_days row = today's starting wallet" .-> MTM
+    PERS --> MTM --> REF --> INP --> P36 --> EVE --> LED --> REFL --> AGG --> AN --> DB --> EVAL
+    P36 <-.-> TOOLS
+    DB --> AUD --> DB
+    DB --> GATE
+    DB -. "latest persona_days row = today's starting wallet\nmessages = tomorrow's feed · beliefs = next week's stack" .-> MTM
     P -. "real closes" .-> EVAL
 ```
 
-Only the `P36` and `AN` boxes call a language model (plus the evening group round and the Sunday reflection, which produce words only), and `AN` may not change a number.
+Only the `P36` and `AN` boxes call a language model (plus `EVE` and `REFL`, which produce words only), and `AN` may not change a number.
 Every other box is arithmetic over stored
 rows, which is why a stored day replays at $0 and why a model or prompt change is a
 controlled experiment: change one input block, replay, diff the orders.
@@ -117,25 +125,39 @@ scenario oracle, market maker, and game theorist see the whole paper.
 sequenceDiagram
     participant ST as store (Supabase)
     participant CH as crowd chain
-    participant P36 as PersonaAgents (Round A, then Round B; parallel inside a round)
+    participant P36 as PersonaAgents (Round A, then Round B, parallel inside a round)
+    participant TL as read-only tools (Tavily live only)
     participant LED as core/crowd ledger + aggregate (0 LLM)
 
-    CH->>ST: personas · prices(40d) · sentiment(day) · newspaper(day)
-    CH->>ST: latest persona_days before day · latest crowd_run (MM book)
+    CH->>ST: personas (btc-v2, synced from the home folders) · prices(40d) · sentiment(day) · newspaper(day)
+    CH->>ST: latest persona_days before day · latest crowd_run (MM book) · yesterday's messages · latest beliefs
     ST-->>CH: rows (no session held past this point)
     CH->>LED: mark_to_market(prev state_after, close)
     LED-->>CH: state_before per person
     CH->>LED: deposits · re-arm and evaluate standing orders · attention draw (no model)
+    LED-->>CH: reflex / schedule orders · who is asleep (HOLD row, no call)
     CH->>CH: build the ten-block input per awake person (pages at reading depth, feed from the social graph, my_experience)
     par each Round A person, then each Round B person with Round A's posts and DMs in the feed
         CH->>P36: stacked system prompt (common → archetype → sub-type → card → beliefs → voice + decide task) + input JSON
-        P36-->>CH: evidence · read · action · conviction · standing_orders · post · dms · journal (validated; or a flagged HOLD)
+        opt up to 4 tool calls
+            P36->>TL: read_section · price_history · my_history · read_feed · web_search
+            TL-->>P36: result (stored, a replay re-reads it and never searches)
+        end
+        P36-->>CH: evidence · read · action · conviction · standing_orders · post · dms · journal (validated, or a flagged HOLD)
     end
-    CH->>LED: apply_order(state_before, decision, close, the person's own caps)
-    LED-->>CH: state_after · executed order (capped, fee)
-    CH->>LED: aggregate_flows · update_market_maker · forced_flows · verdict_from_flow
+    CH->>P36: evening group round (talk task, words only)
+    P36-->>CH: group messages for tomorrow's feed
+    CH->>LED: apply_order(state_before, decision, close, the person's own caps) · arm new standing orders
+    LED-->>CH: state_after · executed order (capped, fee) · order_source
+    opt Sunday
+        CH->>P36: reflect task over my week's ledger facts
+        P36-->>CH: beliefs (read into the stack from Monday)
+    end
+    CH->>LED: aggregate_flows · update_market_maker · forced_flows · verdict_from_flow · belief_balance
     LED-->>CH: CrowdRunRecord
-    CH->>ST: append crowd_run + one persona_days row per person (one transaction, never rewritten), then messages, tool calls, beliefs, audit
+    CH->>CH: analyst note (1 call, explains, never votes)
+    CH->>ST: append crowd_run + one persona_days row per person (one transaction, never rewritten)
+    CH->>ST: then persona_tool_calls · persona_messages · persona_beliefs (Sunday) · crowd_run_audits
 ```
 
 Three invariants carry the design:
@@ -241,17 +263,27 @@ can hold multiple runs; the evaluator keeps the latest per day.
 
 ---
 
-### Plan 015 tables
+### Crowd tables (plan 015, extended by plan 019)
 
 ```mermaid
 erDiagram
     personas ||--o{ persona_days : "persona_code"
     crowd_runs ||--o{ persona_days : "run_id"
+    crowd_runs ||--o{ persona_tool_calls : "run_id"
+    crowd_runs ||--o{ persona_messages : "run_id"
+    crowd_runs ||--o{ persona_beliefs : "run_id (Sundays)"
+    crowd_runs ||--o{ crowd_run_audits : "run_id"
+    personas ||--o{ persona_tool_calls : "persona_code"
+    personas ||--o{ persona_messages : "sender"
+    personas ||--o{ persona_beliefs : "persona_code"
     personas {
         string population_id PK
         string persona_code PK
         string symbol
         string archetype
+        string subtype "plan 019"
+        string home_path "plan 019"
+        string card_hash "plan 019"
         string model_provider
         string model
         jsonb traits
@@ -277,6 +309,12 @@ erDiagram
         int heads_buy
         int heads_sell
         int heads_hold
+        int heads_asleep "plan 019"
+        float deposits_usd "plan 019"
+        int n_reflex_orders "plan 019"
+        float belief_balance "plan 019"
+        float pent_up_buy_usd "plan 019"
+        float pent_up_sell_usd "plan 019"
         float headcount_herding
         float capital_herding
         string verdict
@@ -295,6 +333,14 @@ erDiagram
         string model
         string action
         string trigger
+        string order_source "plan 019: decision | reflex | schedule | asleep"
+        string round "plan 019: A | B"
+        string read "plan 019"
+        string conviction "plan 019"
+        jsonb evidence "plan 019"
+        bool grounding_ok "plan 019"
+        int n_tool_calls "plan 019"
+        float deposit_usd "plan 019"
         bool is_fallback
         float order_usd
         float equity_after
@@ -303,6 +349,60 @@ erDiagram
         jsonb state_before
         jsonb decision
         jsonb state_after
+    }
+    persona_tool_calls {
+        uuid id PK
+        uuid run_id FK
+        string population_id
+        string persona_code
+        date simulation_date
+        string tool
+        jsonb arguments
+        text result
+        bool ok
+        int n_results
+        int n_dropped_after_close
+        float cost_usd
+    }
+    persona_messages {
+        uuid id PK
+        uuid run_id FK
+        string population_id
+        date simulation_date
+        string round "A | B | evening"
+        string sender
+        string kind "post | dm | group"
+        string recipient
+        string text
+        uuid reply_to
+        bool grounded
+    }
+    persona_beliefs {
+        uuid id PK
+        uuid run_id FK
+        string population_id
+        string persona_code
+        date simulation_date
+        string text
+        text from_fact
+        text note
+    }
+    crowd_run_audits {
+        uuid run_id PK
+        string rule_version PK
+        string population_id
+        date simulation_date
+        int n_people
+        int n_evaluated
+        int n_match
+        float match_share
+        int n_judgement
+        int n_rule_trades
+        int n_llm_trades
+        int n_can_buy
+        int n_can_sell
+        float cash_share
+        jsonb details
     }
 ```
 
@@ -330,6 +430,9 @@ flowchart LR
     E --> A["activity vs |next move|\nnet flow vs next move"]
     E --> V["verdict at ±1% · n · spread\n· always-neutral baseline"]
     E --> MD["per model: action shares\nfallbacks · latency · cost"]
+    E --> RX["per cohort: reflex orders · heads asleep"]
+    AU[("crowd_run_audits")] --> G["agency gate (replay)\nrule reproducibility · test-retest · person ICC\nablation · card swap · grounding share"]
+    D --> G
     L[("simulation_runs (legacy)")] --> LE["evaluate (legacy)\nbias vs realized move"]
     P -- real closes --> LE
 ```
@@ -351,7 +454,7 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 | `scripts/daily_run.py` (cron 03:17 / 04:17 Istanbul, after the 00:00 UTC close) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
 | `main.py evaluate` | scores the 21 historical `simulation_runs` rows (six-archetype record; code removed 2026-09-18) | $0 |
-| Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}` (people, payoff, note, rule check, belief line, the day's messages), `/crowd/record` (archetype and sub-type cohorts, net of deposits), `/crowd/people` (wallets, beliefs, recent words, who they know), `/crowd/messages/{date}`, `/crowd/beliefs`, `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; keys are only ever added (plan 019 stage 7) | $0 — reads only |
+| Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}` (people with read, conviction and evidence, payoff, note, rule check, belief line, the day's messages), `/crowd/record` (archetype and sub-type cohorts, net of deposits), `/crowd/people` (wallets, beliefs, recent words, who they know), `/crowd/messages/{date}`, `/crowd/beliefs`, `/crowd/tool-calls/{date}` (queries and counts, never the result text), `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; keys are only ever added (plan 019 stage 7) | $0 — reads only |
 | Streamlit app (3 pages, plan 016) | Home · Today (one stored crowd day: verdict, heads and asleep, belief balance, every person with order source and round, what they said, the analyst note) · Record (`evaluate_crowd` with denominators, net of deposits, cohorts by archetype and sub-type, equity vs buy-and-hold, MM book) · People (roster by sub-type, card, who they follow, beliefs, recent words, latest wallets); queries in `app/services.py`, reused by the API | $0 — the app has no write or spend path |
 
 ---
