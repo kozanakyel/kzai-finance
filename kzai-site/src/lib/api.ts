@@ -343,9 +343,15 @@ export type CrowdRecord = {
 
 export type ReadingDepth = 'full' | 'headlines'
 
-/** A tool a person may call, with its budget. The API sends an object with
- *  `per_day` and sometimes `topic`, or a bare marker for an unbudgeted one. */
-export type ToolSpec = { per_day?: number; topic?: string; [key: string]: unknown } | boolean | null
+/** A tool a person may call, with its budget: a bare integer is calls per
+ *  day (0 = not allowed), an object carries `per_day` and sometimes `topic`
+ *  (web_search). */
+export type ToolSpec = number | { per_day?: number; topic?: string; [key: string]: unknown } | boolean | null
+
+/** A reflex threshold: a plain number (`stop_loss_pct: 7.7`) or a small
+ *  object for a schedule or a band (`dca: {weekday, pct_cash}`,
+ *  `rebalance: {band, target_btc_weight}`). */
+export type ReflexSpec = number | Record<string, number | string | null> | null
 
 /** A belief as it rides on a person: no code, since it is theirs. */
 export type PersonBelief = { text: string; from_fact: string | null; date: string }
@@ -364,8 +370,8 @@ export type Person = {
   friends: Record<string, string> | null
   groups: string[] | null
   tools: Record<string, ToolSpec> | null
-  /** e.g. stop_loss_pct, stop_sell_pct, take_profit_sell_pct, … */
-  reflexes: Record<string, number | null> | null
+  /** e.g. stop_loss_pct, stop_sell_pct, take_profit_pct, take_profit_sell_pct, dca, rebalance */
+  reflexes: Record<string, ReflexSpec> | null
   beliefs: PersonBelief[] | null
   beliefs_as_of: string | null
   /** The last 6 in 7 days. */

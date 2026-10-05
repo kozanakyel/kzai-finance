@@ -11,7 +11,7 @@ import { ARCHETYPES, ARCHETYPE_BY_ID, archetypeHex, archetypeLabel } from '../da
 import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
 import { usePopulation } from '../hooks/usePopulation'
-import type { People as PeopleOut, Person, ToolSpec } from '../lib/api'
+import type { People as PeopleOut, Person, ReflexSpec, ToolSpec } from '../lib/api'
 import { NEWSPAPER_SECTIONS } from '../lib/api'
 import { btc, num, pct, pctSigned, titleCase, usd, usdSigned } from '../lib/format'
 
@@ -104,25 +104,66 @@ function ReadingMap({ reads }: { reads: Person['reads'] }) {
   )
 }
 
-/** `stop_loss_pct: -12` → "stop loss −12%"; `stop_sell_pct: 50` → "stop sells 50%". */
-function reflexLine(key: string, value: number | null): string {
-  const label = key
-    .replace(/_pct$/, '')
-    .replace(/_usd$/, '')
-    .replace(/_/g, ' ')
-  const unit = key.endsWith('_pct') ? '%' : key.endsWith('_usd') ? ' USD' : ''
-  const v = value === null ? 'n/a' : `${value > 0 && /take_profit|target/.test(key) ? '+' : ''}${num(value, 0)}${unit}`
-  return `${label} ${v}`.replace('-', '−')
+// Python's weekday(): Monday is 0.
+const WEEKDAYS = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+
+const asNum = (v: unknown): number | null => (typeof v === 'number' && !Number.isNaN(v) ? v : null)
+
+/**
+ * The person's reflexes as plain lines. Stops and targets pair with the
+ * share they sell; DCA and rebalancing are small objects. Anything the site
+ * does not know yet is printed as key = value rather than dropped.
+ */
+function reflexLines(reflexes: Record<string, ReflexSpec>): string[] {
+  const r = { ...reflexes }
+  const lines: string[] = []
+  const take = (k: string) => {
+    const v = r[k]
+    delete r[k]
+    return v
+  }
+  const stop = asNum(take('stop_loss_pct'))
+  const stopSell = asNum(take('stop_sell_pct'))
+  if (stop !== null) lines.push(`stop at −${num(Math.abs(stop), 1)}%${stopSell !== null ? ` · sells ${num(stopSell, 0)}%` : ''}`)
+  else if (stopSell !== null) lines.push(`stop sells ${num(stopSell, 0)}%`)
+  const target = asNum(take('take_profit_pct'))
+  const targetSell = asNum(take('take_profit_sell_pct'))
+  if (target !== null) lines.push(`target at +${num(target, 1)}%${targetSell !== null ? ` · sells ${num(targetSell, 0)}%` : ''}`)
+  else if (targetSell !== null) lines.push(`target sells ${num(targetSell, 0)}%`)
+  const dca = take('dca')
+  if (dca && typeof dca === 'object') {
+    const pctCash = asNum(dca.pct_cash)
+    const day = asNum(dca.weekday)
+    lines.push(`DCA ${pctCash !== null ? `${num(pctCash, 1)}% of cash` : 'n/a'}${day !== null && WEEKDAYS[day] ? ` on ${WEEKDAYS[day]}` : ''}`)
+  }
+  const reb = take('rebalance')
+  if (reb && typeof reb === 'object') {
+    const w = asNum(reb.target_btc_weight)
+    const band = asNum(reb.band)
+    lines.push(`rebalance to ${w !== null ? `${num(w * 100, 0)}% BTC` : 'n/a'}${band !== null ? ` ± ${num(band * 100, 0)}%` : ''}`)
+  }
+  for (const [k, v] of Object.entries(r)) {
+    const label = k.replace(/_/g, ' ')
+    if (v === null || v === undefined) lines.push(`${label} n/a`)
+    else if (typeof v === 'number') lines.push(`${label} ${num(v, 1)}`)
+    else lines.push(`${label} ${Object.entries(v).map(([a, b]) => `${a.replace(/_/g, ' ')} ${b ?? 'n/a'}`).join(', ')}`)
+  }
+  return lines
 }
 
-function toolLine(name: string, spec: ToolSpec): string {
-  if (spec && typeof spec === 'object') {
+/** A tool and its daily budget; null when the person may not use it (budget 0 or false). */
+function toolLine(name: string, spec: ToolSpec): string | null {
+  const label = name.replace(/_/g, ' ')
+  if (spec === null || spec === false || spec === 0) return null
+  if (typeof spec === 'number') return `${label} · ${spec}/day`
+  if (typeof spec === 'object') {
+    if (spec.per_day === 0) return null
     const parts: string[] = []
     if (typeof spec.per_day === 'number') parts.push(`${spec.per_day}/day`)
     if (typeof spec.topic === 'string') parts.push(spec.topic)
-    return parts.length ? `${name.replace(/_/g, ' ')} · ${parts.join(' · ')}` : name.replace(/_/g, ' ')
+    return parts.length ? `${label} · ${parts.join(' · ')}` : label
   }
-  return name.replace(/_/g, ' ')
+  return label
 }
 
 function CodeLinks({ codes }: { codes: string[] }) {
@@ -148,7 +189,9 @@ function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
   const friends = Object.entries(p.friends ?? {})
   const groups = p.groups ?? []
   const tools = Object.entries(p.tools ?? {})
-  const reflexes = Object.entries(p.reflexes ?? {})
+    .map(([k, v]) => toolLine(k, v))
+    .filter((x): x is string => x !== null)
+  const reflexes = reflexLines(p.reflexes ?? {})
   const beliefs = p.beliefs ?? []
   const words = p.recent_messages ?? []
   return (
@@ -186,8 +229,8 @@ function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
               <p className="mt-1 text-xs text-ink-dim">none set</p>
             ) : (
               <ul className="num mt-1 space-y-0.5 text-[11px] text-ink-dim">
-                {reflexes.map(([k, v]) => (
-                  <li key={k}>{reflexLine(k, v)}</li>
+                {reflexes.map((line) => (
+                  <li key={line}>{line}</li>
                 ))}
               </ul>
             )}
@@ -198,8 +241,8 @@ function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
               <p className="mt-1 text-xs text-ink-dim">none</p>
             ) : (
               <ul className="num mt-1 space-y-0.5 text-[11px] text-ink-dim">
-                {tools.map(([k, v]) => (
-                  <li key={k}>{toolLine(k, v)}</li>
+                {tools.map((line) => (
+                  <li key={line}>{line}</li>
                 ))}
               </ul>
             )}
