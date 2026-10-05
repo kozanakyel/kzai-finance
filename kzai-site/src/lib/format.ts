@@ -79,7 +79,7 @@ export function rate(value: number | null | undefined, n: number): string {
   return `${(value * 100).toFixed(1)}% of n=${n}`
 }
 
-/** `k of 36`. */
+/** `k of n` — a count that never travels without its denominator. */
 export function ofN(k: number, n: number): string {
   return `${k} of ${n}`
 }

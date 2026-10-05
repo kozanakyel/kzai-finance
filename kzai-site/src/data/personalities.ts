@@ -1,9 +1,10 @@
 /**
- * The six archetype templates the 36 people are minted from. Source of
- * truth: juve/README.md ("The population") and
- * juve/ai/config/crowd_config.py. Only prose lives here — how many people
- * each cohort has, what they hold and which models play them come from
- * `/crowd/people` and `/crowd/record`, never from a constant.
+ * The six archetypes every person belongs to. Since plan 019 each archetype
+ * splits into sub-types and every person has a written home folder; those
+ * come from the API (`subtype`, `follows`, `tools`, `reflexes`). Only prose
+ * lives here — how many people each cohort has, what they hold and which
+ * models play them come from `/crowd/people` and `/crowd/record`, never
+ * from a constant.
  */
 
 export type ArchetypeId =
@@ -41,7 +42,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Ambiguity Aversion (Prospect Theory) · Loss Aversion (~2:1 pain-to-gain)',
     innerVoice: "I'd rather miss the move than take the drawdown.",
     rules:
-      'Trims a fixed share of holdings when a risk alarm fires — adverse Fed sentiment, a volatility spike — and is forced to sell when a shock passes their loss tolerance.',
+      'Trims holdings when a risk alarm fires — adverse Fed sentiment, a volatility spike — and carries a stop that sells for them when a shock passes their loss tolerance.',
     tone: 'neutral',
   },
   {
@@ -96,7 +97,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Largely bias-immune: profits by exploiting retail Herd Mentality and FOMO',
     innerVoice: 'I accumulate while the crowd is selling.',
     rules:
-      'One person holding the largest single wallet, pinned to the strongest model; accumulates into selling, distributes into rallies, and yesterday’s action is published to everyone else as a whale alert.',
+      'The largest wallets in the crowd, pinned to the strongest models; they accumulate into selling, distribute into rallies, and yesterday’s action is published to everyone else as a whale alert.',
     tone: 'bullish',
   },
 ]

@@ -3,15 +3,17 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
+import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
 import { Row } from '../components/ui/Stat'
 import { ActionBadge } from '../components/ui/VerdictBadge'
 import { ARCHETYPES, ARCHETYPE_BY_ID, archetypeHex, archetypeLabel } from '../data/personalities'
 import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
-import type { People as PeopleOut, Person } from '../lib/api'
+import { usePopulation } from '../hooks/usePopulation'
+import type { People as PeopleOut, Person, ReflexSpec, ToolSpec } from '../lib/api'
 import { NEWSPAPER_SECTIONS } from '../lib/api'
-import { btc, num, pct, pctSigned, usd, usdSigned } from '../lib/format'
+import { btc, num, pct, pctSigned, titleCase, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
   return (
@@ -21,7 +23,12 @@ function Th({ children, right = false }: { children: string; right?: boolean }) 
   )
 }
 
-function Roster({ people }: { people: Person[] }) {
+/** Does this population carry the plan 019 keys at all? */
+function hasPersonaKeys(people: Person[]): boolean {
+  return people.some((p) => p.subtype || p.round || (p.follows && p.follows.length > 0) || (p.tools && Object.keys(p.tools).length > 0))
+}
+
+function Roster({ people, persona }: { people: Person[]; persona: boolean }) {
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full min-w-[980px] text-left text-sm">
@@ -29,12 +36,12 @@ function Roster({ people }: { people: Person[] }) {
           <tr className="border-b border-line text-ink-faint">
             <Th>person</Th>
             <Th>archetype</Th>
+            {persona && <Th>sub-type</Th>}
+            {persona && <Th>round</Th>}
             <Th>model</Th>
             <Th right>loss tol.</Th>
             <Th right>patience</Th>
             <Th right>leverage</Th>
-            <Th>whale alert</Th>
-            <Th>retail chatter</Th>
             <Th right>equity</Th>
             <Th right>P&L</Th>
             <Th>mood</Th>
@@ -49,6 +56,8 @@ function Roster({ people }: { people: Person[] }) {
                 </a>
               </td>
               <td className="px-3 py-2.5 text-ink-dim">{archetypeLabel(p.archetype)}</td>
+              {persona && <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.subtype ? titleCase(p.subtype) : 'n/a'}</td>}
+              {persona && <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.round ?? 'n/a'}</td>}
               <td className="num px-3 py-2.5 text-xs text-ink-dim">
                 {p.model}
                 {p.reasoning_effort ? ` · ${p.reasoning_effort}` : ''}
@@ -56,8 +65,6 @@ function Roster({ people }: { people: Person[] }) {
               <td className="num px-3 py-2.5 text-right text-ink-dim">{pct(p.loss_tolerance_pct, 1)}</td>
               <td className="num px-3 py-2.5 text-right text-ink-dim">{p.patience_days} d</td>
               <td className="num px-3 py-2.5 text-right text-ink-dim">{num(p.leverage, 1)}×</td>
-              <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.sees_whale_alert ? 'yes' : 'no'}</td>
-              <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.sees_retail_chatter ? 'yes' : 'no'}</td>
               <td className="num px-3 py-2.5 text-right text-ink">{usd(p.equity_usd)}</td>
               <td className={`num px-3 py-2.5 text-right ${p.pnl_pct === null ? 'text-ink-dim' : p.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
                 {pctSigned(p.pnl_pct)}
@@ -97,16 +104,106 @@ function ReadingMap({ reads }: { reads: Person['reads'] }) {
   )
 }
 
-function PersonCard({ p }: { p: Person }) {
+// Python's weekday(): Monday is 0.
+const WEEKDAYS = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+
+const asNum = (v: unknown): number | null => (typeof v === 'number' && !Number.isNaN(v) ? v : null)
+
+/**
+ * The person's reflexes as plain lines. Stops and targets pair with the
+ * share they sell; DCA and rebalancing are small objects. Anything the site
+ * does not know yet is printed as key = value rather than dropped.
+ */
+function reflexLines(reflexes: Record<string, ReflexSpec>): string[] {
+  const r = { ...reflexes }
+  const lines: string[] = []
+  const take = (k: string) => {
+    const v = r[k]
+    delete r[k]
+    return v
+  }
+  const stop = asNum(take('stop_loss_pct'))
+  const stopSell = asNum(take('stop_sell_pct'))
+  if (stop !== null) lines.push(`stop at −${num(Math.abs(stop), 1)}%${stopSell !== null ? ` · sells ${num(stopSell, 0)}%` : ''}`)
+  else if (stopSell !== null) lines.push(`stop sells ${num(stopSell, 0)}%`)
+  const target = asNum(take('take_profit_pct'))
+  const targetSell = asNum(take('take_profit_sell_pct'))
+  if (target !== null) lines.push(`target at +${num(target, 1)}%${targetSell !== null ? ` · sells ${num(targetSell, 0)}%` : ''}`)
+  else if (targetSell !== null) lines.push(`target sells ${num(targetSell, 0)}%`)
+  const dca = take('dca')
+  if (dca && typeof dca === 'object') {
+    const pctCash = asNum(dca.pct_cash)
+    const day = asNum(dca.weekday)
+    lines.push(`DCA ${pctCash !== null ? `${num(pctCash, 1)}% of cash` : 'n/a'}${day !== null && WEEKDAYS[day] ? ` on ${WEEKDAYS[day]}` : ''}`)
+  }
+  const reb = take('rebalance')
+  if (reb && typeof reb === 'object') {
+    const w = asNum(reb.target_btc_weight)
+    const band = asNum(reb.band)
+    lines.push(`rebalance to ${w !== null ? `${num(w * 100, 0)}% BTC` : 'n/a'}${band !== null ? ` ± ${num(band * 100, 0)}%` : ''}`)
+  }
+  for (const [k, v] of Object.entries(r)) {
+    const label = k.replace(/_/g, ' ')
+    if (v === null || v === undefined) lines.push(`${label} n/a`)
+    else if (typeof v === 'number') lines.push(`${label} ${num(v, 1)}`)
+    else lines.push(`${label} ${Object.entries(v).map(([a, b]) => `${a.replace(/_/g, ' ')} ${b ?? 'n/a'}`).join(', ')}`)
+  }
+  return lines
+}
+
+/** A tool and its daily budget; null when the person may not use it (budget 0 or false). */
+function toolLine(name: string, spec: ToolSpec): string | null {
+  const label = name.replace(/_/g, ' ')
+  if (spec === null || spec === false || spec === 0) return null
+  if (typeof spec === 'number') return `${label} · ${spec}/day`
+  if (typeof spec === 'object') {
+    if (spec.per_day === 0) return null
+    const parts: string[] = []
+    if (typeof spec.per_day === 'number') parts.push(`${spec.per_day}/day`)
+    if (typeof spec.topic === 'string') parts.push(spec.topic)
+    return parts.length ? `${label} · ${parts.join(' · ')}` : label
+  }
+  return label
+}
+
+function CodeLinks({ codes }: { codes: string[] }) {
+  return (
+    <span className="num">
+      {codes.map((c, i) => (
+        <span key={c}>
+          {i > 0 ? ', ' : ''}
+          <a href={`#${c}`} className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+            {c}
+          </a>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
   const a = ARCHETYPE_BY_ID[p.archetype]
   const color = archetypeHex(p.archetype)
   const hasDay = p.as_of !== null && p.equity_usd !== null
+  const follows = p.follows ?? []
+  const friends = Object.entries(p.friends ?? {})
+  const groups = p.groups ?? []
+  const tools = Object.entries(p.tools ?? {})
+    .map(([k, v]) => toolLine(k, v))
+    .filter((x): x is string => x !== null)
+  const reflexes = reflexLines(p.reflexes ?? {})
+  const beliefs = p.beliefs ?? []
+  const words = p.recent_messages ?? []
   return (
     <article id={p.code} className="panel flex h-full scroll-mt-24 flex-col border-l-2 p-6" style={{ borderLeftColor: color }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="num text-base font-bold text-ink">{p.code}</h3>
-        <Badge tone={a?.tone === 'signature' ? 'signature' : (a?.tone ?? 'neutral')}>{archetypeLabel(p.archetype)}</Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {p.round && <Badge tone={p.round === 'A' ? 'signature' : 'neutral'}>round {p.round}</Badge>}
+          <Badge tone={a?.tone === 'signature' ? 'signature' : (a?.tone ?? 'neutral')}>{archetypeLabel(p.archetype)}</Badge>
+        </div>
       </div>
+      {p.subtype && <p className="num mt-1 text-[11px] uppercase tracking-[0.16em] text-ink-faint">{titleCase(p.subtype)}</p>}
       <p className="mt-3 text-sm leading-relaxed text-ink">{p.backstory}</p>
       <p className="num mt-2 text-[11px] text-ink-faint">
         {p.model}
@@ -124,6 +221,73 @@ function PersonCard({ p }: { p: Person }) {
         </p>
       </div>
 
+      {persona && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">reflexes · run in code</p>
+            {reflexes.length === 0 ? (
+              <p className="mt-1 text-xs text-ink-dim">none set</p>
+            ) : (
+              <ul className="num mt-1 space-y-0.5 text-[11px] text-ink-dim">
+                {reflexes.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">tools · read-only</p>
+            {tools.length === 0 ? (
+              <p className="mt-1 text-xs text-ink-dim">none</p>
+            ) : (
+              <ul className="num mt-1 space-y-0.5 text-[11px] text-ink-dim">
+                {tools.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {persona && (follows.length > 0 || friends.length > 0 || groups.length > 0) && (
+        <div className="mt-4">
+          <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">who they listen to</p>
+          <dl className="mt-1 space-y-1 text-[11px] text-ink-dim">
+            {follows.length > 0 && (
+              <div className="flex gap-2">
+                <dt className="num shrink-0 text-ink-faint">follows</dt>
+                <dd>
+                  <CodeLinks codes={follows} />
+                </dd>
+              </div>
+            )}
+            {friends.length > 0 && (
+              <div className="flex gap-2">
+                <dt className="num shrink-0 text-ink-faint">friends</dt>
+                <dd>
+                  {friends.map(([c, note], i) => (
+                    <span key={c}>
+                      {i > 0 ? '; ' : ''}
+                      <a href={`#${c}`} className="num text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+                        {c}
+                      </a>
+                      {note ? ` — ${note}` : ''}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {groups.length > 0 && (
+              <div className="flex gap-2">
+                <dt className="num shrink-0 text-ink-faint">groups</dt>
+                <dd className="num">{groups.join(', ')}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
+
       <div className="mt-4">
         <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">
           wallet{hasDay ? ` · as of ${p.as_of}` : ''}
@@ -140,6 +304,9 @@ function PersonCard({ p }: { p: Person }) {
               <Row label="P&L">
                 {pctSigned(p.pnl_pct)} · realized {usdSigned(p.realized_pnl_usd)}
               </Row>
+              {p.deposits_total_usd !== null && p.deposits_total_usd > 0 && (
+                <Row label="deposited · not a gain">{usd(p.deposits_total_usd)}</Row>
+              )}
               <Row label="mood">{p.mood ?? 'n/a'}</Row>
             </>
           ) : (
@@ -147,6 +314,43 @@ function PersonCard({ p }: { p: Person }) {
           )}
         </div>
       </div>
+
+      {persona && (
+        <div className="mt-4 border-t border-line/60 pt-4">
+          <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">
+            beliefs{p.beliefs_as_of ? ` · as of ${p.beliefs_as_of}` : ''}
+          </p>
+          {beliefs.length === 0 ? (
+            <p className="mt-1 text-xs text-ink-dim">no beliefs yet — the first reflection is written on a Sunday</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {beliefs.map((b, i) => (
+                <li key={i} className="text-sm leading-relaxed text-ink">
+                  {b.text}
+                  {b.from_fact && <span className="num block text-[10px] text-ink-faint">from · {b.from_fact}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {persona && words.length > 0 && (
+        <div className="mt-4 border-t border-line/60 pt-4">
+          <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">recent words · last 7 days</p>
+          <ul className="mt-2 space-y-2">
+            {words.map((m, i) => (
+              <li key={i} className="text-sm leading-relaxed text-ink">
+                “{m.text}”
+                <span className="num block text-[10px] uppercase tracking-wider text-ink-faint">
+                  {m.date} · round {m.round} · {m.kind}
+                  {m.to && m.kind !== 'post' ? ` → ${m.to}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {hasDay && (
         <div className="mt-4 border-t border-line/60 pt-4">
@@ -171,8 +375,65 @@ function PersonCard({ p }: { p: Person }) {
   )
 }
 
+/** Cards grouped archetype → sub-type, with the sub-type heading only where the population has them. */
+function Groups({ people, persona }: { people: Person[]; persona: boolean }) {
+  const order: string[] = ARCHETYPES.map((a) => a.id)
+  for (const p of people) if (!order.includes(p.archetype)) order.push(p.archetype)
+  let i = 0
+  return (
+    <div className="space-y-14">
+      {order.map((arch) => {
+        const rows = people.filter((p) => p.archetype === arch)
+        if (rows.length === 0) return null
+        const subtypes = Array.from(new Set(rows.map((p) => p.subtype ?? '')))
+        const equity = rows.reduce((s, p) => s + (p.equity_usd ?? 0), 0)
+        return (
+          <section key={arch} aria-labelledby={`grp-${arch}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
+              <h3 id={`grp-${arch}`} className="text-2xl text-ink">
+                {archetypeLabel(arch)}
+              </h3>
+              <p className="num text-[11px] text-ink-faint">
+                {rows.length} {rows.length === 1 ? 'person' : 'people'} · {rows.some((p) => p.equity_usd !== null) ? usd(equity) : 'n/a'} today
+                {persona && subtypes.filter(Boolean).length > 0 ? ` · ${subtypes.filter(Boolean).length} sub-types` : ''}
+              </p>
+            </div>
+            <div className="mt-6 space-y-8">
+              {subtypes.map((st) => {
+                const members = rows.filter((p) => (p.subtype ?? '') === st)
+                return (
+                  <div key={st || 'none'}>
+                    {st && (
+                      <p className="num mb-4 text-[11px] uppercase tracking-[0.18em] text-signature">
+                        {titleCase(st)} · {members.length}
+                      </p>
+                    )}
+                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {members.map((p) => {
+                        const delay = Math.min(i, 8) * 0.04
+                        i += 1
+                        return (
+                          <Reveal key={p.code} delay={delay} className="h-full">
+                            <PersonCard p={p} persona={persona} />
+                          </Reveal>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 function PeopleView({ data }: { data: PeopleOut }) {
+  const { requested } = usePopulation()
   const [filter, setFilter] = useState<string>('all')
+  const persona = useMemo(() => hasPersonaKeys(data.people), [data.people])
   const shown = useMemo(
     () => (filter === 'all' ? data.people : data.people.filter((p) => p.archetype === filter)),
     [data.people, filter],
@@ -182,50 +443,49 @@ function PeopleView({ data }: { data: PeopleOut }) {
     for (const p of data.people) m.set(p.archetype, (m.get(p.archetype) ?? 0) + 1)
     return m
   }, [data.people])
+  const nSubtypes = new Set(data.people.map((p) => p.subtype).filter(Boolean)).size
 
   return (
     <div className="space-y-12">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setFilter('all')}
-          aria-pressed={filter === 'all'}
-          className={`num border px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors ${
-            filter === 'all' ? 'border-ink bg-ink text-paper' : 'border-line text-ink-dim hover:border-ink hover:text-ink'
-          }`}
-        >
-          all · {data.people.length}
-        </button>
-        {ARCHETYPES.map((a) => (
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            key={a.id}
             type="button"
-            onClick={() => setFilter(a.id)}
-            aria-pressed={filter === a.id}
+            onClick={() => setFilter('all')}
+            aria-pressed={filter === 'all'}
             className={`num border px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors ${
-              filter === a.id ? 'border-ink bg-ink text-paper' : 'border-line text-ink-dim hover:border-ink hover:text-ink'
+              filter === 'all' ? 'border-ink bg-ink text-paper' : 'border-line text-ink-dim hover:border-ink hover:text-ink'
             }`}
           >
-            {a.label} · {counts.get(a.id) ?? 0}
+            all · {data.people.length}
           </button>
-        ))}
+          {ARCHETYPES.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setFilter(a.id)}
+              aria-pressed={filter === a.id}
+              className={`num border px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors ${
+                filter === a.id ? 'border-ink bg-ink text-paper' : 'border-line text-ink-dim hover:border-ink hover:text-ink'
+              }`}
+            >
+              {a.label} · {counts.get(a.id) ?? 0}
+            </button>
+          ))}
+        </div>
+        <PopulationBadge population={data.population} nPeople={data.people.length} requested={requested} resetTo="/people" />
       </div>
 
       <Reveal>
-        <Roster people={shown} />
+        <Roster people={shown} persona={persona} />
         <Caption>
-          {shown.length} of {data.people.length} people · population {data.population} · {data.symbol} · wallets as of{' '}
-          {data.as_of ?? 'no stored day yet'}
+          {shown.length} of {data.people.length} people · population {data.population}
+          {persona ? ` · ${nSubtypes} sub-types` : ' · a checklist population: no sub-types, rounds, tools or talk'} · {data.symbol} ·
+          wallets as of {data.as_of ?? 'no stored day yet'}
         </Caption>
       </Reveal>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((p, i) => (
-          <Reveal key={p.code} delay={Math.min(i, 8) * 0.04} className="h-full">
-            <PersonCard p={p} />
-          </Reveal>
-        ))}
-      </div>
+      <Groups people={shown} persona={persona} />
 
       <p className="num text-xs uppercase tracking-wider text-warn/80">{SITE.disclaimer}</p>
     </div>
@@ -233,13 +493,14 @@ function PeopleView({ data }: { data: PeopleOut }) {
 }
 
 export function People() {
-  const people = useApi<PeopleOut>('/crowd/people')
+  const { withPop } = usePopulation()
+  const people = useApi<PeopleOut>(withPop('/crowd/people'))
   return (
     <>
       <PageHeader
         eyebrow="People"
-        title="Thirty-six people, one market"
-        lede="Every person was minted from one of six archetypes and then drawn their own wallet, loss tolerance, patience, leverage, backstory, reading map and model. What they hold today, and what they wrote in their journal, comes from the stored record."
+        title="The crowd, one person at a time"
+        lede="Every person belongs to one of six temperaments and a sub-type within it, and has a home folder of their own — a wallet, reflexes they set for themselves, a reading map, people they follow, groups they sit in, and a voice — written and reviewed, not rolled. What they hold today, what they believe this week and what they said this week comes from the stored record."
       />
       <Section>
         <ApiBoundary state={people} what="the people" lines={8}>

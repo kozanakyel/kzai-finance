@@ -3,7 +3,7 @@ import type { Config, Context } from '@netlify/functions'
 /**
  * Read-only proxy to the KZAI API. The browser calls same-origin `/api/...`;
  * this function adds the bearer key server-side, so the key never reaches
- * the client bundle. Only the six endpoints the site reads are allowed
+ * the client bundle. Only the nine endpoints the site reads are allowed
  * through — anything else is a 404, so the function can never become an
  * open relay. Request headers are never logged.
  */
@@ -14,10 +14,15 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/days\/\d{4}-\d{2}-\d{2}$/,
   /^\/crowd\/record$/,
   /^\/crowd\/people$/,
+  /^\/crowd\/messages\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/beliefs$/,
+  /^\/crowd\/tool-calls\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/\d{4}-\d{2}-\d{2}$/,
 ]
 
-const ALLOWED_QUERY = new Set(['symbol', 'population'])
+// `population` selects btc-v1 / btc-v2 (the server picks the newest with
+// runs when it is absent); `start` / `end` bound /crowd/beliefs.
+const ALLOWED_QUERY = new Set(['symbol', 'population', 'start', 'end'])
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {

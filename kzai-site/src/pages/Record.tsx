@@ -1,16 +1,19 @@
+import { Link } from 'react-router-dom'
 import { LineChart } from '../components/diagrams/LineChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
+import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
 import { Row, Stat } from '../components/ui/Stat'
 import { archetypeLabel } from '../data/personalities'
 import { SITE } from '../data/site'
-import { SCORING_RULES } from '../data/trackRecord'
+import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
 import { useApi } from '../hooks/useApi'
-import type { CrowdRecord } from '../lib/api'
-import { num, ofN, pctSigned, rate, ratioPct, usd, usdSigned } from '../lib/format'
+import { usePopulation } from '../hooks/usePopulation'
+import type { CohortPnL, CrowdRecord } from '../lib/api'
+import { num, ofN, pctSigned, rate, ratioPct, titleCase, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
   return (
@@ -20,25 +23,106 @@ function Th({ children, right = false }: { children: string; right?: boolean }) 
   )
 }
 
+function CohortTable({ rows, subtype = false }: { rows: CohortPnL[]; subtype?: boolean }) {
+  const anyDeposits = rows.some((c) => c.deposits_usd > 0)
+  const anyPersona = rows.some((c) => c.n_asleep > 0 || c.n_reflex_orders > 0)
+  return (
+    <div className="panel overflow-x-auto">
+      <table className="w-full min-w-[820px] text-left text-sm">
+        <thead>
+          <tr className="border-b border-line text-ink-faint">
+            <Th>cohort</Th>
+            {subtype && <Th>sub-type</Th>}
+            <Th right>people</Th>
+            <Th right>start</Th>
+            <Th right>end</Th>
+            {anyDeposits && <Th right>deposits</Th>}
+            <Th right>P&L</Th>
+            <Th right>buys</Th>
+            <Th right>sells</Th>
+            <Th right>holds</Th>
+            {anyPersona && <Th right>asleep</Th>}
+            {anyPersona && <Th right>reflexes</Th>}
+            <Th right>fallbacks</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c) => (
+            <tr key={`${c.archetype}-${c.subtype ?? ''}`} className="border-b border-line/50 last:border-0">
+              <td className="px-4 py-3 font-medium text-ink">{archetypeLabel(c.archetype)}</td>
+              {subtype && <td className="num px-4 py-3 text-xs text-ink-dim">{c.subtype ? titleCase(c.subtype) : 'n/a'}</td>}
+              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_personas}</td>
+              <td className="num px-4 py-3 text-right text-ink-dim">{usd(c.start_equity_usd)}</td>
+              <td className="num px-4 py-3 text-right text-ink">{usd(c.end_equity_usd)}</td>
+              {anyDeposits && <td className="num px-4 py-3 text-right text-ink-dim">{usd(c.deposits_usd)}</td>}
+              <td className={`num px-4 py-3 text-right font-bold ${c.pnl_pct === null ? 'text-ink-dim' : c.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
+                {pctSigned(c.pnl_pct)}
+              </td>
+              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_buys}</td>
+              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_sells}</td>
+              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_holds}</td>
+              {anyPersona && <td className="num px-4 py-3 text-right text-ink-dim">{c.n_asleep}</td>}
+              {anyPersona && <td className="num px-4 py-3 text-right text-ink-dim">{c.n_reflex_orders}</td>}
+              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_fallback}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ArchiveLine({ shown }: { shown: string }) {
+  const others = POPULATIONS.filter((p) => p.id !== shown)
+  const here = POPULATIONS.find((p) => p.id === shown)
+  if (others.length === 0) return null
+  return (
+    <p className="num text-xs leading-relaxed text-ink-dim">
+      Showing <strong className="text-ink">{shown}</strong>
+      {here ? `, ${here.label} (${here.plan})` : ''}. Also on record:{' '}
+      {others.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 ? ' · ' : ''}
+          <Link to={`/record?population=${p.id}`} className="text-signature underline decoration-line underline-offset-4 hover:decoration-signature">
+            {p.id}
+          </Link>
+          , {p.label}
+        </span>
+      ))}
+      . Each population starts from fresh wallets and is scored on its own days; nothing is pooled.
+    </p>
+  )
+}
+
 function RecordView({ data }: { data: CrowdRecord }) {
+  const { requested } = usePopulation()
   const { record: r, is_credible, min_credible_sample, equity } = data
   const window = `${r.first_day ?? 'n/a'} → ${r.last_day ?? 'n/a'}`
   const spread = Object.entries(r.verdict_spread)
     .map(([k, v]) => `${k} ${v}`)
     .join(' · ')
+  const nPeople = r.cohorts.reduce((s, c) => s + c.n_personas, 0)
+  const personDays = r.n_runs * nPeople
 
   return (
     <div className="space-y-16">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PopulationBadge population={r.population_id} nPeople={nPeople || undefined} requested={requested} resetTo="/record" />
+        <div className="max-w-2xl">
+          <ArchiveLine shown={r.population_id} />
+        </div>
+      </div>
+
       {!is_credible && <CredibilityBanner nScored={r.n_days_scored} floor={min_credible_sample} />}
 
       <Reveal>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="days scored" value={r.n_days_scored} sub={`${r.n_runs} runs stored · ${Object.entries(r.mode_counts).map(([k, v]) => `${v} ${k}`).join(', ')}`} />
-          <Stat label="window" value={<span className="text-xl">{window}</span>} sub={`${r.symbol} · population ${r.population_id}`} />
+          <Stat label="window" value={<span className="text-xl">{window}</span>} sub={`${r.symbol} · population ${r.population_id} · ${nPeople} people`} />
           <Stat
-            label="crowd P&L"
+            label="crowd P&L · net of deposits"
             value={pctSigned(r.crowd_pnl_pct)}
-            sub={`buy-and-hold ${pctSigned(r.buy_and_hold_pct)} · ${usd(r.crowd_start_equity_usd)} → ${usd(r.crowd_end_equity_usd)}`}
+            sub={`buy-and-hold ${pctSigned(r.buy_and_hold_pct)} · ${usd(r.crowd_start_equity_usd)} → ${usd(r.crowd_end_equity_usd)}${r.crowd_deposits_usd > 0 ? ` · ${usd(r.crowd_deposits_usd)} deposited, not counted as gain` : ''}`}
             tone={r.crowd_pnl_pct === null ? 'dim' : r.crowd_pnl_pct >= 0 ? 'bullish' : 'bearish'}
           />
           <Stat
@@ -81,41 +165,25 @@ function RecordView({ data }: { data: CrowdRecord }) {
 
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">Cohort P&L vs buy-and-hold {pctSigned(r.buy_and_hold_pct)}</h2>
-        <div className="panel mt-5 overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-ink-faint">
-                <Th>cohort</Th>
-                <Th right>people</Th>
-                <Th right>start</Th>
-                <Th right>end</Th>
-                <Th right>P&L</Th>
-                <Th right>buys</Th>
-                <Th right>sells</Th>
-                <Th right>holds</Th>
-                <Th right>fallbacks</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.cohorts.map((c) => (
-                <tr key={c.archetype} className="border-b border-line/50 last:border-0">
-                  <td className="px-4 py-3 font-medium text-ink">{archetypeLabel(c.archetype)}</td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{c.n_personas}</td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{usd(c.start_equity_usd)}</td>
-                  <td className="num px-4 py-3 text-right text-ink">{usd(c.end_equity_usd)}</td>
-                  <td className={`num px-4 py-3 text-right font-bold ${c.pnl_pct === null ? 'text-ink-dim' : c.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
-                    {pctSigned(c.pnl_pct)}
-                  </td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{c.n_buys}</td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{c.n_sells}</td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{c.n_holds}</td>
-                  <td className="num px-4 py-3 text-right text-ink-dim">{c.n_fallback}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-5">
+          <CohortTable rows={r.cohorts} />
         </div>
-        <Caption>Decisions are person-days over the window: {r.n_runs} runs × the cohort’s head count. P&L is marked to real closes.</Caption>
+        <Caption>
+          Decisions are person-days over the window: {r.n_runs} runs × the cohort’s head count ({personDays} in all
+          {r.n_asleep > 0 ? `, ${r.n_asleep} of them asleep` : ''}). P&L is marked to real closes and net of deposits; a
+          reflex order is one the person’s own stop, target or schedule placed in code.
+        </Caption>
+        {r.subtype_cohorts.length > 0 && (
+          <details className="mt-6">
+            <summary className="num cursor-pointer text-xs uppercase tracking-[0.16em] text-signature">
+              by sub-type · {r.subtype_cohorts.length} rows
+            </summary>
+            <div className="mt-4">
+              <CohortTable rows={r.subtype_cohorts} subtype />
+            </div>
+            <Caption>Same scoring, one row per sub-type. Small cohorts carry their head count so a single wallet never reads as a trend.</Caption>
+          </details>
+        )}
       </Reveal>
 
       <Reveal>
@@ -201,16 +269,22 @@ function RecordView({ data }: { data: CrowdRecord }) {
 }
 
 export function Record() {
-  const rec = useApi<CrowdRecord>('/crowd/record')
+  const { requested, withPop } = usePopulation()
+  const rec = useApi<CrowdRecord>(withPop('/crowd/record'))
   return (
     <>
       <PageHeader
         eyebrow="Record"
         title="How the crowd scores so far"
-        lede="Every stored day joined against the real closes that followed: cohort P&L against buy-and-hold, the market-maker book, activity against the realized move, and — last — verdict direction with its denominator. Nothing on this page is typed by hand."
+        lede="Every stored day joined against the real closes that followed: cohort P&L against buy-and-hold, net of deposits; the market-maker book; activity against the realized move; and — last — verdict direction with its denominator. One population at a time, each from fresh wallets. Nothing on this page is typed by hand."
       />
       <Section>
-        <ApiBoundary state={rec} what="the scored record" lines={8}>
+        {rec.status === 'error' && requested && (
+          <div className="mb-6">
+            <ArchiveLine shown={requested} />
+          </div>
+        )}
+        <ApiBoundary state={rec} what={requested ? `the record of population ${requested}` : 'the scored record'} lines={8}>
           {(data) => <RecordView data={data} />}
         </ApiBoundary>
       </Section>

@@ -1,6 +1,6 @@
 import type { CrowdRun } from '../lib/api'
 import { TRAP_LABEL } from '../lib/api'
-import { btc, num, ofN, ratioPctSigned, usd, usdSigned } from '../lib/format'
+import { btc, num, numSigned, ofN, ratioPctSigned, usd, usdSigned } from '../lib/format'
 
 /**
  * Plain-language explainers for the crowd's numbers. The sample value of
@@ -37,7 +37,7 @@ export const METRICS: MetricExplainer[] = [
     sample: (r) => `${r.heads_buy} / ${r.heads_sell} / ${r.heads_hold}`,
     tone: 'neutral',
     plain:
-      'How many of the 36 people bought, sold or held today. Head count says who moved; it says nothing about how much money moved.',
+      'How many people bought, sold or held today, out of everyone in the population. Asleep people are stored as holds and counted beside them. Head count says who moved; it says nothing about how much money moved.',
     why:
       'Fourteen buyers can be outweighed by one seller. Reading heads next to net flow is how you see a crowd that is loud but poor.',
   },
@@ -79,7 +79,37 @@ export const METRICS: MetricExplainer[] = [
     plain:
       'People whose model call failed today. A failed call is stored as a HOLD flagged fallback with the reason — it is never dropped from the head count and never re-asked.',
     why:
-      'A hidden failure would look like conviction. Printing k of 36 keeps the head count honest.',
+      'A hidden failure would look like conviction. Printing k of n keeps the head count honest.',
+  },
+  {
+    id: 'asleep',
+    label: 'Asleep',
+    sample: (r) => ofN(r.heads_asleep, r.n_personas),
+    tone: 'neutral',
+    plain:
+      'People who did not look at the market today. Each person looks with their own probability — higher after a big move or a loss — and the rest are stored as HOLD with no model call. A checklist population has nobody asleep.',
+    why:
+      'Real crowds are mostly not paying attention. A day when everyone wakes up is itself information, and a hold from someone asleep is not a vote for the status quo.',
+  },
+  {
+    id: 'belief',
+    label: 'Belief balance',
+    sample: (r) => (r.belief_balance === null ? 'n/a · no belief read' : numSigned(r.belief_balance, 2)),
+    tone: 'accent',
+    plain:
+      'What the people awake said they read in the day, −1 to +1, with the pent-up buying and selling of those who had no cash or coins to act. Published beside the verdict and never counted in it; n/a for a population that answered a checklist.',
+    why:
+      'Words and money disagree often. When belief leans one way and the money does not move, someone is talking and not trading — and that is worth seeing before trusting either.',
+  },
+  {
+    id: 'reflexes',
+    label: 'Reflex orders · deposits',
+    sample: (r) => `${r.n_reflex_orders} orders · ${usd(r.deposits_usd)} in`,
+    tone: 'neutral',
+    plain:
+      'Orders placed by code from a person’s own standing rules — a stop, a take-profit target, a DCA schedule, a rebalancing band — before any model was called, and the scheduled deposits that landed today. Deposits are disclosed and never counted as flow or as a gain.',
+    why:
+      'A stop that sells is a decision the person made weeks ago, not a read of today’s paper. Keeping it apart from judgement keeps both honest, and keeping new cash out of P&L keeps the score honest.',
   },
   {
     id: 'net-flow',

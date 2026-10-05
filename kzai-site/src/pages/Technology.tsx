@@ -10,17 +10,18 @@ import { DIGEST_NOTE } from '../data/newspaper'
 import { SITE } from '../data/site'
 import { API_ENDPOINTS, ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
 import { useApi } from '../hooks/useApi'
-import type { Health } from '../lib/api'
+import type { Health, People } from '../lib/api'
 
 export function Technology() {
   const health = useApi<Health>('/health')
+  const people = useApi<People>('/crowd/people')
 
   return (
     <>
       <PageHeader
         eyebrow="Technology"
         title="How it is built"
-        lede="Since plan 015 the system is one thing: a ledgered crowd. Three layers with an enforced dependency direction, a key-free price chain, a six-source newspaper, thirty-six persona calls, and a ledger, a market-maker book, a payoff matrix and a verdict that never call a model. Every one of those phrases is unpacked below."
+        lede="The system is one thing: a ledgered crowd of written people. Three layers with an enforced dependency direction, a key-free price chain, a six-source newspaper, reflexes that run before any model, two rounds of judgement with read-only tools and a validator, and a ledger, a market-maker book, a payoff matrix and a verdict that never call a model. Every one of those phrases is unpacked below."
       />
 
       <Section
@@ -59,21 +60,22 @@ export function Technology() {
         wide
         eyebrow="The full chain"
         title="Every step of one daily run"
-        lede="The hero diagram on the overview shows the ledger step. This is the whole chain: prices, the paper and sentiment feed a mark-to-market pass, 36 people each return one order, the ledger fills them, aggregation computes the flows, the book and the payoff matrix, the verdict is arithmetic, and one analyst call explains it afterwards — one way, never back."
+        lede="The square on the overview shows the people and their words. This is the whole chain: prices, the paper and sentiment feed a wake step that marks wallets, fires reflexes and decides who looks; the early movers decide and post; everyone else awake reads them and decides with up to four read-only tools and a validator; the ledger fills; aggregation computes the flows, the book and the payoff matrix; the verdict is arithmetic with belief beside it; the analyst note explains afterwards; and after the close the groups, the Sunday reflection and the checklist audit write what tomorrow starts from — one way, never back."
       >
         <Reveal>
           <div className="panel p-4 sm:p-7">
             <div className="overflow-x-auto">
-              <div className="min-w-[980px]">
-                <PipelineFlow />
+              <div className="min-w-[1040px]">
+                <PipelineFlow people={people.status === 'ok' ? people.data.people : undefined} />
               </div>
             </div>
           </div>
           <p className="num mt-3 text-center text-xs text-ink-faint">
-            Terracotta LLM tags mark the two places a language model is called: the 36 persona calls and the
-            analyst note. Green MATH tags mark deterministic stages — the same stored inputs always give the same
-            numbers, so a stored day replays at $0. The dashed line is tomorrow: the newest row per person is the
-            wallet the next day starts from.
+            Terracotta LLM tags mark where a language model is called: the two rounds of judgement, the evening
+            groups and the Sunday reflection (words only), and the analyst note. Green MATH tags mark deterministic
+            stages — the same stored inputs always give the same numbers, so a stored day replays at $0 and never
+            searches the web again. Dashed lines are tomorrow: the feed, the beliefs and the wallets the next day
+            starts from. The dots are the live population, one per person.
           </p>
         </Reveal>
       </Section>
@@ -81,7 +83,7 @@ export function Technology() {
       <Section
         eyebrow="The newspaper"
         title="One paper, six themes, six sources"
-        lede="Every day the system writes itself a newspaper. Six themed queries each go to the search tool best at them, with a fallback route; one distillation call turns the answers into six sections that are each allowed to be empty; and the crowd reads it — each person their own pages, at their own depth."
+        lede="Every day the system writes itself a newspaper. Six themed queries each go to the search tool best at them, with a fallback route; one distillation call turns the answers into six sections that are each allowed to be empty; and the crowd reads it — each person their own pages, at their own depth, with a read-only web search in reserve for the few who have one."
       >
         <Reveal>
           <div className="panel p-4 sm:p-7">
@@ -114,8 +116,8 @@ export function Technology() {
 
       <Section
         eyebrow="The API"
-        title="Six read-only endpoints"
-        lede="Everything on this site is read from the record's own API through a same-origin proxy that adds the key server-side. The API is GET-only, JSON, cached five minutes, and every statistic is nullable. It never spends."
+        title="Nine read-only endpoints"
+        lede="Everything on this site is read from the record's own API through a same-origin proxy that adds the key server-side. The API is GET-only, JSON, cached five minutes, and every statistic is nullable. A population parameter keeps every crowd that ever ran reachable. It never spends, and it never serves a tool's result text, a prompt or a person's private pages."
       >
         <Reveal>
           <div className="panel overflow-x-auto">

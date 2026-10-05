@@ -1,12 +1,99 @@
 /**
- * Types for the six read-only endpoints the site reads, mirroring the API's
+ * Types for the nine read-only endpoints the site reads, mirroring the API's
  * OpenAPI schema (https://api.kzai.org/docs). Nullable there is nullable
  * here; the formatters render null as `n/a`.
+ *
+ * Two populations share these shapes. `btc-v1` (plan 015–018) is the
+ * checklist crowd: its rows carry the plan 019 keys as null or empty, and
+ * the pages render that as "no judgement", never as zero. `btc-v2` (plan
+ * 019) is the persona-agent crowd: reflexes, attention, two rounds, tools,
+ * messages, beliefs.
  */
 
 export type Verdict = 'bullish' | 'bearish' | 'neutral'
 export type TrapSide = 'longs_exposed' | 'shorts_exposed' | 'none'
 export type Action = 'BUY' | 'SELL' | 'HOLD'
+
+/** Where a person's order came from. `decision` is a model judgement;
+ *  `reflex` and `schedule` ran in code before any model call; `asleep` is
+ *  a stored HOLD for someone who did not look today. */
+export type OrderSource = 'decision' | 'reflex' | 'schedule' | 'asleep'
+/** A: the six early movers who post first. B: everyone else awake. */
+export type Round = 'A' | 'B'
+export type Read = 'bullish' | 'bearish' | 'unclear'
+/** Light / normal / heavy map to the person's own size table. */
+export type Conviction = 'light' | 'normal' | 'heavy'
+export type MessageRound = 'A' | 'B' | 'evening'
+export type MessageKind = 'post' | 'dm' | 'group'
+
+/** One line someone wrote today: a post to the feed, a DM to a person
+ *  (`to` is their code), or a group message (`to` is the group name). */
+export type Message = {
+  date: string
+  round: MessageRound
+  from: string
+  kind: MessageKind
+  to: string | null
+  /** At most 280 characters. */
+  text: string
+  /** Did the validator accept what it quotes? */
+  grounded: boolean
+}
+
+/** A weekly belief, written by the Sunday reflect call from the person's
+ *  own ledger facts. Enters their prompt from the following Monday. */
+export type Belief = {
+  code: string
+  date: string
+  text: string
+  from_fact: string | null
+  note: string | null
+}
+
+/** A read-only tool call behind a decision. The result text is not served. */
+export type ToolCall = {
+  code: string
+  tool: string
+  arguments: Record<string, unknown>
+  ok: boolean
+  n_results: number | null
+  n_dropped_after_close: number | null
+  called_at: string | null
+  cost_usd: number | null
+}
+
+/** One piece of grounding: a sentence quoted from the person's pages or a
+ *  post, and/or a number from a named input field. Either may be null. */
+export type Evidence = {
+  source: string | null
+  quote: string | null
+  value: number | null
+}
+
+/** A reflex the person set for themselves: a stop or a take-profit target. */
+export type StandingOrder = {
+  kind: 'stop' | 'target'
+  pct: number
+  sell_pct: number
+}
+
+/** The checklist audit: would the pre-019 rule table have given the same
+ *  orders? Null for a checklist population, where the question is moot. */
+export type RuleCheck = {
+  n_people: number
+  n_evaluated: number
+  n_match: number
+  match_share: number | null
+  n_judgement: number
+  n_rule_trades: number
+  n_llm_trades: number
+  n_can_buy: number
+  n_can_sell: number
+  cash_share: number | null
+  rule_version: string | null
+  summary: string | null
+  [key: string]: unknown
+}
 
 export type Health = {
   status: string
@@ -80,11 +167,22 @@ export type CrowdRun = {
   heads_buy: number
   heads_sell: number
   heads_hold: number
+  /** People who did not look today; stored as HOLD. A subset of heads_hold. */
+  heads_asleep: number
+  /** Orders placed by code — stops, targets, DCA, rebalancing — before any model call. */
+  n_reflex_orders: number
+  /** Scheduled deposits today. Disclosed, never counted as flow. */
+  deposits_usd: number
   headcount_herding: number | null
   capital_herding: number | null
   crowd_implied_move_pct: number | null
   verdict: Verdict
   verdict_margin: number
+  /** What people believe, −1…+1, shown beside the verdict and never counted as money. */
+  belief_balance: number | null
+  /** What people without cash or coins would do if they could. Opinion, not flow. */
+  pent_up_buy_usd: number | null
+  pent_up_sell_usd: number | null
   market_maker: MarketMakerBook
   forced_flows: ForcedFlow[]
   trap_side: TrapSide
@@ -109,9 +207,27 @@ export type CrowdLatest = {
 export type PersonDay = {
   code: string
   archetype: string
+  subtype?: string | null
   model: string
   action: Action
+  /** `judgement` for a model decision, a reflex or schedule name for a code order, `none` when asleep. */
   trigger: string
+  order_source: OrderSource
+  deposit_usd: number
+  round: Round | null
+  asleep: boolean
+  /** What the old rule table would have fired, and whether it agrees. Null where not evaluated. */
+  rule_trigger: string | null
+  rule_match: boolean | null
+  /** `018` checklist, `019` judgement. */
+  prompt_version: string
+  read: Read | null
+  read_note: string | null
+  conviction: Conviction | null
+  evidence: Evidence[]
+  grounding_ok: boolean | null
+  n_tool_calls: number
+  standing_orders: StandingOrder[]
   order_usd: number
   requested_pct: number
   executed_pct: number
@@ -139,19 +255,31 @@ export type CrowdDay = {
   sections_present: string[]
   payoff_matrix: ForcedFlow[]
   people: PersonDay[]
+  /** One line on what the crowd believes. Null for a checklist population. */
+  belief_line: string | null
+  rule_check: RuleCheck | null
+  /** The same rows as /crowd/messages/{date}. */
+  messages: Message[]
 }
 
 export type CohortPnL = {
   archetype: string
+  /** Set on `subtype_cohorts` rows, null on archetype rows. */
+  subtype: string | null
   n_personas: number
   start_equity_usd: number
   end_equity_usd: number
+  /** Deposits over the window; P&L is net of them. */
+  deposits_usd: number
   pnl_usd: number
   pnl_pct: number | null
   n_buys: number
   n_sells: number
   n_holds: number
   n_fallback: number
+  n_reflex_orders: number
+  /** Person-days spent asleep. */
+  n_asleep: number
 }
 
 export type ModelBehaviour = {
@@ -172,8 +300,13 @@ export type CrowdTrackRecord = {
   last_day: string | null
   mode_counts: Record<string, number>
   cohorts: CohortPnL[]
+  subtype_cohorts: CohortPnL[]
+  /** Person-days asleep over the window. */
+  n_asleep: number
   crowd_start_equity_usd: number
   crowd_end_equity_usd: number
+  /** New cash deposited over the window; crowd P&L is net of it. */
+  crowd_deposits_usd: number
   buy_and_hold_pct: number | null
   crowd_pnl_pct: number | null
   mm_start_equity_usd: number
@@ -210,9 +343,40 @@ export type CrowdRecord = {
 
 export type ReadingDepth = 'full' | 'headlines'
 
+/** A tool a person may call, with its budget: a bare integer is calls per
+ *  day (0 = not allowed), an object carries `per_day` and sometimes `topic`
+ *  (web_search). */
+export type ToolSpec = number | { per_day?: number; topic?: string; [key: string]: unknown } | boolean | null
+
+/** A reflex threshold: a plain number (`stop_loss_pct: 7.7`) or a small
+ *  object for a schedule or a band (`dca: {weekday, pct_cash}`,
+ *  `rebalance: {band, target_btc_weight}`). */
+export type ReflexSpec = number | Record<string, number | string | null> | null
+
+/** A belief as it rides on a person: no code, since it is theirs. */
+export type PersonBelief = { text: string; from_fact: string | null; date: string }
+
+/** The last few things a person wrote, as served on their row. */
+export type PersonMessage = Omit<Message, 'from' | 'grounded'>
+
 export type Person = {
   code: string
   archetype: string
+  /** One of the 21 sub-types; null on a checklist population. */
+  subtype: string | null
+  round: Round | null
+  follows: string[] | null
+  /** code → one-line note on the friendship. */
+  friends: Record<string, string> | null
+  groups: string[] | null
+  tools: Record<string, ToolSpec> | null
+  /** e.g. stop_loss_pct, stop_sell_pct, take_profit_pct, take_profit_sell_pct, dca, rebalance */
+  reflexes: Record<string, ReflexSpec> | null
+  beliefs: PersonBelief[] | null
+  beliefs_as_of: string | null
+  /** The last 6 in 7 days. */
+  recent_messages: PersonMessage[] | null
+  deposits_total_usd: number | null
   model: string
   reasoning_effort: string | null
   backstory: string
@@ -241,6 +405,28 @@ export type People = {
   symbol: string
   as_of: string | null
   people: Person[]
+}
+
+export type Messages = {
+  population: string
+  symbol: string
+  date: string
+  messages: Message[]
+}
+
+export type Beliefs = {
+  population: string
+  symbol: string
+  start: string | null
+  end: string | null
+  beliefs: Belief[]
+}
+
+export type ToolCalls = {
+  population: string
+  symbol: string
+  date: string
+  tool_calls: ToolCall[]
 }
 
 export type Newspaper = {
@@ -282,5 +468,20 @@ export const TRAP_LABEL: Record<TrapSide, string> = {
   none: 'none',
 }
 
-/** The hour the daily pipeline runs, stated once and never converted. */
-export const PIPELINE_TIME = '18:07 Istanbul'
+/** The hour the daily pipeline runs, stated once and never converted. It
+ *  runs for the day that just closed — the 00:00 UTC daily bar. */
+export const PIPELINE_TIME = '03:17 Istanbul'
+export const PIPELINE_NOTE = `The pipeline runs at ${PIPELINE_TIME}, for the day that just closed.`
+
+export const ORDER_SOURCE_LABEL: Record<OrderSource, string> = {
+  decision: 'judgement',
+  reflex: 'reflex',
+  schedule: 'schedule',
+  asleep: 'asleep',
+}
+
+export const MESSAGE_ROUND_LABEL: Record<MessageRound, string> = {
+  A: 'round A · early movers',
+  B: 'round B · everyone awake',
+  evening: 'evening · groups',
+}

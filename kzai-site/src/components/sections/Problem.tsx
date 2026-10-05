@@ -20,9 +20,9 @@ const PAINS = [
   {
     icon: HelpCircle,
     title: 'Direction without reasoning',
-    pain: 'An arrow with no argument. "Bullish" tells you nothing about who is buying, why, or with how much money.',
+    pain: 'An arrow with no argument. "Bullish" tells you nothing about who is buying, why, what they read, or with how much money.',
     answer:
-      'A ledger you can audit person by person, order by order — 36 wallets, 36 journals, one day at a time.',
+      'A ledger you can audit person by person, order by order — every wallet, every journal, every message they sent, one day at a time.',
   },
 ] as const
 

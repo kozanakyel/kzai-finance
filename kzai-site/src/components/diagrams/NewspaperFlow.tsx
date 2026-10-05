@@ -2,8 +2,8 @@ import { NEWS_THEMES, SENTIMENT_SCORES } from '../../data/newspaper'
 
 /**
  * Six themed queries, one search route each with a fallback, distilled
- * into one daily paper; five sentiment scores are derived from it; and 36
- * people each read their own pages of it at their own depth.
+ * into one daily paper; five sentiment scores are derived from it; and the
+ * crowd reads it — each person their own pages at their own depth.
  */
 
 const MONO = 'JetBrains Mono, monospace'
@@ -17,8 +17,8 @@ const HUB_R = 60
 const NOTE_LINES = [
   'Each person reads only their sections — a FOMO trader gets the social pulse',
   'and market headlines, a methodical investor the macro column in full. Everyone',
-  'sees yesterday’s whale action as a public alert; social readers also see retail',
-  'chatter as counts. A missing section is a labeled empty page, never a fake one.',
+  'sees yesterday’s whale action as a public alert and the feed their friends wrote;',
+  'a few hold a read-only web search. A missing section is a labeled empty page.',
 ]
 
 export function NewspaperFlow({ className = '' }: { className?: string }) {
@@ -27,7 +27,7 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
       viewBox="0 0 980 470"
       className={`h-auto w-full ${className}`}
       role="img"
-      aria-label="Six themed queries, each answered by its own search source with a fallback route, are distilled into one daily newspaper with six nullable sections; five sentiment scores are derived from it; 36 people each read their own pages at their own depth"
+      aria-label="Six themed queries, each answered by its own search source with a fallback route, are distilled into one daily newspaper with six nullable sections; five sentiment scores are derived from it; every person in the crowd reads their own pages at their own depth"
     >
       {/* theme → distillation edges */}
       {SRC_YS.map((y) => (
@@ -124,7 +124,7 @@ export function NewspaperFlow({ className = '' }: { className?: string }) {
         <g transform="translate(14 -8)">
           <rect width={268} height={16} rx={8} fill="#f2f1ec" stroke="#4a7c47" strokeOpacity={0.7} />
           <text x={134} y={11.5} fill="#4a7c47" fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
-            36 PEOPLE · EACH WITH A READING MAP
+            THE CROWD · EACH WITH A READING MAP
           </text>
         </g>
         {NOTE_LINES.map((line, i) => (

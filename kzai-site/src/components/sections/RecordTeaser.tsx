@@ -75,8 +75,10 @@ export function RecordTeaser() {
               )}
             </ApiBoundary>
             <p className="flex-1 text-sm leading-relaxed text-ink-dim">
-              The live record started {TRACK_RECORD.liveSince} from fresh wallets. Until it has{' '}
-              {TRACK_RECORD.credibilityFloorDays} scored days behind it, every number is plumbing, not
+              {rec.status === 'ok' && rec.data.record.first_day
+                ? `Population ${rec.data.record.population_id} started ${rec.data.record.first_day} from fresh wallets.`
+                : 'Each population starts from fresh wallets.'}{' '}
+              Until it has {TRACK_RECORD.credibilityFloorDays} scored days behind it, every number is plumbing, not
               proof —{' '}
               <strong className="font-semibold text-ink">
                 a number without its denominator and its exclusions is exactly the kind of claim this
