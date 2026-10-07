@@ -247,7 +247,7 @@ async def test_empty_results_for_an_unknown_symbol() -> None:
 
 @pytest.mark.asyncio
 async def test_list_symbols_reports_a_symbol_exactly_once() -> None:
-    """Two runs of one symbol appear once — the Streamlit selector's contract."""
+    """Two runs of one symbol appear once — a symbol selector's contract."""
     symbol = _symbol()
     day = date(2026, 7, 5)
     try:

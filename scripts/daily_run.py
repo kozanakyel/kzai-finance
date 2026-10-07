@@ -53,7 +53,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 # Task Scheduler starts processes in C:\Windows\System32, where every relative
-# path in the codebase (logs/, outputs/) resolves somewhere unwritable —
+# path in the codebase (logs/) resolves somewhere unwritable —
 # infra.libs.logger silently swallows the resulting OSError, so a scheduled run
 # would lose its file log with no error. Anchor the CWD so a scheduled run and a
 # manual one behave identically.

@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 CONFIDENCE_BUCKET_EDGES: tuple[float, ...] = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 
 # Below this many scored days, any rate is noise. The CLI prints a caveat and
-# consumers (the WS5 Streamlit page) are expected to do the same.
+# consumers (the API's record) are expected to do the same.
 MIN_CREDIBLE_SAMPLE = 30
 
 # Below this many runs, a field's spread cannot be judged either way, so the

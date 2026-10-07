@@ -401,7 +401,7 @@ class CrowdRunAudit(BaseModel):
     items: list[PersonaRuleAudit] = Field(default_factory=list)
 
     def summary(self) -> str:
-        """One line for the mail, the app and the API, so all three say the same."""
+        """One line for the mail and the API, so both say the same."""
         n = self.n_people
         if self.match_share is None:
             return f"rule check: no decision evaluated · checklist {self.rule_version}"

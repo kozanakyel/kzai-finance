@@ -18,7 +18,7 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 ## The Product (since plan 015)
 - **Inputs:** prices → the daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`, created forward-only by the daily cron for the day that just closed — the run is at 03:17 Istanbul, after the 00:00 UTC daily close, `core/crowd/calendar.py` — and read-only everywhere else) → sentiment.
 - **The crowd:** 36 named personas with wallets read their own slice of the paper, each returns one order, `core/crowd/` applies it and computes the verdict, the market-maker book and the payoff matrix; the analyst note explains the numbers afterwards. Stored append-only in `crowd_runs` / `persona_days`.
-- **Surfaces:** the Streamlit app (Today / Record / People) and the read-only API (`api/`), both over `app/queries.py` (the Streamlit cache wrapper is `app/services.py`). The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18.
+- **Surfaces:** the read-only API (`api/`, shaping and use-cases in `api/queries.py`), which the kzai.org site reads, and the daily result email. The six-archetype chain and its report/PDF pipeline were removed on 2026-09-18; the Streamlit app was removed on 2026-10-07 (the site replaced it).
 
 The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sync`, `personas-show`, `personas-onboard`, `newspaper`, `metrics` and `evaluate` subcommands; run `python main.py <cmd> --help` for current flags. Do not restate flag lists here — they live in the argparse definition. A missing subcommand prints the help and exits 2; nothing is rewritten silently.
 
@@ -42,7 +42,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sy
 17. **LangSmith spans form one tree per symbol-day.** `scripts/daily_run.py::run_symbol_one` is the root (`daily_run`); steps, `crowd_day`, each `persona <code>` and `analyst_note` hang under it, and every `llm` span calls `infra/libs/tracing.py::report_llm_usage` so tokens and cost show per call. New entry points get `@traceable` with `process_inputs=drop_store`; free-tier tests run with tracing disabled (`tests/conftest.py`).
 
 ## Crowd Invariants
-- **Every run is audited (plan 019 stage 0).** `ai/evaluation/checklist_audit.py` checks each decision against a frozen rule table on the exact input and counts who could buy or sell at all; the chain upserts it to `crowd_run_audits` after the run is stored, and the mail, app and API print `CrowdRunAudit.summary()` beside the head count. A failed audit never sinks a run (`scripts/backfill_crowd_run_audits.py` fills gaps). Rule versions are frozen: add one, never edit one.
+- **Every run is audited (plan 019 stage 0).** `ai/evaluation/checklist_audit.py` checks each decision against a frozen rule table on the exact input and counts who could buy or sell at all; the chain upserts it to `crowd_run_audits` after the run is stored, and the mail and API print `CrowdRunAudit.summary()` beside the head count. A failed audit never sinks a run (`scripts/backfill_crowd_run_audits.py` fills gaps). Rule versions are frozen: add one, never edit one.
 - **No language model votes on the verdict.** The verdict is `core/crowd/aggregate.py::verdict_from_flow` over ledgered orders; the analyst note explains it afterwards and never feeds back.
 - **Belief is reported beside the verdict, never in it (plan 019 stage 3).** Every judging person returns a `read` whatever their wallet; `core/crowd/aggregate.py::belief_balance` rolls it into `belief_balance` / `pent_up_buy_usd` / `pent_up_sell_usd` on the run. A bullish crowd with a bearish verdict is a finding, not a bug.
 - **Evidence or HOLD.** A judgement answer whose quotes are not in the person's pages or whose numbers are not in their input is repaired once, then recorded as a flagged HOLD (`grounding_ok = False`). The validator is `ai/agents/simulation/decision_validator.py`; its leniency is on form, never on substance.
@@ -64,7 +64,7 @@ The container has HTTPS egress only: no TCP to Supabase. Tests and alembic run a
 - `core/AGENTS.md` — domain model rules and layering
 - `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/llm`)
 - `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/evaluation`, `ai/prompts`, `ai/services/simulation`, `ai/schemas/simulation`)
-- `api/AGENTS.md` — the read-only API: async only, one bearer key, serves `app/queries.py`
+- `api/AGENTS.md` — the read-only API: async only, one bearer key, serves `api/queries.py`
 - `tests/AGENTS.md` — cost tiers and mock policy
 
 *For informational purposes only. Not financial advice.*

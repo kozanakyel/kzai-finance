@@ -14,7 +14,6 @@ on:
     branches: [main]
     paths:
       - "api/**"
-      - "app/queries.py"
       - "core/**"
       - "infra/db/**"
       - "infra/libs/**"

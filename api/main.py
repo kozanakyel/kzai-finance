@@ -3,11 +3,11 @@
     uvicorn api.main:app --host 0.0.0.0 --port 8000
 
 Every endpoint is ``async``, awaits one process-wide ``DataStore`` on the pooled
-asyncpg engine, and serves the same shapes as the Streamlit pages through
-``app/queries.py``. No endpoint calls a model or writes a row: the API is $0 to
-call and cannot spend. One bearer key (``KZAI_API_KEY``) guards everything but
-``/health``; responses carry ``Cache-Control: private, max-age=<seconds>`` and a
-per-process TTL cache absorbs repeated reads between daily runs.
+asyncpg engine, and serves the shapes built in ``api/queries.py``. No endpoint
+calls a model or writes a row: the API is $0 to call and cannot spend. One bearer
+key (``KZAI_API_KEY``) guards everything but ``/health``; responses carry
+``Cache-Control: private, max-age=<seconds>`` and a per-process TTL cache absorbs
+repeated reads between daily runs.
 
 Endpoints
 ---------
@@ -49,7 +49,7 @@ from api.schemas import (
     SchemaState,
     ToolCallsOut,
 )
-from app.queries import (
+from api.queries import (
     DEFAULT_POPULATION,
     DEFAULT_SYMBOL,
     belief_line,

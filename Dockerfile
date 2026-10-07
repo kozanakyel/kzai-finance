@@ -26,7 +26,7 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
-RUN mkdir -p logs outputs && chown -R kzai:kzai /srv/kzai
+RUN mkdir -p logs && chown -R kzai:kzai /srv/kzai
 
 ARG GIT_SHA=""
 ENV GIT_SHA=${GIT_SHA}

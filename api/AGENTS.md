@@ -8,7 +8,7 @@ model and never writes. Plan 019 stage 7 added keys only: `people[*]` gained
 `round`, `follows`, `friends`, `groups`, `tools`, `reflexes`, `beliefs`,
 `recent_messages`; `/crowd/days` gained `belief_line` and `messages`; the record
 gained `subtype_cohorts` and `n_asleep`. A database without the stage 5–6 tables
-serves empty lists, never an error (`app/queries.py::_optional`). After stage 7 the day's
+serves empty lists, never an error (`api/queries.py::_optional`). After stage 7 the day's
 `people[*]` rows gained the judgement keys (`prompt_version`, `read`, `read_note`,
 `conviction`, `evidence`, `grounding_ok`, `n_tool_calls`, `standing_orders`; None or empty
 for checklist, reflex and asleep rows) and `/crowd/tool-calls/{date}` lists the day's tool
@@ -20,9 +20,9 @@ calls without their stored result text (third-party snippets never leave the dat
    `DataStore` on the pooled asyncpg engine (created in the lifespan). Never call
    `asyncio.run`, never open a NullPool engine per request, never block the loop
    with sync DB or HTTP calls. Production runs on one event loop per worker.
-2. **Serve `app/queries.py`, do not duplicate it.** Shaping and use-cases
-   (`load_*`) live there and are shared with the Streamlit pages; an endpoint is
-   auth + cache + a `load_*` call + a response model. New data need = new
+2. **Serve `api/queries.py`, do not duplicate it.** Shaping and use-cases
+   (`load_*`) live there; an endpoint is auth + cache + a `load_*` call + a
+   response model. New data need = new
    `load_*` in queries first, then the endpoint.
 3. **One read-only bearer key.** `KZAI_API_KEY` in settings/secrets; `/health` is
    the only open route; an unset key closes the API (503), never opens it.

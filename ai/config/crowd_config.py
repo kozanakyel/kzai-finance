@@ -23,7 +23,7 @@ TOTAL_CROWD_CAPITAL_USD = 10_000_000.0
 # Head count of the whole population; per-archetype counts follow population_share.
 DEFAULT_POPULATION_SIZE = 36
 
-# The population the daily pipeline, the app and the API default to. One constant,
+# The population the daily pipeline and the API default to. One constant,
 # so the plan 019 switch from ``btc-v1`` (minted from the RNG stream) to ``btc-v2``
 # (minted from the home folders, 38 people) is one line.
 DEFAULT_POPULATION_ID = "btc-v2"      # since plan 019 stage 2; btc-v1 stays a scored record
