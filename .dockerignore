@@ -15,4 +15,3 @@ docs
 tests
 node_modules
 *.log
-.streamlit/secrets.toml

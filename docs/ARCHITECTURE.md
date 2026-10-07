@@ -454,8 +454,8 @@ filter, so a backdated run would leak hindsight. Missed days stay missed.
 | `scripts/daily_run.py` (cron 03:17 / 04:17 Istanbul, after the 00:00 UTC close) | prices → paper → sentiment → ledgered crowd + analyst note (plan 015) → persist; the six-archetype chain is no longer scheduled since 2026-09-17 | ~$0.12/day |
 | `main.py crowd / crowd-day / crowd-evaluate / newspaper / metrics` | the current CLI; `crowd-day` prints a stored day with the analyst note and every person | $0 except `crowd` and `newspaper` |
 | `main.py evaluate` | scores the 21 historical `simulation_runs` rows (six-archetype record; code removed 2026-09-18) | $0 |
-| Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}` (people with read, conviction and evidence, payoff, note, rule check, belief line, the day's messages), `/crowd/record` (archetype and sub-type cohorts, net of deposits), `/crowd/people` (wallets, beliefs, recent words, who they know), `/crowd/messages/{date}`, `/crowd/beliefs`, `/crowd/tool-calls/{date}` (queries and counts, never the result text), `/newspaper/{date}`; async FastAPI over `app/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; keys are only ever added (plan 019 stage 7) | $0 — reads only |
-| Streamlit app (3 pages, plan 016) | Home · Today (one stored crowd day: verdict, heads and asleep, belief balance, every person with order source and round, what they said, the analyst note) · Record (`evaluate_crowd` with denominators, net of deposits, cohorts by archetype and sub-type, equity vs buy-and-hold, MM book) · People (roster by sub-type, card, who they follow, beliefs, recent words, latest wallets); queries in `app/services.py`, reused by the API | $0 — the app has no write or spend path |
+| Read-only API (`api/`, plan 016 stage 3; live at `https://api.kzai.org` since 2026-09-18 on a 1 GB DigitalOcean droplet, FRA1, Docker + Caddy TLS, deployed by `deploy-api.yml` on pushes to main) | `GET /health`, `/crowd/latest`, `/crowd/days/{date}` (people with read, conviction and evidence, payoff, note, rule check, belief line, the day's messages), `/crowd/record` (archetype and sub-type cohorts, net of deposits), `/crowd/people` (wallets, beliefs, recent words, who they know), `/crowd/messages/{date}`, `/crowd/beliefs`, `/crowd/tool-calls/{date}` (queries and counts, never the result text), `/newspaper/{date}`; async FastAPI over `api/queries.py`, one bearer key, `Cache-Control` + per-process TTL cache, CORS for kzai.org; keys are only ever added (plan 019 stage 7) | $0 — reads only |
+| kzai.org site | reads the API above; replaced the Streamlit app (plan 016 stage 1), which was removed on 2026-10-07 | $0 |
 
 ---
 
@@ -470,8 +470,9 @@ largest member acts. What remains, in order:
    removed and measure which people move. Replays are $0 under the ledger.
 3. **Closed loop** — let net flow move an internal price the crowd sees tomorrow, and
    score it with the stylized-facts distance in `core/analytics`.
-4. **Retire the legacy chain and the Streamlit pages that read `simulation_runs`**
-   once the crowd has a longer live record, in a separate change.
+4. ~~**Retire the legacy chain and the Streamlit pages that read `simulation_runs`**~~
+   Done: the chain went on 2026-09-18 (plan 016 stage 2), the Streamlit app on
+   2026-10-07.
 5. **Ground the archetype shares** in on-chain cohort data instead of constants.
 
 *For informational purposes only. Not financial advice.*

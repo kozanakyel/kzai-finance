@@ -1,14 +1,14 @@
-"""Query and shaping layer shared by the Streamlit app and the read-only API.
+"""Query and shaping layer behind the read-only API.
 
-Streamlit-free on purpose (plan 016 stage 3): ``app/services.py`` wraps these in
-``st.cache_data`` for the pages, ``api/`` calls the ``load_*`` coroutines with a
-long-lived ``DataStore``. Nothing here calls a model; every function is either
-pure shaping over stored rows or one read through the store.
+``api/main.py`` calls the ``load_*`` coroutines with a long-lived ``DataStore``.
+(Moved from ``app/queries.py`` when the Streamlit app was removed, 2026-10-07.)
+Nothing here calls a model; every function is either pure shaping over stored
+rows or one read through the store.
 
 Two kinds of function live here:
 
 * **Shaping** (pure): rows in, dicts / small view models out.
-* **Use-cases** (``load_*``): one ``DataStore`` in, the shape a page or endpoint
+* **Use-cases** (``load_*``): one ``DataStore`` in, the shape an endpoint
   renders out. They are the API's service layer.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
 
 DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
-RECENT_MESSAGE_DAYS = 7                      # plan 019 stage 7: the People page's "recently said" window
+RECENT_MESSAGE_DAYS = 7                      # plan 019 stage 7: people's "recently said" window
 
 # The analyst note's four reads, in the order `main.py crowd-day` prints them.
 NARRATIVE_SECTIONS: tuple[tuple[str, str], ...] = (
@@ -68,7 +68,7 @@ def pick_day_run(runs: list[CrowdRunRecord], day: date) -> tuple[CrowdRunRecord 
 
 @dataclass
 class CrowdDay:
-    """One stored day as the Today page and ``/crowd/days/{date}`` show it."""
+    """One stored day as ``/crowd/days/{date}`` shows it."""
 
     run: CrowdRunRecord
     persona_days: list[PersonaDayRecord]
@@ -113,14 +113,14 @@ def pick_run_audit(audits: list[CrowdRunAudit], run: CrowdRunRecord) -> CrowdRun
 
 
 def rule_check_view(audit: CrowdRunAudit | None) -> dict | None:
-    """The audit without its per-person items, for the API and the page header."""
+    """The audit without its per-person items, for the API."""
     if audit is None:
         return None
     return {**audit.model_dump(mode="json", exclude={"items"}), "summary": audit.summary()}
 
 
 def verdict_line(run: CrowdRunRecord) -> str:
-    """One sentence for the landing page and the API's ``/crowd/latest`` summary."""
+    """One sentence for the API's ``/crowd/latest`` summary."""
     return (
         f"{run.symbol} {run.simulation_date}: crowd verdict {run.verdict.upper()} "
         f"(net flow {run.flow_ratio * 100:+.2f}% of equity, margin {run.verdict_margin * 100:.0f}%), "
@@ -398,7 +398,7 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 # ── Use-cases: one DataStore in, one endpoint's shape out ────────────────────
 
 async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
-    """The population a page or endpoint shows when none was asked for (plan 019 stage 2).
+    """The population an endpoint shows when none was asked for (plan 019 stage 2).
 
     The default population is the one the daily pipeline writes (``btc-v2``); until
     its first stored day the newest population that *has* runs is shown instead, so
@@ -429,7 +429,7 @@ async def load_latest(store, population_id: str, symbol: str) -> tuple[CrowdRunR
 
 async def _optional(coro_factory, default):
     """A read a database may not support yet (an older schema, an older fake): the
-    default, never an error, so a page or endpoint still shows the day."""
+    default, never an error, so an endpoint still shows the day."""
     try:
         return await coro_factory()
     except (AttributeError, TypeError):
@@ -478,7 +478,7 @@ async def load_beliefs(store, population_id: str, symbol: str, start: date | Non
 
 
 async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrackRecord, EquitySeries] | None:
-    """The scored record plus the equity series behind the Record page's charts."""
+    """The scored record plus the equity series behind ``/crowd/record``'s charts."""
     runs = await store.fetch_all_crowd_runs(population_id, symbol)
     if not runs:
         return None

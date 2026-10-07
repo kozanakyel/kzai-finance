@@ -64,7 +64,7 @@ def _pd(run, code, arch, equity, side=OrderSide.HOLD) -> PersonaDayRecord:
 
 
 class FakeStore:
-    """Just enough of DataStore for app/queries.py, all awaitable."""
+    """Just enough of DataStore for api/queries.py, all awaitable."""
 
     def __init__(self):
         self.r1 = _run(D1, T0, verdict="neutral", heads_buy=0, heads_sell=0, heads_hold=2)

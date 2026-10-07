@@ -235,7 +235,6 @@ python main.py crowd-day --symbol BTCUSDT --date 2026-09-17 --journals # $0: one
 python main.py crowd-evaluate --symbol BTCUSDT                         # $0: the record, scored
 python main.py newspaper --symbol BTCUSDT                              # ~$0.09; reading is $0
 python main.py metrics --symbol BTCUSDT                                # $0: stylized-facts statistics
-streamlit run app/Home.py                                              # $0: Today / Record / People over stored rows
 uvicorn api.main:app --port 8000                                       # $0: read-only API (bearer KZAI_API_KEY; /health is open)
 # live: https://api.kzai.org  (docs at /docs; deployed from main by .github/workflows/deploy-api.yml, see deploy/)
 
@@ -297,6 +296,10 @@ retried on its second route before it is allowed to be null.
   `simulation_runs` rows stay in the database and `main.py evaluate` still
   scores them; the code is in git history (last commit carrying it: `1d08b02`)
   and its behaviour in the post-mortem paper.
+- **2026-10-07.** The Streamlit app (`app/`) was deleted: the kzai.org site
+  reads the API and the daily result email carries the day, so it had no
+  readers left. Its query layer moved to `api/queries.py`; the March 2026
+  PDF reports under `outputs/reports/` went with it.
 
 The living architecture document with diagrams is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

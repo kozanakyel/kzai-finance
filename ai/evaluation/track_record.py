@@ -1,8 +1,8 @@
 """Scores stored simulation runs against what the market actually did.
 
 Pure, in-memory, and free: it takes already-fetched records and prices, performs
-no database or LLM I/O, and is therefore equally usable from the ``evaluate`` CLI,
-the Streamlit track-record page, and a unit test built on synthetic fixtures.
+no database or LLM I/O, and is therefore equally usable from the ``evaluate`` CLI
+and a unit test built on synthetic fixtures.
 
 The scoring model after the 2026-08-15 reset: the simulation said X, the
 market then did Y. One policy stops the number from flattering itself —

@@ -158,7 +158,7 @@ class ISimulationRepository(ABC):
     async def list_symbols(self) -> list[str]:
         """Distinct symbols that have at least one stored run.
 
-        Lets consumers (the Streamlit symbol selector) offer only what actually
+        Lets consumers (a symbol selector) offer only what actually
         has data instead of hardcoding a symbol list.
         """
         raise NotImplementedError
