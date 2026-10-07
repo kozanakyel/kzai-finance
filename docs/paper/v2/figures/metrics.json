@@ -1,0 +1,1710 @@
+{
+ "record": {
+  "rows_stored": 20,
+  "days": 17,
+  "first": "2026-09-17",
+  "last": "2026-10-03",
+  "modes": {
+   "live": 15,
+   "replay": 2
+  },
+  "superseded": [
+   "2026-09-28 15:27 live",
+   "2026-09-29 15:27 live",
+   "2026-09-30 15:28 live"
+  ],
+  "persona_days": 612,
+  "fallbacks": 1,
+  "intraday_priced_days": 12,
+  "cost_scored_usd": 0.583,
+  "cost_all_rows_usd": 0.685,
+  "persona_cost_usd": 0.44,
+  "tokens_in_mean": 2367,
+  "tokens_out_mean": 503,
+  "sections_full_days": 14
+ },
+ "market": {
+  "close_first": 76349,
+  "close_last": 84742,
+  "move_pct": 10.99,
+  "peak": 86595,
+  "peak_day": "2026-09-21",
+  "daily_sigma_pct": 2.2,
+  "next_day_mix": {
+   "UP": 4,
+   "NEUTRAL": 11,
+   "DOWN": 2
+  }
+ },
+ "verdict_run_anchor": {
+  "n": 17,
+  "hits": 7,
+  "always_neutral": 10,
+  "always_up": 5,
+  "always_down": 2,
+  "persistence": 5,
+  "directional_calls": 9,
+  "directional_right": 3,
+  "days": [
+   {
+    "day": "2026-09-17",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-18",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-19",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-20",
+    "verdict": "bullish",
+    "real": "UP",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-21",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-22",
+    "verdict": "bearish",
+    "real": "DOWN",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-23",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-24",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-25",
+    "verdict": "bullish",
+    "real": "UP",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-26",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-27",
+    "verdict": "neutral",
+    "real": "DOWN",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-28",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-29",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-30",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-10-01",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-10-02",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-10-03",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   }
+  ]
+ },
+ "verdict_settled_anchor": {
+  "n": 17,
+  "hits": 6,
+  "always_neutral": 11,
+  "always_up": 4,
+  "always_down": 2,
+  "persistence": 6,
+  "directional_calls": 9,
+  "directional_right": 2,
+  "days": [
+   {
+    "day": "2026-09-17",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-18",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-19",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-20",
+    "verdict": "bullish",
+    "real": "UP",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-21",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-22",
+    "verdict": "bearish",
+    "real": "DOWN",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-23",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-24",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-25",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-26",
+    "verdict": "bullish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-27",
+    "verdict": "neutral",
+    "real": "DOWN",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-28",
+    "verdict": "bearish",
+    "real": "NEUTRAL",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-09-29",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-09-30",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-10-01",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": false
+   },
+   {
+    "day": "2026-10-02",
+    "verdict": "neutral",
+    "real": "NEUTRAL",
+    "hit": true,
+    "persist_hit": true
+   },
+   {
+    "day": "2026-10-03",
+    "verdict": "neutral",
+    "real": "UP",
+    "hit": false,
+    "persist_hit": false
+   }
+  ]
+ },
+ "verdict_spread": {
+  "neutral": 8,
+  "bullish": 5,
+  "bearish": 4
+ },
+ "heads": [
+  {
+   "day": "2026-09-17",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-09-18",
+   "buy": 14,
+   "sell": 11,
+   "hold": 11,
+   "verdict": "bullish",
+   "mode": "live",
+   "flow_pct": 9.07,
+   "activity_pct": 10.39
+  },
+  {
+   "day": "2026-09-19",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-09-20",
+   "buy": 16,
+   "sell": 0,
+   "hold": 20,
+   "verdict": "bullish",
+   "mode": "live",
+   "flow_pct": 2.46,
+   "activity_pct": 2.46
+  },
+  {
+   "day": "2026-09-21",
+   "buy": 12,
+   "sell": 14,
+   "hold": 10,
+   "verdict": "bearish",
+   "mode": "live",
+   "flow_pct": -3.67,
+   "activity_pct": 5.47
+  },
+  {
+   "day": "2026-09-22",
+   "buy": 20,
+   "sell": 3,
+   "hold": 13,
+   "verdict": "bearish",
+   "mode": "live",
+   "flow_pct": -1.94,
+   "activity_pct": 3.68
+  },
+  {
+   "day": "2026-09-23",
+   "buy": 9,
+   "sell": 19,
+   "hold": 8,
+   "verdict": "bearish",
+   "mode": "live",
+   "flow_pct": -6.16,
+   "activity_pct": 6.19
+  },
+  {
+   "day": "2026-09-24",
+   "buy": 13,
+   "sell": 0,
+   "hold": 23,
+   "verdict": "bullish",
+   "mode": "live",
+   "flow_pct": 1.24,
+   "activity_pct": 1.24
+  },
+  {
+   "day": "2026-09-25",
+   "buy": 13,
+   "sell": 0,
+   "hold": 23,
+   "verdict": "bullish",
+   "mode": "live",
+   "flow_pct": 1.11,
+   "activity_pct": 1.11
+  },
+  {
+   "day": "2026-09-26",
+   "buy": 16,
+   "sell": 0,
+   "hold": 20,
+   "verdict": "bullish",
+   "mode": "live",
+   "flow_pct": 1.06,
+   "activity_pct": 1.06
+  },
+  {
+   "day": "2026-09-27",
+   "buy": 6,
+   "sell": 0,
+   "hold": 30,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-09-28",
+   "buy": 0,
+   "sell": 2,
+   "hold": 34,
+   "verdict": "bearish",
+   "mode": "replay",
+   "flow_pct": -1.04,
+   "activity_pct": 1.04
+  },
+  {
+   "day": "2026-09-29",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "replay",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-09-30",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-10-01",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  },
+  {
+   "day": "2026-10-02",
+   "buy": 7,
+   "sell": 5,
+   "hold": 24,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": -0.51,
+   "activity_pct": 2.53
+  },
+  {
+   "day": "2026-10-03",
+   "buy": 0,
+   "sell": 0,
+   "hold": 36,
+   "verdict": "neutral",
+   "mode": "live",
+   "flow_pct": 0.0,
+   "activity_pct": 0.0
+  }
+ ],
+ "frozen": {
+  "record_days": [
+   "2026-09-17",
+   "2026-09-19",
+   "2026-09-29",
+   "2026-09-30",
+   "2026-10-01",
+   "2026-10-03"
+  ],
+  "n_record": 6,
+  "live_runs_days": [
+   "2026-09-17",
+   "2026-09-19",
+   "2026-09-28",
+   "2026-09-29",
+   "2026-09-30",
+   "2026-10-01",
+   "2026-10-03"
+  ],
+  "n_live": 7
+ },
+ "money": {
+  "ledger_marks": [
+   76874.99,
+   84784.94
+  ],
+  "buy_and_hold_ledger_pct": 10.29,
+  "buy_and_hold_settled_pct": 10.99,
+  "cohorts": {
+   "cautious_investor": {
+    "n": 11,
+    "start_usd": 1500000,
+    "btc_share0": 0.286,
+    "do_nothing_pct": 2.94,
+    "actual_pct": 2.65,
+    "diff_pp": -0.29,
+    "actions": {
+     "HOLD": 143,
+     "SELL": 33,
+     "BUY": 11
+    }
+   },
+   "crowd": {
+    "n": 36,
+    "start_usd": 10000000,
+    "btc_share0": 0.479,
+    "do_nothing_pct": 4.93,
+    "actual_pct": 5.56,
+    "diff_pp": 0.64,
+    "actions": null
+   },
+   "fomo_trader": {
+    "n": 9,
+    "start_usd": 1000000,
+    "btc_share0": 0.238,
+    "do_nothing_pct": 2.45,
+    "actual_pct": 5.6,
+    "diff_pp": 3.15,
+    "actions": {
+     "HOLD": 77,
+     "BUY": 72,
+     "SELL": 4
+    }
+   },
+   "methodical_investor": {
+    "n": 7,
+    "start_usd": 3000000,
+    "btc_share0": 0.525,
+    "do_nothing_pct": 5.41,
+    "actual_pct": 5.67,
+    "diff_pp": 0.26,
+    "actions": {
+     "HOLD": 77,
+     "BUY": 35,
+     "SELL": 7
+    }
+   },
+   "panic_seller": {
+    "n": 3,
+    "start_usd": 300000,
+    "btc_share0": 0.375,
+    "do_nothing_pct": 3.86,
+    "actual_pct": 3.69,
+    "diff_pp": -0.16,
+    "actions": {
+     "HOLD": 48,
+     "SELL": 3
+    }
+   },
+   "speculator": {
+    "n": 5,
+    "start_usd": 700000,
+    "btc_share0": 0.149,
+    "do_nothing_pct": 1.53,
+    "actual_pct": 4.9,
+    "diff_pp": 3.37,
+    "actions": {
+     "HOLD": 73,
+     "BUY": 8,
+     "SELL": 4
+    }
+   },
+   "whale_accumulator": {
+    "n": 1,
+    "start_usd": 3500000,
+    "btc_share0": 0.665,
+    "do_nothing_pct": 6.84,
+    "actual_pct": 7.0,
+    "diff_pp": 0.15,
+    "actions": {
+     "HOLD": 14,
+     "SELL": 3
+    }
+   }
+  },
+  "mm_equity_end_usd": -61779,
+  "mm_fees_usd": 3677,
+  "mm_inventory_min_btc": -14.6,
+  "trap_side": {
+   "shorts_exposed": 17
+  }
+ },
+ "echo": {
+  "n": 17,
+  "activity_vs_same_day_abs": 0.789,
+  "activity_vs_next_day_abs": -0.136,
+  "flow_vs_next_day": 0.247,
+  "hold_share_vs_next_day_abs": 0.074,
+  "points": [
+   [
+    0.0,
+    0.96,
+    5.2
+   ],
+   [
+    10.39,
+    5.89,
+    0.49
+   ],
+   [
+    0.0,
+    0.95,
+    0.59
+   ],
+   [
+    2.46,
+    0.49,
+    7.13
+   ],
+   [
+    5.47,
+    6.04,
+    0.17
+   ],
+   [
+    3.68,
+    0.37,
+    2.19
+   ],
+   [
+    6.19,
+    1.86,
+    0.23
+   ],
+   [
+    1.24,
+    0.39,
+    0.05
+   ],
+   [
+    1.11,
+    1.0,
+    1.05
+   ],
+   [
+    1.06,
+    0.08,
+    0.51
+   ],
+   [
+    0.0,
+    0.15,
+    1.29
+   ],
+   [
+    1.04,
+    1.19,
+    0.22
+   ],
+   [
+    0.0,
+    0.22,
+    0.1
+   ],
+   [
+    0.0,
+    0.05,
+    1.38
+   ],
+   [
+    0.0,
+    1.43,
+    0.29
+   ],
+   [
+    2.53,
+    0.4,
+    0.28
+   ],
+   [
+    0.0,
+    0.33,
+    2.04
+   ]
+  ]
+ },
+ "unanimity": {
+  "cohort_days": 85,
+  "unanimous_action": 79,
+  "unanimous_trigger": 79,
+  "acting_cohort_days": 26,
+  "acting_unanimous": 20,
+  "splits": [
+   {
+    "day": "2026-09-21",
+    "cohort": "speculator",
+    "split": {
+     "SELL/take_profit": 2,
+     "BUY/breakout": 3
+    }
+   },
+   {
+    "day": "2026-09-22",
+    "cohort": "speculator",
+    "split": {
+     "SELL/take_profit": 2,
+     "HOLD/none": 3
+    }
+   },
+   {
+    "day": "2026-09-28",
+    "cohort": "fomo_trader",
+    "split": {
+     "SELL/take_profit": 1,
+     "HOLD/none": 8
+    }
+   },
+   {
+    "day": "2026-09-28",
+    "cohort": "panic_seller",
+    "split": {
+     "HOLD/none": 2,
+     "SELL/headline_shock": 1
+    }
+   },
+   {
+    "day": "2026-10-02",
+    "cohort": "fomo_trader",
+    "split": {
+     "SELL/take_profit": 3,
+     "HOLD/none": 6
+    }
+   },
+   {
+    "day": "2026-10-02",
+    "cohort": "panic_seller",
+    "split": {
+     "HOLD/none": 1,
+     "SELL/headline_shock": 2
+    }
+   }
+  ],
+  "unfilled_buys": [
+   {
+    "day": "2026-09-24",
+    "code": "FOMO-01",
+    "cash_before": 23.44
+   },
+   {
+    "day": "2026-09-24",
+    "code": "FOMO-05",
+    "cash_before": 12.44
+   },
+   {
+    "day": "2026-09-24",
+    "code": "FOMO-09",
+    "cash_before": 9.7
+   },
+   {
+    "day": "2026-09-25",
+    "code": "FOMO-01",
+    "cash_before": 23.44
+   },
+   {
+    "day": "2026-09-25",
+    "code": "FOMO-05",
+    "cash_before": 12.44
+   },
+   {
+    "day": "2026-09-25",
+    "code": "FOMO-09",
+    "cash_before": 9.7
+   },
+   {
+    "day": "2026-09-27",
+    "code": "FOMO-01",
+    "cash_before": 3.52
+   },
+   {
+    "day": "2026-09-27",
+    "code": "FOMO-05",
+    "cash_before": 1.87
+   },
+   {
+    "day": "2026-09-27",
+    "code": "FOMO-09",
+    "cash_before": 1.94
+   }
+  ]
+ },
+ "journals": {
+  "jaccard_same_cohort_day": 0.177,
+  "n_same": 2123,
+  "jaccard_same_cohort_other_day": 0.17,
+  "n_cross": 6208,
+  "share_with_backstory_word": 0.137,
+  "n_journals": 611,
+  "backstory_hits": 84
+ },
+ "models": {
+  "cautious_investor|gpt-5-mini": {
+   "n": 51,
+   "BUY": 0.059,
+   "SELL": 0.176,
+   "HOLD": 0.765
+  },
+  "cautious_investor|gpt-5-nano": {
+   "n": 51,
+   "BUY": 0.059,
+   "SELL": 0.176,
+   "HOLD": 0.765
+  },
+  "cautious_investor|gpt-oss-120b": {
+   "n": 34,
+   "BUY": 0.059,
+   "SELL": 0.176,
+   "HOLD": 0.765
+  },
+  "cautious_investor|gpt-oss-20b": {
+   "n": 51,
+   "BUY": 0.059,
+   "SELL": 0.176,
+   "HOLD": 0.765
+  },
+  "fomo_trader|gpt-5-mini": {
+   "n": 51,
+   "BUY": 0.529,
+   "SELL": 0.039,
+   "HOLD": 0.431
+  },
+  "fomo_trader|gpt-5-nano": {
+   "n": 34,
+   "BUY": 0.529,
+   "SELL": 0.0,
+   "HOLD": 0.471
+  },
+  "fomo_trader|gpt-oss-120b": {
+   "n": 34,
+   "BUY": 0.529,
+   "SELL": 0.029,
+   "HOLD": 0.441
+  },
+  "fomo_trader|gpt-oss-20b": {
+   "n": 34,
+   "BUY": 0.529,
+   "SELL": 0.029,
+   "HOLD": 0.441
+  },
+  "methodical_investor|gpt-5-mini": {
+   "n": 17,
+   "BUY": 0.294,
+   "SELL": 0.059,
+   "HOLD": 0.647
+  },
+  "methodical_investor|gpt-5-nano": {
+   "n": 34,
+   "BUY": 0.294,
+   "SELL": 0.059,
+   "HOLD": 0.647
+  },
+  "methodical_investor|gpt-oss-120b": {
+   "n": 34,
+   "BUY": 0.294,
+   "SELL": 0.059,
+   "HOLD": 0.647
+  },
+  "methodical_investor|gpt-oss-20b": {
+   "n": 34,
+   "BUY": 0.294,
+   "SELL": 0.059,
+   "HOLD": 0.647
+  },
+  "panic_seller|gpt-5-nano": {
+   "n": 17,
+   "BUY": 0.0,
+   "SELL": 0.0,
+   "HOLD": 1.0
+  },
+  "panic_seller|gpt-oss-120b": {
+   "n": 17,
+   "BUY": 0.0,
+   "SELL": 0.118,
+   "HOLD": 0.882
+  },
+  "panic_seller|gpt-oss-20b": {
+   "n": 16,
+   "BUY": 0.0,
+   "SELL": 0.062,
+   "HOLD": 0.938
+  },
+  "speculator|gpt-5-mini": {
+   "n": 34,
+   "BUY": 0.088,
+   "SELL": 0.059,
+   "HOLD": 0.853
+  },
+  "speculator|gpt-5-nano": {
+   "n": 17,
+   "BUY": 0.118,
+   "SELL": 0.0,
+   "HOLD": 0.882
+  },
+  "speculator|gpt-oss-120b": {
+   "n": 17,
+   "BUY": 0.059,
+   "SELL": 0.118,
+   "HOLD": 0.824
+  },
+  "speculator|gpt-oss-20b": {
+   "n": 17,
+   "BUY": 0.118,
+   "SELL": 0.0,
+   "HOLD": 0.882
+  },
+  "whale_accumulator|gpt-5-mini": {
+   "n": 17,
+   "BUY": 0.0,
+   "SELL": 0.176,
+   "HOLD": 0.824
+  }
+ },
+ "models_overall": {
+  "gpt-oss-20b": {
+   "BUY": 0.216,
+   "SELL": 0.085,
+   "HOLD": 0.699,
+   "n": 153
+  },
+  "gpt-5-mini": {
+   "BUY": 0.171,
+   "SELL": 0.1,
+   "HOLD": 0.729,
+   "n": 170
+  },
+  "gpt-5-nano": {
+   "BUY": 0.216,
+   "SELL": 0.072,
+   "HOLD": 0.712,
+   "n": 153
+  },
+  "gpt-oss-120b": {
+   "BUY": 0.228,
+   "SELL": 0.096,
+   "HOLD": 0.676,
+   "n": 136
+  }
+ },
+ "sizes": {
+  "cautious · risk_alarm_trim": {
+   "range": [
+    10,
+    20
+   ],
+   "example": 15,
+   "n": 33,
+   "values": {
+    "15.0": 33
+   },
+   "at_example": 33,
+   "distinct": 1
+  },
+  "methodical · overbought_trim": {
+   "range": [
+    10,
+    30
+   ],
+   "example": 20,
+   "n": 7,
+   "values": {
+    "20.0": 7
+   },
+   "at_example": 7,
+   "distinct": 1
+  },
+  "cautious · calm_macro_add": {
+   "range": [
+    5,
+    10
+   ],
+   "example": 6,
+   "n": 11,
+   "values": {
+    "7.0": 7,
+    "8.0": 3,
+    "6.0": 1
+   },
+   "at_example": 1,
+   "distinct": 3
+  },
+  "methodical · pullback_in_uptrend": {
+   "range": [
+    5,
+    10
+   ],
+   "example": null,
+   "n": 35,
+   "values": {
+    "8.0": 22,
+    "7.0": 8,
+    "10.0": 2,
+    "6.0": 1,
+    "7.5": 2
+   },
+   "at_example": null,
+   "distinct": 5
+  },
+  "FOMO · momentum_chase": {
+   "range": [
+    40,
+    90
+   ],
+   "example": 75,
+   "n": 81,
+   "values": {
+    "80.0": 20,
+    "75.0": 21,
+    "70.0": 13,
+    "85.0": 8,
+    "20.0": 18,
+    "90.0": 1
+   },
+   "at_example": 21,
+   "distinct": 6
+  },
+  "speculator · breakout": {
+   "range": [
+    40,
+    80
+   ],
+   "example": 70,
+   "n": 8,
+   "values": {
+    "70.0": 6,
+    "80.0": 2
+   },
+   "at_example": 6,
+   "distinct": 2
+  },
+  "panic · headline_shock": {
+   "range": [
+    60,
+    100
+   ],
+   "example": null,
+   "n": 3,
+   "values": {
+    "80.0": 3
+   },
+   "at_example": null,
+   "distinct": 1
+  },
+  "speculator · take_profit": {
+   "range": [
+    50,
+    100
+   ],
+   "example": null,
+   "n": 4,
+   "values": {
+    "80.0": 4
+   },
+   "at_example": null,
+   "distinct": 1
+  },
+  "FOMO · take_profit": {
+   "range": [
+    20,
+    50
+   ],
+   "example": 30,
+   "n": 4,
+   "values": {
+    "30.0": 2,
+    "40.0": 1,
+    "35.0": 1
+   },
+   "at_example": 2,
+   "distinct": 3
+  },
+  "whale · distribute": {
+   "range": [
+    5,
+    15
+   ],
+   "example": 10,
+   "n": 2,
+   "values": {
+    "10.0": 2
+   },
+   "at_example": 2,
+   "distinct": 1
+  }
+ },
+ "triggers_fired": {
+  "cautious_investor|risk_alarm_trim": 33,
+  "fomo_trader|momentum_chase": 81,
+  "speculator|breakout": 8,
+  "methodical_investor|pullback_in_uptrend": 35,
+  "speculator|take_profit": 4,
+  "whale_accumulator|fade_retail": 1,
+  "cautious_investor|calm_macro_add": 11,
+  "whale_accumulator|distribute_into_euphoria": 2,
+  "methodical_investor|overbought_trim": 7,
+  "fomo_trader|take_profit": 4,
+  "panic_seller|headline_shock": 3
+ },
+ "fomo": [
+  {
+   "day": "2026-09-17",
+   "cash_before": 761930.37,
+   "cash_after": 761930.37,
+   "btc_share": 0.2381,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-18",
+   "cash_before": 761930.37,
+   "cash_after": 182637.45,
+   "btc_share": 0.8195,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-19",
+   "cash_before": 182637.45,
+   "cash_after": 182637.45,
+   "btc_share": 0.8209,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-20",
+   "cash_before": 182637.45,
+   "cash_after": 45229.12,
+   "btc_share": 0.9553,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-21",
+   "cash_before": 45229.12,
+   "cash_after": 10392.31,
+   "btc_share": 0.9903,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-22",
+   "cash_before": 10392.31,
+   "cash_after": 2499.11,
+   "btc_share": 0.9977,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-23",
+   "cash_before": 2499.11,
+   "cash_after": 643.69,
+   "btc_share": 0.9994,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-24",
+   "cash_before": 643.69,
+   "cash_after": 524.07,
+   "btc_share": 0.9995,
+   "decided_buy": 9,
+   "filled_buy": 6,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-25",
+   "cash_before": 524.07,
+   "cash_after": 428.38,
+   "btc_share": 0.9996,
+   "decided_buy": 9,
+   "filled_buy": 6,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-26",
+   "cash_before": 428.38,
+   "cash_after": 94.61,
+   "btc_share": 0.9999,
+   "decided_buy": 9,
+   "filled_buy": 9,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-27",
+   "cash_before": 94.61,
+   "cash_after": 26.38,
+   "btc_share": 1.0,
+   "decided_buy": 9,
+   "filled_buy": 6,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-28",
+   "cash_before": 26.38,
+   "cash_after": 85224.29,
+   "btc_share": 0.9182,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 1
+  },
+  {
+   "day": "2026-09-29",
+   "cash_before": 85224.29,
+   "cash_after": 85224.29,
+   "btc_share": 0.9183,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  },
+  {
+   "day": "2026-09-30",
+   "cash_before": 85224.29,
+   "cash_after": 85224.29,
+   "btc_share": 0.9184,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  },
+  {
+   "day": "2026-10-01",
+   "cash_before": 85224.29,
+   "cash_after": 85224.29,
+   "btc_share": 0.9193,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  },
+  {
+   "day": "2026-10-02",
+   "cash_before": 85224.29,
+   "cash_after": 223788.91,
+   "btc_share": 0.7875,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 3
+  },
+  {
+   "day": "2026-10-03",
+   "cash_before": 223788.91,
+   "cash_after": 223788.91,
+   "btc_share": 0.7881,
+   "decided_buy": 0,
+   "filled_buy": 0,
+   "sell": 0
+  }
+ ],
+ "audit": {
+  "match": 611,
+  "evaluated": 611,
+  "all_rows_match": 719,
+  "all_rows_evaluated": 719,
+  "text_in_play": 25,
+  "text_driven_trades": [
+   {
+    "day": "2026-09-21",
+    "code": "WHALE-01",
+    "trigger": "fade_retail",
+    "usd": -156324,
+    "reads": "retail chatter"
+   },
+   {
+    "day": "2026-09-28",
+    "code": "PANIC-02",
+    "trigger": "headline_shock",
+    "usd": -23785,
+    "reads": "newspaper"
+   },
+   {
+    "day": "2026-10-02",
+    "code": "PANIC-02",
+    "trigger": "headline_shock",
+    "usd": -4817,
+    "reads": "newspaper"
+   },
+   {
+    "day": "2026-10-02",
+    "code": "PANIC-03",
+    "trigger": "headline_shock",
+    "usd": -16789,
+    "reads": "newspaper"
+   }
+  ],
+  "paper_driven_trades": 3,
+  "verdicts_changed_without_text": [
+   "2026-09-28"
+  ],
+  "per_day": [
+   {
+    "day": "2026-09-17",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 36,
+    "cash_share": 0.5213
+   },
+   {
+    "day": "2026-09-18",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 9.07,
+    "flow_without_text_pct": 9.07,
+    "verdict": "bullish",
+    "verdict_without_text": "bullish",
+    "can_buy": 36,
+    "cash_share": 0.5087
+   },
+   {
+    "day": "2026-09-19",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 36,
+    "cash_share": 0.4156
+   },
+   {
+    "day": "2026-09-20",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": 2.46,
+    "flow_without_text_pct": 2.46,
+    "verdict": "bullish",
+    "verdict_without_text": "bullish",
+    "can_buy": 36,
+    "cash_share": 0.4181
+   },
+   {
+    "day": "2026-09-21",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 1,
+    "flow_pct": -3.67,
+    "flow_without_text_pct": -2.2,
+    "verdict": "bearish",
+    "verdict_without_text": "bearish",
+    "can_buy": 36,
+    "cash_share": 0.3787
+   },
+   {
+    "day": "2026-09-22",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": -1.94,
+    "flow_without_text_pct": -1.94,
+    "verdict": "bearish",
+    "verdict_without_text": "bearish",
+    "can_buy": 36,
+    "cash_share": 0.4148
+   },
+   {
+    "day": "2026-09-23",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": -6.16,
+    "flow_without_text_pct": -6.16,
+    "verdict": "bearish",
+    "verdict_without_text": "bearish",
+    "can_buy": 36,
+    "cash_share": 0.439
+   },
+   {
+    "day": "2026-09-24",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": 1.24,
+    "flow_without_text_pct": 1.24,
+    "verdict": "bullish",
+    "verdict_without_text": "bullish",
+    "can_buy": 36,
+    "cash_share": 0.5021
+   },
+   {
+    "day": "2026-09-25",
+    "rule_version": "015",
+    "match": 35,
+    "evaluated": 35,
+    "text_in_play": 3,
+    "flow_pct": 1.11,
+    "flow_without_text_pct": 1.11,
+    "verdict": "bullish",
+    "verdict_without_text": "bullish",
+    "can_buy": 36,
+    "cash_share": 0.4912
+   },
+   {
+    "day": "2026-09-26",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": 1.06,
+    "flow_without_text_pct": 1.06,
+    "verdict": "bullish",
+    "verdict_without_text": "bullish",
+    "can_buy": 36,
+    "cash_share": 0.4787
+   },
+   {
+    "day": "2026-09-27",
+    "rule_version": "015",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 32,
+    "cash_share": 0.4666
+   },
+   {
+    "day": "2026-09-28",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": -1.04,
+    "flow_without_text_pct": -0.81,
+    "verdict": "bearish",
+    "verdict_without_text": "neutral",
+    "can_buy": 27,
+    "cash_share": 0.4698
+   },
+   {
+    "day": "2026-09-29",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 28,
+    "cash_share": 0.4797
+   },
+   {
+    "day": "2026-09-30",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 28,
+    "cash_share": 0.4795
+   },
+   {
+    "day": "2026-10-01",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 28,
+    "cash_share": 0.4764
+   },
+   {
+    "day": "2026-10-02",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 3,
+    "flow_pct": -0.51,
+    "flow_without_text_pct": -0.31,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 28,
+    "cash_share": 0.4771
+   },
+   {
+    "day": "2026-10-03",
+    "rule_version": "018",
+    "match": 36,
+    "evaluated": 36,
+    "text_in_play": 0,
+    "flow_pct": 0.0,
+    "flow_without_text_pct": 0.0,
+    "verdict": "neutral",
+    "verdict_without_text": "neutral",
+    "can_buy": 30,
+    "cash_share": 0.4814
+   }
+  ]
+ },
+ "bridge": {
+  "runs": 21,
+  "first": "2026-08-15",
+  "last": "2026-09-15",
+  "short_1d": {
+   "n": 21,
+   "hits": 6,
+   "always_neutral": 12,
+   "always_up": 5,
+   "persistence": 6,
+   "conf_ge_06": 15,
+   "conf_ge_06_hits": 4
+  },
+  "medium_7d": {
+   "n": 21,
+   "hits": 4,
+   "always_neutral": 4,
+   "always_up": 13,
+   "persistence": 5,
+   "conf_ge_06": 15,
+   "conf_ge_06_hits": 3
+  },
+  "short_spread": {
+   "bullish": 18,
+   "neutral": 3
+  },
+  "medium_spread": {
+   "bearish": 16,
+   "neutral": 4,
+   "bullish": 1
+  },
+  "template_pairs": {
+   "bullish/bearish": 16,
+   "bullish/neutral": 1,
+   "neutral/neutral": 3,
+   "bullish/bullish": 1
+  },
+  "mm_short_and_bear_trap": 17,
+  "archetypes": {
+   "fomo_trader": {
+    "HOLD": 9,
+    "BUY": 11,
+    "SELL": 1
+   },
+   "methodical_investor": {
+    "HOLD": 12,
+    "SELL": 9
+   },
+   "whale_accumulator": {
+    "HOLD": 14,
+    "SELL": 6,
+    "BUY": 1
+   },
+   "cautious_investor": {
+    "SELL": 13,
+    "HOLD": 8
+   },
+   "speculator": {
+    "HOLD": 13,
+    "BUY": 4,
+    "SELL": 4
+   },
+   "panic_seller": {
+    "SELL": 15,
+    "HOLD": 6
+   }
+  },
+  "buys": 16,
+  "decisions": 126,
+  "price_first": 63019,
+  "price_last": 75584,
+  "price_peak": 81272,
+  "peak_day": "2026-09-03",
+  "move_pct": 19.94,
+  "papers_4_of_6": 13,
+  "papers": 24
+ },
+ "v3": {
+  "days": [
+   "2026-10-04",
+   "2026-10-05",
+   "2026-10-06"
+  ],
+  "heads": [
+   {
+    "day": "2026-10-04",
+    "buy": 13,
+    "sell": 4,
+    "hold": 21,
+    "asleep": 13,
+    "reflex": 0,
+    "belief": 0.67,
+    "verdict": "bullish",
+    "cost": 0.061
+   },
+   {
+    "day": "2026-10-05",
+    "buy": 8,
+    "sell": 8,
+    "hold": 22,
+    "asleep": 3,
+    "reflex": 3,
+    "belief": 0.51,
+    "verdict": "bearish",
+    "cost": 0.058
+   },
+   {
+    "day": "2026-10-06",
+    "buy": 6,
+    "sell": 3,
+    "hold": 29,
+    "asleep": 4,
+    "reflex": 1,
+    "belief": 0.02,
+    "verdict": "bearish",
+    "cost": 0.062
+   }
+  ],
+  "persona_days": 114,
+  "order_source": {
+   "decision": 90,
+   "asleep": 20,
+   "schedule": 3,
+   "reflex": 1
+  },
+  "grounding_ok": 89,
+  "judged": 90,
+  "read": {
+   "unclear": 30,
+   "bearish": 24,
+   "bullish": 35,
+   "none": 1
+  },
+  "read_vs_action": {
+   "unclear->HOLD": 30,
+   "bearish->SELL": 12,
+   "bullish->BUY": 23,
+   "bullish->HOLD": 10,
+   "bullish->SELL": 2,
+   "bearish->HOLD": 11,
+   "none->HOLD": 1,
+   "bearish->BUY": 1
+  },
+  "cohort_unanimous": 5,
+  "cohort_days": 17,
+  "rule_match": 62,
+  "rule_evaluated": 89,
+  "tool_rows": 3,
+  "fallbacks": 1,
+  "models": {
+   "gpt-oss-20b": {
+    "BUY": 0.22,
+    "SELL": 0.09,
+    "HOLD": 0.7,
+    "n": 23
+   },
+   "gpt-5-nano": {
+    "BUY": 0.33,
+    "SELL": 0.05,
+    "HOLD": 0.62,
+    "n": 21
+   },
+   "gpt-5-mini": {
+    "BUY": 0.29,
+    "SELL": 0.25,
+    "HOLD": 0.46,
+    "n": 28
+   },
+   "gpt-oss-120b": {
+    "BUY": 0.24,
+    "SELL": 0.24,
+    "HOLD": 0.53,
+    "n": 17
+   }
+  },
+  "cost_per_day": 0.06
+ }
+}

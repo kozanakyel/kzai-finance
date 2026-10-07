@@ -5,7 +5,7 @@
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
 - `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
 - `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
-- `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem paper under `docs/paper/`.
+- `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem papers under `docs/paper/` (v1 at the top level, v2 in `docs/paper/v2/`).
 
 ## Layer Dependency Direction
 ```text

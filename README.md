@@ -300,6 +300,13 @@ retried on its second route before it is allowed to be null.
   reads the API and the daily result email carries the day, so it had no
   readers left. Its query layer moved to `api/queries.py`; the March 2026
   PDF reports under `outputs/reports/` went with it.
+- **v2 post-mortem, 2026-10-07.** The ledgered crowd's live window
+  (2026-09-17 → 10-03, population `btc-v1`) and why plan 019 replaced it:
+  611 of 611 decisions reproduced by the prompts' own rule table, sizes copied
+  from the worked examples, 6 of 17 days frozen at 36 HOLD. Published as
+  [*Thirty-Six Personas, Six If-Statements*](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf);
+  every number regenerates from production with
+  `docs/paper/v2/figures/make_figures.py`.
 
 The living architecture document with diagrams is
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
