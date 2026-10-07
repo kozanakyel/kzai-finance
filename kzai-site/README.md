@@ -5,7 +5,7 @@ memories and opinions trades one market on paper every day, talks it over, and
 this site shows what they did, what they said, how the record scores so far,
 and who those people are. Every live number is read from the record's
 read-only API (`https://api.kzai.org`, schema at `/docs`); constants are
-allowed only for history (the v1 post-mortem numbers), the 30-day credibility
+allowed only for history (the post-mortem numbers), the 30-day credibility
 floor and the names of the populations that have run, and all are labelled as
 such. Head counts are never typed: the crowd is whatever `/crowd/people`
 returns.
@@ -22,7 +22,7 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, deployed by Netlify from
 | `/record`     | `/crowd/record`                         | population badge and archive links, credibility banner, tiles, two SVG line charts, cohort tables by archetype and sub-type, correlation / verdict / model tables |
 | `/people`     | `/crowd/people`                         | archetype filter, roster table, cards grouped archetype → sub-type with reflexes, tools, social graph, beliefs and recent words |
 | `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
-| `/history`    | —                                       | the v1 post-mortem paper and audit, the second window, what the audit pointed to and what shipped |
+| `/history`    | —                                       | both post-mortem papers (v1, v2) from `src/data/paper.ts`, the v1 audit, the second window, what the audit pointed to and what shipped |
 
 `/science` → `/history` and `/roadmap` → `/history#next` are 301 redirects in
 `netlify.toml`.

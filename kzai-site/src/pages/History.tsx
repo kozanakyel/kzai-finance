@@ -5,7 +5,7 @@ import { Badge } from '../components/ui/Badge'
 import { LinkButton, RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { AUDIT_TO_CROWD, TIMELINE } from '../data/history'
-import { PAPER, PAPER_NUMBERS } from '../data/paper'
+import { PAPERS } from '../data/paper'
 import { APPARATUS, CAUSES, FINDINGS, HIT_RATES, REMOVED } from '../data/science'
 import { TRACK_RECORD } from '../data/trackRecord'
 
@@ -15,12 +15,12 @@ export function History() {
       <PageHeader
         eyebrow="History"
         title="The failure is why the crowd exists"
-        lede="The first version of this system — six archetype agents and a weighted vote — ran from July to August 2026, was scored against realized closes, and lost to doing nothing. A second window reproduced the failure in a new shape. The crowd that runs today was designed from that audit. This page is the result, the diagnosis and the paper, numbers first, denominators attached."
+        lede="The first version of this system — six archetype agents and a weighted vote — ran from July to August 2026, was scored against realized closes, and lost to doing nothing. A second window reproduced the failure in a new shape. The ledgered crowd that replaced it followed its rules so exactly that a rule table reproduced every decision it made. The crowd that runs today was designed from those audits. This page is the results, the diagnoses and both papers, numbers first, denominators attached."
       />
 
       <Section
         eyebrow="In time"
-        title="Two windows, one reset, one rebuild"
+        title="Two windows, one reset, two rebuilds"
         lede="Every stored verdict from both windows stays in the database and remains scoreable. Nothing was deleted from the record; the code that produced it lives in git history."
       >
         <ol className="relative ml-2 border-l border-line/60 pl-8 sm:ml-4">
@@ -45,43 +45,49 @@ export function History() {
       </Section>
 
       <Section
-        eyebrow="The paper"
-        title="Read the v1 post-mortem"
-        lede="Everything on this page, with methodology, figures and the raw audit tables behind it."
+        id="papers"
+        eyebrow="The papers"
+        title="Read the post-mortems"
+        lede="One paper for each system that failed its audit, newest first — each with its methodology, figures and the tables behind every number. The sections below take the first paper apart; the second is summarised here and in the timeline."
       >
-        <Reveal>
-          <article className="panel border border-signature/40 p-6 sm:p-8">
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge tone="signature">{PAPER.version}</Badge>
-              <span className="num text-xs uppercase tracking-wider text-ink-faint">
-                published {PAPER.publishedOn} · window {PAPER.window}
-              </span>
-            </div>
-            <h3 className="mt-4 max-w-3xl text-xl font-semibold leading-snug text-ink sm:text-2xl">{PAPER.title}</h3>
-            <p className="num mt-3 text-sm text-ink-dim">
-              {PAPER.author} · {PAPER.affiliation}
-            </p>
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-dim">
-              Six capital-weighted LLM investor archetypes, an adversarial market maker and a game theorist,
-              reasoning daily over a curated six-source newspaper — audited against realized closes after 31 runs.
-              Directional accuracy {PAPER_NUMBERS.hitRate} at one day against {PAPER_NUMBERS.neutralBaseline} for an
-              always-NEUTRAL baseline, {PAPER_NUMBERS.correlations} signal correlations significant, confidence
-              anti-calibrated. The paper argues the honestly instrumented negative result is the actual
-              contribution: the apparatus that falsified the product&rsquo;s central claim is the only component that
-              unambiguously worked.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <LinkButton href={PAPER.pdfUrl} target="_blank" rel="noopener noreferrer">
-                <FileText size={15} />
-                Read the paper · PDF
-              </LinkButton>
-            </div>
-          </article>
-        </Reveal>
+        <div className="space-y-6">
+          {PAPERS.map((paper, i) => (
+            <Reveal key={paper.id} delay={i * 0.06}>
+              <article className="panel border border-signature/40 p-6 sm:p-8">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge tone="signature">{paper.system}</Badge>
+                  <Badge>{paper.version}</Badge>
+                  <span className="num text-xs uppercase tracking-wider text-ink-faint">
+                    published {paper.publishedOn} · window {paper.window}
+                  </span>
+                </div>
+                <h3 className="mt-4 max-w-3xl text-xl font-semibold leading-snug text-ink sm:text-2xl">{paper.title}</h3>
+                <p className="num mt-3 text-sm text-ink-dim">
+                  {paper.author} · {paper.affiliation}
+                </p>
+                <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-dim">{paper.summary}</p>
+                <dl className="mt-6 grid gap-4 border-t border-line/60 pt-5 sm:grid-cols-3">
+                  {paper.headline.map((h) => (
+                    <div key={h.stat}>
+                      <dt className="num text-2xl font-bold text-ink">{h.stat}</dt>
+                      <dd className="mt-1 text-xs leading-relaxed text-ink-faint">{h.label}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <LinkButton href={paper.pdfUrl} target="_blank" rel="noopener noreferrer">
+                    <FileText size={15} />
+                    Read the {paper.id} paper · PDF
+                  </LinkButton>
+                </div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
       </Section>
 
       <Section
-        eyebrow="The measured result"
+        eyebrow="v1 · The measured result"
         title="Worse than doing nothing"
         lede="Over the 31-run window the market was dead flat — 19 of 32 days closed inside the ±1% scoring band, so 'say NEUTRAL every day' scored 56.7%. Any claim of skill had to clear that bar. The simulation finished last."
       >
@@ -127,7 +133,7 @@ export function History() {
       </Section>
 
       <Section
-        eyebrow="The diagnosis"
+        eyebrow="v1 · The diagnosis"
         title="Why it failed — structurally, not statistically"
         lede="Small-sample caveats are real: n=30, one regime, one asset. What survives them is a pattern with a mechanism. Three causes, in order of weight."
       >
@@ -147,7 +153,7 @@ export function History() {
       </Section>
 
       <Section
-        eyebrow="The reset"
+        eyebrow="v1 · The reset"
         title="What was removed on 2026-08-15"
         lede="Core = the simulation, nothing else. These were live, shipped components — deleted because a measured audit showed they carried no information, not because they were unfinished. Saying that out loud is the point: the removal is the story."
       >

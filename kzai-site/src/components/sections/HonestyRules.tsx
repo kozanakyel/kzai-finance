@@ -1,8 +1,7 @@
 import { ArrowRight, FileText } from 'lucide-react'
-import { PAPER } from '../../data/paper'
 import { HONESTY_RULES } from '../../data/trackRecord'
 import { Section } from '../layout/Section'
-import { LinkButton, RouteButton } from '../ui/Button'
+import { RouteButton } from '../ui/Button'
 import { Reveal } from '../ui/Reveal'
 
 export function HonestyRules() {
@@ -11,7 +10,7 @@ export function HonestyRules() {
       id="honesty"
       eyebrow="Honesty rules"
       title="We publish the score even while it's embarrassing"
-      lede="The first version of this system was scored, found worse than doing nothing, and published as a paper. The crowd exists because of that failure — and it runs under the same rules that made the failure visible in 25 days instead of years."
+      lede="The first two versions of this system were scored, lost to doing nothing, and were published as papers. The crowd exists because of those failures — and it runs under the same rules that made each of them visible in weeks instead of years."
     >
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {HONESTY_RULES.map((rule, i) => (
@@ -30,10 +29,10 @@ export function HonestyRules() {
             Why the crowd exists
             <ArrowRight size={15} />
           </RouteButton>
-          <LinkButton href={PAPER.pdfUrl} target="_blank" rel="noopener noreferrer" variant="ghost">
+          <RouteButton to="/history#papers" variant="ghost">
             <FileText size={15} />
-            Read the v1 post-mortem
-          </LinkButton>
+            Read the post-mortems
+          </RouteButton>
         </div>
       </Reveal>
     </Section>

@@ -1,7 +1,8 @@
 /**
- * The History page's framing around the v1 post-mortem: where the paper
- * sits in time, and what the audit's five priorities became. Source:
- * juve/README.md ("History") and docs/plans/015-ledgered-crowd.md.
+ * The History page's framing around the post-mortems: where each paper
+ * sits in time, and what the v1 audit's five priorities became. Source:
+ * juve/README.md ("History"), docs/plans/015-ledgered-crowd.md and
+ * docs/paper/v2/main.typ.
  */
 
 export type HistoryEvent = {
@@ -46,6 +47,13 @@ export const TIMELINE: HistoryEvent[] = [
     title: 'Plan 019: from a rule table to people who decide',
     body:
       'A replay showed that 611 of 611 stored decisions of the ledgered crowd were reproduced by sixty lines of Python: the model had been executing a 22-predicate checklist, not judging. The crowd was rebuilt as written persona agents in 21 sub-types, each with a home folder: reflexes that run in code before any model call, an attention level that decides who looks, two rounds a day in which the early movers post and the rest read and reply, up to four read-only tools, a validator that checks every quote and number, weekly beliefs written on Sundays, and a checklist audit stored every day so the change stays measurable. The verdict is unchanged — pure dollar flow, no model votes — with the belief balance published beside it. Population btc-v2 starts 2026-10-05 from fresh wallets; btc-v1 stays on record.',
+  },
+  {
+    id: 'v2-paper',
+    date: '2026-10-07',
+    title: 'The v2 post-mortem',
+    body:
+      'The ledgered crowd’s live window (2026-09-17 → 10-03, population btc-v1) was written up as a second paper: 611 of 611 decisions reproduced by the prompts’ own rule table on four model families, 33 of 33 risk trims sized at exactly the worked example’s 15%, 6 of 17 days frozen with all 36 people holding, and 6 of 17 verdicts correct against 11 of 17 for always-neutral. Published beside the first, below.',
   },
 ]
 

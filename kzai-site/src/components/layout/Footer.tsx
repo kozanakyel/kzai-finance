@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Archive, ExternalLink, FileText, Mail } from 'lucide-react'
 import { NAV, SITE } from '../../data/site'
-import { PAPER } from '../../data/paper'
+import { PAPERS } from '../../data/paper'
 import { POPULATIONS } from '../../data/trackRecord'
 import { useApi } from '../../hooks/useApi'
 import type { Health } from '../../lib/api'
@@ -59,15 +59,18 @@ export function Footer() {
 
             <nav className="flex max-w-xs flex-col gap-3">
               <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">Research</p>
-              <a
-                href={PAPER.pdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
-              >
-                <FileText size={14} className="mt-0.5 shrink-0" />
-                Read the paper: the v1 post-mortem (PDF)
-              </a>
+              {PAPERS.map((paper) => (
+                <a
+                  key={paper.id}
+                  href={paper.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
+                >
+                  <FileText size={14} className="mt-0.5 shrink-0" />
+                  {paper.shortTitle} (PDF)
+                </a>
+              ))}
               {POPULATIONS.map((p) => (
                 <Link
                   key={p.id}
