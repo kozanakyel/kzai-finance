@@ -11,10 +11,12 @@ Management API (one HTTPS request = one transaction):
     python scripts/crowd_mirror_via_https.py push-audits --apply  # local crowd_run_audits -> production
 
 ``pull`` copies ``prices``, ``sentiments``, ``personas``, ``daily_newspapers``, ``crowd_runs`` and
-``persona_days`` for one population and symbol (so a replay can run locally). It is lossless: json/jsonb columns travel as text and are cast back
+``persona_days`` for one population and symbol, plus the plan 019 tables a judging
+population's replay reads (``persona_messages``, ``persona_beliefs``, ``persona_tool_calls``),
+so a replay can run locally (``scripts/model_trial.py``). It is lossless: json/jsonb columns travel as text and are cast back
 locally, so numeric spelling (``1.10``) and key order match production byte for byte — the
 rebuilt persona inputs then hash-match ``persona_days.input_hash`` exactly as they would on
-production. ``--reset`` truncates the four local tables (and ``crowd_run_audits``) first;
+production. ``--reset`` truncates the local copies (and ``crowd_run_audits``) first;
 otherwise rows are inserted with ``ON CONFLICT DO NOTHING``.
 
 ``push-audits`` mirrors ``CrowdRunRepository.upsert_audit`` — ``ON CONFLICT (run_id,
@@ -38,6 +40,9 @@ import httpx
 
 MGMT_API = "https://api.supabase.com/v1/projects/{ref}/database/query"
 PULL_TABLES = ("prices", "sentiments", "personas", "daily_newspapers", "crowd_runs", "persona_days")
+# Plan 019: what a judging person reads on a replay (yesterday's posts, last beliefs, stored
+# searches). Each references crowd_runs, so they load after it.
+RUN_TABLES = ("persona_messages", "persona_beliefs", "persona_tool_calls")
 AUDIT_TABLE = "crowd_run_audits"
 AUDIT_KEYS = ("run_id", "rule_version")
 JSON_TYPES = ("json", "jsonb")
@@ -116,9 +121,10 @@ async def pull(population_id: str, symbol: str, reset: bool) -> int:
     conn = await asyncpg.connect(_local_dsn())
     try:
         if reset:
-            await conn.execute(f"truncate persona_days, {AUDIT_TABLE}, crowd_runs, daily_newspapers, personas, prices, sentiments")
+            await conn.execute(f"truncate {', '.join(RUN_TABLES)}, persona_days, {AUDIT_TABLE}, crowd_runs, "
+                               "daily_newspapers, personas, prices, sentiments")
             print("local crowd tables truncated")
-        cols = {t: await _columns(conn, t) for t in PULL_TABLES}
+        cols = {t: await _columns(conn, t) for t in PULL_TABLES + RUN_TABLES}
 
         for table in ("prices", "sentiments"):   # the inputs a replay reads; small
             n = await _load_local(conn, table, cols[table], _query(_select_as_text(cols[table], table, f"symbol = '{symbol}'")))
@@ -148,7 +154,13 @@ async def pull(population_id: str, symbol: str, reset: bool) -> int:
                                    _query(_select_as_text(cols["persona_days"], "persona_days", f"run_id = '{run['run_id']}'")))
         print(f"persona_days +{n}")
 
-        for table in PULL_TABLES:
+        for table in RUN_TABLES:
+            n = await _load_local(conn, table, cols[table],
+                                  _query(_select_as_text(cols[table], table,
+                                                         f"population_id = '{population_id}' and symbol = '{symbol}'")))
+            print(f"{table} +{n}")
+
+        for table in PULL_TABLES + RUN_TABLES:
             print(f"local {table}: {await conn.fetchval(f'select count(*) from {table}')} rows")
     finally:
         await conn.close()

@@ -6,7 +6,8 @@
         --out model-trial
 
 Each day is replayed on its own from the stored record: the wallets, beliefs, messages and
-stored searches before it are production's, so a Round A person sees the exact input the
+stored searches before it are production's, and the market block is the one the stored run
+recorded (``prices`` rows are revised after a run), so a Round A person sees the exact input the
 production model saw (``same_input`` compares the two input hashes). Round B reads Round
 A's posts, so its inputs differ once Round A's answers do. The analyst is run on the
 stored production run of the day — the numbers its stored note explained — once per model.
@@ -34,6 +35,7 @@ from ai.chains.daily_newspaper_chain import digest_or_none  # noqa: E402
 from ai.config.ai_settings import AI_SETTINGS  # noqa: E402
 from ai.config.crowd_config import DEFAULT_POPULATION_ID  # noqa: E402
 from ai.services.simulation.crowd_analyst_service import CrowdAnalystService  # noqa: E402
+from core.crowd.calendar import run_mode  # noqa: E402
 from core.domain.crowd import PersonaDayRecord  # noqa: E402
 from core.llm.enums import ClaudeModelEnums  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
@@ -122,8 +124,18 @@ def _summary(rows: list[dict], who: str) -> dict:
 
 async def _crowd(inner: DataStore, args, day: date, prod_run, prod_days: list[PersonaDayRecord]) -> dict | None:
     store = TrialStore(inner, args.persona_model, args.effort)
-    record = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population,
-                                       narrate=False, concurrency=args.concurrency)
+    # The market block production's people saw, not one rebuilt from today's `prices`:
+    # the daily run re-upserts a rolling window of closes, so a stored day's close (and
+    # the closes behind its RSI and 7d change) move after the run (10-05: -49.55 USD).
+    # Rebuilt, every wallet is revalued and no input hash matches production's.
+    market = chain._in_order(prod_run.payload.get("market") or {}, chain.MARKET_KEYS)
+    original = chain.market_block
+    chain.market_block = lambda _day, _prices: (market, prod_run.close)
+    try:
+        record = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population,
+                                           narrate=False, concurrency=args.concurrency)
+    finally:
+        chain.market_block = original
     if record is None or not store.runs:
         return None
     trial = {d.persona_code: d for d in store.runs[-1][1]}
@@ -236,6 +248,12 @@ async def main(argv: list[str]) -> int:
         live = [r for r in runs if r.mode == "live"] or runs
         if not live:
             print(f"{day}: no stored run")
+            day += timedelta(days=1)
+            continue
+        if not args.no_crowd and run_mode(day) == "live":
+            # The day that just closed replays as `live`: the chain would search the web
+            # instead of reading production's stored searches. Tomorrow it is a replay.
+            print(f"{day}: still the live day, skipped (a trial run would search live)")
             day += timedelta(days=1)
             continue
         prod_run = live[-1]
