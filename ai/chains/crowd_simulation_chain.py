@@ -103,7 +103,7 @@ from core.domain.entities import DailyPrice, DailySentiment
 from core.domain.persona_home import Tools
 from core.domain.repositories import IDataStore
 from infra.libs.logger import get_logger
-from infra.libs.tracing import drop_store, get_current_run_tree, traceable
+from infra.libs.tracing import drop_store, get_current_run_tree, provider_of, traceable
 
 logger = get_logger("ai.chains.crowd_simulation")
 
@@ -579,7 +579,7 @@ async def narrate_day(
     getter = getattr(svc.config.service, "get_last_usage", None)
     usage = (getter() if callable(getter) else None) or {}
     cost = estimate_cost_usd(
-        f"openai:{svc.config.model}",
+        f"{provider_of(svc.config.service)}:{svc.config.model}",
         int(usage.get("input_tokens") or 0),
         int(usage.get("output_tokens") or 0),
     )

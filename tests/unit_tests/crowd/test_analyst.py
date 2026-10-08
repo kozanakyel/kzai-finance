@@ -26,7 +26,8 @@ from core.domain.crowd import (
 from core.llm.interfaces import IChatCompletionModel
 
 
-class _FakeLLM(IChatCompletionModel):
+# narrate_day prices the call by provider_of(service), which reads the class name.
+class _FakeOpenAIService(IChatCompletionModel):
     def __init__(self, reply: str | Exception) -> None:
         self.reply = reply
         self.calls: list[dict[str, Any]] = []
@@ -45,7 +46,7 @@ class _FakeLLM(IChatCompletionModel):
 
 
 def _service(reply) -> CrowdAnalystService:
-    cfg = LLMModelServiceConfig(service=_FakeLLM(reply), system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
+    cfg = LLMModelServiceConfig(service=_FakeOpenAIService(reply), system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
                                 model="gpt-5-mini", max_tokens=100, response_format={"type": "json_object"},
                                 reasoning_effort="medium")
     return CrowdAnalystService(cfg)
