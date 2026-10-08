@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     brightdata_serp_zone: str = ""
     tavily_api_key: str = ""
     groq_api_key: str = ""
+    # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not pass that
+    # name through to the container, so there the same key goes in as KZAI_ANTHROPIC_API_KEY.
+    anthropic_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "KZAI_ANTHROPIC_API_KEY"),
+    )
     resend_api_key: str = ""
 
     # Daily result email (plan 016 follow-up, 2026-09-18): the runner mails the

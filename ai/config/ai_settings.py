@@ -148,7 +148,26 @@ class AISettings(BaseModel):
                 max_tokens=self.PERSONA_CALL_MAX_TOKENS,
                 response_format={"type": "json_object"} if json_mode else None,
             )
+        if provider == "anthropic":
+            # Thinking is on by default and shares the cap with the answer, hence twice
+            # the budget; the answer is parsed from text (no JSON mode on this API).
+            return LLMModelServiceConfig(
+                service=_make_anthropic(),
+                system_prompt="",
+                model=model,
+                max_tokens=2 * self.PERSONA_CALL_MAX_TOKENS,
+                reasoning_effort="low",
+            )
         raise ValueError(f"unknown persona model provider in {model_key!r}")
+
+    def analyst_config(self, model_key: str) -> LLMModelServiceConfig:
+        """The crowd analyst on another ``provider:model`` (the model trial). The daily
+        pipeline reads ``CROWD_ANALYST_CONFIG``; this only swaps service and model."""
+        provider, model = model_key.split(":", 1)
+        makers = {"openai": _make_openai, "anthropic": _make_anthropic}
+        if provider not in makers:
+            raise ValueError(f"unknown analyst model provider in {model_key!r}")
+        return self.CROWD_ANALYST_CONFIG.model_copy(update={"service": makers[provider](), "model": model})
 
     model_config = {"arbitrary_types_allowed": True}
 
@@ -168,6 +187,11 @@ def _make_openai():
 def _make_groq():
     from infra.llm.groq_service import GroqService
     return GroqService()
+
+
+def _make_anthropic():
+    from infra.llm.anthropic_service import AnthropicService
+    return AnthropicService()
 
 
 # Instantiate once — import this everywhere
