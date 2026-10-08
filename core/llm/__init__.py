@@ -1,6 +1,5 @@
 from .enums import (
     ClaudeModelEnums,
-    GroqModelEnums,
     OpenAIModelEnums,
     PerplexityModelEnums,
     XAIModelEnums,
@@ -13,5 +12,4 @@ __all__ = [
     "PerplexityModelEnums",
     "XAIModelEnums",
     "ClaudeModelEnums",
-    "GroqModelEnums",
 ]

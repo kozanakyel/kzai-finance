@@ -63,6 +63,22 @@ def _fallback(reason: str) -> PersonaDecision:
     )
 
 
+class _NoService:
+    """The service of a person whose model provider has no adapter: every call fails
+    with the reason, so ``_run`` records the person as a flagged HOLD."""
+
+    config = None
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+
+    async def execute(self, prompt: str) -> PersonaDecision:
+        raise ValueError(self.reason)
+
+    def last_usage(self) -> dict:
+        return {}
+
+
 class PersonaAgent:
     def __init__(
         self,
@@ -78,15 +94,22 @@ class PersonaAgent:
         self.judgement = judgement
         self.tool_runner = tool_runner
         if service is None:
-            config = AI_SETTINGS.persona_config(persona.model_key)
-            if persona.reasoning_effort:
-                config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
-            if judgement:
-                if not system_prompt:
-                    raise ValueError("a judgement agent needs the assembled system prompt")
-                service = PersonaDecideService(config, system_prompt, tool_runner=tool_runner, tool_schemas=tool_schemas)
+            try:
+                config = AI_SETTINGS.persona_config(persona.model_key)
+            except ValueError as exc:
+                # A row naming a provider that is gone (groq since 2026-10-08; btc-v1 and
+                # stored rows still say it): this person is a flagged HOLD, the day runs.
+                service = _NoService(str(exc))
             else:
-                service = PersonaDecisionService(config, PERSONA_SYSTEM_PROMPTS[persona.archetype])
+                if persona.reasoning_effort:
+                    config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+                if judgement:
+                    if not system_prompt:
+                        raise ValueError("a judgement agent needs the assembled system prompt")
+                    service = PersonaDecideService(config, system_prompt, tool_runner=tool_runner,
+                                                   tool_schemas=tool_schemas)
+                else:
+                    service = PersonaDecisionService(config, PERSONA_SYSTEM_PROMPTS[persona.archetype])
         self._service = service
 
     async def run(self, payload: dict) -> PersonaCallResult:
@@ -176,7 +199,7 @@ class PersonaAgent:
         return PersonaCallResult(decision, input_hash, round(latency, 3), tokens_in, tokens_out, cost, n_turns)
 
     async def aclose(self) -> None:
-        client = getattr(self._service.config.service, "client", None)
+        client = getattr(getattr(self._service.config, "service", None), "client", None)
         closer = getattr(client, "close", None) or getattr(client, "aclose", None)
         if callable(closer):
             try:

@@ -4,28 +4,6 @@ import pytest
 from pydantic import BaseModel
 
 
-def test_groq_compound_result_is_pydantic():
-    from infra.llm.groq_service import GroqCompoundResult
-
-    assert issubclass(GroqCompoundResult, BaseModel)
-    result = GroqCompoundResult(content="hello")
-    assert result.content == "hello"
-    assert result.reasoning is None
-    assert result.executed_tools == []
-
-
-def test_groq_compound_result_model_dump():
-    from infra.llm.groq_service import GroqCompoundResult
-
-    result = GroqCompoundResult(
-        content="test", reasoning="think", executed_tools=[{"type": "web"}]
-    )
-    dumped = result.model_dump()
-    assert dumped["content"] == "test"
-    assert dumped["reasoning"] == "think"
-    assert len(dumped["executed_tools"]) == 1
-
-
 def test_daily_price_is_pydantic():
     from core.domain.entities import DailyPrice
 

@@ -16,7 +16,6 @@ class Settings(BaseSettings):
     brightdata_zone: str = ""
     brightdata_serp_zone: str = ""
     tavily_api_key: str = ""
-    groq_api_key: str = ""
     # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not pass that
     # name through to the container, so there the same key goes in as KZAI_ANTHROPIC_API_KEY.
     anthropic_api_key: str = Field(
@@ -40,9 +39,6 @@ class Settings(BaseSettings):
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"
     xai_model: str = "grok-4.20-reasoning"
-    # llama-3.3-70b-versatile was retired by Groq for non-enterprise accounts on
-    # 2026-08-16; gpt-oss-120b is the production replacement.
-    groq_model: str = "openai/gpt-oss-120b"
 
     # Pipeline defaults
     fetch_days: int = 7

@@ -16,7 +16,7 @@ custom Supabase domain would not help, it only fronts the REST/Auth API).
 | Supabase Management API `api.supabase.com` (`SUPABASE_ACCESS_TOKEN`) | works — runs SQL over HTTPS |
 | Supabase MCP server (`execute_sql`, `list_tables`, `apply_migration`, `query_logs`) | works |
 | PostgREST `/rest/v1` (`SUPABASE_SERVICE_ROLE_KEY`) | works |
-| OpenAI, Groq, Perplexity, Tavily, LangSmith, BrightData Web Unlocker, Resend, yfinance | work |
+| OpenAI, Anthropic (key as `KZAI_ANTHROPIC_API_KEY`, verified 2026-10-08), Perplexity, Tavily, LangSmith, BrightData Web Unlocker, Resend, yfinance | work |
 | Binance | geo-blocked from the container ("restricted location"); the tests that touch it fail here |
 | xAI | 403, team credits exhausted; the newspaper agent has routed around it since 2026-09-17 |
 

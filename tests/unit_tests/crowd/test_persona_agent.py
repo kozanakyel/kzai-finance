@@ -102,6 +102,17 @@ async def test_agent_never_raises_and_records_fallback_and_cost() -> None:
     assert res.cost_usd == 0.0
 
 
+async def test_a_removed_provider_is_a_flagged_hold_not_a_crash() -> None:
+    """btc-v1 rows still name groq (removed 2026-10-08): the person holds, the day runs."""
+    gone = _persona().model_copy(update={"model_provider": "groq", "model": "openai/gpt-oss-20b"})
+    agent = PersonaAgent(gone)
+    res = await agent.run({"me": {"code": "SPEC-01"}})
+    await agent.aclose()
+    assert res.decision.action == OrderSide.HOLD and res.decision.is_fallback is True
+    assert "unknown persona model provider" in res.decision.fallback_reason
+    assert res.tokens_in == 0 and res.cost_usd == 0.0
+
+
 def test_every_prompt_names_its_triggers_output_fields_and_priority() -> None:
     for archetype, prompt in PERSONA_SYSTEM_PROMPTS.items():
         assert "TRIGGERS (in priority order" in prompt, archetype

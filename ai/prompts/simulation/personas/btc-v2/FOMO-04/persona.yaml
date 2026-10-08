@@ -1,7 +1,7 @@
 code: FOMO-04
 archetype: fomo_trader
 subtype: influencer_follower
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 41, sales manager, got in after a colleague doubled his money.
 traits:
   loss_tolerance_pct: 6.4

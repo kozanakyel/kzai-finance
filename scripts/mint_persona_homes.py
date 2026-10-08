@@ -55,6 +55,11 @@ from core.domain.persona_home import (  # noqa: E402
 WHALE = "whale_accumulator"
 # Whale capital split (owner decision 2026-10-04: three people, same total).
 WHALE_SHARES = {"WHALE-01": 0.5, "WHALE-02": 0.3, "WHALE-03": 0.2}
+# btc-v2's pool: the frozen MODEL_POOL_ORDER (btc-v1 still mints from it) with the groq
+# slots on Claude Haiku 5.5, where those people moved when Groq was removed (2026-10-08).
+V2_MODEL_POOL: tuple[str, ...] = tuple(
+    "anthropic:claude-haiku-5-5" if key.startswith("groq:") else key for key in MODEL_POOL_ORDER
+)
 
 
 # ── btc-v1: the stored roster, as folders ─────────────────────────────────────
@@ -280,7 +285,7 @@ def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[Pers
             sub = SUBTYPE_TEMPLATES[sub_name]
             roster = V2_ROSTER[code]
             assert roster["subtype"] == sub_name, (code, roster["subtype"], sub_name)
-            model_key = MODEL_POOL_ORDER[0] if archetype == WHALE else MODEL_POOL_ORDER[(idx + offset) % len(MODEL_POOL_ORDER)]
+            model_key = V2_MODEL_POOL[0] if archetype == WHALE else V2_MODEL_POOL[(idx + offset) % len(V2_MODEL_POOL)]
             provider = model_key.split(":", 1)[0]
             t = _rng(population_id, code, "traits")
             r = _rng(population_id, code, "reflexes")

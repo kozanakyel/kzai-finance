@@ -13,10 +13,11 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
   the service after the call; a shared client would race across 36 concurrent calls.
   Agents are closed (`aclose`) at the end of the day.
 - **The model is a persona column, not a config constant.** `AI_SETTINGS.persona_config(model_key)`
-  mints the config for `openai:gpt-5-mini`, `openai:gpt-5-nano`, `groq:openai/gpt-oss-120b`,
-  `groq:openai/gpt-oss-20b`. gpt-5 runs at `reasoning_effort="low"` — measured 2026-09-17,
-  `minimal` returns valid JSON and the wrong trigger 5 times in 8. gpt-oss-20b is parsed
-  from text (Groq's JSON validator, not the model, rejected valid answers).
+  mints the config for `openai:gpt-5-mini`, `openai:gpt-5-nano` and
+  `anthropic:claude-haiku-5-5`. gpt-5 runs at `reasoning_effort="low"` — measured 2026-09-17,
+  `minimal` returns valid JSON and the wrong trigger 5 times in 8. Haiku runs at effort `low`
+  with twice the token cap (thinking shares it) and is parsed from text. Groq was removed on
+  2026-10-08; a stored row that still names it (btc-v1) is a flagged HOLD, never a crash.
 - **The agent returns a decision and never raises.** A failed call is a HOLD with
   `is_fallback=True` and `fallback_reason`, stored as such. The ledger
   (`core/crowd/ledger.py`) turns the decision into an order under the archetype cap;

@@ -26,7 +26,6 @@ from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.config.settings import settings
 from core.llm.enums import OpenAIModelEnums
 from infra.db.store import DataStore
-from infra.llm.groq_service import GroqService
 from infra.llm.openai_service import OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.llm.xai_service import XAIService
@@ -282,7 +281,6 @@ async def real_newspaper_agent():
         )
     )
     tavily_service = TavilyService()
-    groq_service = GroqService()
     openai_service = OpenAIService(
         default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value
     )
@@ -292,7 +290,6 @@ async def real_newspaper_agent():
     agent = NewspaperAgent(
         query_service=query_service,
         tavily_service=tavily_service,
-        groq_service=groq_service,
         openai_service=openai_service,
         perplexity_service=perplexity_service,
         xai_service=xai_service,
@@ -303,7 +300,6 @@ async def real_newspaper_agent():
         await _safe_close_service_clients(
             query_openai_service,
             tavily_service,
-            groq_service,
             openai_service,
             perplexity_service,
             xai_service,

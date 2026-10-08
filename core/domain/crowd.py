@@ -54,7 +54,7 @@ class Persona(BaseModel):
     persona_code: str            # "FOMO-03", "WHALE-01"
     symbol: str
     archetype: str               # FinancialPersonalityType.value
-    model_provider: str          # "openai" | "groq"
+    model_provider: str          # "openai" | "anthropic" ("groq" in historical rows)
     model: str
     reasoning_effort: Optional[str] = None
     traits: dict = Field(default_factory=dict)

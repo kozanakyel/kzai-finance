@@ -1,7 +1,7 @@
 code: PANIC-03
 archetype: panic_seller
 subtype: liquidated_newbie
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 39, bought because a cousin did, re-enters after the bounce.
 traits:
   loss_tolerance_pct: 2.9

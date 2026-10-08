@@ -37,13 +37,13 @@ class OpenAIService(_Svc):
     pass
 
 
-class GroqService(_Svc):
+class AnthropicService(_Svc):
     pass
 
 
 def test_provider_of_reads_the_class_name():
     assert provider_of(OpenAIService({})) == "openai"
-    assert provider_of(GroqService({})) == "groq"
+    assert provider_of(AnthropicService({})) == "anthropic"
 
 
 def test_usage_accepts_both_token_vocabularies():

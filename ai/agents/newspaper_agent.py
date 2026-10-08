@@ -35,13 +35,11 @@ from ai.prompts.crypto.newspaper_search_prompt import (
 )
 from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.llm.enums import (
-    GroqModelEnums,
     OpenAIModelEnums,
     PerplexityModelEnums,
     XAIModelEnums,
 )
 from infra.libs.logger import get_logger
-from infra.llm.groq_service import GroqService
 from infra.llm.openai_service import OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.llm.xai_service import XAIService
@@ -62,14 +60,12 @@ class NewspaperAgent:
         self,
         query_service: NewspaperQueryService | None = None,
         tavily_service: TavilyService | None = None,
-        groq_service: GroqService | None = None,
         openai_service: OpenAIService | None = None,
         perplexity_service: PerplexityService | None = None,
         xai_service: XAIService | None = None,
     ) -> None:
         self.query_service = query_service or NewspaperQueryService()
         self.tavily_service = tavily_service or TavilyService()
-        self.groq_service = groq_service or GroqService()
         self.openai_service = openai_service or OpenAIService()
         self.perplexity_service = perplexity_service or PerplexityService()
         self.xai_service = xai_service or XAIService()
@@ -181,8 +177,8 @@ class NewspaperAgent:
             # Plan 015 reroute (2026-09-17): xAI has returned 403 (spending limit)
             # since 2026-08-28 and every paper since stored 4/6 sections. Tavily
             # restricted to social domains over the last day returns same-day
-            # X/Reddit posts. The xAI and Groq methods stay in the class for when
-            # the credit / the compound systems return.
+            # X/Reddit posts. The xAI methods stay in the class for when the credit
+            # returns. (Groq's compound methods were removed with the provider, 2026-10-08.)
             self._search_technical(queries.technical_trading or "", "technical_trading"),
             self._search_social(
                 queries.social_pulse or "", "social_pulse", asset, report_date
@@ -246,55 +242,6 @@ class NewspaperAgent:
                 query_category=category,
                 query=query,
                 content=f"[ERROR] tavily: {exc}",
-            )
-
-    @traceable(
-        run_type="tool",
-        name="groq_compound",
-        tags=["groq_compound_search"],
-        metadata={"version": "1.0"},
-    )
-    async def _search_groq_compound(self, query: str, category: str) -> SourceResult:
-        """Groq Compound Mini — autonomous web search + site visit."""
-        try:
-            logger.info(
-                {
-                    "message": "newspaper_search",
-                    "tool": "groq_compound",
-                    "category": category,
-                }
-            )
-            result = await self.groq_service.create_compound_completion(
-                user_prompt=query,
-                model=GroqModelEnums.COMPOUND_MINI,
-            )
-            parts: list[str] = [result.content]
-            if result.executed_tools:
-                parts.append("\n--- Executed Tools ---")
-                for tool in result.executed_tools:
-                    tool_type = tool.get("type", "unknown")
-                    output = tool.get("output", "")
-                    parts.append(f"[{tool_type}] {output}")
-            return SourceResult(
-                source_name="groq_compound",
-                query_category=category,
-                query=query,
-                content="\n".join(parts),
-                raw_data={"executed_tools": result.executed_tools},
-            )
-        except Exception as exc:
-            logger.warning(
-                {
-                    "message": "newspaper_search_failed",
-                    "tool": "groq_compound",
-                    "error": str(exc),
-                }
-            )
-            return SourceResult(
-                source_name="groq_compound",
-                query_category=category,
-                query=query,
-                content=f"[ERROR] groq_compound: {exc}",
             )
 
     @traceable(
@@ -797,50 +744,6 @@ class NewspaperAgent:
                 query_category=category,
                 query=query,
                 content=f"[ERROR] tavily_technical: {exc}",
-            )
-
-    @traceable(
-        run_type="tool",
-        name="groq_technical",
-        tags=["groq_compound_search", "technical_trading"],
-        metadata={"version": "015"},
-    )
-    async def _search_groq_technical(self, query: str, category: str) -> SourceResult:
-        """Groq Compound for the technical picture (levels, RSI, funding, OI, liquidations)."""
-        try:
-            logger.info(
-                {"message": "newspaper_search", "tool": "groq_technical", "category": category}
-            )
-            result = await self.groq_service.create_compound_completion(
-                user_prompt=(
-                    query
-                    + "\n\nSearch the web and report today's technical picture for the asset: "
-                    "key support and resistance, RSI on the 4h and daily, funding rate, open interest, "
-                    "liquidation clusters, notable derivatives positioning. Cite URLs. Facts only."
-                ),
-                model=GroqModelEnums.COMPOUND,
-            )
-            parts: list[str] = [result.content]
-            if result.executed_tools:
-                parts.append("\n--- Executed Tools ---")
-                for tool in result.executed_tools:
-                    parts.append(f"[{tool.get('type', 'unknown')}] {tool.get('output', '')}")
-            return SourceResult(
-                source_name="groq_technical",
-                query_category=category,
-                query=query,
-                content="\n".join(parts),
-                raw_data={"executed_tools": result.executed_tools},
-            )
-        except Exception as exc:
-            logger.warning(
-                {"message": "newspaper_search_failed", "tool": "groq_technical", "error": str(exc)}
-            )
-            return SourceResult(
-                source_name="groq_technical",
-                query_category=category,
-                query=query,
-                content=f"[ERROR] groq_technical: {exc}",
             )
 
     @traceable(

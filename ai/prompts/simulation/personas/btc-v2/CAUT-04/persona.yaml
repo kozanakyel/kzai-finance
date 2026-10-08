@@ -1,7 +1,7 @@
 code: CAUT-04
 archetype: cautious_investor
 subtype: regulatory_worrier
-model: groq:openai/gpt-oss-120b
+model: anthropic:claude-haiku-5-5
 backstory: 42, teacher, keeps most of it in cash and feels fine about it.
 traits:
   loss_tolerance_pct: 10.7

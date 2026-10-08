@@ -16,7 +16,7 @@ from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PR
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
 from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
-from core.llm.enums import OpenAIModelEnums, PerplexityModelEnums
+from core.llm.enums import ClaudeModelEnums, OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
 
 
@@ -92,12 +92,15 @@ class AISettings(BaseModel):
 
     # Plan 015 follow-up: the crowd analyst writes the daily note over the
     # ledger's numbers. It explains and never votes, so it gets a real writing
-    # model at medium effort; ~$0.003/day.
+    # model at medium effort. Sonnet 5.5 since 2026-10-08 (was gpt-5-mini): measured
+    # on the stored runs at ~1.2K output tokens, ~10 s, ~$0.024/day
+    # (docs/notes/2026-10-08-claude-model-trial.md). The Anthropic adapter ignores
+    # response_format; it stays for `analyst_config` on an OpenAI model.
     CROWD_ANALYST_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
-            service=_make_openai(),
+            service=_make_anthropic(),
             system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
+            model=ClaudeModelEnums.SONNET_5_5,
             max_tokens=MIN_COMPLETION_TOKENS,
             response_format={"type": "json_object"},
             reasoning_effort="medium",
@@ -137,17 +140,6 @@ class AISettings(BaseModel):
                 response_format={"type": "json_object"},
                 reasoning_effort="low",
             )
-        if provider == "groq":
-            # gpt-oss-20b is parsed from text: Groq's JSON validator rejected
-            # valid answers from it under prompt ambiguity, the model itself did not.
-            json_mode = model != "openai/gpt-oss-20b"
-            return LLMModelServiceConfig(
-                service=_make_groq(),
-                system_prompt="",
-                model=model,
-                max_tokens=self.PERSONA_CALL_MAX_TOKENS,
-                response_format={"type": "json_object"} if json_mode else None,
-            )
         if provider == "anthropic":
             # Thinking is on by default and shares the cap with the answer, hence twice
             # the budget; the answer is parsed from text (no JSON mode on this API).
@@ -158,6 +150,7 @@ class AISettings(BaseModel):
                 max_tokens=2 * self.PERSONA_CALL_MAX_TOKENS,
                 reasoning_effort="low",
             )
+        # groq was removed on 2026-10-08; btc-v1 folders and stored rows still name it.
         raise ValueError(f"unknown persona model provider in {model_key!r}")
 
     def analyst_config(self, model_key: str) -> LLMModelServiceConfig:
@@ -182,11 +175,6 @@ def _make_perplexity():
 def _make_openai():
     from infra.llm.openai_service import OpenAIService
     return OpenAIService()
-
-
-def _make_groq():
-    from infra.llm.groq_service import GroqService
-    return GroqService()
 
 
 def _make_anthropic():

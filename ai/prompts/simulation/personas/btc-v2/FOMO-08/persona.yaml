@@ -1,7 +1,7 @@
 code: FOMO-08
 archetype: fomo_trader
 subtype: revenge_trader
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 29, barista, small account, big screenshots.
 traits:
   loss_tolerance_pct: 4.6

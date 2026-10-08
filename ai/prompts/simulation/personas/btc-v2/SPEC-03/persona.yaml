@@ -1,7 +1,7 @@
 code: SPEC-03
 archetype: speculator
 subtype: news_trader
-model: groq:openai/gpt-oss-120b
+model: anthropic:claude-haiku-5-5
 backstory: 31, quant-curious engineer, trades breakouts and nothing else.
 traits:
   loss_tolerance_pct: 4.1

@@ -56,6 +56,9 @@ JUDGEMENT_ARCHETYPES: tuple[str, ...] = (
 
 # Round-robin order of the model pool. Personas are assigned so that every
 # archetype has members on at least two models; the whale is pinned to the first.
+# Frozen: btc-v1 (and btc-v2's first mint) came from this pool, and btc-v1's folders
+# must stay equal to what it mints. The groq entries no longer run (provider removed
+# 2026-10-08; btc-v2's groq people moved to anthropic:claude-haiku-5-5 in their folders).
 MODEL_POOL_ORDER: tuple[str, ...] = (
     "openai:gpt-5-mini",
     "openai:gpt-5-nano",
@@ -64,7 +67,8 @@ MODEL_POOL_ORDER: tuple[str, ...] = (
 )
 
 # USD per million tokens (input, output), measured 2026-09-17 from the vendors'
-# pricing pages. Used only to stamp an estimated cost on each stored call.
+# pricing pages. Used only to stamp an estimated cost on each stored call (the groq
+# rows are history since 2026-10-08).
 MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     "openai:gpt-5-mini": (0.25, 2.00),
     "openai:gpt-5-nano": (0.05, 0.40),

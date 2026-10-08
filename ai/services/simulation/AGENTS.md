@@ -26,8 +26,8 @@ were deleted on 2026-09-18 (plan 016 stage 2).
    fallback. Services never fall back themselves.
 3. **Do not add fence-stripping or "safe JSON" preprocessing** for the OpenAI configs:
    they set `response_format={"type": "json_object"}`, so a fenced reply is not a
-   reachable failure mode. The one deliberate exception is gpt-oss-20b on Groq, which
-   is parsed from text because Groq's validator rejected valid answers.
+   reachable failure mode. The Anthropic configs have no JSON mode: Claude's answer is
+   parsed from text by the same extraction.
 4. **Never hardcode model names** — persona models come from `AI_SETTINGS.persona_config(model_key)`,
    the analyst from `AI_SETTINGS.CROWD_ANALYST_CONFIG`.
 5. **`ensure_ascii=False` in every `json.dumps()`.**

@@ -40,7 +40,7 @@ def drop_store(inputs: dict[str, Any]) -> dict[str, Any]:
 def provider_of(service: Any) -> str:
     """'OpenAIService' → 'openai'; falls back to the lower-cased class name."""
     name = type(service).__name__.lower()
-    for known in ("openai", "groq", "perplexity", "xai", "anthropic"):
+    for known in ("openai", "perplexity", "xai", "anthropic"):
         if known in name:
             return known
     return name.removesuffix("service") or name

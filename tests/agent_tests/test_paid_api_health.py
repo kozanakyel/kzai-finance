@@ -13,7 +13,7 @@ Run:
     venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost
 
     # single provider
-    venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost -k groq
+    venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost -k anthropic
 
     # include the slow/expensive BrightData YouTube dataset probe
     HEALTH_CHECK_YOUTUBE=1 venv/Scripts/python.exe -m pytest ... --run-cost
@@ -39,7 +39,7 @@ import pytest
 
 from core.config.settings import settings
 from core.llm.enums import (
-    GroqModelEnums,
+    ClaudeModelEnums,
     OpenAIModelEnums,
     PerplexityModelEnums,
     XAIModelEnums,
@@ -189,18 +189,21 @@ async def _probe_perplexity() -> str:
         await _safe_close_service_clients(service)
 
 
-async def _probe_groq() -> str:
-    from infra.llm.groq_service import GroqService
+async def _probe_anthropic() -> str:
+    from infra.llm.anthropic_service import AnthropicService
 
-    service = GroqService()
+    service = AnthropicService()
     try:
+        # Thinking shares max_tokens with the answer on Haiku 5.5: 16 would be spent
+        # before any text. Effort low keeps it to a few dozen tokens.
         text = await service.create_chat_completion(
             system_prompt=_PING_SYSTEM,
             user_prompt=_PING_USER,
-            model=GroqModelEnums.LLAMA_3_1_8B,
-            max_tokens=_PING_MAX_TOKENS,
+            model=ClaudeModelEnums.HAIKU_5_5,
+            max_tokens=1000,
+            reasoning_effort="low",
         )
-        return _reply_evidence(GroqModelEnums.LLAMA_3_1_8B, text)
+        return _reply_evidence(ClaudeModelEnums.HAIKU_5_5, text)
     finally:
         await _safe_close_service_clients(service)
 
@@ -291,8 +294,8 @@ PROBES: list[Probe] = [
           _probe_openai_vector_store, "list only, no storage cost"),
     Probe("perplexity", "PERPLEXITY_API_KEY", settings.perplexity_api_key,
           _probe_perplexity, "sonar, 16 max tokens"),
-    Probe("groq", "GROQ_API_KEY", settings.groq_api_key, _probe_groq,
-          "llama-3.1-8b-instant, 16 max tokens"),
+    Probe("anthropic", "ANTHROPIC_API_KEY", settings.anthropic_api_key, _probe_anthropic,
+          "claude-haiku-5-5, effort low"),
     Probe("xai", "XAI_API_KEY", settings.xai_api_key, _probe_xai,
           "grok-4-1-fast-non-reasoning, 16 max tokens"),
     Probe("tavily", "TAVILY_API_KEY", settings.tavily_api_key, _probe_tavily,

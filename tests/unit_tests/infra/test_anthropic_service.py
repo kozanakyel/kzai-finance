@@ -112,9 +112,15 @@ def test_persona_and_analyst_configs_route_to_claude() -> None:
     assert persona.response_format is None
     assert persona.max_tokens == 2 * AI_SETTINGS.PERSONA_CALL_MAX_TOKENS
 
-    analyst = AI_SETTINGS.analyst_config("anthropic:claude-sonnet-5-5")
-    assert isinstance(analyst.service, AnthropicService) and analyst.model == "claude-sonnet-5-5"
-    assert analyst.system_prompt == AI_SETTINGS.CROWD_ANALYST_CONFIG.system_prompt
-    assert AI_SETTINGS.CROWD_ANALYST_CONFIG.model != "claude-sonnet-5-5"     # production untouched
+    # Production's analyst is Sonnet 5.5 at medium effort since 2026-10-08.
+    production = AI_SETTINGS.CROWD_ANALYST_CONFIG
+    assert isinstance(production.service, AnthropicService) and production.model == "claude-sonnet-5-5"
+    assert production.reasoning_effort == "medium"
+    # A trial can still put the analyst back on an OpenAI model, JSON mode included.
+    other = AI_SETTINGS.analyst_config("openai:gpt-5-mini")
+    assert other.model == "gpt-5-mini" and other.response_format == {"type": "json_object"}
+    assert other.system_prompt == production.system_prompt
+    with pytest.raises(ValueError):
+        AI_SETTINGS.persona_config("groq:openai/gpt-oss-20b")      # removed 2026-10-08
 
     assert estimate_cost_usd("anthropic:claude-haiku-5-5", 1_000_000, 1_000_000) == pytest.approx(0.60)

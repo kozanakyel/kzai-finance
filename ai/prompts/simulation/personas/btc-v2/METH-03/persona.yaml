@@ -1,7 +1,7 @@
 code: METH-03
 archetype: methodical_investor
 subtype: on_chain_analyst
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 37, data analyst, keeps a spreadsheet of every entry.
 traits:
   loss_tolerance_pct: 17.4

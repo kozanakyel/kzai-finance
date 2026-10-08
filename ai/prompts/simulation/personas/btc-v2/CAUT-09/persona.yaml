@@ -1,7 +1,7 @@
 code: CAUT-09
 archetype: cautious_investor
 subtype: sleep_at_night_parent
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 34, translator, loss hurts twice as much as gain feels good.
 traits:
   loss_tolerance_pct: 10.6

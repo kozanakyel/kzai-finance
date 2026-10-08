@@ -1,7 +1,7 @@
 code: SPEC-04
 archetype: speculator
 subtype: news_trader
-model: groq:openai/gpt-oss-20b
+model: anthropic:claude-haiku-5-5
 backstory: 29, prop-firm washout, presses levels when they clear.
 traits:
   loss_tolerance_pct: 3.6
