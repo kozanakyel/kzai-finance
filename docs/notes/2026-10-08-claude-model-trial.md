@@ -111,6 +111,28 @@ Against the five questions:
    analyst is ~$1.7 a month, under 2% of the credit. No 429 at concurrency 10. Not exercised: the
    Sunday reflection (10-04 was the population's first day, so nobody had facts to reflect on).
 
+### Mixed run: only the 17 Groq people on Haiku (`--swap-provider groq`)
+
+The other 21 kept their OpenAI models and were asked again, which measures what a re-run of
+production's own models does on identical input. $0.15, 0 failed, 0 ungrounded, no 429.
+
+| | 10-04 | 10-05 | 10-06 |
+| :--- | :--- | :--- | :--- |
+| verdict, prod → mixed | bullish → bullish | bearish → **bullish** | bearish → **neutral** |
+| net flow (USD) | +715,352 → +463,943 | −189,047 → +192,686 | −135,197 → −5,842 |
+| of it, Groq → Haiku people | +411,584 → +249,207 | −184,640 → +86,147 | +7,065 → +32,920 |
+| of it, OpenAI people re-asked | +303,768 → +214,735 | −22,409 → +88,536 | +46,087 → +149,587 |
+| cohorts unanimous | 2/6 → 3/6 | 2/6 → 3/6 | 2/6 → 2/6 |
+| run cost (USD) | 0.0612 → 0.0422 | 0.0579 → 0.0534 | 0.0617 → 0.0512 |
+
+On identical input, the OpenAI people repeat their production action 27/32 times (84%); the
+people moved from Groq to Haiku repeat it 16/25 (64%). Haiku is a different trader, but the
+verdict is fragile without it: on 10-06 the re-asked OpenAI people alone moved the net flow by
++103K, more than the Haiku swap did. A verdict one re-run can flip is the margin's question,
+not the model's. Keeping two model families holds unanimity near production (≤ 3/6, against
+4/6 with everyone on Haiku). The 17 people cost about the same on Haiku as on Groq ($0.038 vs
+$0.045 over the three days).
+
 ## Budget, estimated before measuring
 
 A day is at most 38 decisions × up to 5 tool turns (+1 repair), about 12 evening messages,

@@ -43,12 +43,14 @@ from infra.db.store import DataStore  # noqa: E402
 
 class TrialStore:
     """Reads go to the real store; every write stays in memory. The roster comes back
-    with each person's model swapped for the trial model."""
+    with each person's model swapped for the trial model, or only the people on
+    ``swap_provider`` when it is set (the others keep their own model)."""
 
-    def __init__(self, inner: DataStore, model_key: str, effort: str | None) -> None:
+    def __init__(self, inner: DataStore, model_key: str, effort: str | None, swap_provider: str | None = None) -> None:
         self.inner = inner
         self.provider, self.model = model_key.split(":", 1)
         self.effort = effort
+        self.swap_provider = swap_provider
         self.runs: list = []
 
     def __getattr__(self, name):
@@ -57,6 +59,7 @@ class TrialStore:
     async def fetch_personas(self, population_id):
         return [
             p.model_copy(update={"model_provider": self.provider, "model": self.model, "reasoning_effort": self.effort})
+            if self.swap_provider in (None, p.model_provider) else p
             for p in await self.inner.fetch_personas(population_id)
         ]
 
@@ -123,7 +126,7 @@ def _summary(rows: list[dict], who: str) -> dict:
 
 
 async def _crowd(inner: DataStore, args, day: date, prod_run, prod_days: list[PersonaDayRecord]) -> dict | None:
-    store = TrialStore(inner, args.persona_model, args.effort)
+    store = TrialStore(inner, args.persona_model, args.effort, args.swap_provider)
     # The market block production's people saw, not one rebuilt from today's `prices`:
     # the daily run re-upserts a rolling window of closes, so a stored day's close (and
     # the closes behind its RSI and 7d change) move after the run (10-05: -49.55 USD).
@@ -184,7 +187,8 @@ async def _analysts(inner: DataStore, args, day: date, prod_run, prod_days: list
 
 
 def _markdown(days: list[dict], args) -> str:
-    lines = [f"# Model trial · {args.population} · persona model `{args.persona_model}` (effort {args.effort})", ""]
+    who = f"the {args.swap_provider} people on" if args.swap_provider else "persona model"
+    lines = [f"# Model trial · {args.population} · {who} `{args.persona_model}` (effort {args.effort})", ""]
     for d in days:
         lines.append(f"## {d['date']}")
         crowd = d.get("crowd")
@@ -228,6 +232,8 @@ async def main(argv: list[str]) -> int:
     parser.add_argument("--persona-model", default=f"anthropic:{ClaudeModelEnums.HAIKU_5_5}",
                         help="provider:model for every person")
     parser.add_argument("--effort", default="low", help="effort for every person's calls")
+    parser.add_argument("--swap-provider", default=None,
+                        help="only move the people on this provider (e.g. groq); the rest keep their model")
     parser.add_argument("--no-crowd", action="store_true", help="only run the analysts")
     parser.add_argument("--analyst-models",
                         default=f"anthropic:{ClaudeModelEnums.HAIKU_5_5},anthropic:{ClaudeModelEnums.SONNET_5_5}",
