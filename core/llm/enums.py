@@ -33,8 +33,10 @@ class XAIModelEnums(StrEnum):
 
 
 class ClaudeModelEnums(StrEnum):
-    SONNET = "claude-3-5-sonnet-latest"
-    OPUS = "claude-3-opus-latest"
+    # Exact Messages API ids, no date suffix. Both run adaptive thinking by default and
+    # reject non-default temperature; effort ('low'…'max') is the one depth control.
+    HAIKU_5_5 = "claude-haiku-5-5"
+    SONNET_5_5 = "claude-sonnet-5-5"
 
 
 class GroqModelEnums(StrEnum):
