@@ -3,7 +3,7 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20.19.0"
+  NODE_VERSION = "24"
 
 # The read-only API proxy. The function declares its own route (`/api/*`)
 # in code; this block only tells Netlify where functions live.
