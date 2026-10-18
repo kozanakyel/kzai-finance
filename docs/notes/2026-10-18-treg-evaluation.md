@@ -1,6 +1,7 @@
 # Treg as the one gateway for search, news, X and YouTube
 
-**Date:** 2026-10-18 · **Status:** stages 0 to 2 done. Stage 0 is the trial
+**Date:** 2026-10-18 · **Status:** stages 0 to 3 done (stage 3: one search source per
+person, and the X trial for social pulse; see "Stage 3" at the end). Stage 0 is the trial
 (`scripts/treg_source_trial.py`), stage 1 the adapter (`infra/services/treg_service.py`),
 and stage 2 the newspaper ladders (see "Stage 2" below). Stage 3, the persona search tool
 and an X trial on the digest, is open. Total Treg spend for the day was $0.65, leaving a
@@ -337,3 +338,151 @@ into the LangSmith span). Then rerun the ten stored newspaper days (2026-10-08 t
 through TinyFish, Keenable and AnyAPI beside the stored Tavily and Perplexity pages, writing
 nothing. Compare section coverage, dated items and how many digest numbers can be found in
 the sources, in the same way as the Claude trial in `2026-10-18-openai-to-claude.md`.
+
+## Stage 3: one search source per person, and X for social pulse (2026-10-18)
+
+### One fixed source per person
+
+The owner chose a fixed source per person over a random pick per call, so each source's
+effect on decisions stays measurable.
+
+- **Spec.** `WebSearchBudget.provider` in `core/domain/persona_home.py` takes one of
+  tavily, tinyfish, keenable, exa or perplexity. The default is tavily, so a yaml without
+  the field behaves as before. `WebSearchBudget.ladder()` puts the person's provider first,
+  then Tavily, TinyFish and Keenable, without repeats.
+- **Who uses what.** Eight btc-v2 people have `web_search`. Each `persona.yaml` sets the
+  provider in a one-line diff, and the mint (`scripts/mint_persona_homes.py`,
+  `V2_SEARCH_PROVIDERS`) carries the same table, so the folders still equal the mint.
+  btc-v1 is untouched.
+
+  | Person | Source | | Person | Source |
+  | :--- | :--- | --- | :--- | :--- |
+  | CAUT-04 | tavily | | METH-04 | perplexity |
+  | CAUT-05 | perplexity | | SPEC-03 | tinyfish |
+  | CAUT-06 | keenable | | SPEC-04 | keenable |
+  | METH-03 | exa | | WHALE-01 | perplexity |
+
+- **Searcher.** `persona_tools.make_searcher` runs the ladder through `first_usable`. A rung
+  is usable with one result dated in the week up to the close. Tavily is called directly
+  with the basic search it used before, so it still works when Treg is down. The other
+  providers go through `TregService`, and they are asked for ten results. TinyFish gets
+  the query with its date words removed, cut to six words (`split_long_query`). Perplexity
+  uses `perplexity.web.search` on our key. Its Treg catalog row allows no date filter.
+- **Invariants.** `filter_search_results` keeps only results published on or before the
+  close day, in UTC. It drops undated results. It now reads `TregItem.published_at`, ISO
+  dates and RFC 2822 dates. A replay still reads the stored results and never searches.
+  `CROWD_SEARCH_CAP_PER_DAY` (25) and the per-person budgets are unchanged.
+- **Record.** The tool-call row stores `cost_usd`: the sum of Treg's cost headers over the
+  rungs tried, and $0 for Tavily, whose free plan has no overage. This replaces the
+  hardcoded $0.008. A new nullable column `persona_tool_calls.provider` records the
+  serving source (migration `20261018_0017`). **Apply the migration in production before
+  this code runs there.** Until then, writing the tool calls fails with a logged warning,
+  and a replay cannot read them back.
+- **Sync.** `main.py personas-sync --population btc-v2` (dry run) reports
+  `new 0 · changed 8 · unchanged 30 · only in table 0`. The changed rows are exactly the
+  eight above. Their stored `traits.tools.web_search` is `{topic, per_day}`, and the
+  folders add `provider`. Until `--apply`, the chain reads the stored rows, so everyone
+  still searches Tavily first.
+- **Tests.** Nine new free-tier tests in `tests/unit_tests/crowd/test_persona_search_ladder.py`
+  cover ladder order, the Tavily default, the owner's table, the walk and its cost, Tavily's
+  RFC dates, the close filter on Treg items, provider and cost on the tool row, a replay
+  that never searches, and the Perplexity request. The full free suite passes: 459 tests.
+
+**A bug this fixed.** The old close filter parsed dates with `datetime.fromisoformat`.
+Tavily news dates are RFC 2822 (`Fri, 16 Oct 2026 07:14:35 GMT`), so every Tavily result
+was treated as undated and dropped. Production has two persona searches, SPEC-03 on 10-04
+and on 10-11. Both stored 0 results with 5 dropped. In the live check below, the old parse
+kept 0 of 5 on both queries, and the new one keeps 3 and 4.
+
+### Live check: one search per provider, writing nothing
+
+The run used stored day 2026-10-16, queried on 10-18 through the real searcher with a
+one-rung ladder per provider. "Fresh" counts the kept results dated 10-15 or 10-16, the
+two days before the close.
+
+| Query | Provider | Returned | Kept | After the close | Undated | Fresh / kept | Dates returned | Cost | Latency |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
+| "Bitcoin ETF flows October 16 2026" | Tavily | 5 | 3 | 2 | 0 | 3 / 3 | 10-16 to 10-17 | $0 (1 credit) | 2.0 s |
+| | TinyFish | 10 | 5 | 1 | 0 | 1 / 5 | 10-11 to 10-17 | $0 | 1.5 s |
+| | Keenable | 10 | 1 | 9 | 0 | 1 / 1 | 10-16 to 10-17 | $0.004 | 1.4 s |
+| | Exa | 10 | 5 | 0 | 0 | 5 / 5 | 10-16 | $0.007 | 1.2 s |
+| | Perplexity | 10 | 5 | 4 | 0 | 3 / 5 | 09-18 to 10-18 | $0 (our key) | 2.3 s |
+| "bitcoin price breakout news" | Tavily | 5 | 4 | 1 | 0 | 0 / 4 | 04-01 to 10-17 | $0 (1 credit) | 2.0 s |
+| | TinyFish | 10 | 5 | 1 | 0 | 1 / 5 | 10-11 to 10-17 | $0 | 1.8 s |
+| | Keenable | 10 | 5 | 0 | 0 | 4 / 5 | 10-11 to 10-16 | $0.004 | 1.2 s |
+| | Exa | 10 | 5 | 0 | 0 | 4 / 5 | 10-09 to 10-16 | $0.007 | 1.4 s |
+| | Perplexity | 10 | 5 | 2 | 0 | 1 / 5 | 08-04 to 10-18 | $0 (our key) | 2.2 s |
+
+- **Exa is the freshest** (9 of 10 kept were from the last two days), then Keenable. Keenable
+  lost 9 of 10 slots to items published after the close on the past day. A live run starts
+  17 minutes after the close, so that loss only shows up when a past day is queried.
+- **Perplexity is fit for the close rule, but weak on freshness.** Every result had a date,
+  so nothing undated or post-close got through. Without a date filter it ranks by
+  relevance: the answers reached back to 08-04 and 09-18, and only 4 of 10 kept results
+  were from the last two days. For a news trader that means weeks-old pages presented as
+  today's search. Three people (CAUT-05, METH-04, WHALE-01) depend on it. Two options:
+  keep it, since a different source is the point and the staleness is itself measurable;
+  or show these people only results dated inside the week (one line in
+  `filter_search_results`, the owner's call). Treg's catalog notes that "a raw own-key
+  tool can use the full upstream API", so Perplexity's own date filters may work through
+  the named-tool form. That was not tested.
+- **Spend.** Treg spend was $0.022 (balance $10.35019 → $10.32819). Tavily used 4 credits:
+  2 for the check and 2 to read the raw date format.
+
+### X trial for social pulse, writing nothing
+
+For each stored BTC paper from 2026-10-08 to 10-17, an X page for that UTC day came from
+`TregService.x_search`. The ladder was TikHub first, then AnyAPI if TikHub had fewer than
+three posts dated that day. The query was
+`(bitcoin OR btc OR #bitcoin) lang:en min_faves:100 -giveaway`, ranked Top, with
+`since_time`/`until_time` set to the day. The real `NewspaperDigestService` (Haiku 5.5)
+distilled it beside the stored Tavily-social page. Each digest number and sentence was then
+traced to the page it came from, by what the call actually read (the first 6,000
+characters of each page).
+
+| Day | Served by | Posts | Stored social digest | New digest numbers: Tavily only / X only / both / neither | Sentences: Tavily / X / both |
+| :--- | :--- | ---: | :--- | :--- | :--- |
+| 10-08 | TikHub | 11 | empty | 0 / 5 / 0 / 0 | 0 / 1 / 0 |
+| 10-09 | TikHub | 16 | 1.00 in Tavily | 0 / 0 / 3 / 0 | 0 / 1 / 0 |
+| 10-10 | TikHub | 15 | 1.00 | 0 / 4 / 0 / 0 | 0 / 1 / 0 |
+| 10-11 | TikHub | 18 | 1.00 | 0 / 2 / 1 / 0 | 0 / 1 / 0 |
+| 10-12 | TikHub | 18 | 1.00 | 4 / 1 / 4 / 0 | 0 / 0 / 1 |
+| 10-13 | TikHub | 20 | empty | 0 / 3 / 0 / 0 | 0 / 1 / 0 |
+| 10-14 | TikHub | 18 | 1.00 | 0 / 1 / 2 / 0 | 0 / 0 / 1 |
+| 10-15 | TikHub | 18 | empty | 0 / 4 / 0 / 0 | 0 / 1 / 0 |
+| 10-16 | TikHub | 17 | empty | 0 / 4 / 0 / 0 | 0 / 3 / 1 |
+| 10-17 | TikHub | 13 | 1.00 | 0 / 0 / 0 / 0 | 0 / 0 / 1 |
+| **Total** | 10 / 10 | 164 | 4 of 10 empty | **4 / 24 / 10 / 0** | **0 / 9 / 4** |
+
+- **The digest is grounded in the X page.** It took 34 of 38 numbers and 9 of 13 sentences
+  from X; no number was ungrounded, and no sentence came from Tavily alone. On 4 of the
+  10 days the stored social digest is empty, although its Tavily page had 3k to 16k
+  characters. With the X page, every day had a social digest, 459 characters on average
+  against 242 stored.
+- **What it costs in content.** X crowds out the Tavily page's market-structure facts. On
+  10-11 the Coinglass liquidation clusters ($84k, $86k) are gone. On 10-14 the $82k
+  support level is gone, and only the influencer target calls remain.
+- **One account dominates.** @pete_rizzo_ holds 18 of the 50 top-five posts, in all-caps
+  "BREAKING" style. The Top ranking with `min_faves:100` is still noisy: there are
+  bot-profit stories and a promotion was noted on 10-17.
+- **Spend.** Treg spend was $0.010 (10 TikHub pages at $0.001; AnyAPI never fired;
+  balance $10.32819 → $10.31819). The 10 digest calls are Haiku 5.5 on our Anthropic key.
+
+**Recommendation: yes, make X a second social page, with three conditions.**
+
+1. Cap each author at two posts per page.
+2. Put the X page after the Tavily page, and tell the social digest to keep a level or
+   number from each page when both have one.
+3. Store it as its own source (`x_tikhub`, falling back to `x_anyapi`), so the 4-in-10
+   empty days and the grounding split can be tracked.
+
+At $0.001 a day this is the cheapest page in the paper, and on four of these ten days it
+was the only social signal. It does not replace Tavily-social, which carries the
+derivatives and liquidity levels X does not. The digest prompt change belongs in
+`ai/prompts/`, and the source in `NewspaperAgent._search_social`. Neither is built yet.
+
+### Stage 3 spend
+
+Treg spend was $0.032 in total (the live check $0.022, the X trial $0.010), leaving a
+balance of **$10.31819**. Tavily used 4 credits; 10 Haiku 5.5 digest calls went to our
+Anthropic key.

@@ -10,6 +10,7 @@ import pytest
 from ai.agents.simulation.persona_tools import (
     CROWD_SEARCH_CAP_PER_DAY,
     MAX_TOOL_CALLS,
+    SearchAnswer,
     SearchBudget,
     ToolRunner,
     ToolSnapshot,
@@ -88,21 +89,22 @@ async def test_the_loop_is_capped_and_unknown_tools_are_refused() -> None:
 
 
 async def test_live_search_filters_by_publication_and_replay_never_searches() -> None:
-    calls: list[tuple[str, str]] = []
+    calls: list[tuple[str, str, list[str], date]] = []
 
-    async def searcher(query: str, topic: str) -> list[dict]:
-        calls.append((query, topic))
-        return [
+    async def searcher(query: str, topic: str, ladder: list[str], day: date) -> SearchAnswer:
+        calls.append((query, topic, ladder, day))
+        return SearchAnswer(provider="keenable", cost_usd=0.004, results=[
             {"title": "Old", "url": "u1", "published_date": "2026-10-01T10:00:00Z", "content": "before"},
             {"title": "New", "url": "u2", "published_date": "2026-10-03T01:00:00Z", "content": "after"},
             {"title": "Undated", "url": "u3", "content": "unknown"},
-        ]
+        ])
 
     budget = SearchBudget(cap=1)
     live = ToolRunner(_snapshot(searcher=searcher, search_budget=budget), "X")
     out = json.loads(await live.call("web_search", {"query": "ETF flows"}))
-    assert [r["title"] for r in out] == ["Old"] and calls == [("ETF flows", "news")]
-    assert live.calls[-1].n_dropped_after_close == 2 and live.calls[-1].cost_usd > 0
+    assert [r["title"] for r in out] == ["Old"] and calls == [("ETF flows", "news", ["tavily", "tinyfish", "keenable"], DAY)]
+    assert live.calls[-1].n_dropped_after_close == 2
+    assert live.calls[-1].cost_usd == 0.004 and live.calls[-1].provider == "keenable", "the real cost and source are stored"
     # The person's own budget is one search; the crowd cap is also spent.
     assert "no web_search budget" in await live.call("web_search", {"query": "again"})
     other = ToolRunner(_snapshot(searcher=searcher, search_budget=budget), "Y")

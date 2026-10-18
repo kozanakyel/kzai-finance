@@ -39,6 +39,7 @@ tools:
   web_search:
     per_day: 2
     topic: news
+    provider: keenable
   read_section: 2
   price_history: 0
 social:

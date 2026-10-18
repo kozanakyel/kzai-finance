@@ -167,7 +167,7 @@ def tool_calls_view(calls: list[PersonaToolCall]) -> list[dict]:
         {
             "code": c.persona_code, "tool": c.tool, "arguments": c.arguments, "ok": c.ok,
             "n_results": c.n_results, "n_dropped_after_close": c.n_dropped_after_close,
-            "called_at": c.called_at, "cost_usd": c.cost_usd,
+            "called_at": c.called_at, "cost_usd": c.cost_usd, "provider": c.provider,
         }
         for c in sorted(calls, key=lambda c: c.called_at)
     ]

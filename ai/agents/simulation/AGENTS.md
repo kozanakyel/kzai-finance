@@ -54,9 +54,15 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
 ## Tools (plan 019 stage 4)
 - `persona_tools.py`: `read_section`, `price_history`, `my_history`, `read_feed`, `web_search`,
   all read-only, all over a `ToolSnapshot` the chain loads before any model turn — no
-  database session and no network call inside the loop except Tavily on a **live** run.
+  database session and no network call inside the loop except `web_search` on a **live** run.
   Budgets come from the person's yaml `tools` block; `MAX_TOOL_CALLS` (4) caps the loop
   and `SearchBudget` (25/day) caps the crowd. Over budget is a refusal string, never a raise.
+- **Each person has one fixed search source (Treg stage 3).** `tools.web_search.provider`
+  (tavily | tinyfish | keenable | exa | perplexity, default tavily) is tried first, then
+  `WebSearchBudget.ladder()` adds Tavily, TinyFish, Keenable without repeats; `make_searcher`
+  runs them through `first_usable` (one result dated in the week up to the close). The tool
+  row stores the serving `provider` and the real `cost_usd` (Treg's charge; Tavily is $0 on
+  our free plan). Never draw the source per call: a fixed source keeps its effect measurable.
 - **A replay never searches.** `web_search` on a replay re-reads the live day's stored
   results (`persona_tool_calls`, by query) and says "unavailable" for anything else;
   results published after the day's close are dropped on a live run too. The loop runs

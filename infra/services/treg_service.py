@@ -50,7 +50,7 @@ logger = get_logger(__name__)
 
 TREG_BASE_URL = "https://treg.to"
 
-NewsProvider = Literal["tinyfish", "keenable", "exa", "tavily"]
+NewsProvider = Literal["tinyfish", "keenable", "exa", "tavily", "perplexity"]
 XProvider = Literal["anyapi", "tikhub"]
 
 NEWS_ENDPOINTS: dict[str, str] = {
@@ -58,6 +58,7 @@ NEWS_ENDPOINTS: dict[str, str] = {
     "keenable": "keenable.web.search",         # $0.004; snippets up to 10,000 chars
     "exa": "exa.web.search",                   # $0.007 for 10 results; highlights are free
     "tavily": "tavily.web.search",             # our own Tavily key through Treg
+    "perplexity": "perplexity.web.search",     # our own Perplexity key; ranked web pages, no date filter
 }
 X_ENDPOINTS: dict[str, str] = {
     "anyapi": "anyapi.x.search.posts",                        # $0.00075 per page
@@ -342,9 +343,22 @@ def normalize_tikhub_x(data: Any, now: datetime) -> list[TregItem]:
     return items
 
 
+def normalize_perplexity(data: Any, now: datetime) -> list[TregItem]:
+    """Perplexity search: ``date`` is the page's publication date when it has one.
+    ``last_updated`` is not used: an update is not a publication."""
+    return [
+        TregItem(
+            provider="perplexity", title=str(r.get("title") or ""), url=str(r.get("url") or ""),
+            published_at=parse_published(r.get("date"), now), snippet=str(r.get("snippet") or ""),
+        )
+        for r in _results(data)
+    ]
+
+
 _NORMALIZERS = {
     "tinyfish": normalize_tinyfish, "keenable": normalize_keenable, "exa": normalize_exa,
-    "tavily": normalize_tavily, "anyapi": normalize_anyapi_x, "tikhub": normalize_tikhub_x,
+    "tavily": normalize_tavily, "perplexity": normalize_perplexity,
+    "anyapi": normalize_anyapi_x, "tikhub": normalize_tikhub_x,
 }
 
 
@@ -388,6 +402,10 @@ def news_request(
         if full_text:
             body["include_raw_content"] = "markdown"
         return "POST", endpoint, None, body
+    if provider == "perplexity":
+        # Treg's catalog row allows only query, search_type, max_results, country and the
+        # domain/language filters: no date filter. The caller's window filter does that work.
+        return "POST", endpoint, None, {"query": query, "search_type": "web", "max_results": min(max_results, 20)}
     raise ValueError(f"unknown news provider {provider!r}")
 
 
@@ -635,6 +653,7 @@ def _report_cost(result: TregCall) -> None:
 __all__ = [
     "LOCAL_RATE_LIMIT", "PROVIDER_LIMITS", "LadderAttempt", "LadderResult", "SlidingLimiter", "first_usable",
     "limiter_for", "NEWS_ENDPOINTS", "X_ENDPOINTS", "TregCall", "TregItem", "TregSearch", "TregService",
-    "news_request", "normalize_anyapi_x", "normalize_exa", "normalize_keenable", "normalize_tavily",
+    "news_request", "normalize_anyapi_x", "normalize_exa", "normalize_keenable", "normalize_perplexity",
+    "normalize_tavily",
     "normalize_tikhub_x", "normalize_tinyfish", "parse_published", "x_request",
 ]
