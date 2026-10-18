@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-import json
 from datetime import date
 from functools import partial
 
 from langsmith import traceable
 
 from ai.config.ai_settings import AI_SETTINGS
+from ai.prompts.crypto.newspaper_sentiment_prompt import build_newspaper_sentiment_prompt
 from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
 from infra.libs.logger import get_logger
 from utils.concurrency import gather_bounded
+from utils.symbols import symbol_to_asset
 
 logger = get_logger("ai.agents.sentiment")
 
@@ -39,6 +40,7 @@ class SentimentAgent:
                     model=cfg.model,
                     max_tokens=cfg.max_tokens,
                     response_format=cfg.response_format,
+                    reasoning_effort=cfg.reasoning_effort,
                 )
             )
         else:
@@ -76,7 +78,7 @@ class SentimentAgent:
                 }
             )
             computed = await gather_bounded(
-                [partial(self._analyze_one, item) for item in missing_items],
+                [partial(self._analyze_one, item, symbol) for item in missing_items],
                 limit=AI_SETTINGS.LLM_CONCURRENCY_LIMIT,
             )
             await self.store.upsert_sentiments(symbol, computed)
@@ -95,14 +97,14 @@ class SentimentAgent:
         logger.info({"message": "analyze_all_done", "response": f"items={len(result)}", "ai_service": "SentimentAgent"})
         return result
 
-    async def _analyze_one(self, item: NewsItem) -> DailySentiment:
+    async def _analyze_one(self, item: NewsItem, symbol: str = "BTCUSDT") -> DailySentiment:
         target_date: date = item.date
         news_text = item.content
         if not news_text or news_text.startswith("No news available"):
             return DailySentiment(date=target_date, raw_news=news_text)
 
         try:
-            prompt = json.dumps({"news_text": news_text}, ensure_ascii=False)
+            prompt = build_newspaper_sentiment_prompt(symbol_to_asset(symbol), symbol, news_text)
             response = await self.sentiment_llm_service.execute(prompt=prompt)
             return DailySentiment(
                 date=target_date,

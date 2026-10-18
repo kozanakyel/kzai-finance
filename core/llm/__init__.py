@@ -5,6 +5,7 @@ from .enums import (
     XAIModelEnums,
 )
 from .interfaces import IChatCompletionModel
+from .json_text import parse_json_object
 
 __all__ = [
     "IChatCompletionModel",
@@ -12,4 +13,5 @@ __all__ = [
     "PerplexityModelEnums",
     "XAIModelEnums",
     "ClaudeModelEnums",
+    "parse_json_object",
 ]

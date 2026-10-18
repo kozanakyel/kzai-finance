@@ -11,7 +11,7 @@ from anthropic import AsyncAnthropic
 from core.config.settings import settings
 from core.exceptions.errors import ExternalAPIError
 from core.llm.enums import ClaudeModelEnums
-from core.llm.interfaces import IChatCompletionModel, ToolTurn
+from core.llm.interfaces import IChatCompletionModel, ToolTurn, WebSearchResult
 
 # The callers speak OpenAI's effort names; Claude's effort scale has no 'minimal'.
 _EFFORT = {"minimal": "low", "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"}
@@ -111,6 +111,73 @@ class AnthropicService(IChatCompletionModel):
                 f"If stop_reason is 'max_tokens', thinking used the budget — raise max_tokens or lower effort."
             )
         return content
+
+    async def create_web_search_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+        max_tokens: int = 16_000,
+        max_uses: int = 3,
+        tool_type: str = "web_search_20250305",
+        allowed_domains: list[str] | None = None,
+        reasoning_effort: str | None = None,
+        max_continuations: int = 3,
+    ) -> WebSearchResult:
+        """Claude answering from Anthropic's server-side web search tool.
+
+        The search runs on Anthropic's side; the answer comes back as text blocks whose
+        citations carry the source URLs. A long search loop stops with ``pause_turn``;
+        the turn is re-sent with the partial answer so the server resumes it.
+
+        ``tool_type``: Haiku 5.5 takes only the basic ``web_search_20250305`` (with
+        ``web_search_20260209`` every search errored in the 2026-10-18 trial); the
+        ``_20260209`` version (dynamic filtering) is for Sonnet/Opus and returns no
+        citation fields. Each search is billed on top of tokens ($10 per 1,000).
+        Raises ``ExternalAPIError`` on a refusal or an empty answer.
+        """
+        resolved_model = model or self.default_model
+        tool: dict[str, Any] = {"type": tool_type, "name": "web_search", "max_uses": max_uses}
+        if allowed_domains:
+            tool["allowed_domains"] = allowed_domains
+        messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt}]
+        texts: list[str] = []
+        citations: dict[str, dict[str, str]] = {}
+        tokens_in = tokens_out = searches = 0
+        for _ in range(max_continuations + 1):
+            kwargs: dict[str, Any] = dict(
+                model=resolved_model, max_tokens=max_tokens, messages=messages, tools=[tool],
+                **self._effort_kw(reasoning_effort),
+            )
+            if system_prompt:
+                kwargs["system"] = system_prompt
+            response = await self.client.messages.create(**kwargs)
+            self._check_refusal(response, resolved_model)
+            usage = self._normalize_usage(getattr(response, "usage", None))
+            tokens_in += usage.get("input_tokens") or 0
+            tokens_out += usage.get("output_tokens") or 0
+            server_use = getattr(getattr(response, "usage", None), "server_tool_use", None)
+            searches += int(getattr(server_use, "web_search_requests", 0) or 0)
+            for block in response.content:
+                if getattr(block, "type", None) != "text":
+                    continue
+                texts.append(block.text)
+                for cite in getattr(block, "citations", None) or []:
+                    url = getattr(cite, "url", None)
+                    if url and url not in citations:
+                        citations[url] = {"url": url, "title": getattr(cite, "title", None) or ""}
+            if response.stop_reason != "pause_turn":
+                break
+            messages.append({"role": "assistant", "content": response.content})
+        self._usage = {"input_tokens": tokens_in, "output_tokens": tokens_out,
+                       "total_tokens": tokens_in + tokens_out, "web_search_requests": searches}
+        text = "".join(texts).strip()
+        if not text:
+            raise ExternalAPIError(
+                f"Anthropic web search returned no text (model={resolved_model}, "
+                f"stop_reason={response.stop_reason}, searches={searches})"
+            )
+        return WebSearchResult(text=text, citations=list(citations.values()), n_searches=searches)
 
     @staticmethod
     def _tools_to_anthropic(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:

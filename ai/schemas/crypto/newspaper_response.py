@@ -13,13 +13,14 @@ from core.domain.entities import NewsItem
 class NewspaperQueries(BaseModel):
     """LLM-generated search queries — one per search tool, 1:1 mapping.
 
-    Each key is a subject heading that maps directly to a dedicated search tool:
-      macro_economic      → Tavily (advanced news search)
-      regulatory_political → Groq Compound Mini (autonomous web search)
-      market_analysis      → OpenAI Web Search (GPT-5-mini)
-      geopolitical_global  → Perplexity Sonar (built-in web search)
-      technical_trading    → xAI Web Search (Grok fast)
-      social_pulse         → xAI X Search (Grok fast + X/Twitter)
+    Each key is a subject heading with its own search route (primary, then fallback;
+    ``ai/agents/newspaper_agent.py`` is the source of truth):
+      macro_economic       → Tavily advanced news
+      regulatory_political → Tavily news/week, then Claude web search
+      market_analysis      → Perplexity agent, then Claude web search
+      geopolitical_global  → Perplexity agent, then Tavily news
+      technical_trading    → Tavily news/day, then Claude web search
+      social_pulse         → Tavily social domains, then Perplexity Sonar
     """
 
     macro_economic: Optional[str] = None

@@ -25,6 +25,7 @@ def _config(raw_response: str | Exception) -> LLMModelServiceConfig:
     config.model = "gpt-5-mini"
     config.max_tokens = 10_000
     config.response_format = {"type": "json_object"}
+    config.reasoning_effort = None
     return config
 
 

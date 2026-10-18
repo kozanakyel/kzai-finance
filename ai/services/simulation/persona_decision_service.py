@@ -2,24 +2,28 @@
 from __future__ import annotations
 
 import json
-import re
 
 from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import LLMModelServiceConfig
 from core.domain.crowd import OrderSide, PersonaDecision
 from core.exceptions.errors import ExternalAPIError
+from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
 
 logger = get_logger("ai.services.simulation.persona")
 
-_JSON_OBJECT = re.compile(r"\{.*\}", re.S)
-
-
 def extract_json_object(text: str) -> str:
-    """First balanced-looking JSON object in a text answer (for non-JSON-mode models)."""
-    match = _JSON_OBJECT.search(text or "")
-    return match.group(0) if match else (text or "")
+    """The JSON object in a text answer (for non-JSON-mode models), as a JSON string.
+
+    Delegates to ``core.llm.json_text.parse_json_object`` (bare, fenced, or prose around
+    it). When nothing decodes the text comes back unchanged, so the caller's
+    ``json.loads`` raises exactly as before.
+    """
+    try:
+        return json.dumps(parse_json_object(text), ensure_ascii=False, separators=(",", ":"))
+    except ValueError:
+        return text or ""
 
 
 class PersonaDecisionService:

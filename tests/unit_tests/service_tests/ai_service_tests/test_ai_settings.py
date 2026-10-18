@@ -44,3 +44,26 @@ def test_legacy_chain_configs_are_gone():
 def test_concurrency_limit_default():
     from ai.config.ai_settings import AI_SETTINGS
     assert AI_SETTINGS.LLM_CONCURRENCY_LIMIT == 7
+
+
+def test_every_daily_llm_call_is_on_claude() -> None:
+    """2026-10-18: the newspaper, sentiment and onboarding calls moved off OpenAI
+    (docs/notes/2026-10-18-openai-to-claude.md). The OpenAI adapter stays in the repo."""
+    from ai.config.ai_settings import AI_SETTINGS
+    from infra.llm.anthropic_service import AnthropicService
+
+    expected = {
+        "NEWSPAPER_QUERY_CONFIG": ("claude-haiku-5-5", "low"),
+        "NEWSPAPER_DIGEST_CONFIG": ("claude-haiku-5-5", "low"),
+        "NEWSPAPER_WEB_SEARCH_CONFIG": ("claude-haiku-5-5", "low"),
+        "SENTIMENT_SERVICE_CONFIG": ("claude-sonnet-5-5", "medium"),
+        "PERSONA_ONBOARD_CONFIG": ("claude-sonnet-5-5", "medium"),
+        "CROWD_ANALYST_CONFIG": ("claude-sonnet-5-5", "medium"),
+    }
+    for name, (model, effort) in expected.items():
+        cfg = getattr(AI_SETTINGS, name)
+        assert isinstance(cfg.service, AnthropicService), name
+        assert (cfg.model, cfg.reasoning_effort) == (model, effort), name
+        assert cfg.max_tokens <= 16_000, f"{name}: above the Anthropic SDK's non-streaming ceiling"
+    # Haiku takes only the basic web search tool (the dynamic-filtering version errored).
+    assert AI_SETTINGS.NEWSPAPER_WEB_SEARCH_TOOL == "web_search_20250305"

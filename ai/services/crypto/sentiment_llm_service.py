@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
-
 from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.schemas.crypto.sentiment_response import SentimentResponse
 from core.exceptions.errors import ExternalAPIError
+from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
 
 logger = get_logger("ai.services.crypto.sentiment")
@@ -33,7 +32,8 @@ class SentimentLLMService:
         """Return a structured :class:`SentimentResponse`.
 
         Args:
-            prompt: ``json.dumps({"news_text": str}, ensure_ascii=False)``
+            prompt: ``build_newspaper_sentiment_prompt(asset, symbol, news_text)``, i.e.
+                ``json.dumps({"asset": str, "symbol": str, "news_text": str}, ensure_ascii=False)``
         """
         try:
             raw = await self.config.service.create_chat_completion(
@@ -42,10 +42,11 @@ class SentimentLLMService:
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
+                **({"reasoning_effort": self.config.reasoning_effort} if self.config.reasoning_effort else {}),
             )
             report_llm_usage(self.config.service, self.config.model)
             logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "SentimentLLMService"})
-            parsed = json.loads(raw)
+            parsed = parse_json_object(raw)
             return SentimentResponse(**parsed)
         except Exception as exc:
             raise ExternalAPIError(f"Sentiment LLM call failed: {exc}") from exc
