@@ -6,6 +6,8 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import BaseModel, Field
+
 
 @dataclass
 class ToolTurn:
@@ -16,6 +18,15 @@ class ToolTurn:
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     finish_reason: str = "stop"
     assistant_message: dict[str, Any] | None = None   # the raw assistant message, to append to the transcript
+
+
+class WebSearchResult(BaseModel):
+    """A model's answer written from its own web searches: the text, the sources it cited
+    (``[{"url", "title"}]``, first citation of each URL) and how many searches it ran."""
+
+    text: str
+    citations: list[dict[str, str]] = Field(default_factory=list)
+    n_searches: int = 0
 
 
 class IChatCompletionModel(ABC):

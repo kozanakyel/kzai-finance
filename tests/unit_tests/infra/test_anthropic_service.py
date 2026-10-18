@@ -124,3 +124,50 @@ def test_persona_and_analyst_configs_route_to_claude() -> None:
         AI_SETTINGS.persona_config("groq:openai/gpt-oss-20b")      # removed 2026-10-08
 
     assert estimate_cost_usd("anthropic:claude-haiku-5-5", 1_000_000, 1_000_000) == pytest.approx(0.60)
+
+
+# ── web search (the newspaper fallback since 2026-10-18) ─────────────────────
+
+def _search_response(content: list, stop_reason: str = "end_turn", searches: int = 0) -> SimpleNamespace:
+    counts = {"input_tokens": 1000, "output_tokens": 200}
+    return SimpleNamespace(content=content, stop_reason=stop_reason, stop_details=None,
+                           usage=SimpleNamespace(model_dump=lambda exclude_none=True: dict(counts),
+                                                 server_tool_use=SimpleNamespace(web_search_requests=searches)))
+
+
+def _cite(url: str, title: str) -> SimpleNamespace:
+    return SimpleNamespace(url=url, title=title, cited_text="...")
+
+
+async def test_web_search_resumes_a_paused_turn_and_collects_unique_citations() -> None:
+    first = _search_response([_block("server_tool_use", id="s1", name="web_search", input={"query": "q"}),
+                              _block("text", text="ETF flows were negative. ", citations=[_cite("https://a.example/1", "A")])],
+                             stop_reason="pause_turn", searches=2)
+    second = _search_response([_block("text", text="Funding turned negative.",
+                                      citations=[_cite("https://a.example/1", "A"), _cite("https://b.example/2", "B")])],
+                              searches=1)
+    svc, fake = _service(first, second)
+    result = await svc.create_web_search_response(system_prompt="sys", user_prompt="btc flows",
+                                                  model="claude-haiku-5-5", max_uses=3, reasoning_effort="low")
+    assert result.text == "ETF flows were negative. Funding turned negative."
+    assert result.citations == [{"url": "https://a.example/1", "title": "A"}, {"url": "https://b.example/2", "title": "B"}]
+    assert result.n_searches == 3
+    call = fake.calls[0]
+    assert call["tools"] == [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}]
+    assert call["output_config"] == {"effort": "low"} and call["system"] == "sys"
+    # the resumed turn re-sends the question and the paused partial answer
+    assert [m["role"] for m in fake.calls[1]["messages"]] == ["user", "assistant"]
+    assert svc.get_last_usage()["web_search_requests"] == 3
+    assert svc.get_last_usage()["input_tokens"] == 2000
+
+
+async def test_web_search_with_no_text_is_a_named_failure() -> None:
+    svc, _ = _service(_search_response([_block("server_tool_use", id="s1", name="web_search", input={})], searches=1))
+    with pytest.raises(ExternalAPIError, match="web search returned no text"):
+        await svc.create_web_search_response(system_prompt="", user_prompt="q")
+
+
+async def test_web_search_passes_allowed_domains_to_the_tool() -> None:
+    svc, fake = _service(_search_response([_block("text", text="ok", citations=None)]))
+    await svc.create_web_search_response(system_prompt="", user_prompt="q", allowed_domains=["sec.gov"])
+    assert fake.calls[0]["tools"][0]["allowed_domains"] == ["sec.gov"]

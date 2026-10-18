@@ -40,6 +40,7 @@ class SentimentAgent:
                     model=cfg.model,
                     max_tokens=cfg.max_tokens,
                     response_format=cfg.response_format,
+                    reasoning_effort=cfg.reasoning_effort,
                 )
             )
         else:

@@ -1,42 +1,31 @@
-"""Real integration test for SentimentLLMService (OpenAI API)."""
+"""Real integration test for SentimentLLMService (the configured provider, Claude since 2026-10-18)."""
 
 import json
-import os
 
 import pytest
 import pytest_asyncio
 
-from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.config.settings import settings
-from infra.llm.openai_service import OpenAIService
 
 
-def _require_openai():
-    if not (os.getenv("OPENAI_API_KEY", "").strip() or settings.openai_api_key.strip()):
-        pytest.skip("OPENAI_API_KEY required for real SentimentLLMService test.")
+def _require_anthropic():
+    if not settings.anthropic_api_key.strip():
+        pytest.skip("ANTHROPIC_API_KEY (or KZAI_ANTHROPIC_API_KEY) required for real SentimentLLMService test.")
 
 
 @pytest_asyncio.fixture
 async def live_sentiment_llm_service():
-    _require_openai()
-    openai_service = OpenAIService()
-    cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
-    service = SentimentLLMService(
-        config=LLMModelServiceConfig(
-            service=openai_service,
-            system_prompt=cfg.system_prompt,
-            model=cfg.model,
-            max_tokens=cfg.max_tokens,
-            response_format=cfg.response_format,
-        )
-    )
+    """The configured service and model (Claude since 2026-10-18), not a hand-built one."""
+    _require_anthropic()
+    service = SentimentLLMService()
     try:
         yield service
     finally:
-        await openai_service.client.close()
+        await service.config.service.client.close()
 
 
+@pytest.mark.cost  # a real model call: never in a bare `pytest`
 @pytest.mark.asyncio
 async def test_sentiment_llm_service_returns_sentiment_response(
     live_sentiment_llm_service: SentimentLLMService,

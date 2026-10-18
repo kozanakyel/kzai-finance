@@ -27,9 +27,7 @@ from datetime import date, timedelta
 import pytest
 
 from ai.agents.sentiment_agent import SentimentAgent
-from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.schemas.crypto.sentiment_response import SentimentResponse
-from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 
 logger = logging.getLogger(__name__)
@@ -52,19 +50,7 @@ async def test_sentiment_llm_service_direct(real_llm_agents):
     Validates that the LLM prompt returns parseable JSON with all expected
     score fields in the [-1.0, 1.0] range.
     """
-    _require_openai()
-
-    live_openai = real_llm_agents["openai_service"]
-    cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
-    svc = SentimentLLMService(
-        config=LLMModelServiceConfig(
-            service=live_openai,
-            system_prompt=cfg.system_prompt,
-            model=cfg.model,
-            max_tokens=cfg.max_tokens,
-            response_format=cfg.response_format,
-        )
-    )
+    svc = real_llm_agents["sentiment_agent"].sentiment_llm_service
     news_text = """
         INTELLIGENCE BRIEF — BTC/USD **Reference Date: March 21, 2026**  ---  MACRO | No material catalyst today — Impact: LOW — Price implication: Neutral. Macroeconomic backdrop remains supportive; central banks providing clearer interest rate guidance for 2026 remainder, positioning BTC as hedge 
 

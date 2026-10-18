@@ -47,6 +47,7 @@ class NewspaperQueryService:
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
+                **({"reasoning_effort": self.config.reasoning_effort} if self.config.reasoning_effort else {}),
             )
             report_llm_usage(self.config.service, self.config.model)
             logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "NewspaperQueryService"})

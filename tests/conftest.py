@@ -16,7 +16,7 @@ from sqlalchemy.pool import NullPool
 from ai.agents.newspaper_agent import NewspaperAgent
 from ai.agents.price_agent import PriceAgent
 from ai.agents.sentiment_agent import SentimentAgent
-from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+from ai.config.ai_settings import AI_SETTINGS
 from ai.schemas.crypto.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
@@ -24,9 +24,8 @@ from ai.schemas.crypto.newspaper_response import (
 )
 from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.config.settings import settings
-from core.llm.enums import OpenAIModelEnums
 from infra.db.store import DataStore
-from infra.llm.openai_service import OpenAIService
+from infra.llm.anthropic_service import AnthropicService
 from infra.llm.perplexity_service import PerplexityService
 from infra.llm.xai_service import XAIService
 from infra.services.providers.yfinance_provider import YFinanceDataProvider
@@ -245,14 +244,12 @@ async def real_price_agent(real_store: DataStore) -> PriceAgent:
 
 @pytest_asyncio.fixture
 async def real_llm_agents(real_store: DataStore):
-    _require_secret("OPENAI_API_KEY", settings.openai_api_key)
+    _require_secret("ANTHROPIC_API_KEY", settings.anthropic_api_key)
     _require_secret("PERPLEXITY_API_KEY", settings.perplexity_api_key)
 
-    openai_service = OpenAIService(
-        default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value
-    )
+    openai_service = None  # no daily call is on OpenAI since 2026-10-18
     perplexity_service = PerplexityService()
-    sentiment_agent = SentimentAgent(service=openai_service, store=real_store)
+    sentiment_agent = SentimentAgent(service=AnthropicService(), store=real_store)
     try:
         yield {
             "openai_service": openai_service,
@@ -265,25 +262,15 @@ async def real_llm_agents(real_store: DataStore):
 
 @pytest_asyncio.fixture
 async def real_newspaper_agent():
-    _require_secret("OPENAI_API_KEY", settings.openai_api_key)
+    _require_secret("ANTHROPIC_API_KEY", settings.anthropic_api_key)
 
-    query_openai_service = OpenAIService(
-        default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value
-    )
+    query_openai_service = AnthropicService()  # name kept for the close list below
     query_cfg = AI_SETTINGS.NEWSPAPER_QUERY_CONFIG
     query_service = NewspaperQueryService(
-        config=LLMModelServiceConfig(
-            service=query_openai_service,
-            system_prompt=query_cfg.system_prompt,
-            model=query_cfg.model,
-            max_tokens=query_cfg.max_tokens,
-            response_format=query_cfg.response_format,
-        )
+        config=query_cfg.model_copy(update={"service": query_openai_service})
     )
     tavily_service = TavilyService()
-    openai_service = OpenAIService(
-        default_model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value
-    )
+    openai_service = None  # the agent builds one lazily; no route calls it since 2026-10-18
     perplexity_service = PerplexityService()
     xai_service = XAIService()
 
@@ -393,6 +380,8 @@ async def _close_ai_settings_clients():
         "NEWS_SERVICE_CONFIG",
         "SENTIMENT_SERVICE_CONFIG",
         "NEWSPAPER_QUERY_CONFIG",
+        "NEWSPAPER_DIGEST_CONFIG",
+        "NEWSPAPER_WEB_SEARCH_CONFIG",
     ):
         config = getattr(AI_SETTINGS, config_attr, None)
         if config:
