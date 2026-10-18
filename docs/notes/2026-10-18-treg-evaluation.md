@@ -375,9 +375,8 @@ effect on decisions stays measurable.
 - **Record.** The tool-call row stores `cost_usd`: the sum of Treg's cost headers over the
   rungs tried, and $0 for Tavily, whose free plan has no overage. This replaces the
   hardcoded $0.008. A new nullable column `persona_tool_calls.provider` records the
-  serving source (migration `20261018_0017`). **Apply the migration in production before
-  this code runs there.** Until then, writing the tool calls fails with a logged warning,
-  and a replay cannot read them back.
+  serving source (migration `20261018_0017`). Only web_search rows set it; old rows stay
+  NULL, because the log is append-only. See "Release checklist" below.
 - **Sync.** `main.py personas-sync --population btc-v2` (dry run) reports
   `new 0 · changed 8 · unchanged 30 · only in table 0`. The changed rows are exactly the
   eight above. Their stored `traits.tools.web_search` is `{topic, per_day}`, and the
@@ -480,6 +479,27 @@ At $0.001 a day this is the cheapest page in the paper, and on four of these ten
 was the only social signal. It does not replace Tavily-social, which carries the
 derivatives and liquidity levels X does not. The digest prompt change belongs in
 `ai/prompts/`, and the source in `NewspaperAgent._search_social`. Neither is built yet.
+
+### Release checklist (stage 3)
+
+Production stays as it is until the merge to main. Then run, in this order:
+
+1. **Migration `20261018_0017`.** Production was at `20261004_0016` on 2026-10-18. The
+   rendered SQL (`alembic upgrade 20261004_0016:20261018_0017 --sql`) adds one nullable
+   column. Code still on main ignores it, so it is safe before the new code runs:
+
+   ```sql
+   BEGIN;
+   ALTER TABLE persona_tool_calls ADD COLUMN provider VARCHAR(20);
+   UPDATE alembic_version SET version_num='20261018_0017' WHERE alembic_version.version_num = '20261004_0016';
+   COMMIT;
+   ```
+
+   Run it with `python scripts/alembic_via_https.py --apply` or `alembic upgrade head`.
+   Without it, the new code fails to write the day's tool calls (a logged warning), and a
+   replay cannot read them back.
+2. **`python main.py personas-sync --population btc-v2 --apply`.** The dry run shows 8
+   changed rows (the `provider` field only). Before this step, everyone searches Tavily first.
 
 ### Stage 3 spend
 
