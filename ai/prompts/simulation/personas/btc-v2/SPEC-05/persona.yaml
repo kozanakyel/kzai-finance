@@ -1,8 +1,7 @@
 code: SPEC-05
 archetype: speculator
 subtype: fader
-model: openai:gpt-5-mini
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 44, day trader since 2017, anchors on prior highs.
 traits:
   loss_tolerance_pct: 4.5

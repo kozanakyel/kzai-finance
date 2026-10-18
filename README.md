@@ -51,10 +51,10 @@ flowchart LR
     SENT["sentiment\n1 call over the digest\n5 scores"]
     MTM["mark to market (0 LLM)\nyesterday's wallet at today's close\nP&L · drawdown · streak · regret · mood"]
     INP["per-person inputs (0 LLM)\nme · market · sentiment · my_pages · feed\nwallet · standing orders · my_experience · my_journal\nreflexes and the attention draw run here"]
-    P36["persona judgement calls (≈26 awake of 38)\ngpt-5-mini · gpt-5-nano · gpt-oss-120b · gpt-oss-20b\nRound A → Round B · read-only tools ≤ 4\n→ evidence · read · action · conviction · post · DMs"]
+    P36["persona judgement calls (≈26 awake of 38)\nall on claude-haiku-5-5\nRound A → Round B · read-only tools ≤ 4\n→ evidence · read · action · conviction · post · DMs"]
     LED["ledger (0 LLM)\ncapped order at the close\nfee · money conserved"]
     AGG["aggregate (0 LLM)\n$ flows · herding ×2\nMM book · payoff matrix\nverdict: neutral unless |flow| > 1%"]
-    AN["analyst note\n1 gpt-5-mini call\nexplains the numbers, never votes"]
+    AN["analyst note\n1 claude-sonnet-5-5 call\nexplains the numbers, never votes"]
     DB[("crowd_runs · persona_days\nappend-only")]
     EV["crowd-evaluate ($0)\ncohort P&L · MM P&L\nactivity vs |move| · verdict + n"]
 

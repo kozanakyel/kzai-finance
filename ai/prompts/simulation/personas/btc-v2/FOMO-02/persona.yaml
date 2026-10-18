@@ -1,8 +1,7 @@
 code: FOMO-02
 archetype: fomo_trader
 subtype: influencer_follower
-model: openai:gpt-5-nano
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 34, runs a small e-commerce shop, discovered crypto in the last bull run.
 traits:
   loss_tolerance_pct: 5.7

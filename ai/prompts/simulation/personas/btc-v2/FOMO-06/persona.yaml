@@ -1,8 +1,7 @@
 code: FOMO-06
 archetype: fomo_trader
 subtype: etf_wave_newcomer
-model: openai:gpt-5-nano
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 25, gig driver, treats the app like a game.
 traits:
   loss_tolerance_pct: 10.5
