@@ -482,11 +482,11 @@ derivatives and liquidity levels X does not. The digest prompt change belongs in
 
 ### Release checklist (stage 3)
 
-Production stays as it is until the merge to main. Then run, in this order:
-
-1. **Migration `20261018_0017`.** Production was at `20261004_0016` on 2026-10-18. The
-   rendered SQL (`alembic upgrade 20261004_0016:20261018_0017 --sql`) adds one nullable
-   column. Code still on main ignores it, so it is safe before the new code runs:
+1. **Migration `20261018_0017`: done on 2026-10-18, at the owner's request.** It was run
+   ahead of the merge, through the Supabase MCP, in one transaction. Production went from
+   `20261004_0016` to `20261018_0017`. The column is `varchar(20)` and nullable; the 10
+   existing rows are NULL, and the new ORM reads them back. Code still on main ignores the
+   column. The SQL, rendered with `alembic upgrade 20261004_0016:20261018_0017 --sql`:
 
    ```sql
    BEGIN;
@@ -495,11 +495,9 @@ Production stays as it is until the merge to main. Then run, in this order:
    COMMIT;
    ```
 
-   Run it with `python scripts/alembic_via_https.py --apply` or `alembic upgrade head`.
-   Without it, the new code fails to write the day's tool calls (a logged warning), and a
-   replay cannot read them back.
-2. **`python main.py personas-sync --population btc-v2 --apply`.** The dry run shows 8
-   changed rows (the `provider` field only). Before this step, everyone searches Tavily first.
+2. **After the merge to main: `python main.py personas-sync --population btc-v2 --apply`.**
+   The dry run shows 8 changed rows (the `provider` field only). Until it runs, everyone
+   searches Tavily first.
 
 ### Stage 3 spend
 
