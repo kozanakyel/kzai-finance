@@ -1,9 +1,10 @@
 # Treg as the one gateway for search, news, X and YouTube
 
-**Date:** 2026-10-18 · **Status:** stage 0 (trial) and stage 1 (adapter) done. The adapter is
-`infra/services/treg_service.py`, and the trial is `scripts/treg_source_trial.py`. The
-newspaper routing is unchanged. Total Treg spend for the day was $0.65, leaving a balance
-of $10.35019.
+**Date:** 2026-10-18 · **Status:** stages 0 to 2 done. Stage 0 is the trial
+(`scripts/treg_source_trial.py`), stage 1 the adapter (`infra/services/treg_service.py`),
+and stage 2 the newspaper ladders (see "Stage 2" below). Stage 3, the persona search tool
+and an X trial on the digest, is open. Total Treg spend for the day was $0.65, leaving a
+balance of $10.35019.
 **Question from the owner:** can Treg (treg.to) replace our separate provider keys? Can it
 give us TinyFish as a free first option, with Treg's Tavily, Keenable, Exa, Perplexity and X
 as fallbacks? Can it replace BrightData and the YouTube APIs, and the Anthropic or OpenAI
@@ -268,6 +269,60 @@ needs its own digest trial before it can replace anything.
 Stage 2 also needs the query prompt to emit a short TinyFish query beside the long one,
 and the persona date filter to read `TregItem.published_at`. Today that filter reads
 `published_date` and drops undated items.
+
+## Stage 2: the newspaper ladders (done 2026-10-18)
+
+The owner chose Tavily first, because it costs credits we already have. The plan has 1,000
+credits a month, and the paper uses about 240 of them; personas searched 0 or 1 times a day
+since 10-04. TinyFish comes next, with short queries, then Keenable, then Exa.
+
+| Section | Ladder as built |
+| :--- | :--- |
+| macro_economic | Tavily advanced → TinyFish → Keenable → Exa → Claude web search |
+| regulatory_political | Tavily week → TinyFish → Keenable → Exa → Claude web search |
+| technical_trading | Tavily day → TinyFish → Keenable → Exa → Claude web search |
+| market_analysis | Perplexity `low` → Tavily day → TinyFish → Keenable → Exa → Claude web search |
+| geopolitical_global | Perplexity `fast` → Tavily day → TinyFish → Keenable → Exa |
+| social_pulse | unchanged: Tavily social → Perplexity social |
+
+- **Short queries.** The existing Haiku 5.5 query call now also returns
+  `tinyfish_queries`: two to four short queries without a date, per news section. They
+  are stored in `daily_newspapers.queries`. If the model leaves a section out,
+  `NewspaperQueries.short_queries()` splits the long query into six-word pieces with the
+  date words removed. The date goes to TinyFish as `after_date`/`before_date`.
+- **TinyFish rung.** Every short query runs in parallel. Articles are merged by URL, kept
+  only when dated inside the window (two days, a week for regulatory), newest first, at
+  most 10, each cut to 6,000 characters. The rung needs three articles.
+- **Record.** `SourceResult.source_name` is the rung that served the section, and
+  `rungs_tried` lists the rungs it fell through. The content keeps the
+  `[primary X unusable: ...]` prefix, followed by `[fallback Y unusable: ...]` lines.
+- **Tests.** 13 free-tier tests cover the ladder order, the window filter, deduplication,
+  the split fallback, cost recording, the prompt examples and the schema cleaning.
+  The full free suite passes: 450 tests.
+
+**Live check on 2026-10-17, writing nothing.** The real Haiku call returned short queries
+for all five sections. With Tavily and Perplexity forced to fail, TinyFish served every
+section with 10 dated articles, between 24k and 39k characters, for $0. With real Tavily,
+the technical section stopped at Tavily.
+
+**Known limit: the queries are a fixed template.** The query call receives only the asset
+and the date. Its long queries, and now its short ones, are close copies of the first BTC
+example on every day: 15 of 15 short queries matched it on two BTC dates, and 6 of 15 for
+ETH. This is not new; the stored long queries look the same. Freshness comes from the
+date filters. Giving the query call the previous day's digest headlines would let it ask
+about what is new. That would be a separate change to the query prompt.
+
+**Output schema block: no effect, so not added.** Five real Haiku 5.5 calls per variant ran
+on BTC 10-17, BTC 10-12, ETH, SOL and PAXG. The variants were the prompt as built, and the
+same prompt plus an explicit output JSON schema. They scored the same on every measure:
+
+| Measure | As built | Plus schema |
+| :--- | ---: | ---: |
+| Strict JSON with keys in order | 5/5 | 5/5 |
+| Sections with 2 to 4 short queries | 25/25 | 25/25 |
+| Short queries outside 2 to 6 words, or with a date | 0 | 0 |
+| Short-query words found in the section's long query | 0.95 | 0.95 |
+| Copied from the examples | 53/75 | 53/75 |
 
 ## Open questions before code
 

@@ -4,11 +4,19 @@ from types import SimpleNamespace
 from ai.agents.newspaper_agent import NewspaperAgent
 from ai.config.ai_settings import AI_SETTINGS
 from core.llm.interfaces import WebSearchResult
+from infra.services.treg_service import TregCall, TregSearch
 
 
 class _EmptyTavily:
     async def search(self, **_kwargs):
         return SimpleNamespace(answer=None, results=[])
+
+
+class _EmptyTreg:
+    """Every Treg rung answers 200 with nothing, so the ladder reaches Claude."""
+
+    async def news_search(self, provider, query, start, end, **_kwargs):
+        return TregSearch(call=TregCall(endpoint_id=provider, status_code=200, data={"results": []}))
 
 
 class _FakeClaude:
@@ -27,7 +35,7 @@ class _FakeClaude:
 def _agent(claude: _FakeClaude) -> NewspaperAgent:
     cfg = AI_SETTINGS.NEWSPAPER_WEB_SEARCH_CONFIG.model_copy(update={"service": claude})
     return NewspaperAgent(query_service=object(), tavily_service=_EmptyTavily(), perplexity_service=object(),
-                          xai_service=object(), web_search_config=cfg)
+                          xai_service=object(), web_search_config=cfg, treg_service=_EmptyTreg())
 
 
 async def test_an_unusable_primary_falls_back_to_claude_web_search() -> None:
@@ -36,6 +44,7 @@ async def test_an_unusable_primary_falls_back_to_claude_web_search() -> None:
     result = await agent._search_regulatory("SEC crypto October 9 2026", "regulatory_political")
     assert result.source_name == "claude_web"
     assert result.content.startswith("[primary tavily_regulatory unusable")
+    assert result.rungs_tried == ["tavily_regulatory", "tinyfish", "keenable", "exa"]
     assert "SEC order: https://sec.gov/x" in result.content
     assert result.raw_data == {"citations": [{"url": "https://sec.gov/x", "title": "SEC order"}], "n_searches": 2}
     call = claude.calls[0]
