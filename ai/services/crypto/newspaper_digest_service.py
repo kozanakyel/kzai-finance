@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
-
 from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.schemas.crypto.newspaper_digest import NewspaperDigest
 from core.exceptions.errors import ExternalAPIError
+from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
 
 logger = get_logger("ai.services.crypto.newspaper_digest")
@@ -53,6 +52,7 @@ class NewspaperDigestService:
                 model=self.config.model,
                 max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format,
+                **({"reasoning_effort": self.config.reasoning_effort} if self.config.reasoning_effort else {}),
             )
             report_llm_usage(self.config.service, self.config.model)
             logger.info(
@@ -62,7 +62,7 @@ class NewspaperDigestService:
                     "ai_service": "NewspaperDigestService",
                 }
             )
-            data = json.loads(raw)
+            data = parse_json_object(raw)
             return NewspaperDigest(**data)
         except Exception as exc:
             raise ExternalAPIError(f"Newspaper distillation failed: {exc}") from exc

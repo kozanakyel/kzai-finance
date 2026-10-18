@@ -242,15 +242,20 @@ uvicorn api.main:app --port 8000                                       # $0: rea
 python main.py evaluate --symbol BTCUSDT                               # $0: legacy track record
 ```
 
-Keys live in `.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`,
-`PERPLEXITY_API_KEY`, `SUPABASE_CONNECTION_STRING` (`XAI_API_KEY` optional; xAI
-is unrouted while its credit is out). Prices need no key. Groq was removed on
-2026-10-08: its 17 btc-v2 people run on Claude Haiku 5.5, the analyst on Sonnet 5.5.
+Keys live in `.env`: `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `PERPLEXITY_API_KEY`,
+`SUPABASE_CONNECTION_STRING` (`OPENAI_API_KEY` and `XAI_API_KEY` optional: their adapters
+stay in the repo, no daily call uses them). Prices need no key.
+
+**Models (all Claude since 2026-10-18; read `ai/config/ai_settings.py` for the truth).**
+Personas Haiku 5.5 · newspaper queries, digest and web-search fallback Haiku 5.5 at low effort ·
+sentiment Sonnet 5.5 at medium effort · analyst note Sonnet 5.5 · persona onboarding Sonnet 5.5.
+Groq was removed on 2026-10-08; OpenAI was unrouted on 2026-10-18
+(`docs/notes/2026-10-18-openai-to-claude.md`).
 
 **Newspaper routing.** macro → Tavily news · regulatory → Tavily news, last week
-(fallback OpenAI web search) · market analysis → Perplexity Agent API `low` (fallback
-OpenAI web search) · geopolitical → Perplexity Agent API `fast` · technical → Tavily
-news, last day (fallback OpenAI web search) · social → Tavily over X, Reddit, StockTwits,
+(fallback Claude web search) · market analysis → Perplexity Agent API `low` (fallback
+Claude web search) · geopolitical → Perplexity Agent API `fast` · technical → Tavily
+news, last day (fallback Claude web search) · social → Tavily over X, Reddit, StockTwits,
 BitcoinTalk, YouTube, TradingView for the last day (fallback Perplexity Agent
 API `low`, same domains). Papers are forward-only and cache-first; a section is
 retried on its second route before it is allowed to be null.

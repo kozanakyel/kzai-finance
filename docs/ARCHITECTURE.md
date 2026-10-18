@@ -81,16 +81,16 @@ controlled experiment: change one input block, replay, diff the orders.
 
 ```mermaid
 flowchart LR
-    QG["Query generator\n1 LLM call → 6 themed queries"]
-    subgraph SEARCH["6 parallel searches — 1:1 tool routing"]
+    QG["Query generator\n1 Haiku 5.5 call → 6 themed queries"]
+    subgraph SEARCH["6 parallel searches — primary, then a second route"]
         T1["macro_economic → Tavily"]
-        T2["regulatory_political → Groq Compound"]
-        T3["market_analysis → OpenAI Web"]
-        T4["geopolitical_global → Perplexity Sonar"]
-        T5["technical_trading → xAI Web"]
-        T6["social_pulse → xAI X Search"]
+        T2["regulatory_political → Tavily week, then Claude web"]
+        T3["market_analysis → Perplexity agent, then Claude web"]
+        T4["geopolitical_global → Perplexity agent, then Tavily"]
+        T5["technical_trading → Tavily day, then Claude web"]
+        T6["social_pulse → Tavily social, then Perplexity"]
     end
-    D["Distillation\n1 LLM call → 6 nullable themed sections"]
+    D["Distillation\n1 Haiku 5.5 call → 6 nullable themed sections"]
     T[("daily_newspapers\nper-day upsert\nqueries = audit trail\ndigest = distilled sections")]
 
     QG --> SEARCH --> D --> T

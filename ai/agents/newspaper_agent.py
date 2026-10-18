@@ -6,11 +6,11 @@ all results into a NewspaperResult with full untruncated content.
 
 1:1 query-to-tool mapping:
     macro_economic       → Tavily advanced news search
-    market_analysis      → Perplexity Agent API `low`, fallback OpenAI web search (2026-09-17)
+    market_analysis      → Perplexity Agent API `low`, fallback Claude web search (OpenAI web until 2026-10-18)
     geopolitical_global  → Perplexity Agent API `fast`, fallback Tavily news (2026-09-21)
-    regulatory_political → Tavily news/week, fallback OpenAI web search (was Groq Compound Mini
+    regulatory_political → Tavily news/week, fallback Claude web search (OpenAI web until 2026-10-18; was Groq Compound Mini
                            until 2026-09-22, when Groq withdrew both compound systems)
-    technical_trading    → Tavily news/day, fallback OpenAI web search (was Groq Compound until
+    technical_trading    → Tavily news/day, fallback Claude web search (OpenAI web until 2026-10-18; was Groq Compound until
                            2026-09-22; was xAI Web until 2026-09-17)
     social_pulse         → Tavily social domains/day, fallback Perplexity Sonar social/day (was xAI X until 2026-09-17)
 """
@@ -33,6 +33,7 @@ from ai.prompts.crypto.newspaper_search_prompt import (
     NEWSPAPER_X_SEARCH_SYSTEM_PROMPT,
     build_newspaper_x_search_prompt,
 )
+from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.llm.enums import (
     OpenAIModelEnums,
@@ -40,6 +41,7 @@ from core.llm.enums import (
     XAIModelEnums,
 )
 from infra.libs.logger import get_logger
+from infra.libs.tracing import report_llm_usage
 from infra.llm.openai_service import OpenAIService
 from infra.llm.perplexity_service import PerplexityService
 from infra.llm.xai_service import XAIService
@@ -63,12 +65,23 @@ class NewspaperAgent:
         openai_service: OpenAIService | None = None,
         perplexity_service: PerplexityService | None = None,
         xai_service: XAIService | None = None,
+        web_search_config: LLMModelServiceConfig | None = None,
     ) -> None:
         self.query_service = query_service or NewspaperQueryService()
         self.tavily_service = tavily_service or TavilyService()
-        self.openai_service = openai_service or OpenAIService()
+        self._openai_service = openai_service
         self.perplexity_service = perplexity_service or PerplexityService()
         self.xai_service = xai_service or XAIService()
+        # The web-search fallback (Claude since 2026-10-18); see AI_SETTINGS.
+        self.web_search_config = web_search_config or AI_SETTINGS.NEWSPAPER_WEB_SEARCH_CONFIG
+
+    @property
+    def openai_service(self) -> OpenAIService:
+        """Built on first use: no route calls OpenAI since 2026-10-18 (``_search_openai_web``
+        is kept), and the OpenAI client refuses to start without a key."""
+        if self._openai_service is None:
+            self._openai_service = OpenAIService()
+        return self._openai_service
 
     # ------------------------------------------------------------------
     # Public entry point
@@ -246,12 +259,53 @@ class NewspaperAgent:
 
     @traceable(
         run_type="tool",
+        name="claude_web",
+        tags=["claude_web_search"],
+        metadata={"version": "1.0"},
+    )
+    async def _search_claude_web(self, query: str, category: str) -> SourceResult:
+        """Claude with Anthropic's web search tool — the fallback route since 2026-10-18."""
+        cfg = self.web_search_config
+        try:
+            logger.info({"message": "newspaper_search", "tool": "claude_web", "category": category})
+            result = await cfg.service.create_web_search_response(
+                system_prompt=cfg.system_prompt,
+                user_prompt=query,
+                model=cfg.model,
+                max_tokens=cfg.max_tokens,
+                max_uses=AI_SETTINGS.NEWSPAPER_WEB_SEARCH_MAX_USES,
+                tool_type=AI_SETTINGS.NEWSPAPER_WEB_SEARCH_TOOL,
+                reasoning_effort=cfg.reasoning_effort,
+            )
+            report_llm_usage(cfg.service, cfg.model)
+            parts: list[str] = [result.text]
+            if result.citations:
+                parts.append("\n--- Sources ---")
+                parts += [f"  {c.get('title', '')}: {c.get('url', '')}" for c in result.citations]
+            return SourceResult(
+                source_name="claude_web",
+                query_category=category,
+                query=query,
+                content="\n".join(parts),
+                raw_data={"citations": result.citations, "n_searches": result.n_searches},
+            )
+        except Exception as exc:
+            logger.warning({"message": "newspaper_search_failed", "tool": "claude_web", "error": str(exc)})
+            return SourceResult(
+                source_name="claude_web",
+                query_category=category,
+                query=query,
+                content=f"[ERROR] claude_web: {exc}",
+            )
+
+    @traceable(
+        run_type="tool",
         name="openai_web",
         tags=["openai_web_search"],
         metadata={"version": "1.0"},
     )
     async def _search_openai_web(self, query: str, category: str) -> SourceResult:
-        """OpenAI Web Search — GPT-5-mini with web_search tool."""
+        """OpenAI Web Search — GPT-5-mini with web_search tool. Not routed since 2026-10-18 (kept)."""
         try:
             logger.info(
                 {
@@ -432,7 +486,7 @@ class NewspaperAgent:
         return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
 
     async def _search_market(self, query: str, category: str) -> SourceResult:
-        """market_analysis: Perplexity agent `low` (ETF flows, on-chain, derivatives), then OpenAI web.
+        """market_analysis: Perplexity agent `low` (ETF flows, on-chain, derivatives), then Claude web search.
 
         OpenAI web search returned a meta-answer ("I can get all of that...") on
         2026-09-17 instead of the flows; the agent `low` preset pulled 30-45
@@ -445,7 +499,7 @@ class NewspaperAgent:
             {"message": "newspaper_fallback", "category": category,
              "primary": primary.source_name, "reason": (primary.content or "")[:160]}
         )
-        secondary = await self._search_openai_web(query, category)
+        secondary = await self._search_claude_web(query, category)
         if self._is_usable(secondary):
             secondary.content = (
                 f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
@@ -494,7 +548,7 @@ class NewspaperAgent:
             )
 
     async def _search_regulatory(self, query: str, category: str) -> SourceResult:
-        """regulatory_political: Tavily news over the week, then OpenAI web search.
+        """regulatory_political: Tavily news over the week, then Claude web search.
 
         Groq Compound Mini was the single route until 2026-09-22, when Groq
         withdrew both compound systems from the account (404 "does not exist or
@@ -510,7 +564,7 @@ class NewspaperAgent:
             {"message": "newspaper_fallback", "category": category,
              "primary": primary.source_name, "reason": (primary.content or "")[:160]}
         )
-        secondary = await self._search_openai_web(query, category)
+        secondary = await self._search_claude_web(query, category)
         if self._is_usable(secondary):
             secondary.content = (
                 f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
@@ -628,11 +682,12 @@ class NewspaperAgent:
             )
 
     async def _search_technical(self, query: str, category: str) -> SourceResult:
-        """technical_trading: Tavily news over the last day, then OpenAI web search.
+        """technical_trading: Tavily news over the last day, then Claude web search.
 
         Groq Compound led this pair until 2026-09-22; with the compound systems
         withdrawn it is a guaranteed 404 that only delays the section, so the
-        Tavily leg is promoted and OpenAI web becomes the second route.
+        Tavily leg is promoted and web search becomes the second route (OpenAI until
+        2026-10-18, Claude since).
         """
         primary = await self._search_tavily_technical(query, category)
         if self._is_usable(primary):
@@ -641,7 +696,7 @@ class NewspaperAgent:
             {"message": "newspaper_fallback", "category": category,
              "primary": primary.source_name, "reason": (primary.content or "")[:160]}
         )
-        secondary = await self._search_openai_web(query, category)
+        secondary = await self._search_claude_web(query, category)
         if self._is_usable(secondary):
             secondary.content = (
                 f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"

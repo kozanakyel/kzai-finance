@@ -26,15 +26,17 @@ RULES:
   narratives, fear/greed tone), not individual post citations.
 - Neutral register. No advice, no predictions of your own — you summarize what was reported.
 
-Return ONLY a JSON object with exactly these keys (string or null each):
-{
-  "macro_economic": <string or null>,
-  "regulatory_political": <string or null>,
-  "market_analysis": <string or null>,
-  "geopolitical_global": <string or null>,
-  "technical_trading": <string or null>,
-  "social_pulse": <string or null>
-}"""
+OUTPUT FORMAT (exact):
+- Your whole answer is one JSON object and nothing else: the first character is { and the last
+  is }. No markdown fences, no words before or after it.
+- Exactly these six keys, in this order: "macro_economic", "regulatory_political",
+  "market_analysis", "geopolitical_global", "technical_trading", "social_pulse".
+- Each value is either null or ONE line of plain text: no line breaks, no tabs, no other control
+  characters, and no double quotes inside it (use single quotes when quoting). Separate facts with
+  "; ". Write numbers exactly as the source gives them.
+
+EXAMPLE (illustrative, not real news; the geopolitical source had failed):
+{"macro_economic": "US CPI 3.4% YoY in September vs 3.2% consensus; core 3.1%; 10y yield rose to 4.9%; Fed's Waller said further hikes 'remain on the table'.", "regulatory_political": "SEC opened a 21-day comment period on a staking ETF filing; Senate Banking scheduled a market-structure markup for next week.", "market_analysis": "US spot BTC ETFs saw -$640M net over three sessions (IBIT -$410M); exchange reserves fell 1.2% on the week; perpetual funding turned negative on Binance.", "geopolitical_global": null, "technical_trading": "BTC tested $77,500 support; CME basis narrowed to 5.1% annualized; 25-delta put skew widened to 6 vols.", "social_pulse": "Mood fearful after the CPI print; posts focus on a $70k target and ETF outflows; 'capitulation' trending."}"""
 
 # Raw sources can be huge (Tavily returns full article markdown). They are inputs
 # to a summary, not an archive — the full text is already persisted in `payload` —
