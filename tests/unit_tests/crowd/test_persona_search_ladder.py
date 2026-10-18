@@ -170,3 +170,30 @@ def test_perplexity_search_request_and_dates() -> None:
     ]}, _at(18))
     assert items[0].published_at == datetime(2026, 10, 15, tzinfo=timezone.utc)
     assert items[1].published_at is None, "an update date is not a publication date"
+
+
+# --- Perplexity keeps only the week up to the close (owner, 2026-10-18) ------------------
+
+
+async def test_a_perplexity_answer_drops_only_results_older_than_the_week() -> None:
+    # DAY is 10-16, so the week is 10-10..10-16. 10-09 is stale; 10-17 is after the close
+    # and an undated item stays for the close filter, which drops and counts both.
+    treg = FakeTreg({"perplexity": [(16,), (10,), (9,), (17,), None]})
+    answer = await make_searcher(treg=treg)("bitcoin ETF flows", "news", ["perplexity"], DAY)
+    assert answer.provider == "perplexity" and answer.n_dropped_stale == 1
+    assert len(answer.results) == 4
+    kept, dropped = filter_search_results(answer.results, DAY)
+    assert [k["published_date"][:10] for k in kept] == ["2026-10-16", "2026-10-10"] and dropped == 2
+
+
+async def test_other_sources_keep_their_older_results() -> None:
+    treg = FakeTreg({"keenable": [(16,), (2,)]})
+    answer = await make_searcher(treg=treg)("bitcoin", "news", ["keenable"], DAY)
+    assert answer.provider == "keenable" and answer.n_dropped_stale == 0 and len(answer.results) == 2
+
+
+async def test_a_perplexity_answer_with_nothing_in_the_week_falls_to_the_next_source() -> None:
+    treg = FakeTreg({"perplexity": [(3,), (5,)]})
+    tavily = FakeTavily([{"title": "t", "url": "https://t", "content": "c", "published_date": "Fri, 16 Oct 2026 07:14:35 GMT"}])
+    answer = await make_searcher(treg=treg, tavily=tavily)("bitcoin", "news", ["perplexity", "tavily"], DAY)
+    assert answer.provider == "tavily" and answer.rungs_tried == ["perplexity"] and answer.n_dropped_stale == 0

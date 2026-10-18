@@ -419,12 +419,17 @@ two days before the close.
   so nothing undated or post-close got through. Without a date filter it ranks by
   relevance: the answers reached back to 08-04 and 09-18, and only 4 of 10 kept results
   were from the last two days. For a news trader that means weeks-old pages presented as
-  today's search. Three people (CAUT-05, METH-04, WHALE-01) depend on it. Two options:
-  keep it, since a different source is the point and the staleness is itself measurable;
-  or show these people only results dated inside the week (one line in
-  `filter_search_results`, the owner's call). Treg's catalog notes that "a raw own-key
-  tool can use the full upstream API", so Perplexity's own date filters may work through
-  the named-tool form. That was not tested.
+  today's search. Three people (CAUT-05, METH-04, WHALE-01) depend on it.
+  **Decided by the owner (2026-10-18): a Perplexity answer keeps only results dated inside
+  the week up to the close.** `WINDOW_ONLY_PROVIDERS` in `persona_tools.py` holds
+  `perplexity`. When it serves a search, `make_searcher` drops what is older than the week
+  (`SearchAnswer.n_dropped_stale`). Undated and after-close results still go on to the close
+  filter, which drops and counts them. The rule follows the source, not the person: when
+  Perplexity fails and Tavily serves, Tavily's results are untouched. A Perplexity answer
+  with nothing inside the week is unusable, so the ladder moves on. Three free-tier tests
+  pin this; the suite passes with 462 tests. Treg's catalog notes that "a raw own-key tool
+  can use the full upstream API", so Perplexity's own date filters may work through the
+  named-tool form. That was not tested.
 - **Spend.** Treg spend was $0.022 (balance $10.35019 → $10.32819). Tavily used 4 credits:
   2 for the check and 2 to read the raw date format.
 

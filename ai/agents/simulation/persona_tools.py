@@ -56,6 +56,10 @@ SEARCH_RESULTS = 5
 SEARCH_ASK = 10                 # Treg rungs bill per call, so ask for ten and let the close filter keep five
 SEARCH_WINDOW_DAYS = 7          # a rung is usable with one result dated in the week up to the close
 SEARCH_MIN_ITEMS = 1
+# Sources whose search takes no date filter. Their answers keep only results dated inside
+# the week up to the close (the owner's call, 2026-10-18): Perplexity reached back to 08-04
+# and 09-18 in the stage 3 live check, so a weeks-old page read as today's search.
+WINDOW_ONLY_PROVIDERS: frozenset[str] = frozenset({"perplexity"})
 TAVILY_BASIC_USD = 0.0          # one credit of our free 1,000-a-month plan, which has no overage
 MAX_SECTION_CHARS = 3000
 TOOL_NAMES: tuple[str, ...] = ("read_section", "price_history", "my_history", "read_feed", "web_search")
@@ -131,6 +135,7 @@ class SearchAnswer(BaseModel):
     provider: Optional[str] = None
     cost_usd: float = 0.0
     rungs_tried: list[str] = Field(default_factory=list)
+    n_dropped_stale: int = 0        # results older than the week, dropped for WINDOW_ONLY_PROVIDERS
 
 
 def _published_at(item: dict) -> datetime | None:
@@ -209,11 +214,19 @@ def make_searcher(treg: Any = None, tavily: Any = None) -> Callable[[str, str, l
             return SearchAnswer()
         found = await first_usable(rungs, start, day, min_items=SEARCH_MIN_ITEMS)
         items = found.search.items if found.search is not None else []
+        provider = found.served_by or (items[0].provider if items else None)
+        stale = 0
+        if provider in WINDOW_ONLY_PROVIDERS:
+            # Only the lower bound here: undated and after-close items go on to the close
+            # filter, which drops and counts them as before.
+            fresh = [i for i in items if i.published_at is None or i.published_at.date() >= start]
+            stale, items = len(items) - len(fresh), fresh
         return SearchAnswer(
             results=[treg_item_result(i) for i in items],
-            provider=found.served_by or (items[0].provider if items else None),
+            provider=provider,
             cost_usd=round(found.cost_usd, 6),
             rungs_tried=[a.rung for a in found.attempts if not a.usable],
+            n_dropped_stale=stale,
         )
 
     return search
@@ -326,6 +339,7 @@ __all__ = [
     "MAX_TOOL_CALLS",
     "SEARCH_RESULTS",
     "TOOL_NAMES",
+    "WINDOW_ONLY_PROVIDERS",
     "SearchAnswer",
     "SearchBudget",
     "ToolCallRecord",

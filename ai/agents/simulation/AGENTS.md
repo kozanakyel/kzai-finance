@@ -63,6 +63,8 @@ post-mortem paper under `docs/paper/` and in git history (last commit carrying t
   runs them through `first_usable` (one result dated in the week up to the close). The tool
   row stores the serving `provider` and the real `cost_usd` (Treg's charge; Tavily is $0 on
   our free plan). Never draw the source per call: a fixed source keeps its effect measurable.
+  A source with no date filter (`WINDOW_ONLY_PROVIDERS`, today Perplexity) keeps only the
+  results dated inside the week up to the close; the close filter still drops later ones.
 - **A replay never searches.** `web_search` on a replay re-reads the live day's stored
   results (`persona_tool_calls`, by query) and says "unavailable" for anything else;
   results published after the day's close are dropped on a live run too. The loop runs
