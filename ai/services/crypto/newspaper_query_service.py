@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
-
 from infra.libs.tracing import report_llm_usage, traceable
 
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
 from ai.schemas.crypto.newspaper_response import NewspaperQueries
 from core.exceptions.errors import ExternalAPIError
+from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
 
 logger = get_logger("ai.services.crypto.newspaper_query")
@@ -51,7 +50,7 @@ class NewspaperQueryService:
             )
             report_llm_usage(self.config.service, self.config.model)
             logger.info({"message": "execute_done", "response": raw[:500], "ai_service": "NewspaperQueryService"})
-            data = json.loads(raw)
+            data = parse_json_object(raw)
             return NewspaperQueries(**data)
         except Exception as exc:
             raise ExternalAPIError(f"Newspaper query generation failed: {exc}") from exc
