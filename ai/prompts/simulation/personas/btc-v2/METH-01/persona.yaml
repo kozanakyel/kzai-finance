@@ -1,8 +1,7 @@
 code: METH-01
 archetype: methodical_investor
 subtype: dca_saver
-model: openai:gpt-5-nano
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 44, engineer, invests a fixed amount monthly and hates being rushed.
 traits:
   loss_tolerance_pct: 21.7

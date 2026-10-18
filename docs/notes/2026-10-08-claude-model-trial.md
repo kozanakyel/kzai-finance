@@ -1,7 +1,9 @@
 # Moving the crowd to Claude: the trial before the switch
 
-**Date:** 2026-10-08 · **Status:** trial run on 2026-10-08 over 10-04 → 10-06 (results below);
-the switch is not decided; production is unchanged.
+**Date:** 2026-10-08 · **Status:** trial run on 2026-10-08 over 10-04 → 10-06; the 17 Groq
+people moved to Haiku 5.5 that day. A 13-day all-Haiku replay ran on 2026-10-18 (results
+below) and the remaining 21 OpenAI people moved the same day: every btc-v2 person is on
+`anthropic:claude-haiku-5-5`. The record keeps counting from 2026-10-04 (owner decision).
 **Question from the owner:** the Anthropic account comes with $100 of API credit a month.
 Can every persona run on Claude Haiku 5.5, and the analyst note on Haiku or Sonnet 5.5,
 so the crowd leaves Groq (and most of OpenAI) without losing quality?
@@ -132,6 +134,69 @@ verdict is fragile without it: on 10-06 the re-asked OpenAI people alone moved t
 not the model's. Keeping two model families holds unanimity near production (≤ 3/6, against
 4/6 with everyone on Haiku). The 17 people cost about the same on Haiku as on Groq ($0.038 vs
 $0.045 over the three days).
+
+## Results, 2026-10-18: all 38 people on Haiku, 13 days
+
+btc-v2, 10-04 → 10-16 (every replayable day; 10-17 was still live), every person on
+`anthropic:claude-haiku-5-5` at effort `low`, no analyst calls, concurrency 10, from a cloud
+session on the mirrored copy. $0.47 for the run, nothing stored.
+
+| date | production | all Haiku | next-day close |
+| :--- | :--- | :--- | ---: |
+| 10-04 | bullish | bullish | −0.88% |
+| 10-05 | bearish | neutral | −0.23% |
+| 10-06 | bearish | neutral | −2.66% |
+| 10-07 | neutral | neutral | −1.90% |
+| 10-08 | bearish | bearish | +1.04% |
+| 10-09 | bullish | bullish | +0.44% |
+| 10-10 | bullish | neutral | +0.93% |
+| 10-11 | neutral | neutral | −2.32% |
+| 10-12 | bearish | bearish | +1.66% |
+| 10-13 | neutral | neutral | −1.85% |
+| 10-14 | bearish | bearish | +0.68% |
+| 10-15 | bullish | bullish | −0.76% |
+| 10-16 | bullish | neutral | +0.05% |
+
+| | production | all Haiku |
+| :--- | ---: | ---: |
+| verdict hits, ±1% band (n=13) | 1 | 3 |
+| always-neutral baseline | 7 | 7 |
+| verdicts bullish / bearish / neutral | 5 / 5 / 3 | 3 / 3 / 7 |
+| sell heads, all days | 53 | 54 |
+| buy heads, all days | 135 | 125 |
+| failed · ungrounded answers | 2 · 5 | 0 · 0 |
+| cohorts unanimous, 10-04 → 10-08 (four model families) | 12/30 | 20/30 |
+| cohorts unanimous, 10-09 → 10-16 (production already half Haiku) | 18/48 | 16/48 |
+| persona cost, 13 days | $0.58 | $0.39 |
+
+Same person, same day, same input (Round A and every person whose input hash matched),
+share of identical actions:
+
+| production model → Haiku | same action |
+| :--- | ---: |
+| Haiku → Haiku (the re-run noise floor) | 76/85 (89%) |
+| gpt-5-nano → Haiku | 57/64 (89%) |
+| gpt-oss-20b → Haiku | 16/19 (84%) |
+| gpt-5-mini → Haiku | 74/94 (79%) |
+| gpt-oss-120b → Haiku | 8/14 (57%) |
+
+By archetype, asked on both sides, trade share and sell share, production → Haiku: cautious
+6% → 5% and 5% → 5%; FOMO 80% → 91% and 14% → 13%; panic 26% → 31% and 17% → 20%;
+speculator 19% → 15% and 8% → 8%; methodical 41% → 21% and 3% → 6%; whale 65% → 39% and
+3% → 0%.
+
+Reading:
+
+1. **Selling is personality, not model.** The same people sold as often on Haiku (54 heads
+   against 53). The three-day result that "Haiku sells less" did not hold over 13 days.
+2. **Buying moved with the model for two archetypes.** Methodical investors and whales on
+   gpt-5-mini bought far more readily; that buying was most of production's bullish flow.
+   With it gone the net flow sits closer to zero and seven of thirteen days are neutral.
+3. **No edge either way.** Haiku's extra hits all come from saying neutral more often;
+   neither crowd beats always-neutral (7/13).
+4. **Diversity held against the current mix.** Unanimity rose only against the four-family
+   crowd of the first days; against production's Haiku + OpenAI mix it did not.
+5. **Reliability and cost improve.** No failed or ungrounded answer, a third less persona spend.
 
 ## Budget, estimated before measuring
 

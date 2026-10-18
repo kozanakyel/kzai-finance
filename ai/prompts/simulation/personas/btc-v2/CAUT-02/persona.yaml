@@ -1,8 +1,7 @@
 code: CAUT-02
 archetype: cautious_investor
 subtype: capital_preserver
-model: openai:gpt-5-mini
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 36, two kids, only invests what she can forget about.
 traits:
   loss_tolerance_pct: 8.6

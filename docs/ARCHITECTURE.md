@@ -52,7 +52,7 @@ flowchart TB
         LED["Ledger (0 LLM)\ncapped order at the close · fee\nmoney conserved · standing orders armed for tomorrow"]
         REFL["Sunday reflection (reflect, words only)\nbeliefs written from my own ledger facts"]
         AGG["Aggregate (0 LLM)\n$ flows · herding ×2 · heads asleep\nMM book takes the other side\npayoff matrix from each person's own standing orders\nverdict: neutral unless |flow| > 1% of equity\nbelief balance + pent-up demand beside it"]
-        AN["Analyst note (1 gpt-5-mini call)\nexplains the book, the matrix, the cohorts\nnever votes, never forecasts"]
+        AN["Analyst note (1 claude-sonnet-5-5 call)\nexplains the book, the matrix, the cohorts\nnever votes, never forecasts"]
         AUD["Checklist audit (0 LLM)\nwould the old rule table give the same order?"]
     end
 
