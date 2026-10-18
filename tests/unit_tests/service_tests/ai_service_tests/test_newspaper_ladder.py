@@ -160,3 +160,100 @@ async def test_when_nothing_is_usable_the_longest_answer_is_kept():
     result = await _agent(claude=_NoClaude())._search_technical("q", "technical_trading", "2026-10-17", ["q"])
     assert result.content.startswith("[ERROR]") or result.content == "No results found."
     assert len(result.rungs_tried) == 4
+
+
+# --- social_pulse: the Tavily social page and the X page (2026-10-18) -----------------------
+
+
+def _post(provider: str, author: str, likes: int, when: str | None = "2026-10-17T12:00:00") -> TregItem:
+    at = datetime.fromisoformat(when).replace(tzinfo=timezone.utc) if when else None
+    return TregItem(provider=provider, url=f"https://x.com/{author}/status/{likes}", published_at=at,
+                    snippet=f"BTC to $90k, says {author}\nline two", author=author,
+                    metrics={"likes": likes, "reposts": 1, "followers": 1000})
+
+
+class _XTreg(_Treg):
+    def __init__(self, x_answers: dict[str, TregSearch]) -> None:
+        super().__init__({})
+        self.x_answers = x_answers
+        self.x_calls: list[tuple] = []
+
+    async def x_search(self, query, since, until, provider="anyapi", limit=20, ranking="Latest"):
+        self.x_calls.append((query, since, until, provider, ranking))
+        return self.x_answers.get(provider) or TregSearch(call=TregCall(endpoint_id=provider, status_code=503, error="down"))
+
+
+SOCIAL_HITS = [{"title": f"post {i}", "url": f"https://reddit.com/{i}", "content": ARTICLE} for i in range(3)]
+
+
+async def test_social_keeps_both_pages_and_caps_each_author_at_two_posts():
+    posts = [_post("tikhub", "whale", 900), _post("tikhub", "whale", 800), _post("tikhub", "whale", 700),
+             _post("tikhub", "anon", 50), _post("tikhub", "late", 999, "2026-10-18T01:00:00"),   # next day
+             _post("tikhub", "bull", 300)]
+    treg = _XTreg({"tikhub": _found("tikhub", posts, cost_micro=1000)})
+    pages = await _agent(tavily=_Tavily(SOCIAL_HITS), treg=treg)._search_social_pages(
+        "what are traders saying", "social_pulse", "BTC", "2026-10-17")
+    assert [p.source_name for p in pages] == ["tavily_social", "x_tikhub"]
+    x = pages[1]
+    assert x.query_category == "social_pulse" and x.raw_data["n_results"] == 4 and x.raw_data["treg_cost_usd"] == 0.001
+    assert x.content.count("@whale") == 2 and "@late" not in x.content                 # cap, then the day window
+    assert x.content.index("@whale") < x.content.index("@bull") < x.content.index("@anon")   # most liked first
+    assert "line two" in x.content and "\nline two" not in x.content                     # one line per post
+    query, since, until, provider, ranking = treg.x_calls[0]
+    assert (since, until, provider, ranking) == (date(2026, 10, 17), date(2026, 10, 18), "tikhub", "Top")
+    assert query == "(bitcoin OR btc OR #bitcoin) lang:en min_faves:100 -giveaway"
+
+
+async def test_a_thin_tikhub_page_falls_to_anyapi():
+    treg = _XTreg({"tikhub": _found("tikhub", [_post("tikhub", "a", 10)]),
+                   "anyapi": _found("anyapi", [_post("anyapi", n, 100 + i) for i, n in enumerate("abc")], cost_micro=750)})
+    pages = await _agent(tavily=_Tavily(SOCIAL_HITS), treg=treg)._search_social_pages("q", "social_pulse", "BTC", "2026-10-17")
+    assert pages[1].source_name == "x_anyapi" and pages[1].rungs_tried == ["tikhub"]
+    assert pages[1].raw_data["status"] == [200, 200]
+
+
+async def test_a_failed_x_page_is_kept_as_an_error_source_beside_tavily():
+    pages = await _agent(tavily=_Tavily(SOCIAL_HITS), treg=_XTreg({}))._search_social_pages("q", "social_pulse", "BTC", "2026-10-17")
+    assert [p.source_name for p in pages] == ["tavily_social", "x_social"]
+    assert pages[1].content.startswith("[ERROR] x_social") and pages[1].rungs_tried == ["tikhub", "anyapi"]
+
+
+async def test_perplexity_social_runs_only_when_both_pages_are_unusable():
+    pages = await _agent(tavily=_Tavily([]), treg=_XTreg({}), perplexity=_Perplexity(fail=False))._search_social_pages(
+        "q", "social_pulse", "BTC", "2026-10-17")
+    assert [p.source_name for p in pages] == ["perplexity_social", "x_social"]
+    assert pages[0].rungs_tried == ["tavily_social"]
+
+    class _Boom(_Perplexity):
+        async def create_agent_response(self, **_kwargs):
+            raise AssertionError("Perplexity must not run while the X page is usable")
+
+    posts = [_post("tikhub", n, 100 + i) for i, n in enumerate("abc")]
+    pages = await _agent(tavily=_Tavily([]), treg=_XTreg({"tikhub": _found("tikhub", posts)}), perplexity=_Boom(fail=False)
+                         )._search_social_pages("q", "social_pulse", "BTC", "2026-10-17")
+    assert [p.source_name for p in pages] == ["tavily_social", "x_tikhub"]
+
+
+async def test_a_paper_has_seven_sources_with_two_for_social(monkeypatch):
+    from ai.schemas.crypto.newspaper_response import NewspaperQueries, SourceResult
+
+    agent = _agent()
+
+    def page(name, category):
+        async def run(*_args, **_kwargs):
+            return SourceResult(source_name=name, query_category=category, content=ARTICLE)
+        return run
+
+    for method, category in (("_search_macro", "macro_economic"), ("_search_regulatory", "regulatory_political"),
+                             ("_search_market", "market_analysis"), ("_search_geopolitical", "geopolitical_global"),
+                             ("_search_technical", "technical_trading")):
+        monkeypatch.setattr(agent, method, page(method, category))
+
+    async def social(*_args, **_kwargs):
+        return [SourceResult(source_name="tavily_social", query_category="social_pulse", content=ARTICLE),
+                SourceResult(source_name="x_social", query_category="social_pulse", content="[ERROR] x_social: down")]
+
+    monkeypatch.setattr(agent, "_search_social_pages", social)
+    sources, warnings = await agent._execute_all_searches(NewspaperQueries(), "BTC", "2026-10-17")
+    assert len(sources) == 7 and [s.query_category for s in sources].count("social_pulse") == 2
+    assert warnings == ["x_social failed: [ERROR] x_social: down"]

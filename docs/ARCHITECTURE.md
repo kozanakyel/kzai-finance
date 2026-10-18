@@ -88,7 +88,7 @@ flowchart LR
         T3["market_analysis → Perplexity agent → Tavily day → TF → KE → EX → Claude web"]
         T4["geopolitical_global → Perplexity agent → Tavily day → TF → KE → EX"]
         T5["technical_trading → Tavily day → TF → KE → EX → Claude web"]
-        T6["social_pulse → Tavily social, then Perplexity"]
+        T6["social_pulse → two pages: Tavily social + X top posts (TikHub → AnyAPI); Perplexity only if both fail"]
     end
     D["Distillation\n1 Haiku 5.5 call → 6 nullable themed sections"]
     T[("daily_newspapers\nper-day upsert\nqueries = audit trail\ndigest = distilled sections")]

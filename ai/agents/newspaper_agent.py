@@ -17,7 +17,9 @@ TinyFish with the section's short queries (free, our key), then Keenable, then E
     market_analysis      → Perplexity Agent `low` → Tavily news/day → TinyFish → Keenable → Exa
                            → Claude web search
     geopolitical_global  → Perplexity Agent `fast` → Tavily news/day → TinyFish → Keenable → Exa
-    social_pulse         → Tavily social domains/day → Perplexity social/day (was xAI X until 2026-09-17)
+    social_pulse         → two pages (2026-10-18): Tavily social domains/day, and X posts of the
+                           day (TikHub → AnyAPI via Treg). Perplexity social/day is fetched only
+                           when both are unusable. (was xAI X until 2026-09-17)
 
 A Treg rung counts only articles dated inside the section's window (two days, a week for
 regulatory) and needs ``TREG_MIN_ITEMS`` of them. The rungs a section fell through are kept
@@ -221,13 +223,16 @@ class NewspaperAgent:
                 queries.technical_trading or "", "technical_trading",
                 report_date, short("technical_trading"),
             ),
-            self._search_social(
+            self._search_social_pages(
                 queries.social_pulse or "", "social_pulse", asset, report_date
             ),
             return_exceptions=False,
         )
 
-        source_results: list[SourceResult] = list(results)
+        # The social section returns two pages (Tavily social and X), so a paper has 7 sources.
+        source_results: list[SourceResult] = []
+        for item in results:
+            source_results.extend(item if isinstance(item, list) else [item])
         for sr in source_results:
             if (sr.content or "").startswith("[ERROR]"):
                 warnings.append(f"{sr.source_name} failed: {sr.content}")
@@ -627,26 +632,119 @@ class NewspaperAgent:
             ("claude_web", lambda: self._search_claude_web(query, category)),
         ])
 
-    async def _search_social(
+    # X page for social_pulse (2026-10-18, stage 3 trial: on 4 of 10 stored days the social
+    # digest was empty although the Tavily page existed; with the X page every day had one,
+    # and 34 of its 38 numbers came from X). Top posts of the report's UTC day, one floor of
+    # engagement, at most two posts per author (one account held 18 of 50 in the trial).
+    X_ASSET_TERMS = {
+        "BTC": "bitcoin OR btc OR #bitcoin",
+        "ETH": "ethereum OR eth OR #ethereum",
+        "SOL": "solana OR sol OR #solana",
+        "PAXG": "paxg OR #paxg OR \"tokenized gold\"",
+    }
+    X_MIN_FAVES = 100
+    X_MIN_POSTS = 3
+    X_MAX_POSTS = 20
+    X_POSTS_PER_AUTHOR = 2
+    X_PROVIDERS = ("tikhub", "anyapi")
+
+    def _x_query(self, asset: str) -> str:
+        terms = self.X_ASSET_TERMS.get(asset.upper(), f"{asset.lower()} OR ${asset.upper()}")
+        return f"({terms}) lang:en min_faves:{self.X_MIN_FAVES} -giveaway"
+
+    @traceable(run_type="tool", name="x_social", tags=["treg", "x", "social_pulse"], metadata={"version": "1.0"})
+    async def _search_x_social(self, category: str, asset: str, report_date: Optional[str]) -> SourceResult:
+        """The day's top X posts about the asset, TikHub first, then AnyAPI, through Treg."""
+        day = date.fromisoformat(report_date) if report_date else datetime.now(timezone.utc).date()
+        query = self._x_query(asset)
+        tried: list[str] = []
+        status: list[int] = []
+        cost = 0.0
+        for provider in self.X_PROVIDERS:
+            try:
+                found = await self.treg_service.x_search(
+                    query, day, day + timedelta(days=1), provider=provider, ranking="Top")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning({"message": "newspaper_search_failed", "tool": f"x_{provider}", "error": str(exc)})
+                tried.append(provider)
+                continue
+            status.append(found.call.status_code)
+            cost += found.call.cost_usd
+            posts = self._x_posts(found.in_window(day, day))
+            if found.ok and len(posts) >= self.X_MIN_POSTS:
+                return SourceResult(
+                    source_name=f"x_{provider}", query_category=category, query=query,
+                    content=self._x_page(posts), rungs_tried=tried,
+                    raw_data={"n_results": len(posts), "n_returned": len(found.items), "status": status,
+                              "treg_cost_usd": round(cost, 6), "day": day.isoformat()},
+                )
+            logger.warning({"message": "newspaper_fallback", "category": category, "rung": f"x_{provider}",
+                            "reason": found.call.error or f"{len(posts)} posts dated {day}"})
+            tried.append(provider)
+        return SourceResult(
+            source_name="x_social", query_category=category, query=query, rungs_tried=tried,
+            content=f"[ERROR] x_social: fewer than {self.X_MIN_POSTS} posts dated {day} from {', '.join(tried)}",
+            raw_data={"status": status, "treg_cost_usd": round(cost, 6), "day": day.isoformat()},
+        )
+
+    def _x_posts(self, items: list[TregItem]) -> list[TregItem]:
+        """Most liked first, at most two per author, at most ``X_MAX_POSTS``."""
+        per_author: dict[str, int] = {}
+        kept: list[TregItem] = []
+        for item in sorted(items, key=lambda i: i.metrics.get("likes", 0), reverse=True):
+            author = (item.author or "").lower()
+            if per_author.get(author, 0) >= self.X_POSTS_PER_AUTHOR:
+                continue
+            per_author[author] = per_author.get(author, 0) + 1
+            kept.append(item)
+            if len(kept) >= self.X_MAX_POSTS:
+                break
+        return kept
+
+    @staticmethod
+    def _x_page(posts: list[TregItem]) -> str:
+        parts: list[str] = []
+        for post in posts:
+            m = post.metrics
+            when = post.published_at.strftime("%Y-%m-%d %H:%M UTC") if post.published_at else "undated"
+            parts.append(f"--- @{post.author} · {m.get('followers', 0)} followers · {m.get('likes', 0)} likes "
+                         f"· {m.get('reposts', 0)} reposts · {when} ---")
+            parts.append(" ".join(post.snippet.split()))
+            parts.append(f"URL: {post.url}")
+            parts.append("")
+        return "\n".join(parts)
+
+    async def _search_social_pages(
         self, query: str, category: str, asset: str, report_date: str
-    ) -> SourceResult:
-        """social_pulse: Tavily over social domains, then Perplexity Sonar (recency=day)."""
-        primary = await self._search_tavily_social(query, category, asset, report_date)
-        n_results = (primary.raw_data or {}).get("n_results", 0) if isinstance(primary.raw_data, dict) else 0
-        if self._is_usable(primary) and n_results >= self.MIN_SOCIAL_RESULTS:
-            return primary
+    ) -> list[SourceResult]:
+        """social_pulse: the Tavily social page and the X page, both kept for the digest.
+
+        Perplexity social is fetched only when both pages are unusable; it then takes the
+        Tavily page's place. The X page is always returned, as an [ERROR] source when it
+        failed, so the paper's warnings and source count show it.
+        """
+        tavily, x_page = await asyncio.gather(
+            self._search_tavily_social(query, category, asset, report_date),
+            self._search_x_social(category, asset, report_date),
+        )
+        n_results = (tavily.raw_data or {}).get("n_results", 0) if isinstance(tavily.raw_data, dict) else 0
+        tavily_ok = self._is_usable(tavily) and n_results >= self.MIN_SOCIAL_RESULTS
+        if tavily_ok or self._is_usable(x_page):
+            return [tavily, x_page]
         logger.warning(
             {"message": "newspaper_fallback", "category": category,
-             "primary": primary.source_name, "reason": (primary.content or "")[:160]}
+             "primary": tavily.source_name, "reason": (tavily.content or "")[:160]}
         )
         secondary = await self._search_perplexity_social(query, category, asset, report_date)
         if self._is_usable(secondary):
             secondary.content = (
-                f"[primary {primary.source_name} unusable: {(primary.content or '')[:120]}]\n"
+                f"[primary {tavily.source_name} unusable: {(tavily.content or '')[:120]}]\n"
                 + secondary.content
             )
-            return secondary
-        return primary if len(primary.content or "") >= len(secondary.content or "") else secondary
+            secondary.rungs_tried = [tavily.source_name or "tavily_social"]
+            return [secondary, x_page]
+        best = tavily if len(tavily.content or "") >= len(secondary.content or "") else secondary
+        return [best, x_page]
 
     async def _search_market(
         self, query: str, category: str, report_date: Optional[str] = None, short: Optional[list[str]] = None,

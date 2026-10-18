@@ -482,8 +482,28 @@ characters of each page).
 
 At $0.001 a day this is the cheapest page in the paper, and on four of these ten days it
 was the only social signal. It does not replace Tavily-social, which carries the
-derivatives and liquidity levels X does not. The digest prompt change belongs in
-`ai/prompts/`, and the source in `NewspaperAgent._search_social`. Neither is built yet.
+derivatives and liquidity levels X does not.
+
+**Built on 2026-10-18, as above.** `NewspaperAgent._search_social_pages` runs the Tavily
+social page and `_search_x_social` in parallel and returns both, so a paper now has 7
+sources (old papers keep 6/6). The X page is the report's UTC day:
+`(bitcoin OR btc OR #bitcoin) lang:en min_faves:100 -giveaway`, ranked Top, from TikHub,
+then AnyAPI when TikHub has fewer than three posts that day. Posts are sorted by likes,
+capped at two per author and 20 in all, one line each. A failed X page stays in the paper
+as an `[ERROR] x_social` source, so it shows in the warnings. Perplexity social runs only
+when both pages are unusable. The digest prompt now says to use both social sources and
+to keep one number or level from each. Five free-tier tests cover this, and the suite
+passes with 467 tests.
+
+Who reads it: 15 of the 38 btc-v2 people read `social_pulse`, 9 in full and 6 as
+headlines, and 15 hold `read_section`. On the 4 trial days with an empty social digest,
+those people read nothing there.
+
+**Live check on 2026-10-17, writing nothing.** Tavily-social returned 10 results (6.1k
+characters) and TikHub 14 posts (8.9k), for $0.001. The real digest call read 7 sources.
+The stored social digest for that day was about BitTorrent's token burn and Zcash. The new
+one is about Bitcoin: liquidity levels at $84,000-$87,000, invalidation below $80K, 6.04M
+BTC exposed to quantum risk, and a mixed mood heavy with get-rich-quick promotion.
 
 ### Release checklist (stage 3)
 
