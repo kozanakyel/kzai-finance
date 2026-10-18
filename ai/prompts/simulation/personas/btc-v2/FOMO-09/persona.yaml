@@ -1,8 +1,7 @@
 code: FOMO-09
 archetype: fomo_trader
 subtype: revenge_trader
-model: openai:gpt-5-mini
-reasoning_effort: low
+model: anthropic:claude-haiku-5-5
 backstory: 45, accountant by day, momentum chaser by night.
 traits:
   loss_tolerance_pct: 3.1
