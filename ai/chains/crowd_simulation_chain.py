@@ -20,7 +20,7 @@ import random
 from datetime import date, datetime, timedelta
 
 from ai.agents.simulation.persona_agent import PersonaAgent, PersonaCallResult
-from ai.agents.simulation.persona_tools import SearchBudget, ToolRunner, ToolSnapshot, tool_schemas
+from ai.agents.simulation.persona_tools import SearchBudget, ToolRunner, ToolSnapshot, make_searcher, tool_schemas
 from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.config.ai_settings import AI_SETTINGS
 from ai.config.crowd_config import (
@@ -324,20 +324,22 @@ def tools_of(persona: Persona) -> Tools | None:
 
 
 def _live_searcher():
-    """Tavily, live runs only. None when no key is configured: the tool says 'unavailable'."""
+    """Live runs only: each person's ladder (their own provider, then Tavily, TinyFish and
+    Keenable) over Tavily directly and Treg for the rest (``persona_tools.make_searcher``).
+    None when neither key is configured: the tool says 'unavailable'."""
     try:
         from core.config.settings import settings
-        if not settings.tavily_api_key:
+
+        tavily = treg = None
+        if settings.tavily_api_key:
+            from infra.services.tavily_service import TavilyService
+            tavily = TavilyService()
+        if settings.treg_api_key:
+            from infra.services.treg_service import TregService
+            treg = TregService()
+        if tavily is None and treg is None:
             return None
-        from infra.services.tavily_service import TavilyService
-
-        service = TavilyService()
-
-        async def search(query: str, topic: str) -> list[dict]:
-            result = await service.search(query, search_depth="basic", topic=topic, max_results=5)
-            return list(result.results)
-
-        return search
+        return make_searcher(treg=treg, tavily=tavily)
     except Exception:  # noqa: BLE001 - no search is a disclosed absence, never a crash
         return None
 
@@ -905,7 +907,7 @@ async def run_crowd_day(
     }
 
     # Plan 019 stage 4: the read-only tool snapshot, loaded before any model turn. A
-    # replay re-reads the live day's stored searches and never calls Tavily.
+    # replay re-reads the live day's stored searches and never searches.
     runners: dict[str, ToolRunner] = {}
     schemas: dict[str, list[dict]] = {}
     if judging:

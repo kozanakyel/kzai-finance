@@ -81,14 +81,14 @@ controlled experiment: change one input block, replay, diff the orders.
 
 ```mermaid
 flowchart LR
-    QG["Query generator\n1 Haiku 5.5 call → 6 themed queries"]
-    subgraph SEARCH["6 parallel searches — primary, then a second route"]
-        T1["macro_economic → Tavily"]
-        T2["regulatory_political → Tavily week, then Claude web"]
-        T3["market_analysis → Perplexity agent, then Claude web"]
-        T4["geopolitical_global → Perplexity agent, then Tavily"]
-        T5["technical_trading → Tavily day, then Claude web"]
-        T6["social_pulse → Tavily social, then Perplexity"]
+    QG["Query generator\n1 Haiku 5.5 call → 6 themed queries\n+ 2-4 short TinyFish queries per news section"]
+    subgraph SEARCH["6 parallel ladders — first usable rung wins"]
+        T1["macro_economic → Tavily → TF → KE → EX → Claude web"]
+        T2["regulatory_political → Tavily week → TF → KE → EX → Claude web"]
+        T3["market_analysis → Perplexity agent → Tavily day → TF → KE → EX → Claude web"]
+        T4["geopolitical_global → Perplexity agent → Tavily day → TF → KE → EX"]
+        T5["technical_trading → Tavily day → TF → KE → EX → Claude web"]
+        T6["social_pulse → two pages: Tavily social + X top posts (TikHub → AnyAPI); Perplexity only if both fail"]
     end
     D["Distillation\n1 Haiku 5.5 call → 6 nullable themed sections"]
     T[("daily_newspapers\nper-day upsert\nqueries = audit trail\ndigest = distilled sections")]
@@ -101,6 +101,11 @@ just closed, by the run right after the 00:00 UTC close — a backdated search i
 paper instead of paying twice), **enrichment never dependency** (a missing paper
 sets `newspaper_digest: null` + a context warning; the simulation still runs),
 **self-healing** (failed distillation re-distills from the stored raw payload at $0).
+Each section is a ladder where the first usable rung wins. TF, KE and EX are TinyFish
+(free, our key, the query call's short queries, the date as a filter), Keenable and Exa,
+called through the Treg gateway (`infra/services/treg_service.py`, since 2026-10-18). A Treg
+rung needs three articles dated inside the section's window, and each stored source names
+the rungs it fell through (`rungs_tried`). See `docs/notes/2026-10-18-treg-evaluation.md`.
 
 ### Differential information exposure — who reads what
 

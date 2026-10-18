@@ -102,9 +102,23 @@ class Attention(BaseModel):
     move_pct: float = Field(default=3.0, gt=0)
 
 
+SearchProvider = Literal["tavily", "tinyfish", "keenable", "exa", "perplexity"]
+SEARCH_PROVIDERS: tuple[str, ...] = ("tavily", "tinyfish", "keenable", "exa", "perplexity")
+SEARCH_FALLBACK: tuple[str, ...] = ("tavily", "tinyfish", "keenable")
+
+
 class WebSearchBudget(BaseModel):
+    """``provider`` is the person's own search source (Treg stage 3, 2026-10-18). It is
+    fixed per person, never drawn per call, so a source's effect on decisions stays
+    measurable. Unset means Tavily, the source before the field existed."""
+
     per_day: int = Field(ge=0, le=5)
     topic: Literal["news", "general", "finance"] = "news"
+    provider: SearchProvider = "tavily"
+
+    def ladder(self) -> list[str]:
+        """The person's provider first, then ``SEARCH_FALLBACK`` in order, without repeats."""
+        return list(dict.fromkeys((self.provider, *SEARCH_FALLBACK)))
 
 
 class Tools(BaseModel):
@@ -195,6 +209,9 @@ __all__ = [
     "PersonaSpec",
     "RebalanceBand",
     "Reflexes",
+    "SEARCH_FALLBACK",
+    "SEARCH_PROVIDERS",
+    "SearchProvider",
     "Sizes",
     "Social",
     "Tools",

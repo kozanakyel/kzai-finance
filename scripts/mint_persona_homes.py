@@ -248,6 +248,23 @@ V2_ROSTER: dict[str, dict] = {
 }
 
 
+# Treg stage 3 (2026-10-18): each searcher's own source, the owner's fixed choice per
+# person (never a per-call draw), so a source's effect stays measurable. Unlisted = Tavily.
+V2_SEARCH_PROVIDERS: dict[str, str] = {
+    "CAUT-04": "tavily", "CAUT-05": "perplexity", "CAUT-06": "keenable", "METH-03": "exa",
+    "METH-04": "perplexity", "SPEC-03": "tinyfish", "SPEC-04": "keenable", "WHALE-01": "perplexity",
+}
+
+
+def _tools_for(code: str, block: dict | None) -> Tools | None:
+    if not block:
+        return None
+    tools = Tools.model_validate(block)
+    if tools.web_search is not None and code in V2_SEARCH_PROVIDERS:
+        tools.web_search = tools.web_search.model_copy(update={"provider": V2_SEARCH_PROVIDERS[code]})
+    return tools
+
+
 def _rng(population_id: str, code: str, what: str) -> random.Random:
     return random.Random(f"{population_id}:{code}:{what}")
 
@@ -322,7 +339,7 @@ def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[Pers
                             sell=dict(zip(("light", "normal", "heavy"), sub.sizes_sell))),
                 attention=Attention(base=sub.attention[0], big_move=sub.attention[1]),
                 round=sub.round,
-                tools=Tools.model_validate(sub.tools) if sub.tools else None,
+                tools=_tools_for(code, sub.tools),
                 social=Social(follows=roster["follows"], friends=roster["friends"], groups=roster["groups"]),
             )
             homes.append(PersonaHome(population_id=population_id, home_path=f"{population_id}/{code}", spec=spec,

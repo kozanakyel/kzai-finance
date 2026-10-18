@@ -24,6 +24,9 @@ RULES:
   "not measured", and inventing a calm-day narrative is worse than admitting absence.
 - For social_pulse, capture the crowd's mood and what it is loudly talking about (tickers,
   narratives, fear/greed tone), not individual post citations.
+- social_pulse can have two sources: a web page of social posts and an X page of the day's
+  top posts. Use both. Keep at least one concrete number or price level from each source
+  that has one, so neither the market-structure facts nor the crowd's own claims are lost.
 - Neutral register. No advice, no predictions of your own — you summarize what was reported.
 
 OUTPUT FORMAT (exact):

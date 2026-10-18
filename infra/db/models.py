@@ -332,6 +332,7 @@ class PersonaToolCallORM(Base):
     n_results: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     n_dropped_after_close: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+    provider: Mapped[str | None] = mapped_column(String(20), nullable=True)   # web_search source (Treg stage 3)
 
     __table_args__ = (
         Index("ix_persona_tool_calls_run", "run_id"),

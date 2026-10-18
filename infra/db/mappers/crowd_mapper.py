@@ -287,6 +287,7 @@ def tool_call_orm_to_domain(row: PersonaToolCallORM) -> PersonaToolCall:
         symbol=row.symbol, simulation_date=row.simulation_date, called_at=row.called_at, tool=row.tool,
         arguments=dict(row.arguments or {}), result=row.result, ok=row.ok, n_results=row.n_results,
         n_dropped_after_close=row.n_dropped_after_close, cost_usd=row.cost_usd,
+        provider=row.provider,
     )
 
 
@@ -296,6 +297,7 @@ def tool_call_domain_to_orm_dict(c: PersonaToolCall) -> dict:
         "symbol": c.symbol, "simulation_date": c.simulation_date, "called_at": c.called_at, "tool": c.tool,
         "arguments": c.arguments, "result": c.result, "ok": c.ok, "n_results": c.n_results,
         "n_dropped_after_close": c.n_dropped_after_close, "cost_usd": c.cost_usd,
+        "provider": c.provider,
     }
 
 

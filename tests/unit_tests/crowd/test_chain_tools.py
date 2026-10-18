@@ -13,7 +13,7 @@ import pytest
 
 import ai.chains.crowd_simulation_chain as chain
 from ai.agents.simulation.persona_agent import PersonaAgent
-from ai.agents.simulation.persona_tools import ToolRunner, ToolSnapshot, tool_schemas
+from ai.agents.simulation.persona_tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.services.simulation.persona_decide_service import PersonaDecideService
 from core.domain.crowd import OrderSide, Persona
@@ -125,9 +125,10 @@ class _ToolStore(_Store):
 async def test_live_searches_are_stored_and_a_replay_reads_them_without_searching(monkeypatch) -> None:
     calls: list[str] = []
 
-    async def fake_search(query: str, topic: str) -> list[dict]:
+    async def fake_search(query: str, topic: str, ladder: list[str], day) -> SearchAnswer:
         calls.append(query)
-        return [{"title": "T", "url": "u", "published_date": "2026-10-05T12:00:00Z", "content": "c"}]
+        return SearchAnswer(provider=ladder[0], cost_usd=0.008,
+                            results=[{"title": "T", "url": "u", "published_date": "2026-10-05T12:00:00Z", "content": "c"}])
 
     monkeypatch.setattr(chain, "PersonaAgent", _ToolAgent)
     monkeypatch.setattr(chain, "_live_searcher", lambda: fake_search)
@@ -143,6 +144,10 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     _, days = store.runs[0]
     assert sum(d.n_tool_calls for d in days) == record.payload["n_tool_calls"]
     assert record.cost_usd >= len(calls) * 0.008, "searches cost money and the run says so"
+    # Treg stage 3: each person's own source comes first in their ladder and is stored.
+    own = {p.persona_code: chain.tools_of(p).web_search.provider for p in store.personas if p.persona_code in searchers}
+    assert all(c.provider == own[c.persona_code] for c in stored if c.ok)
+    assert len(set(own.values())) > 1, "the btc-v2 searchers do not all share one source"
 
     # Replay of the same day: stored results come back, the searcher is never called.
     calls.clear()

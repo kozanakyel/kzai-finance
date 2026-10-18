@@ -40,6 +40,7 @@ tools:
   web_search:
     per_day: 3
     topic: news
+    provider: tinyfish
   read_section: 2
   price_history: 0
 social:

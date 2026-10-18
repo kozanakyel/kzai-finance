@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     brightdata_zone: str = ""
     brightdata_serp_zone: str = ""
     tavily_api_key: str = ""
+    # Treg (treg.to): one gateway token for search, news, X and page-fetch providers.
+    # Keys registered as Treg connections (Tavily, Perplexity, BrightData) are used first
+    # and never metered; the rest bill the team's prepaid Treg balance.
+    treg_api_key: str = ""
     # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not pass that
     # name through to the container, so there the same key goes in as KZAI_ANTHROPIC_API_KEY.
     anthropic_api_key: str = Field(

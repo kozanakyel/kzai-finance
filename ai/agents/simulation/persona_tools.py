@@ -11,9 +11,16 @@ validator and the ledger.
 * ``price_history(days)``  daily closes and changes for up to 30 days, RSI(14) at the end.
 * ``my_history(n)``        my last n trades and where the price was five days later.
 * ``read_feed()``          posts from the people I follow, messages to me (stage 5).
-* ``web_search(query)``    Tavily news search, five results, only items published before
-                           the day's close. Live only: a replay re-reads the stored results
-                           of that day and never searches (``ReplayToolSnapshot``).
+* ``web_search(query)``    five results, only items published on or before the day's close
+                           (undated ones are dropped). Live only: a replay re-reads the stored
+                           results of that day and never searches.
+
+Each person searches through their own fixed source first (``tools.web_search.provider``
+in their yaml, Tavily when unset), then Tavily, TinyFish and Keenable without repeats
+(``WebSearchBudget.ladder``). Tavily is called directly with today's basic search; the others
+go through Treg (``infra/services/treg_service.py``). The first rung with one result dated in
+the week up to the close serves the call; its name and the real cost of every rung tried are
+stored on the tool-call row (``make_searcher``).
 
 Budgets: a person's ``tools`` block (``core.domain.persona_home.Tools``) caps each tool per
 day; ``MAX_TOOL_CALLS`` caps the loop; ``CROWD_SEARCH_CAP_PER_DAY`` caps searches across
@@ -24,17 +31,36 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Optional
 
+from pydantic import BaseModel, Field
+
+from ai.schemas.crypto.newspaper_response import split_long_query
 from core.analytics import latest_rsi
 from core.domain.crowd import PersonaDayRecord, PersonaToolCall
 from core.domain.entities import DailyPrice
 from core.domain.persona_home import Tools
+from infra.services.treg_service import (
+    TregCall,
+    TregItem,
+    TregSearch,
+    first_usable,
+    normalize_tavily,
+    parse_published,
+)
 
 MAX_TOOL_CALLS = 4
 CROWD_SEARCH_CAP_PER_DAY = 25
 SEARCH_RESULTS = 5
+SEARCH_ASK = 10                 # Treg rungs bill per call, so ask for ten and let the close filter keep five
+SEARCH_WINDOW_DAYS = 7          # a rung is usable with one result dated in the week up to the close
+SEARCH_MIN_ITEMS = 1
+# Sources whose search takes no date filter. Their answers keep only results dated inside
+# the week up to the close (the owner's call, 2026-10-18): Perplexity reached back to 08-04
+# and 09-18 in the stage 3 live check, so a weeks-old page read as today's search.
+WINDOW_ONLY_PROVIDERS: frozenset[str] = frozenset({"perplexity"})
+TAVILY_BASIC_USD = 0.0          # one credit of our free 1,000-a-month plan, which has no overage
 MAX_SECTION_CHARS = 3000
 TOOL_NAMES: tuple[str, ...] = ("read_section", "price_history", "my_history", "read_feed", "web_search")
 
@@ -80,7 +106,7 @@ class ToolSnapshot:
     feed: list[dict] | None
     tools: Tools | None
     live: bool
-    searcher: Optional[Callable[[str, str], Awaitable[list[dict]]]] = None   # (query, topic) -> raw results
+    searcher: Optional[Callable[[str, str, list[str], date], Awaitable["SearchAnswer"]]] = None  # (query, topic, ladder, day)
     stored_searches: dict[str, list[dict]] = field(default_factory=dict)       # replay: query -> results
     search_budget: Optional["SearchBudget"] = None
 
@@ -101,16 +127,32 @@ class SearchBudget:
             return True
 
 
+class SearchAnswer(BaseModel):
+    """What a searcher returns: raw result dicts, the rung whose results they are, and the
+    cost of every rung tried."""
+
+    results: list[dict] = Field(default_factory=list)
+    provider: Optional[str] = None
+    cost_usd: float = 0.0
+    rungs_tried: list[str] = Field(default_factory=list)
+    n_dropped_stale: int = 0        # results older than the week, dropped for WINDOW_ONLY_PROVIDERS
+
+
+def _published_at(item: dict) -> datetime | None:
+    raw = item.get("published_at") or item.get("published_date") or item.get("published") or item.get("date")
+    if isinstance(raw, datetime):
+        return raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc)
+    return parse_published(raw) if raw else None
+
+
 def _published_before_close(item: dict, day: date) -> bool | None:
-    """True / False by the item's published date; None when it has none."""
-    raw = item.get("published_date") or item.get("published") or item.get("date")
-    if not raw:
+    """True / False by the item's UTC publication day; None when it has no readable date.
+    Reads ISO, RFC 2822 (Tavily news: until 2026-10-18 these failed to parse and every
+    Tavily result was dropped) and ``TregItem.published_at``."""
+    when = _published_at(item)
+    if when is None:
         return None
-    try:
-        when = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return when.date() <= day
+    return when.astimezone(timezone.utc).date() <= day
 
 
 def filter_search_results(results: list[dict], day: date) -> tuple[list[dict], int]:
@@ -121,12 +163,73 @@ def filter_search_results(results: list[dict], day: date) -> tuple[list[dict], i
         if _published_before_close(item, day):
             kept.append({
                 "title": str(item.get("title", ""))[:200], "url": str(item.get("url", "")),
-                "published_date": str(item.get("published_date") or item.get("published") or item.get("date")),
+                "published_date": _published_at(item).astimezone(timezone.utc).isoformat(),
                 "snippet": str(item.get("content") or item.get("snippet") or "")[:500],
             })
         else:
             dropped += 1
     return kept[:SEARCH_RESULTS], dropped
+
+
+def treg_item_result(item: TregItem) -> dict:
+    """A ``TregItem`` in the dict shape ``filter_search_results`` reads."""
+    return {"title": item.title, "url": item.url, "published_at": item.published_at,
+            "snippet": item.snippet or (item.text or "")}
+
+
+def tinyfish_query(query: str) -> str:
+    """TinyFish finds nothing for long or dated queries: drop the date words, keep six words."""
+    short = split_long_query(query, n=1)
+    return short[0] if short else query
+
+
+def make_searcher(treg: Any = None, tavily: Any = None) -> Callable[[str, str, list[str], date], Awaitable[SearchAnswer]]:
+    """The live searcher: one rung per provider of the person's ladder, through ``first_usable``.
+
+    ``tavily`` is a ``TavilyService`` (today's basic search, called directly, so Tavily does
+    not depend on Treg being up); ``treg`` a ``TregService`` for TinyFish, Keenable, Exa and
+    Perplexity. A provider whose service is missing is left out. The close filter is the
+    caller's (``ToolRunner._web_search``); here a rung only has to have one dated result in
+    the week up to the close.
+    """
+
+    async def tavily_rung(query: str, topic: str) -> TregSearch:
+        result = await tavily.search(query, search_depth="basic", topic=topic, max_results=SEARCH_RESULTS)
+        items = normalize_tavily({"results": list(result.results)}, datetime.now(timezone.utc))
+        return TregSearch(call=TregCall(endpoint_id="tavily.search", status_code=200, served_by="tavily",
+                                        cost_micro=round(TAVILY_BASIC_USD * 1_000_000)), items=items)
+
+    async def search(query: str, topic: str, ladder: list[str], day: date) -> SearchAnswer:
+        start = day - timedelta(days=SEARCH_WINDOW_DAYS - 1)
+        rungs = []
+        for provider in ladder:
+            if provider == "tavily":
+                if tavily is not None:
+                    rungs.append(("tavily", lambda: tavily_rung(query, topic)))
+            elif treg is not None:
+                q = tinyfish_query(query) if provider == "tinyfish" else query
+                rungs.append((provider, lambda p=provider, q=q: treg.news_search(
+                    p, q, start, day, max_results=SEARCH_ASK, full_text=p == "exa")))
+        if not rungs:
+            return SearchAnswer()
+        found = await first_usable(rungs, start, day, min_items=SEARCH_MIN_ITEMS)
+        items = found.search.items if found.search is not None else []
+        provider = found.served_by or (items[0].provider if items else None)
+        stale = 0
+        if provider in WINDOW_ONLY_PROVIDERS:
+            # Only the lower bound here: undated and after-close items go on to the close
+            # filter, which drops and counts them as before.
+            fresh = [i for i in items if i.published_at is None or i.published_at.date() >= start]
+            stale, items = len(items) - len(fresh), fresh
+        return SearchAnswer(
+            results=[treg_item_result(i) for i in items],
+            provider=provider,
+            cost_usd=round(found.cost_usd, 6),
+            rungs_tried=[a.rung for a in found.attempts if not a.usable],
+            n_dropped_stale=stale,
+        )
+
+    return search
 
 
 class ToolRunner:
@@ -222,11 +325,13 @@ class ToolRunner:
             return self._record("web_search", arguments, "unavailable: no search service configured", ok=False)
         if self.snap.search_budget is not None and not await self.snap.search_budget.take():
             return self._record("web_search", arguments, "refused: the crowd's search budget for today is spent", ok=False)
-        topic = self.snap.tools.web_search.topic if self.snap.tools and self.snap.tools.web_search else "news"
-        raw = await self.snap.searcher(query, topic)
-        kept, dropped = filter_search_results(raw, self.snap.day)
+        budget = self.snap.tools.web_search if self.snap.tools and self.snap.tools.web_search else None
+        topic = budget.topic if budget else "news"
+        ladder = budget.ladder() if budget else ["tavily"]
+        answer = await self.snap.searcher(query, topic, ladder, self.snap.day)
+        kept, dropped = filter_search_results(answer.results, self.snap.day)
         return self._record("web_search", arguments, json.dumps(kept, ensure_ascii=False), n_results=len(kept),
-                            n_dropped_after_close=dropped, cost_usd=0.008)
+                            n_dropped_after_close=dropped, cost_usd=answer.cost_usd, provider=answer.provider)
 
 
 __all__ = [
@@ -234,10 +339,15 @@ __all__ = [
     "MAX_TOOL_CALLS",
     "SEARCH_RESULTS",
     "TOOL_NAMES",
+    "WINDOW_ONLY_PROVIDERS",
+    "SearchAnswer",
     "SearchBudget",
     "ToolCallRecord",
     "ToolRunner",
     "ToolSnapshot",
     "filter_search_results",
+    "make_searcher",
+    "tinyfish_query",
     "tool_schemas",
+    "treg_item_result",
 ]

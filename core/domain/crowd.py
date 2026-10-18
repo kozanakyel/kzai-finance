@@ -237,6 +237,7 @@ class PersonaToolCall(BaseModel):
     n_results: int = 0
     n_dropped_after_close: int = 0
     cost_usd: float = 0.0
+    provider: Optional[str] = None   # web_search: the source whose results were shown (Treg stage 3)
 
 
 class PersonaMessage(BaseModel):
