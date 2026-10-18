@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
+from ai.prompts.crypto.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
 from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from core.llm.enums import ClaudeModelEnums, OpenAIModelEnums, PerplexityModelEnums
 from core.llm.interfaces import IChatCompletionModel
@@ -61,7 +61,7 @@ class AISettings(BaseModel):
     SENTIMENT_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_openai(),
-            system_prompt=SENTIMENT_SYSTEM_PROMPT,
+            system_prompt=NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
             model=OpenAIModelEnums.GPT_5_MINI_ALIAS,
             max_tokens=24000,
             response_format={"type": "json_object"},

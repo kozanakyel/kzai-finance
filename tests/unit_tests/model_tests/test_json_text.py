@@ -71,3 +71,10 @@ async def test_sentiment_service_accepts_a_fenced_claude_answer() -> None:
     cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.model_copy(update={"service": _Reply(f"```json\n{json.dumps(scores)}\n```")})
     result = await SentimentLLMService(cfg).execute(json.dumps({"news_text": "x"}, ensure_ascii=False))
     assert result.overall_score == pytest.approx(0.2) and result.fed_score == pytest.approx(-0.2)
+
+
+def test_real_line_breaks_inside_a_string_are_accepted() -> None:
+    # Haiku 5.5, newspaper sentiment, 2026-10-18: the explanation's lines as real newlines.
+    raw = '{"explanation": "fed -: 25bp hike to 3.75%\u20134.00%\nskipped: price moves (price)",\n "overall_score": -0.4}'
+    assert "\n" in raw.split('"overall_score"')[0]
+    assert parse_json_object(raw) == {"explanation": "fed -: 25bp hike to 3.75%\u20134.00%\nskipped: price moves (price)", "overall_score": -0.4}

@@ -85,7 +85,7 @@ ON-CHAIN | No material whale activity or exchange flow data reported — Impact:
 TECHNICAL | BTC consolidating $69,000–$71,500 range; key resistance at $70,800–$71,500 — Impact: HIGH — Price implication: Bearish structure risk. BTC trading $70,722.62 as of March 21, 8:22 AM IST, maintaining position above $70,000 critical support but below 20-day EMA ($70,515) and 50-day EMA ($72,568).[4][5] RSI below 50 signals weakening bearish momentum.[7] Bull Flag formation identified on daily chart with $67,500 support and $72,000–$72,500 upper boundary; break below $65,800 risks retest toward $63,000–$65,000 zone.[5] Fibonacci retracement at $70,800 acting as immediate overhead resistance.[7] Elliott Wave analysis suggests sideways consolidation followed by probable bearish double-zigzag completion; decisive breakout above $73,416.82 required to confirm bullish continuation.[3] Prediction markets pricing $68,900+ at 98¢ probability, indicating modest downside risk priced in.[1]"""
 
     result = await svc.execute(
-        prompt=json.dumps({"news_text": news_text}, ensure_ascii=False)
+        prompt=json.dumps({"asset": "BTC", "symbol": "BTCUSDT", "news_text": news_text}, ensure_ascii=False)
     )
 
     assert isinstance(result, SentimentResponse)

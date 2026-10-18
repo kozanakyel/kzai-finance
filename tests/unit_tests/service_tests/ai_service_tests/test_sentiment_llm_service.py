@@ -49,7 +49,7 @@ async def test_sentiment_llm_service_returns_sentiment_response(
         "Bitcoin surged 5% after the Federal Reserve signaled a pause in rate hikes. "
         "Institutional investors increased BTC positions. Macro sentiment is positive."
     )
-    prompt = json.dumps({"news_text": news_text}, ensure_ascii=False)
+    prompt = json.dumps({"asset": "BTC", "symbol": "BTCUSDT", "news_text": news_text}, ensure_ascii=False)
     result = await svc.execute(prompt=prompt)
     assert isinstance(result, SentimentResponse)
     assert isinstance(result, BaseModel)
@@ -60,6 +60,6 @@ async def test_sentiment_llm_service_returns_sentiment_response(
 @pytest.mark.asyncio
 async def test_sentiment_llm_service_uses_prompt_constants():
     from ai.config.ai_settings import AI_SETTINGS
-    from ai.prompts.crypto.sentiment_prompt import SENTIMENT_SYSTEM_PROMPT
+    from ai.prompts.crypto.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
 
-    assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == SENTIMENT_SYSTEM_PROMPT
+    assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == NEWSPAPER_SENTIMENT_SYSTEM_PROMPT

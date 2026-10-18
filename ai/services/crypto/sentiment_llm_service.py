@@ -32,7 +32,8 @@ class SentimentLLMService:
         """Return a structured :class:`SentimentResponse`.
 
         Args:
-            prompt: ``json.dumps({"news_text": str}, ensure_ascii=False)``
+            prompt: ``build_newspaper_sentiment_prompt(asset, symbol, news_text)``, i.e.
+                ``json.dumps({"asset": str, "symbol": str, "news_text": str}, ensure_ascii=False)``
         """
         try:
             raw = await self.config.service.create_chat_completion(

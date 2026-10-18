@@ -6,6 +6,10 @@ asked for JSON in the prompt and usually answers with it, but sometimes wraps it
 three shapes and returns the same dict ``json.loads`` would have returned for bare JSON,
 so a service can move between providers without changing what it validates.
 
+Control characters inside strings are accepted (``strict=False``): models write real line
+breaks inside a long string value, which strict JSON forbids. Measured 2026-10-18: Haiku
+5.5 did so on 10 of 30 newspaper-sentiment answers, every one otherwise valid.
+
 Pure stdlib (core layer rule): no provider types, no I/O.
 """
 from __future__ import annotations
@@ -32,13 +36,13 @@ def parse_json_object(text: str | None) -> dict[str, Any]:
 
     for candidate in (s, *(m.group(1).strip() for m in _FENCE.finditer(s))):
         try:
-            value = json.loads(candidate)
+            value = json.loads(candidate, strict=False)
         except ValueError:
             continue
         if isinstance(value, dict):
             return value
 
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(strict=False)
     start = s.find("{")
     while start != -1:
         try:
