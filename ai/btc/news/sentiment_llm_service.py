@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from infra.libs.tracing import report_llm_usage, traceable
-
+from ai.btc.news.sentiment_response import SentimentResponse
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from ai.schemas.crypto.sentiment_response import SentimentResponse
 from core.exceptions.errors import ExternalAPIError
 from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
+from infra.libs.tracing import report_llm_usage, traceable
 
-logger = get_logger("ai.services.crypto.sentiment")
+logger = get_logger("ai.btc.news.sentiment")
 
 
 class SentimentLLMService:

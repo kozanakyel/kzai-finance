@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
-from ai.agents.newspaper_agent import NewspaperAgent
+from ai.btc.news.newspaper_agent import NewspaperAgent
 from ai.config.ai_settings import AI_SETTINGS
 from core.llm.interfaces import WebSearchResult
 from infra.services.treg_service import TregCall, TregItem, TregSearch
@@ -235,7 +235,7 @@ async def test_perplexity_social_runs_only_when_both_pages_are_unusable():
 
 
 async def test_a_paper_has_seven_sources_with_two_for_social(monkeypatch):
-    from ai.schemas.crypto.newspaper_response import NewspaperQueries, SourceResult
+    from ai.btc.news.newspaper_response import NewspaperQueries, SourceResult
 
     agent = _agent()
 

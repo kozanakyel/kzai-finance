@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.domain.entities import NewsItem
 
-
 SHORT_QUERY_SECTIONS: tuple[str, ...] = (
     "macro_economic", "regulatory_political", "market_analysis", "geopolitical_global", "technical_trading",
 )
@@ -34,7 +33,7 @@ class NewspaperQueries(BaseModel):
     """LLM-generated search queries — one per section, plus short ones for TinyFish.
 
     Each key is a subject heading with its own search ladder (first usable rung wins;
-    ``ai/agents/newspaper_agent.py`` is the source of truth):
+    ``ai/btc/news/newspaper_agent.py`` is the source of truth):
       macro_economic       → Tavily, TinyFish, Keenable, Exa, Claude web search
       regulatory_political → Tavily (week), TinyFish, Keenable, Exa, Claude web search
       market_analysis      → Perplexity agent, Tavily, TinyFish, Keenable, Exa, Claude web search

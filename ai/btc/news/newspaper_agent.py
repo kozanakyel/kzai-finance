@@ -35,20 +35,20 @@ from typing import Awaitable, Callable, Optional
 
 from langsmith import traceable
 
-from ai.schemas.crypto.newspaper_response import (
+from ai.btc.news.newspaper_query_prompt import build_newspaper_query_prompt
+from ai.btc.news.newspaper_query_service import NewspaperQueryService
+from ai.btc.news.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
     SourceResult,
     split_long_query,
 )
-from ai.prompts.crypto.newspaper_query_prompt import build_newspaper_query_prompt
-from ai.prompts.crypto.newspaper_search_prompt import (
+from ai.btc.news.newspaper_search_prompt import (
     NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
     NEWSPAPER_X_SEARCH_SYSTEM_PROMPT,
     build_newspaper_x_search_prompt,
 )
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from ai.services.crypto.newspaper_query_service import NewspaperQueryService
 from core.llm.enums import (
     OpenAIModelEnums,
     PerplexityModelEnums,
@@ -63,7 +63,7 @@ from infra.services.tavily_service import TavilyService
 from infra.services.treg_service import TregItem, TregSearch, TregService
 from utils.symbols import symbol_to_asset
 
-logger = get_logger("ai.agents.newspaper")
+logger = get_logger("ai.btc.news.newspaper")
 
 
 class NewspaperAgent:

@@ -11,13 +11,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.chains.daily_newspaper_chain import (
+from ai.btc.news.daily_newspaper_chain import (
     DISTILLATION_FAILED_WARNING,
     digest_or_none,
     get_or_create_daily_newspaper,
 )
-from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from ai.schemas.crypto.newspaper_response import (
+from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
+from ai.btc.news.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
     SourceResult,

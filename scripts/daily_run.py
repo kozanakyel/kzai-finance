@@ -163,7 +163,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     makes this idempotent. A failure here must never sink the crowd — the paper
     is enrichment, not a dependency.
     """
-    from ai.chains.daily_newspaper_chain import get_or_create_daily_newspaper
+    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
 
     started = time.monotonic()
     try:
@@ -198,7 +198,7 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     then ccxt. Rows are upserted, so yesterday's partial bar is replaced by the
     final close on the next run.
     """
-    from ai.agents.price_agent import PriceAgent
+    from ai.btc.news.price_agent import PriceAgent
 
     started = time.monotonic()
     try:
@@ -222,7 +222,7 @@ async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) ->
     crowd-only runner silently stopped writing `sentiments` (2026-09-16 and
     09-17 had papers but no scores). Cache-first: a stored row is reused.
     """
-    from ai.agents.sentiment_agent import SentimentAgent
+    from ai.btc.news.sentiment_agent import SentimentAgent
     from core.domain.entities import NewsItem
 
     try:

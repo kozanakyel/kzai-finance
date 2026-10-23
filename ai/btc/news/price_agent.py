@@ -24,7 +24,7 @@ class PriceAgent:
             service = create_price_provider()
         self.service = service
         self.store = store or DataStore()
-        self._logger = get_logger("ai.agents.price")
+        self._logger = get_logger("ai.btc.news.price")
 
     async def fetch_and_process(
         self,

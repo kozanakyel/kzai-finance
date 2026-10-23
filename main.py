@@ -240,7 +240,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
     """Fetch or create the day's multi-source newspaper (plan 014)."""
-    from ai.chains.daily_newspaper_chain import get_or_create_daily_newspaper
+    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
 
     store = store or DataStore()
     await store.initialize()

@@ -28,7 +28,7 @@ from infra.libs.logger import get_logger
 from infra.libs.tracing import drop_store, traceable
 from utils.symbols import symbol_to_asset
 
-logger = get_logger("ai.chains.daily_newspaper")
+logger = get_logger("ai.btc.news.daily_newspaper")
 
 # Warning marker that flags a stored row as raw-only (digest all None because the
 # distillation call failed). Its presence is what triggers the 1b heal path.
@@ -58,7 +58,7 @@ async def _distill(
     digest_service,
 ) -> dict[str, str | None] | None:
     """Run the distillation call. Returns the digest dict, or None on failure."""
-    from ai.prompts.crypto.newspaper_digest_prompt import build_newspaper_digest_prompt
+    from ai.btc.news.newspaper_digest_prompt import build_newspaper_digest_prompt
 
     try:
         prompt = build_newspaper_digest_prompt(asset, report_date.isoformat(), sources)
@@ -70,7 +70,7 @@ async def _distill(
 
 
 def _empty_digest() -> dict[str, None]:
-    from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES
+    from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES
 
     return {theme: None for theme in NEWSPAPER_THEMES}
 
@@ -137,7 +137,7 @@ async def get_or_create_daily_newspaper(
         if not sources:
             return existing
         if digest_service is None:
-            from ai.services.crypto.newspaper_digest_service import NewspaperDigestService
+            from ai.btc.news.newspaper_digest_service import NewspaperDigestService
 
             digest_service = NewspaperDigestService()
         asset = existing.payload.get("asset") or symbol_to_asset(symbol)
@@ -159,7 +159,7 @@ async def get_or_create_daily_newspaper(
 
     # ── Create: 1 query-gen call + 6 parallel searches ───────────────────────
     if newspaper_agent is None:
-        from ai.agents.newspaper_agent import NewspaperAgent
+        from ai.btc.news.newspaper_agent import NewspaperAgent
 
         newspaper_agent = NewspaperAgent()
     try:
@@ -180,7 +180,7 @@ async def get_or_create_daily_newspaper(
 
     # ── Distill the survivors ────────────────────────────────────────────────
     if digest_service is None:
-        from ai.services.crypto.newspaper_digest_service import NewspaperDigestService
+        from ai.btc.news.newspaper_digest_service import NewspaperDigestService
 
         digest_service = NewspaperDigestService()
     asset = payload.get("asset") or symbol_to_asset(symbol)

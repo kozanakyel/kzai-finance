@@ -23,7 +23,7 @@ from ai.btc.config import (
     subtypes_of,
 )
 from ai.society.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
-from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES
+from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES
 from ai.btc import population as homes
 from ai.society import population as society_homes
 from ai.btc.population_builder import build_population

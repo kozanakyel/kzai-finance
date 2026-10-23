@@ -7,9 +7,9 @@ from functools import partial
 
 from langsmith import traceable
 
+from ai.btc.news.newspaper_sentiment_prompt import build_newspaper_sentiment_prompt
+from ai.btc.news.sentiment_llm_service import SentimentLLMService
 from ai.config.ai_settings import AI_SETTINGS
-from ai.prompts.crypto.newspaper_sentiment_prompt import build_newspaper_sentiment_prompt
-from ai.services.crypto.sentiment_llm_service import SentimentLLMService
 from core.domain.entities import DailySentiment, NewsItem
 from core.domain.repositories import IDataStore
 from infra.db.store import DataStore
@@ -17,7 +17,7 @@ from infra.libs.logger import get_logger
 from utils.concurrency import gather_bounded
 from utils.symbols import symbol_to_asset
 
-logger = get_logger("ai.agents.sentiment")
+logger = get_logger("ai.btc.news.sentiment")
 
 
 class SentimentAgent:

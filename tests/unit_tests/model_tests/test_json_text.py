@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from ai.services.crypto.sentiment_llm_service import SentimentLLMService
+from ai.btc.news.sentiment_llm_service import SentimentLLMService
 from ai.society.grounding import extract_json_object
 from core.llm.json_text import parse_json_object
 

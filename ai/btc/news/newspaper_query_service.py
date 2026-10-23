@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from infra.libs.tracing import report_llm_usage, traceable
-
+from ai.btc.news.newspaper_response import NewspaperQueries
 from ai.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from ai.schemas.crypto.newspaper_response import NewspaperQueries
 from core.exceptions.errors import ExternalAPIError
 from core.llm.json_text import parse_json_object
 from infra.libs.logger import get_logger
+from infra.libs.tracing import report_llm_usage, traceable
 
-logger = get_logger("ai.services.crypto.newspaper_query")
+logger = get_logger("ai.btc.news.newspaper_query")
 
 
 class NewspaperQueryService:

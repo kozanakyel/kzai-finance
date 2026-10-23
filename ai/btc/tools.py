@@ -36,7 +36,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 from pydantic import BaseModel, Field
 
-from ai.schemas.crypto.newspaper_response import split_long_query
+from ai.btc.news.newspaper_response import split_long_query
 from core.analytics import latest_rsi
 from core.btc.models import PersonaDayRecord, PersonaToolCall
 from core.btc.spec import Tools

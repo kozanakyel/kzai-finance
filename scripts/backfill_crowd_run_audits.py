@@ -22,7 +22,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from ai.btc.chain import audit_day, rebuild_payloads  # noqa: E402
-from ai.chains.daily_newspaper_chain import digest_or_none  # noqa: E402
+from ai.btc.news.daily_newspaper_chain import digest_or_none  # noqa: E402
 from ai.evaluation.checklist_audit import rule_version_for  # noqa: E402
 from ai.btc.checklist_prompts import build_persona_user_prompt  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402

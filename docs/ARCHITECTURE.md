@@ -26,6 +26,20 @@ replaced by the ledgered crowd of plan 015 (`plans/015-ledgered-crowd.md`).
 | What is it NOT? | Not a signal service, not a predictor, not financial advice. No accuracy claims. |
 | What does it cost? | ~$0.15–0.35/day per symbol (newspaper ~$0.08; judgement calls measured $0.047/day on the stage 3 gate; talk and reflection cents; Tavily capped at 25 searches ≈ $0.20). Browsing and replay scoring are $0. |
 
+
+### Code layers (2026-10-23)
+
+```text
+core/society/  people: ties, attention draw, words, memory      pure, no money
+core/btc/      wallets, ledger, reflexes, verdict, BTC alarm    pure  -> core/society
+ai/society/    folders, prompt stack, grounding, talk/reflect   -> core/society
+ai/btc/        daily chain, decide, tools, analyst, population  -> core/* + ai/society
+ai/btc/news/   prices, the daily newspaper, sentiment           -> core/* + infra
+```
+The society layer never imports the arena. The `personas` table and `persona.yaml`
+still carry BTC fields (wallet, archetype, reads), so `Persona` and `PersonaSpec`
+live in `core/btc`; the split moved code only — no table, column or population changed.
+
 ---
 
 ## 2. System overview — one picture

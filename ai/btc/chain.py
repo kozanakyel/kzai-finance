@@ -30,6 +30,7 @@ from ai.btc.config import (
     estimate_cost_usd,
 )
 from ai.btc.narrative import CrowdNarrative
+from ai.btc.news.daily_newspaper_chain import digest_or_none
 from ai.btc.personality import FinancialPersonalityType
 from ai.btc.population import (
     load_archetype_base,
@@ -39,7 +40,6 @@ from ai.btc.population import (
 )
 from ai.btc.population_builder import build_population
 from ai.btc.tools import SearchBudget, ToolRunner, ToolSnapshot, make_searcher, tool_schemas
-from ai.chains.daily_newspaper_chain import digest_or_none
 from ai.config.ai_settings import AI_SETTINGS
 from ai.evaluation.checklist_audit import CURRENT_RULE_VERSION, audit_decision, audit_run
 from ai.society.population import (

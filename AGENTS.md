@@ -3,7 +3,7 @@
 ## Purpose
 - `core/` — domain models, interfaces, enums, exceptions, settings, and `core/analytics` (stylized-facts statistics). No external deps beyond pydantic.
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
-- `ai/` — `ai/society` and `ai/btc` (the two crowd layers, below), the newspaper and sentiment pipeline (`agents/`, `chains/`, `services/crypto`, `prompts/crypto`, `schemas/crypto`), model settings (`config/`) and the scorers (`evaluation/`).
+- `ai/` — `ai/society` and `ai/btc` (the two crowd layers, below; prices, newspaper and sentiment in `ai/btc/news`), model settings (`config/`), the scorers (`evaluation/`) and the persona texts (`prompts/simulation/personas/`).
 - `tests/` — async pytest coverage with cost-tiered fixtures.
 - `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem papers under `docs/paper/` (v1 at the top level, v2 in `docs/paper/v2/`).
 
@@ -21,6 +21,7 @@ core/society/  people: ties, attention draw, words, memory           (pure, no m
 core/btc/      the BTC arena: wallets, ledger, reflexes, verdict     -> core/society
 ai/society/    folders, prompt stack, number grounding, talk/reflect -> core/society
 ai/btc/        the daily chain, decide, tools, population rows, note -> core/* + ai/society
+ai/btc/news/   prices, the daily newspaper, sentiment                -> core/* + infra
 ```
 The society layer never imports an arena. An arena gives people a stake, says what alarms them (`core/btc/attention.py`) and turns their decisions into ledgered orders. The `personas` table and `persona.yaml` still carry BTC fields (wallet, archetype, reads), so `Persona` and `PersonaSpec` live in `core/btc`.
 
@@ -39,7 +40,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sy
 5. **Upsert only.** All DB writes use `ON CONFLICT DO UPDATE`; never plain `INSERT` — pipelines re-run over overlapping dates.
 6. **Agents never raise.** Catch all exceptions, log a warning, return a valid fallback model. Simulation agents always return their schema type even on total LLM failure.
 7. **Pydantic for all schemas.** Response models, DTOs, and payload contracts are `BaseModel` classes, never dataclasses or raw dicts.
-8. **Prompts live with their layer.** The society stack and word tasks in `ai/society/stack.py`; the BTC decide input, checklist prompts and analyst prompt in `ai/btc/`; the newspaper prompts in `ai/prompts/crypto/`; the persona texts in `ai/prompts/simulation/personas/`. Never inline prompt strings in an agent or service.
+8. **Prompts live with their layer.** The society stack and word tasks in `ai/society/stack.py`; the BTC decide input, checklist prompts and analyst prompt in `ai/btc/`; the newspaper prompts in `ai/btc/news/`; the persona texts in `ai/prompts/simulation/personas/`. Never inline prompt strings in an agent or service.
 9. **AI services expose one method: `execute(prompt: str)`.** The `prompt` is always a `json.dumps({...}, ensure_ascii=False)` string; the `execute()` docstring defines the expected JSON input schema.
 10. **`ensure_ascii=False` everywhere.** Every `json.dumps()` producing an LLM prompt or payload must set it, or non-ASCII market/news text corrupts.
 11. **`core/btc/` and `core/society/` make zero LLM calls.** The ledger, the aggregation, the market-maker book and the payoff matrix are pure math — adding a model call there is a design violation.

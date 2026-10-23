@@ -25,7 +25,7 @@ from ai.btc.personality import (
 # Differential information exposure is a stated behavioral property of the
 # cohort, exactly like its sensitivity traits above — the FOMO trader lives in
 # the social feed, the whale reads the macro column and skips it. Keys must stay
-# on the `NEWSPAPER_THEMES` set (ai/schemas/crypto/newspaper_digest.py); a
+# on the `NEWSPAPER_THEMES` set (ai/btc/news/newspaper_digest.py); a
 # section is in or out — intensity stays in the sensitivity traits.
 PERSONALITY_NEWSPAPER_SECTIONS: dict[FinancialPersonalityType, tuple[str, ...]] = {
     FinancialPersonalityType.FOMO_TRADER: ("social_pulse", "market_analysis"),

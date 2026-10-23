@@ -276,7 +276,8 @@ retried on its second route before it is allowed to be null.
    not the model.
 7. No language model votes on the verdict, and the analyst may not write a
    number that is not in its input.
-8. Prompts live only in `ai/prompts/`; model names only in `AI_SETTINGS`.
+8. Prompts live with their layer (`ai/society`, `ai/btc`; persona texts in
+   `ai/prompts/simulation/personas/`); model names only in `AI_SETTINGS`.
 
 ---
 

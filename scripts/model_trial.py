@@ -31,7 +31,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import ai.btc.chain as chain  # noqa: E402
-from ai.chains.daily_newspaper_chain import digest_or_none  # noqa: E402
+from ai.btc.news.daily_newspaper_chain import digest_or_none  # noqa: E402
 from ai.config.ai_settings import AI_SETTINGS  # noqa: E402
 from ai.btc.config import DEFAULT_POPULATION_ID  # noqa: E402
 from ai.btc.analyst_service import CrowdAnalystService  # noqa: E402
