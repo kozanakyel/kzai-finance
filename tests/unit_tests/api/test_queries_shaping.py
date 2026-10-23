@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from api import queries
-from core.domain.crowd import (
+from core.btc.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
@@ -160,7 +160,7 @@ def test_queries_imports_no_model_clients():
     import inspect
 
     source = inspect.getsource(queries)
-    forbidden = ("ai.chains", "ai.agents", "infra.llm", "import openai", "import groq", "langchain")
+    forbidden = ("ai.btc.chain", "ai.btc.agent", "ai.btc.news", "_service", "infra.llm", "import openai", "import groq", "langchain")
     imports = [line for line in source.splitlines() if line.lstrip().startswith(("import ", "from "))]
     assert not [line for line in imports if any(f in line for f in forbidden)], imports
 
@@ -193,7 +193,7 @@ def test_persona_rows_join_the_rule_check_and_leave_it_none_without_one():
 
 def test_people_rows_carry_beliefs_recent_words_and_the_social_graph():
     """Plan 019 stage 7: the People page's new keys; everything is None or empty, never guessed."""
-    from core.domain.crowd import PersonaBelief, PersonaMessage
+    from core.society.models import PersonaBelief, PersonaMessage
 
     p_a = Persona(population_id=POP, persona_code="A-01", symbol=SYM, archetype="a", model_provider="openai", model="m",
                   initial_cash_usd=1000, subtype="feed_leader",

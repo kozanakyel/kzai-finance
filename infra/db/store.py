@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.repositories import IDataStore
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage, PersonaToolCall
+from core.btc.models import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
+from core.society.models import PersonaBelief, PersonaMessage
 from core.domain.simulation_record import SimulationRunRecord
 from infra.db.base import Base
 from infra.db.session import engine

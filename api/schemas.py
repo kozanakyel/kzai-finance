@@ -12,7 +12,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 from ai.evaluation.crowd_record import CrowdTrackRecord
-from core.domain.crowd import CrowdRunRecord
+from core.btc.models import CrowdRunRecord
 
 
 class SchemaState(BaseModel):

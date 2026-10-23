@@ -11,13 +11,13 @@ from typing import Any
 
 import pytest
 
-import ai.chains.crowd_simulation_chain as chain
-from ai.agents.simulation.persona_agent import PersonaAgent
-from ai.agents.simulation.persona_tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
+import ai.btc.chain as chain
+from ai.btc.agent import PersonaAgent
+from ai.btc.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from ai.config.ai_settings import LLMModelServiceConfig
-from ai.services.simulation.persona_decide_service import PersonaDecideService
-from core.domain.crowd import OrderSide, Persona
-from core.domain.persona_home import Tools
+from ai.btc.decide_service import PersonaDecideService
+from core.btc.models import OrderSide, Persona
+from core.btc.spec import Tools
 from core.llm.interfaces import IChatCompletionModel, ToolTurn
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 from tests.unit_tests.crowd.test_decision_validator import PAYLOAD
@@ -89,8 +89,8 @@ class _ToolAgent:
         self.judgement = kwargs.get("judgement", False)
 
     async def run(self, payload):
-        from ai.agents.simulation.persona_agent import PersonaCallResult
-        from core.domain.crowd import PersonaDecision
+        from ai.btc.agent import PersonaCallResult
+        from core.btc.models import PersonaDecision
         from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 
         if not self.judgement:

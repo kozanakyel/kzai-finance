@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.agents.price_agent import PriceAgent
+from ai.btc.news.price_agent import PriceAgent
 from core.domain.entities import DailyPrice
 from core.interfaces.financial_data_provider import IFinancialDataProvider, OHLCVBar
 from infra.services.providers.factory import create_price_provider

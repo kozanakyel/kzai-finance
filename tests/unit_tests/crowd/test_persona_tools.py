@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.agents.simulation.persona_tools import (
+from ai.btc.tools import (
     CROWD_SEARCH_CAP_PER_DAY,
     MAX_TOOL_CALLS,
     SearchAnswer,
@@ -17,9 +17,9 @@ from ai.agents.simulation.persona_tools import (
     filter_search_results,
     tool_schemas,
 )
-from core.domain.crowd import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
 from core.domain.entities import DailyPrice
-from core.domain.persona_home import Tools
+from core.btc.spec import Tools
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 2)

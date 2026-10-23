@@ -83,7 +83,7 @@ reflection add cents; Tavily is capped at 25 searches ≈ $0.20; analyst ~$0.003
 
 ```mermaid
 sequenceDiagram
-    participant L as ledger (core/crowd)
+    participant L as ledger (core/btc)
     participant C as chain
     participant M as this person's model
     participant DB as persona_days
@@ -111,7 +111,7 @@ number in the field it names, or the answer is repaired once and then stored as
 a flagged HOLD.
 
 The `btc-v1` population (36 people, 2026-09-17 → 2026-10-03) ran the older
-checklist prompts (`ai/prompts/simulation/persona_prompts.py`): triggers in
+checklist prompts (`ai/btc/checklist_prompts.py`): triggers in
 priority order with numeric conditions. A frozen copy of that rule table
 (`ai/evaluation/checklist_audit.py`) still audits every run — on `btc-v1` it
 reproduced 719 of 719 decisions, which is why plan 019 exists. Design and
@@ -276,7 +276,8 @@ retried on its second route before it is allowed to be null.
    not the model.
 7. No language model votes on the verdict, and the analyst may not write a
    number that is not in its input.
-8. Prompts live only in `ai/prompts/`; model names only in `AI_SETTINGS`.
+8. Prompts live with their layer (`ai/society`, `ai/btc`; persona texts in
+   `ai/prompts/simulation/personas/`); model names only in `AI_SETTINGS`.
 
 ---
 

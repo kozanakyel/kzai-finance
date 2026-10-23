@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from core.config.settings import settings
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord
+from core.btc.models import CrowdRunAudit, CrowdRunRecord
 from infra.libs.logger import get_logger
 from infra.services.resend_service import ResendService
 

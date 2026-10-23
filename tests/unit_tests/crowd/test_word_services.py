@@ -11,9 +11,9 @@ import json
 import pytest
 
 from ai.config.ai_settings import LLMModelServiceConfig
-from ai.prompts.simulation.persona_stack import REFLECT_INPUT_BLOCKS, TALK_INPUT_BLOCKS, build_reflect_user_prompt, build_talk_user_prompt
-from ai.services.simulation.persona_reflect_service import PersonaReflectService
-from ai.services.simulation.persona_talk_service import PersonaTalkService
+from ai.society.stack import REFLECT_INPUT_BLOCKS, TALK_INPUT_BLOCKS, build_reflect_user_prompt, build_talk_user_prompt
+from ai.society.reflect_service import PersonaReflectService
+from ai.society.talk_service import PersonaTalkService
 from core.exceptions.errors import ExternalAPIError
 from tests.unit_tests.crowd.test_decide_agent import _FakeLLM
 

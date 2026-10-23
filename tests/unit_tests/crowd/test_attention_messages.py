@@ -5,17 +5,19 @@ from datetime import date
 
 import pytest
 
-from core.crowd import (
-    build_feed,
-    group_members,
+from core.btc import (
     is_bored,
     look_probability,
     looks_today,
+)
+from core.society import (
+    build_feed,
+    group_members,
     messages_from_decision,
     top_posts,
 )
-from core.domain.crowd import DirectMessage, OrderSide, PersonaDecision, PersonaMessage, PersonaState
-from core.domain.persona_home import Attention, Social
+from core.btc.models import OrderSide, PersonaDecision, PersonaState
+from core.society.models import DirectMessage, PersonaMessage, Attention, Social
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 6)

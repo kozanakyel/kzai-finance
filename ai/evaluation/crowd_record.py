@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from pydantic import BaseModel, Field
 
 from ai.evaluation.track_record import BIAS_TO_DIRECTION, DIRECTION_THRESHOLD_PCT, band_direction
-from core.domain.crowd import CrowdRunRecord, Persona, PersonaDayRecord
+from core.btc.models import CrowdRunRecord, Persona, PersonaDayRecord
 from core.domain.entities import DailyPrice
 
 

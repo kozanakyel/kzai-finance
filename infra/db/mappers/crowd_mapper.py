@@ -1,7 +1,7 @@
 """ORM <-> domain mapping for the ledgered crowd tables (plan 015)."""
 from __future__ import annotations
 
-from core.domain.crowd import (
+from core.btc.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
@@ -12,9 +12,11 @@ from core.domain.crowd import (
     PersonaOrder,
     PersonaRuleAudit,
     PersonaState,
+    PersonaToolCall,
+)
+from core.society.models import (
     PersonaBelief,
     PersonaMessage,
-    PersonaToolCall,
 )
 from infra.db.models import (
     CrowdRunAuditORM,

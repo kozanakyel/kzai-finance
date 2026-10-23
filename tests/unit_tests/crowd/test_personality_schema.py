@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from ai.schemas.simulation.personality import (
+from ai.btc.personality import (
     FinancialPersonalityProfile,
     FinancialPersonalityType,
     MarketAction,
@@ -85,19 +85,19 @@ def test_all_personality_types_covered() -> None:
 
 
 def test_personality_profile_shares_in_range() -> None:
-    from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
+    from ai.btc.profiles import DEFAULT_PERSONALITY_PROFILES
     for profile in DEFAULT_PERSONALITY_PROFILES:
         assert 0.0 <= profile.population_share <= 1.0
         assert 0.0 <= profile.capital_share <= 1.0
 
 
 def test_default_profiles_population_sums_to_one() -> None:
-    from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
+    from ai.btc.profiles import DEFAULT_PERSONALITY_PROFILES
     total_pop = sum(p.population_share for p in DEFAULT_PERSONALITY_PROFILES)
     assert total_pop == pytest.approx(1.0, abs=0.01)
 
 
 def test_default_profiles_capital_sums_to_one() -> None:
-    from ai.config.simulation_config import DEFAULT_PERSONALITY_PROFILES
+    from ai.btc.profiles import DEFAULT_PERSONALITY_PROFILES
     total_cap = sum(p.capital_share for p in DEFAULT_PERSONALITY_PROFILES)
     assert total_cap == pytest.approx(1.0, abs=0.01)

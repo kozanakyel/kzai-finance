@@ -2,13 +2,13 @@
 import json
 from datetime import date
 
-from ai.agents.sentiment_agent import SentimentAgent
+from ai.btc.news.sentiment_agent import SentimentAgent
 from ai.config.ai_settings import AI_SETTINGS
-from ai.prompts.crypto.newspaper_sentiment_prompt import (
+from ai.btc.news.newspaper_sentiment_prompt import (
     NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
     build_newspaper_sentiment_prompt,
 )
-from ai.schemas.crypto.sentiment_response import SentimentResponse
+from ai.btc.news.sentiment_response import SentimentResponse
 from core.domain.entities import NewsItem
 
 

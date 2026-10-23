@@ -6,8 +6,9 @@ from uuid import uuid4
 
 import pytest
 
-from core.crowd import beliefs_grounded, experience_facts
-from core.domain.crowd import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+from core.btc import experience_facts
+from core.society import beliefs_grounded
+from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
 
 pytestmark = pytest.mark.free
 TODAY = date(2026, 10, 11)
