@@ -71,9 +71,9 @@ from datetime import date, datetime
 from typing import Sequence
 
 from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
-from ai.config.crowd_config import DEFAULT_POPULATION_ID
+from ai.btc.config import DEFAULT_POPULATION_ID
 from core.config.settings import settings
-from core.crowd.calendar import settled_day
+from core.btc.calendar import settled_day
 from infra.db.store import DataStore
 
 
@@ -521,7 +521,7 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
     """Run the ledgered crowd (plan 015) for one day or a replay range."""
     from datetime import timedelta
 
-    from ai.chains.crowd_simulation_chain import run_crowd_day
+    from ai.btc.chain import run_crowd_day
 
     store = store or DataStore()
     await store.initialize()
@@ -700,7 +700,7 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
 
 async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
     """Folders -> personas table (plan 019 stage 1). Reports new / changed / unchanged."""
-    from ai.services.crowd.persona_homes import sync_population
+    from ai.btc.population import sync_population
 
     store = store or DataStore()
     await store.initialize()
@@ -719,7 +719,7 @@ async def handle_personas_sync_command(args: argparse.Namespace, store: DataStor
 
 async def handle_personas_show_command(args: argparse.Namespace) -> int:
     """One person: the folder in full, then their newest stored days. Reads only."""
-    from ai.services.crowd.persona_homes import load_home, spec_to_yaml
+    from ai.btc.population import load_home, spec_to_yaml
 
     try:
         home = load_home(args.population, args.code)
@@ -753,11 +753,18 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
 async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
     """Draft cards for homes without one. Writes the folder; a person reviews it."""
     from ai.config.ai_settings import AI_SETTINGS
-    from ai.prompts.simulation.persona_stack import build_onboard_prompt
-    from ai.services.crowd.persona_homes import (
-        PERSONAS_ROOT, list_codes, load_archetype_base, load_home, load_subtype, write_home,
+    from ai.society.stack import build_onboard_prompt
+    from ai.btc.population import (
+        load_archetype_base,
+        load_home,
+        load_subtype,
+        write_home,
     )
-    from ai.services.simulation.persona_onboard_service import PersonaOnboardService
+    from ai.society.population import (
+        PERSONAS_ROOT,
+        list_codes,
+    )
+    from ai.society.onboard_service import PersonaOnboardService
 
     codes = [args.code] if args.code else list_codes(args.population)
     service = PersonaOnboardService(AI_SETTINGS.PERSONA_ONBOARD_CONFIG)

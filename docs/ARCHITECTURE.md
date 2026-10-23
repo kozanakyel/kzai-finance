@@ -42,7 +42,7 @@ flowchart TB
         PERS["38 people from 6 archetypes · 21 sub-types\nhome folder per person: yaml · card · voice\nreflexes · sizes · attention · tools · social graph\nsynced into personas by personas-sync"]
     end
 
-    subgraph DAY["Crowd chain — one day (ai/chains/crowd_simulation_chain.py)"]
+    subgraph DAY["Crowd chain — one day (ai/btc/chain.py)"]
         MTM["Mark to market (0 LLM)\nyesterday's wallet at today's close\nP&L · drawdown · streak · regret · mood"]
         REF["Reflexes · deposits · attention (0 LLM)\nstop · target · DCA · band fill without a call\nasleep = HOLD, no call, a stored row"]
         INP["Per-person input (0 LLM)\nme · market · sentiment · my_pages · feed\nwallet · standing orders · my_experience · my_journal · sha256"]
@@ -132,7 +132,7 @@ sequenceDiagram
     participant CH as crowd chain
     participant P36 as PersonaAgents (Round A, then Round B, parallel inside a round)
     participant TL as read-only tools (Tavily live only)
-    participant LED as core/crowd ledger + aggregate (0 LLM)
+    participant LED as core/btc ledger + aggregate (0 LLM)
 
     CH->>ST: personas (btc-v2, synced from the home folders) · prices(40d) · sentiment(day) · newspaper(day)
     CH->>ST: latest persona_days before day · latest crowd_run (MM book) · yesterday's messages · latest beliefs
@@ -186,7 +186,7 @@ game theorist "bear trap" → weighted vote bullish 0.60 vs 0.40; 18 of 21 verdi
 bullish through a +20% month. What remains: the `simulation_runs` table with its 21
 rows, `core/domain/simulation_record.py`, the repository, and `ai/evaluation/track_record.py`
 behind `main.py evaluate`, so the historical record stays scoreable. The archetype enum
-and profiles (`ai/schemas/simulation/personality.py`) live on as the crowd's cohort
+and profiles (`ai/btc/personality.py`) live on as the crowd's cohort
 definitions. The code is in git history (last commit carrying it: `1d08b02`); the
 analysis is in the post-mortem paper under `docs/paper/`.
 

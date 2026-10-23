@@ -1,7 +1,7 @@
 """Distilled per-theme digest of a day's multi-source newspaper (plan 014).
 
 ``NEWSPAPER_THEMES`` pins the six theme keys — they are the ``NewspaperQueries``
-field names, and the per-archetype section map in ``ai/config/simulation_config.py``
+field names, and the per-archetype section map in ``ai/btc/profiles.py``
 and the ``daily_newspapers.digest`` JSONB keys must all stay on this exact set.
 """
 

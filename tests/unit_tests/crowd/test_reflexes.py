@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from core.crowd import (
+from core.btc import (
     apply_deposit,
     apply_order,
     apply_standing_orders,
@@ -19,9 +19,9 @@ from core.crowd import (
     mark_to_market,
     standing_orders_block,
 )
-from core.crowd.reflexes import btc_weight
-from core.domain.crowd import ArchetypeSpec, OrderSide, Persona, PersonaState, StandingOrder
-from core.domain.persona_home import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
+from core.btc.reflexes import btc_weight
+from core.btc.models import ArchetypeSpec, OrderSide, Persona, PersonaState, StandingOrder
+from core.btc.spec import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
 
 pytestmark = pytest.mark.free
 
@@ -55,7 +55,7 @@ def test_target_needs_no_red_day_and_a_stop_outranks_it() -> None:
 
 
 def test_an_exit_fires_once_per_crossing_and_rearms_when_pnl_crosses_back() -> None:
-    from core.crowd import disarm_reflex, rearm_reflexes
+    from core.btc import disarm_reflex, rearm_reflexes
 
     r = Reflexes(take_profit_pct=4.0, take_profit_sell_pct=40.0)
     up = _state(100, 1.0, 100_000, 105_000)                      # +5%: fires

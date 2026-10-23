@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ai.config.crowd_config import (
+from ai.btc.config import (
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_ID,
     HEAD_COUNTS_V2,
@@ -22,11 +22,12 @@ from ai.config.crowd_config import (
     SUBTYPE_TEMPLATES,
     subtypes_of,
 )
-from ai.prompts.simulation.persona_stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
+from ai.society.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
 from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES
-from ai.services.crowd import persona_homes as homes
-from ai.services.crowd.population_builder import build_population
-from core.domain.persona_home import PersonaSpec, Sizes
+from ai.btc import population as homes
+from ai.society import population as society_homes
+from ai.btc.population_builder import build_population
+from core.btc.spec import PersonaSpec, Sizes
 
 pytestmark = pytest.mark.free
 
@@ -68,7 +69,7 @@ def test_persona_yaml_contract_rejects_what_it_must() -> None:
 
 
 def test_every_committed_folder_loads_and_matches_its_code() -> None:
-    for population in homes.list_populations():
+    for population in society_homes.list_populations():
         loaded = homes.load_population_homes(population)
         assert loaded, population
         for h in loaded:
@@ -77,7 +78,7 @@ def test_every_committed_folder_loads_and_matches_its_code() -> None:
             assert h.spec.subtype in SUBTYPE_TEMPLATES
             assert SUBTYPE_TEMPLATES[h.spec.subtype].archetype == h.spec.archetype, h.spec.code
             assert set(h.spec.reads) <= set(NEWSPAPER_THEMES), h.spec.code
-            assert h.card and h.card_hash == homes.card_hash(h.card)
+            assert h.card and h.card_hash == society_homes.card_hash(h.card)
 
 
 def test_a_bad_yaml_is_refused_not_repaired(tmp_path: Path) -> None:
@@ -214,17 +215,17 @@ async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) 
     assert report.changed == ["CAUT-04"]
     stored = store.personas["CAUT-04"]
     assert stored.created_at == created, "sync never rewrites when a person was minted"
-    assert stored.card_hash == homes.card_hash("I teach chemistry and I read the regulatory page first.\n")
+    assert stored.card_hash == society_homes.card_hash("I teach chemistry and I read the regulatory page first.\n")
     assert stored.traits == homes.home_to_persona(v1, SYM).traits, "a card change touches no number"
 
 
 # ── the prompt stack and the onboard prompt ──────────────────────────────────
 
 def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> None:
-    common, base, sub = homes.load_common(), homes.load_archetype_base("cautious_investor"), homes.load_subtype("cautious_investor", "regulatory_worrier")
+    common, base, sub = society_homes.load_common(), homes.load_archetype_base("cautious_investor"), homes.load_subtype("cautious_investor", "regulatory_worrier")
     assert common and base and sub
     card = homes.load_home("btc-v2", "CAUT-04").card
-    prompt = assemble_system_prompt(common, base, sub, card, beliefs=None, voice="Dry.", task=homes.load_task("decide"))
+    prompt = assemble_system_prompt(common, base, sub, card, beliefs=None, voice="Dry.", task=society_homes.load_task("decide"))
     parts = prompt.split(LAYER_SEPARATOR)
     assert parts[0].startswith("# Common rules") and parts[1].startswith("# Archetype") and parts[2].startswith("# Sub-type")
     assert parts[3].startswith("# My card") and parts[4].startswith("# My voice") and parts[5].startswith("# Task: decide")
@@ -232,14 +233,14 @@ def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> Non
     with_beliefs = assemble_system_prompt(common, base, sub, card, beliefs=["Filings move me."])
     assert "# My beliefs" in with_beliefs and "- Filings move me." in with_beliefs
     assert prompt.index("# Common rules") < prompt.index("# My card"), "shared before personal"
-    for task in homes.TASKS:
-        assert homes.load_task(task).startswith(f"# Task: {task}")
+    for task in society_homes.TASKS:
+        assert society_homes.load_task(task).startswith(f"# Task: {task}")
     with pytest.raises(ValueError):
-        homes.load_task("gossip")
+        society_homes.load_task("gossip")
 
 
 def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None:
-    from ai.config.crowd_config import ARCHETYPE_SPECS
+    from ai.btc.config import ARCHETYPE_SPECS
 
     on_disk = homes.list_subtypes()
     for archetype, spec in ARCHETYPE_SPECS.items():
@@ -262,7 +263,7 @@ def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
 
 async def test_onboard_service_parses_and_refuses_a_card_outside_the_word_range() -> None:
     from ai.config.ai_settings import LLMModelServiceConfig
-    from ai.services.simulation.persona_onboard_service import PersonaOnboardService
+    from ai.society.onboard_service import PersonaOnboardService
     from core.exceptions.errors import ExternalAPIError
     from core.llm.interfaces import IChatCompletionModel
 

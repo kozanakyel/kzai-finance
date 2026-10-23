@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import pytest
 
-from ai.agents.simulation.decision_validator import (
+from ai.btc.validator import (
     check_evidence,
-    input_numbers,
     ungrounded_hold,
     validate_decision,
 )
-from core.crowd import belief_balance
-from core.domain.crowd import OrderSide, PersonaState
+from ai.society.grounding import input_numbers
+from core.btc import belief_balance
+from core.btc.models import OrderSide, PersonaState
 
 pytestmark = pytest.mark.free
 

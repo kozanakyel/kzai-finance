@@ -16,7 +16,7 @@ from ai.prompts.crypto.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PR
 from ai.prompts.crypto.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_search_prompt import NEWSPAPER_RESEARCH_SYSTEM_PROMPT
 from ai.prompts.crypto.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
-from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
+from ai.btc.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from core.llm.enums import ClaudeModelEnums
 from core.llm.interfaces import IChatCompletionModel
 

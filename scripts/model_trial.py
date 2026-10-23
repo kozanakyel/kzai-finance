@@ -30,13 +30,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import ai.chains.crowd_simulation_chain as chain  # noqa: E402
+import ai.btc.chain as chain  # noqa: E402
 from ai.chains.daily_newspaper_chain import digest_or_none  # noqa: E402
 from ai.config.ai_settings import AI_SETTINGS  # noqa: E402
-from ai.config.crowd_config import DEFAULT_POPULATION_ID  # noqa: E402
-from ai.services.simulation.crowd_analyst_service import CrowdAnalystService  # noqa: E402
-from core.crowd.calendar import run_mode  # noqa: E402
-from core.domain.crowd import PersonaDayRecord  # noqa: E402
+from ai.btc.config import DEFAULT_POPULATION_ID  # noqa: E402
+from ai.btc.analyst_service import CrowdAnalystService  # noqa: E402
+from core.btc.calendar import run_mode  # noqa: E402
+from core.btc.models import PersonaDayRecord  # noqa: E402
 from core.llm.enums import ClaudeModelEnums  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 

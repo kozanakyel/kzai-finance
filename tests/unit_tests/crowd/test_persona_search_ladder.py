@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ai.agents.simulation.persona_tools import (
+from ai.btc.tools import (
     SEARCH_RESULTS,
     SearchAnswer,
     ToolRunner,
@@ -18,8 +18,8 @@ from ai.agents.simulation.persona_tools import (
     tinyfish_query,
     treg_item_result,
 )
-from ai.services.crowd import persona_homes as homes
-from core.domain.persona_home import SEARCH_PROVIDERS, PersonaSpec, Tools, WebSearchBudget
+from ai.btc import population as homes
+from core.btc.spec import SEARCH_PROVIDERS, PersonaSpec, Tools, WebSearchBudget
 from infra.services.treg_service import TregCall, TregItem, TregSearch, news_request, normalize_perplexity
 
 pytestmark = pytest.mark.free

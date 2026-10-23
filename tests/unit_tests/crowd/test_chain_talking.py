@@ -5,10 +5,11 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.chains.crowd_simulation_chain as chain
-from ai.agents.simulation.persona_agent import PersonaCallResult
-from core.crowd.attention import looks_today as real_looks_today
-from core.domain.crowd import DirectMessage, OrderSide, PersonaDecision
+import ai.btc.chain as chain
+from ai.btc.agent import PersonaCallResult
+from core.btc.attention import looks_today as real_looks_today
+from core.btc.models import OrderSide, PersonaDecision
+from core.society.models import DirectMessage
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

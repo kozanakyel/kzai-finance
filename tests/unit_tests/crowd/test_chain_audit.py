@@ -10,12 +10,12 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.chains.crowd_simulation_chain as chain
-from ai.agents.simulation.persona_agent import PersonaCallResult
+import ai.btc.chain as chain
+from ai.btc.agent import PersonaCallResult
 from ai.evaluation.checklist_audit import checklist_outcome
-from ai.prompts.simulation.persona_prompts import build_persona_user_prompt
-from ai.services.crowd.population_builder import build_population
-from core.domain.crowd import OrderSide, PersonaDecision
+from ai.btc.checklist_prompts import build_persona_user_prompt
+from ai.btc.population_builder import build_population
+from core.btc.models import OrderSide, PersonaDecision
 from core.domain.entities import DailyPrice, DailySentiment
 
 POP, SYM = "test-audit-pop", "BTCUSDT"

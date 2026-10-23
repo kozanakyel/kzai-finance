@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-import ai.chains.crowd_simulation_chain as chain
-from ai.services.simulation.persona_reflect_service import BeliefDraft, ReflectReply
-from ai.services.simulation.persona_talk_service import TalkReply
+import ai.btc.chain as chain
+from ai.society.reflect_service import BeliefDraft, ReflectReply
+from ai.society.talk_service import TalkReply
 
 
 class CannedTalk:

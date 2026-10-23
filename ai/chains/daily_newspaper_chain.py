@@ -119,7 +119,7 @@ async def get_or_create_daily_newspaper(
     re-runs must never trigger live web searches — a paper researched today about
     a past date is hindsight, the exact leak the no-backfill rule exists to stop.
     Callers enforce ``create_if_missing=(target_date == settled_day())`` — the day whose
-    bar just closed (``core/crowd/calendar.py``).
+    bar just closed (``core/btc/calendar.py``).
     """
     # ── Cache first ──────────────────────────────────────────────────────────
     try:

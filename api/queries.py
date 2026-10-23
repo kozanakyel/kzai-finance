@@ -17,17 +17,19 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from ai.config.crowd_config import DEFAULT_POPULATION_ID
+from ai.btc.config import DEFAULT_POPULATION_ID
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
-from core.domain.crowd import (
+from core.btc.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     Persona,
-    PersonaBelief,
     PersonaDayRecord,
-    PersonaMessage,
     PersonaToolCall,
+)
+from core.society.models import (
+    PersonaBelief,
+    PersonaMessage,
 )
 from core.domain.entities import DailyNewspaper, DailyPrice
 from core.domain.evaluation import MIN_CREDIBLE_SAMPLE

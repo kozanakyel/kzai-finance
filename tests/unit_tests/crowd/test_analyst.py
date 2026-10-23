@@ -7,13 +7,13 @@ from uuid import uuid4
 
 import pytest
 
-from ai.chains.crowd_simulation_chain import build_analyst_payload, narrate_day
+from ai.btc.chain import build_analyst_payload, narrate_day
 from ai.config.ai_settings import LLMModelServiceConfig
-from ai.prompts.simulation.crowd_analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
-from ai.schemas.simulation.crowd_narrative import FIXED_DISCLAIMER
-from ai.services.simulation.crowd_analyst_service import CrowdAnalystService
-from core.crowd import apply_order, initial_state
-from core.domain.crowd import (
+from ai.btc.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
+from ai.btc.narrative import FIXED_DISCLAIMER
+from ai.btc.analyst_service import CrowdAnalystService
+from core.btc import apply_order, initial_state
+from core.btc.models import (
     ArchetypeSpec,
     CrowdRunRecord,
     ForcedFlow,

@@ -1,6 +1,6 @@
 """Checklist audit (plan 019 stage 0): how much of a crowd run a rule table reproduces.
 
-The persona prompts (``ai/prompts/simulation/persona_prompts.py``) give every
+The persona prompts (``ai/btc/checklist_prompts.py``) give every
 archetype an ordered list of numeric triggers. This module writes those triggers as
 plain predicates and evaluates them on the exact payload a persona saw. Where the
 model's (trigger, action) equals the predicates' answer, the model added nothing a
@@ -25,7 +25,7 @@ from datetime import date, datetime
 from typing import Iterable, Optional
 from uuid import UUID
 
-from core.domain.crowd import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaRuleAudit
+from core.btc.models import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaRuleAudit
 
 RULE_VERSIONS: tuple[str, ...] = ("015", "018")
 CURRENT_RULE_VERSION = "018"
