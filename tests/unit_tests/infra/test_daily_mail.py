@@ -151,3 +151,26 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
     without = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
     assert "Rule check: not computed for this run" in without.text
     assert without.subject == with_audit.subject, "the audit never changes the verdict line"
+
+
+def test_html_is_a_whole_email_document_that_gmail_will_not_clip():
+    """The HTML part is a full document with an inbox preview line, the day's sections,
+    and stays well under Gmail's ~102 KB clipping limit on a full 38-person day."""
+    rec = _record(
+        verdict="bearish", flow_ratio=-0.0328, net_flow_usd=-317_571.0, heads_sell=11, heads_hold=23, heads_buy=4,
+        payload={**_record().payload,
+                 "cohort_flows": [{"archetype": "fomo_trader", "n": 9, "buys": 3, "sells": 6, "holds": 0,
+                                   "buy_usd": 1_994.0, "sell_usd": 132_150.0, "net_usd": -130_156.0}] * 6,
+                 "subtype_cohort_flows": [{"subtype": "dca_saver", "n": 2, "buys": 0, "sells": 0, "holds": 2,
+                                           "buy_usd": 0.0, "sell_usd": 0.0, "net_usd": 0.0}] * 21,
+                 "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Cutting <light>."}] * 3},
+    )
+    html = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec).html
+    assert html.startswith("<!doctype html>") and html.endswith("</html>")
+    assert "BEARISH · buy/sell/hold 4/11/23" in html.split("</title>")[1][:2000], "the inbox preview line"
+    for section in ("Who moved the money", "Net flow by sub-type", "Payoff matrix", "What they said", "Analyst note", "Details"):
+        assert section in html
+    assert "No net flow: dca saver 2" in html and "Cutting &lt;light&gt;." in html
+    assert len(html.encode("utf-8")) < 90_000
+    empty = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "failed"}, None).html
+    assert "Something failed." in empty and "Who moved the money" not in empty
