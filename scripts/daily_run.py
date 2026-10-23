@@ -44,7 +44,7 @@ import logging
 import os
 import sys
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 # Allow `python scripts/daily_run.py` from any working directory.
@@ -365,8 +365,17 @@ async def mail_results(
                 audit = max(mine_audits, key=lambda a: a.computed_at) if mine_audits else None
             except Exception as exc:  # noqa: BLE001
                 logger.warning("daily_mail could not load the run audit for %s: %r", symbol, exc)
+        day_records, history = None, None
+        if record is not None:
+            try:   # every person's dot and the last 14 verdicts; without them the HTML is simpler, never missing
+                day_records = await store.fetch_persona_days(record.run_id)
+                recent = await store.fetch_crowd_runs(population_id, symbol, target_date - timedelta(days=20), target_date)
+                latest = {r.simulation_date: r for r in sorted(recent, key=lambda r: r.generated_at)}
+                history = [latest[d] for d in sorted(latest)][-14:]
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("daily_mail could not load the people or the history for %s: %r", symbol, exc)
         try:
-            content = compose_daily_mail(target_date, symbol, mine, record, audit)
+            content = compose_daily_mail(target_date, symbol, mine, record, audit, day_records=day_records, history=history)
         except Exception as exc:  # noqa: BLE001
             logger.error("daily_mail compose FAILED for %s: %r", symbol, exc)
             continue

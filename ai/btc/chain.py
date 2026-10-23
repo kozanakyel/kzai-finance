@@ -512,7 +512,7 @@ def build_analyst_payload(
             "buy_usd": record.buy_usd, "sell_usd": record.sell_usd,
             "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
             "crowd_equity_usd": record.crowd_equity_usd, "flow_ratio": record.flow_ratio,
-            "activity_ratio": record.activity_ratio, "heads_buy": record.heads_buy,
+            "activity_ratio": record.activity_ratio, "heads_total": record.n_personas, "heads_buy": record.heads_buy,
             "heads_sell": record.heads_sell, "heads_hold": record.heads_hold, "heads_asleep": record.heads_asleep,
             "headcount_herding": record.headcount_herding, "capital_herding": record.capital_herding,
             "verdict": record.verdict, "verdict_margin": record.verdict_margin,
