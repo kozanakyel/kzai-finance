@@ -4,7 +4,7 @@
 - `core/` — domain models, interfaces, enums, exceptions, settings, and `core/analytics` (stylized-facts statistics). No external deps beyond pydantic.
 - `infra/` — DB persistence, LLM adapters, external APIs (Binance/yfinance/CCXT/Tavily/BrightData), report renderers, price providers.
 - `ai/` — agents (orchestrators), chains (pipelines), LLM services, ML pipeline, prompts, simulation engine.
-- `tests/` — async pytest coverage with cost-tiered fixtures (see `tests/AGENTS.md`).
+- `tests/` — async pytest coverage with cost-tiered fixtures.
 - `docs/` — `ARCHITECTURE.md`, `CLOUD_SESSIONS.md`, numbered step-plans under `docs/plans/` (`NNN-kebab-title.md`, opening with a `**Status:**` line), research notes under `docs/notes/`, and the post-mortem papers under `docs/paper/` (v1 at the top level, v2 in `docs/paper/v2/`).
 
 ## Layer Dependency Direction
@@ -59,12 +59,5 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sy
 
 ## Cloud Sessions (Claude Code on the web)
 The container has HTTPS egress only: no TCP to Supabase. Tests and alembic run against the local PostgreSQL on port 5433 that `.claude/hooks/session-start.sh` starts; production data is read through the Supabase MCP / Management API; production migrations go through `scripts/alembic_via_https.py` (alembic offline SQL over HTTPS). Binance is geo-blocked from the container. Details, the verified API table and the setup-script split: `docs/CLOUD_SESSIONS.md`.
-
-## Sub-module AGENTS.md Files
-- `core/AGENTS.md` — domain model rules and layering
-- `infra/AGENTS.md` (+ `infra/db`, `infra/services`, `infra/services/providers`, `infra/llm`)
-- `ai/AGENTS.md` (+ `ai/agents`, `ai/agents/simulation`, `ai/chains`, `ai/evaluation`, `ai/prompts`, `ai/services/simulation`, `ai/schemas/simulation`)
-- `api/AGENTS.md` — the read-only API: async only, one bearer key, serves `api/queries.py`
-- `tests/AGENTS.md` — cost tiers and mock policy
 
 *For informational purposes only. Not financial advice.*

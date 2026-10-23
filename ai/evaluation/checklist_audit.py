@@ -17,7 +17,7 @@ BOUGHT") are the only places the model must read. They are evaluated both ways:
 ``rule_*`` reads them as false, ``alt_*`` as true, and a model answer equal to either
 counts as a match.
 
-Pure: no DB, no LLM, no I/O (``ai/evaluation/AGENTS.md``).
+Pure: no DB, no LLM, no I/O.
 """
 from __future__ import annotations
 
