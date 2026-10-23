@@ -153,24 +153,66 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
     assert without.subject == with_audit.subject, "the audit never changes the verdict line"
 
 
-def test_html_is_a_whole_email_document_that_gmail_will_not_clip():
-    """The HTML part is a full document with an inbox preview line, the day's sections,
-    and stays well under Gmail's ~102 KB clipping limit on a full 38-person day."""
-    rec = _record(
-        verdict="bearish", flow_ratio=-0.0328, net_flow_usd=-317_571.0, heads_sell=11, heads_hold=23, heads_buy=4,
-        payload={**_record().payload,
-                 "cohort_flows": [{"archetype": "fomo_trader", "n": 9, "buys": 3, "sells": 6, "holds": 0,
-                                   "buy_usd": 1_994.0, "sell_usd": 132_150.0, "net_usd": -130_156.0}] * 6,
-                 "subtype_cohort_flows": [{"subtype": "dca_saver", "n": 2, "buys": 0, "sells": 0, "holds": 2,
-                                           "buy_usd": 0.0, "sell_usd": 0.0, "net_usd": 0.0}] * 21,
-                 "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Cutting <light>."}] * 3},
+def _day(code: str, archetype: str, side: str, source: str = "decision", asleep: bool = False):
+    from uuid import uuid4
+
+    from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+
+    state = PersonaState(cash_usd=100.0, btc_units=0.0)
+    return PersonaDayRecord(
+        run_id=uuid4(), population_id="btc-v2", persona_code=code, symbol="BTCUSDT", simulation_date=DAY, archetype=archetype,
+        model="anthropic:claude-haiku-5-5", state_before=state, state_after=state,
+        decision=PersonaDecision(action=OrderSide(side), order_source=source, asleep=asleep, trigger="stop_loss" if source == "reflex" else "none"),
+        order=PersonaOrder(side=OrderSide(side), price=76_875.0),
     )
-    html = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec).html
+
+
+def _full_day(**over) -> CrowdRunRecord:
+    payload = {**_record().payload,
+               "cohort_flows": [{"archetype": "fomo_trader", "n": 9, "buys": 3, "sells": 6, "holds": 0,
+                                 "buy_usd": 1_994.0, "sell_usd": 132_150.0, "net_usd": -130_156.0}] * 6,
+               "subtype_cohort_flows": [{"subtype": "dca_saver", "n": 2, "buys": 0, "sells": 0, "holds": 2,
+                                         "buy_usd": 0.0, "sell_usd": 0.0, "net_usd": 0.0}] * 21,
+               "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Cutting <light>."}] * 3,
+               "reflex_fills": [{"code": "WHALE-01", "name": "stop_loss", "source": "reflex", "side": "SELL", "usd": -78_672.0}],
+               "belief": {"heads_bullish": 3, "heads_bearish": 27, "heads_unclear": 1, "heads_no_read": 7}}
+    base = dict(verdict="bearish", flow_ratio=-0.0328, net_flow_usd=-317_571.0, heads_sell=11, heads_hold=23, heads_buy=4,
+                heads_asleep=4, n_personas=38, payload=payload)
+    base.update(over)
+    return _record(**base)
+
+
+def test_html_leads_with_the_crowd_not_a_signal():
+    """The headline is a sentence about people, built from the numbers; the verdict is a strip
+    under every person's dot; the money's history and the payoff matrix follow."""
+    rec = _full_day()
+    payload = rec.payload | {"market": {**rec.payload["market"], "price_change_24h_pct": -3.33}}
+    rec = rec.model_copy(update={"payload": payload})
+    days = [_day("CAUT-01", "cautious_investor", "HOLD"), _day("CAUT-02", "cautious_investor", "HOLD", asleep=True),
+            _day("WHALE-01", "whale_accumulator", "SELL", source="reflex"), _day("FOMO-03", "fomo_trader", "SELL")]
+    history = [rec.model_copy(update={"simulation_date": date(2026, 9, d), "verdict": v})
+               for d, v in ((16, "bullish"), (17, "neutral"), (18, "bearish"))]
+    html = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec, day_records=days, history=history).html
+    assert "11 of 38 sold into a 3.3% drop. 4 bought." in html
+    assert "19 held, 4 did not look, 1 stop fired with no one deciding. 27 of the 31 who gave a read called the day bearish." in html
+    assert 'title="WHALE-01 · stop loss"' in html and 'title="CAUT-02 · did not look"' in html and "a standing order acted" in html
+    assert "WHAT THEIR MONEY SAID" in html and "bearish · net seller -3.28% of equity" in html
+    assert "The last 3 closes" in html and "FOMO-03" in html and "Fomo trader" in html
+    for section in ("Who moved the money", "If the price moves", "What they said", "ANALYST NOTE · MARKET MAKER", "Details", "WATCH TOMORROW"):
+        assert section in html, section
+
+
+def test_html_is_a_whole_email_document_that_gmail_will_not_clip():
+    """A full document with an inbox preview line, well under Gmail's ~102 KB clipping limit on
+    a full 38-person day, and a readable alert when no run was stored."""
+    rec = _full_day()
+    days = [_day(f"FOMO-{i:02d}", "fomo_trader", "SELL") for i in range(38)]
+    html = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec, day_records=days, history=[rec] * 14).html
     assert html.startswith("<!doctype html>") and html.endswith("</html>")
     assert "BEARISH · buy/sell/hold 4/11/23" in html.split("</title>")[1][:2000], "the inbox preview line"
-    for section in ("Who moved the money", "Net flow by sub-type", "Payoff matrix", "What they said", "Analyst note", "Details"):
-        assert section in html
     assert "No net flow: dca saver 2" in html and "Cutting &lt;light&gt;." in html
     assert len(html.encode("utf-8")) < 90_000
+    no_days = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec).html
+    assert "a standing order acted" not in no_days and "closes" not in no_days, "falls back to cohort counts, no strip"
     empty = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "failed"}, None).html
-    assert "Something failed." in empty and "Who moved the money" not in empty
+    assert "Something failed." in empty and "Who moved the money" not in empty and "✕ crowd failed" in empty
