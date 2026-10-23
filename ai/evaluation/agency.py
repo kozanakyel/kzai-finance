@@ -26,7 +26,7 @@ from typing import Iterable, Optional
 
 from pydantic import BaseModel, Field
 
-from core.domain.crowd import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaDayRecord
+from core.btc.models import JUDGEMENT_TRIGGER, CrowdRunAudit, OrderSide, PersonaDayRecord
 from core.domain.entities import DailyPrice
 
 GATES = {

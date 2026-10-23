@@ -6,7 +6,8 @@ from datetime import date
 from typing import Iterable
 from uuid import UUID
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, Persona, PersonaBelief, PersonaDayRecord, PersonaMessage, PersonaToolCall
+from core.btc.models import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
+from core.society.models import PersonaBelief, PersonaMessage
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment
 from core.domain.simulation_record import SimulationRunRecord
 

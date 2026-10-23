@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from ai.config.ai_settings import LLMModelServiceConfig
-from ai.schemas.crypto.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from ai.services.crypto.newspaper_digest_service import NewspaperDigestService
+from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
+from ai.btc.news.newspaper_digest_service import NewspaperDigestService
 from core.exceptions.errors import ExternalAPIError
 from core.llm import IChatCompletionModel
 

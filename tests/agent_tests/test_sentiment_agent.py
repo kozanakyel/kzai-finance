@@ -26,8 +26,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from ai.agents.sentiment_agent import SentimentAgent
-from ai.schemas.crypto.sentiment_response import SentimentResponse
+from ai.btc.news.sentiment_agent import SentimentAgent
+from ai.btc.news.sentiment_response import SentimentResponse
 from core.domain.entities import DailySentiment, NewsItem
 
 logger = logging.getLogger(__name__)

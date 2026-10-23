@@ -5,7 +5,7 @@ import json
 import pytest
 import pytest_asyncio
 
-from ai.services.crypto.sentiment_llm_service import SentimentLLMService
+from ai.btc.news.sentiment_llm_service import SentimentLLMService
 from core.config.settings import settings
 
 
@@ -30,7 +30,7 @@ async def live_sentiment_llm_service():
 async def test_sentiment_llm_service_returns_sentiment_response(
     live_sentiment_llm_service: SentimentLLMService,
 ):
-    from ai.schemas.crypto.sentiment_response import SentimentResponse
+    from ai.btc.news.sentiment_response import SentimentResponse
     from pydantic import BaseModel
 
     svc = live_sentiment_llm_service
@@ -49,6 +49,6 @@ async def test_sentiment_llm_service_returns_sentiment_response(
 @pytest.mark.asyncio
 async def test_sentiment_llm_service_uses_prompt_constants():
     from ai.config.ai_settings import AI_SETTINGS
-    from ai.prompts.crypto.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
+    from ai.btc.news.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
 
     assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == NEWSPAPER_SENTIMENT_SYSTEM_PROMPT

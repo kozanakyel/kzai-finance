@@ -9,8 +9,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from core.crowd import apply_order, initial_state, mark_to_market, personal_spec
-from core.domain.crowd import ArchetypeSpec, OrderSide, Persona, PersonaDecision
+from core.btc import apply_order, initial_state, mark_to_market, personal_spec
+from core.btc.models import ArchetypeSpec, OrderSide, Persona, PersonaDecision
 
 SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
 D0 = date(2026, 9, 1)
@@ -161,7 +161,7 @@ def test_personal_spec_only_tightens_the_buy_cap() -> None:
 def test_order_capacity_says_who_can_place_an_order_at_all() -> None:
     """Plan 019 stage 0: eight FOMO traders held under $6 on 2026-09-30 and could
     decide BUY every day without being able to buy."""
-    from core.crowd import order_capacity
+    from core.btc import order_capacity
 
     broke = initial_state(_persona(5.0, 0.0), 50_000)
     assert order_capacity(broke, SPEC, 50_000) == (False, False)

@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
-from core.domain.crowd import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
+from core.btc.models import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
 from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
 
 pytestmark = pytest.mark.free

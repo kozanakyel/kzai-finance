@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from ai.schemas.crypto.newspaper_response import NewspaperResult, SourceResult
+from ai.btc.news.newspaper_response import NewspaperResult, SourceResult
 
 logger = logging.getLogger(__name__)
 

@@ -21,8 +21,8 @@ from ai.evaluation.checklist_audit import (
     checklist_outcome,
     rule_version_for,
 )
-from ai.prompts.simulation.persona_prompts import PERSONA_SYSTEM_PROMPTS
-from core.domain.crowd import OrderSide
+from ai.btc.checklist_prompts import PERSONA_SYSTEM_PROMPTS
+from core.btc.models import OrderSide
 
 BUY, SELL, HOLD = OrderSide.BUY, OrderSide.SELL, OrderSide.HOLD
 

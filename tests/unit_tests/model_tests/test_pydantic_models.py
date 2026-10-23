@@ -29,7 +29,7 @@ def test_prediction_result_is_pydantic():
 
 
 def test_sentiment_response_is_pydantic():
-    from ai.schemas.crypto.sentiment_response import SentimentResponse
+    from ai.btc.news.sentiment_response import SentimentResponse
 
     assert issubclass(SentimentResponse, BaseModel)
     s = SentimentResponse(

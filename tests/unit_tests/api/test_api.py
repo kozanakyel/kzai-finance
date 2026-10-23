@@ -13,11 +13,10 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from api import deps as api_deps
-from api import main as api_main
+from api import deps as api_deps, main as api_main
 from api.main import create_app
 from core.config import settings as settings_module
-from core.domain.crowd import (
+from core.btc.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
@@ -136,7 +135,7 @@ class FakeStore:
 
     # Plan 019 stage 5–7: words and beliefs; a store without them is tolerated by the loaders.
     async def fetch_persona_messages(self, population_id, symbol, start, end):
-        from core.domain.crowd import PersonaMessage
+        from core.society.models import PersonaMessage
         if population_id == POP and start <= D2 <= end:
             return [PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
                                    sender="A-01", kind="post", text="Adding <here>."),
@@ -148,7 +147,7 @@ class FakeStore:
         return [c for c in self.tool_calls if population_id == POP and c.simulation_date == day]
 
     async def fetch_latest_persona_beliefs(self, population_id, symbol):
-        from core.domain.crowd import PersonaBelief
+        from core.society.models import PersonaBelief
         if population_id != POP:
             return {}
         return {"A-01": [PersonaBelief(run_id=self.r2.run_id, population_id=POP, persona_code="A-01", symbol=SYM,
@@ -288,7 +287,7 @@ def test_api_imports_no_streamlit_or_model_clients():
 
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
-        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.chains", "ai.agents", "infra.llm", "openai", "groq"))], lines
+        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.btc.chain", "ai.btc.agent", "ai.btc.news", "_service", "infra.llm", "openai", "groq"))], lines
 
 
 def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):

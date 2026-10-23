@@ -24,8 +24,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import ai.chains.crowd_simulation_chain as chain  # noqa: E402
-from ai.config.crowd_config import DEFAULT_POPULATION_ID  # noqa: E402
+import ai.btc.chain as chain  # noqa: E402
+from ai.btc.config import DEFAULT_POPULATION_ID  # noqa: E402
 from ai.evaluation.agency import build_report  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 
