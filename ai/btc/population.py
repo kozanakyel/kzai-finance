@@ -49,6 +49,38 @@ def list_subtypes(root: Path = PERSONAS_ROOT) -> dict[str, list[str]]:
 
 # ── homes ─────────────────────────────────────────────────────────────────────
 
+# Keys a ``persona.yaml`` may nest under ``arena: {btc: {...}}`` (plan 020 stage A).
+ARENA_KEY = "btc"
+ARENA_FIELDS: tuple[str, ...] = ("wallet", "reads", "sees_whale_alert", "sees_retail_chatter", "reflexes", "sizes")
+
+
+def hoist_arena(raw: dict) -> dict:
+    """Return the flat ``PersonaSpec`` dict for either yaml shape (plan 020 stage A).
+
+    The BTC stake may sit at the top level (every folder today) or under
+    ``arena: {btc: {...}}``; the nested keys are lifted to the top level. A key given in
+    both places, or a nested key outside ``ARENA_FIELDS``, is a ``ValueError``. Pure: the
+    input dict is not modified.
+    """
+    if "arena" not in raw:
+        return raw
+    flat = {k: v for k, v in raw.items() if k != "arena"}
+    arena = raw["arena"] or {}
+    if not isinstance(arena, dict):
+        raise ValueError("arena must be a mapping of arena name -> block")
+    block = arena.get(ARENA_KEY) or {}
+    if not isinstance(block, dict):
+        raise ValueError(f"arena.{ARENA_KEY} must be a mapping")
+    unknown = sorted(k for k in block if k not in ARENA_FIELDS)
+    if unknown:
+        raise ValueError(f"arena.{ARENA_KEY} holds keys outside the stake: {unknown}")
+    for key, value in block.items():
+        if key in flat:
+            raise ValueError(f"{key!r} is given both at the top level and under arena.{ARENA_KEY}")
+        flat[key] = value
+    return flat
+
+
 def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> PersonaHome:
     """Read and validate one folder. Raises on a missing or invalid ``persona.yaml``."""
     folder = population_dir(population_id, root) / code
@@ -56,7 +88,11 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
     if not yaml_path.exists():
         raise FileNotFoundError(f"no persona.yaml at {yaml_path}")
     raw = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
-    spec = PersonaSpec.model_validate(raw)
+    try:
+        flat = hoist_arena(raw)
+    except ValueError as exc:
+        raise ValueError(f"{yaml_path}: {exc}") from exc
+    spec = PersonaSpec.model_validate(flat)
     if spec.code != code:
         raise ValueError(f"{yaml_path}: code {spec.code!r} does not match folder {code!r}")
     card = read_text(folder / "card.md")
@@ -185,9 +221,12 @@ async def sync_population(
 
 
 __all__ = [
+    "ARENA_FIELDS",
+    "ARENA_KEY",
     "BLOCK_KEYS",
     "SyncReport",
     "diff_homes",
+    "hoist_arena",
     "home_to_persona",
     "list_subtypes",
     "load_archetype_base",

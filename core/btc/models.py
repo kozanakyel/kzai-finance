@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
-from core.society.models import DirectMessage, Evidence
+from core.society.models import DirectMessage, Evidence, Person
 
 
 class OrderSide(str, Enum):
@@ -49,33 +49,21 @@ class ArchetypeSpec(BaseModel):
     chase_pct: float = Field(ge=0.0, le=100.0, default=0.0)
 
 
-class Persona(BaseModel):
-    """One person in the population. Generated once, persisted, reused every day."""
+class Persona(Person):
+    """One person in the population. Generated once, persisted, reused every day.
 
-    population_id: str
-    persona_code: str            # "FOMO-03", "WHALE-01"
+    ``Person`` (``core/society``) is who they are; this adds the BTC stake (plan 020
+    stage A): the symbol, the archetype, what they read and the opening wallet.
+    """
+
     symbol: str
     archetype: str               # FinancialPersonalityType.value
-    model_provider: str          # "openai" | "anthropic" ("groq" in historical rows)
-    model: str
-    reasoning_effort: Optional[str] = None
-    traits: dict = Field(default_factory=dict)
     # section -> "full" | "headlines". Sections absent here are not seen at all.
     reads: dict[str, str] = Field(default_factory=dict)
     sees_whale_alert: bool = True
     sees_retail_chatter: bool = False
     initial_cash_usd: float = Field(ge=0.0)
     initial_btc_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    # Plan 019 stage 1: the person's home folder. None for a population minted from
-    # the RNG stream before folders existed; the folder is the source once synced.
-    subtype: Optional[str] = None
-    home_path: Optional[str] = None
-    card_hash: Optional[str] = None
-
-    @property
-    def model_key(self) -> str:
-        return f"{self.model_provider}:{self.model}"
 
 
 class StandingOrder(BaseModel):

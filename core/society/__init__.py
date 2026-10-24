@@ -7,19 +7,23 @@ Dependencies run one way: ``core/btc`` imports ``core/society``, never the rever
 """
 from __future__ import annotations
 
+from core.society.aggregate import BeliefRow, belief_balance
 from core.society.attention import attention_from_traits, look_probability, looks_today
 from core.society.memory import beliefs_grounded
 from core.society.messages import build_feed, group_members, messages_from_decision, social_from_traits, top_posts
-from core.society.models import Attention, DirectMessage, Evidence, PersonaBelief, PersonaMessage, Social
+from core.society.models import Attention, DirectMessage, Evidence, Person, PersonaBelief, PersonaMessage, Social
 
 __all__ = [
     "Attention",
+    "BeliefRow",
     "DirectMessage",
     "Evidence",
+    "Person",
     "PersonaBelief",
     "PersonaMessage",
     "Social",
     "attention_from_traits",
+    "belief_balance",
     "beliefs_grounded",
     "build_feed",
     "group_members",

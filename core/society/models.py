@@ -14,6 +14,32 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, Field
 
 
+class Person(BaseModel):
+    """One person in a population, without a stake (plan 020 stage A).
+
+    What every arena needs: who they are, which model speaks for them and where their
+    home folder is. An arena subclasses it with its stake (``core.btc.models.Persona``
+    adds the symbol, the wallet and what they read).
+    """
+
+    population_id: str
+    persona_code: str            # "FOMO-03", "WHALE-01"
+    model_provider: str          # "openai" | "anthropic" ("groq" in historical rows)
+    model: str
+    reasoning_effort: Optional[str] = None
+    traits: dict = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    # Plan 019 stage 1: the person's home folder. None for a population minted from
+    # the RNG stream before folders existed; the folder is the source once synced.
+    subtype: Optional[str] = None
+    home_path: Optional[str] = None
+    card_hash: Optional[str] = None
+
+    @property
+    def model_key(self) -> str:
+        return f"{self.model_provider}:{self.model}"
+
+
 class Social(BaseModel):
     """Who this person reads, talks to and sits with (stage 5)."""
 

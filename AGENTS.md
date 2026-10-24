@@ -18,12 +18,13 @@ This is the single non-negotiable structural invariant. `core/` never imports fr
 ## Society and arena
 ```text
 core/society/  people: ties, attention draw, words, memory           (pure, no money)
+               + Person (no stake), aggregate.py: belief roll-up (plan 020)
 core/btc/      the BTC arena: wallets, ledger, reflexes, verdict     -> core/society
 ai/society/    folders, prompt stack, number grounding, talk/reflect -> core/society
 ai/btc/        the daily chain, decide, tools, population rows, note -> core/* + ai/society
 ai/btc/news/   prices, the daily newspaper, sentiment                -> core/* + infra
 ```
-The society layer never imports an arena. An arena gives people a stake, says what alarms them (`core/btc/attention.py`) and turns their decisions into ledgered orders. The `personas` table and `persona.yaml` still carry BTC fields (wallet, archetype, reads), so `Persona` and `PersonaSpec` live in `core/btc`.
+The society layer never imports an arena. An arena gives people a stake, says what alarms them (`core/btc/attention.py`) and turns their decisions into ledgered orders. `Persona` (`core/btc`) extends `Person` with the BTC stake (symbol, archetype, reads, wallet); `PersonaSpec` stays in `core/btc`, and `persona.yaml` may nest that stake under `arena: btc:`. `core/btc/aggregate.py::belief_balance` passes equity and cash to `core/society/aggregate.py::belief_balance`.
 
 ## The Product (since plan 015)
 - **Inputs:** prices → the daily multi-source **newspaper** (`NewspaperAgent` → distilled digest, persisted in `daily_newspapers`, created forward-only by the daily cron for the day that just closed — the run is at 03:17 Istanbul, after the 00:00 UTC daily close, `core/btc/calendar.py` — and read-only everywhere else) → sentiment.

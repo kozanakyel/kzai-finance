@@ -39,6 +39,7 @@ ai/btc/news/   prices, the daily newspaper, sentiment           -> core/* + infr
 The society layer never imports the arena. The `personas` table and `persona.yaml`
 still carry BTC fields (wallet, archetype, reads), so `Persona` and `PersonaSpec`
 live in `core/btc`; the split moved code only — no table, column or population changed.
+Since plan 020 stage A a person without a stake is `core/society`'s `Person` (`Persona` extends it with the BTC stake) and the belief roll-up is `core/society/aggregate.py::belief_balance`, which the BTC arena feeds with equity and cash; no stored number changed.
 
 ---
 

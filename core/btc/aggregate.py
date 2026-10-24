@@ -15,6 +15,8 @@ from core.btc.models import (
     PersonaOrder,
     PersonaState,
 )
+from core.society.aggregate import BeliefRow
+from core.society.aggregate import belief_balance as society_belief_balance
 
 DEFAULT_VERDICT_MARGIN = 0.01        # 1% of crowd equity moved net = a direction
 DEFAULT_IMPACT_COEFFICIENT = 0.5     # 1% of equity net flow ~ 0.5% price move (disclosed model)
@@ -96,35 +98,25 @@ def belief_balance(
     demand is the equity of bulls who cannot buy and the cash of bears who cannot
     sell: belief the ledger could not turn into an order. Nothing here enters the
     verdict.
+
+    Since plan 020 stage A this is the BTC stake passed to the society roll-up
+    (``core/society/aggregate.py::belief_balance``): weight and blocked-for amount are
+    equity, blocked-against amount is cash. Every row carries them, so pent-up is 0.0
+    (not None) whenever somebody read.
     """
-    heads = {"bullish": 0, "bearish": 0, "unclear": 0, "none": 0}
-    equity_bull = equity_bear = equity_read = 0.0
-    pent_buy = pent_sell = 0.0
-    for read, state, can_buy, can_sell in rows:
-        key = read if read in ("bullish", "bearish", "unclear") else "none"
-        heads[key] += 1
-        if key == "none":
-            continue
-        equity_read += state.equity_usd
-        if key == "bullish":
-            equity_bull += state.equity_usd
-            if not can_buy:
-                pent_buy += state.equity_usd
-        elif key == "bearish":
-            equity_bear += state.equity_usd
-            if not can_sell:
-                pent_sell += state.cash_usd
-    n_read = heads["bullish"] + heads["bearish"] + heads["unclear"]
-    return {
-        "heads_bullish": heads["bullish"],
-        "heads_bearish": heads["bearish"],
-        "heads_unclear": heads["unclear"],
-        "heads_no_read": heads["none"],
-        "belief_balance_heads": round((heads["bullish"] - heads["bearish"]) / n_read, 4) if n_read else None,
-        "belief_balance": round((equity_bull - equity_bear) / equity_read, 4) if equity_read > 0 else None,
-        "pent_up_buy_usd": round(pent_buy, 2) if n_read else None,
-        "pent_up_sell_usd": round(pent_sell, 2) if n_read else None,
-    }
+    return society_belief_balance(
+        [
+            BeliefRow(
+                read=read,
+                weight=state.equity_usd,
+                can_act_for=can_buy,
+                can_act_against=can_sell,
+                blocked_for_amount=state.equity_usd,
+                blocked_against_amount=state.cash_usd,
+            )
+            for read, state, can_buy, can_sell in rows
+        ]
+    )
 
 
 def verdict_from_flow(flow_ratio: float, margin: float = DEFAULT_VERDICT_MARGIN) -> str:
