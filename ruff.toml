@@ -1,0 +1,3 @@
+# Production runs Python 3.11 (Dockerfile, .github/workflows/daily-crowd.yml): syntax newer
+# than that, e.g. reusing the outer quote inside an f-string (3.12+), is flagged by `ruff check`.
+target-version = "py311"

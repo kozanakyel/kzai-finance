@@ -94,6 +94,8 @@ def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> No
     assert p["flows"]["flow_multiple"] == pytest.approx(5.0), "0.05 flow ratio over a 0.01 margin"
     assert p["notable_journals"][0]["code"] == "FOMO-01", "people who acted come first"
     assert p["market_maker"]["equity_change_usd"] == pytest.approx(1.0 - 1.0)
+    assert p["market_maker"]["inventory_change_btc"] == pytest.approx(-0.02 - prev.market_maker.inventory_btc), "the book's side today, precomputed"
+    assert p["flows"]["heads_total"] == run.n_personas
     assert "Second sentence" not in str(p)
 
 
