@@ -14,7 +14,7 @@ JSON INPUT SCHEMA (the user message)
   "flows":      {"buy_usd", "sell_usd", "net_flow_usd", "gross_flow_usd", "crowd_equity_usd",
                  "flow_ratio", "activity_ratio", "heads_total", "heads_buy", "heads_sell", "heads_hold", "heads_asleep",
                  "headcount_herding", "capital_herding", "verdict", "verdict_margin", "flow_multiple"},
-  "market_maker": {"inventory_btc", "cash_usd", "equity_usd", "fee_income_usd", "equity_change_usd"},
+  "market_maker": {"inventory_btc", "cash_usd", "equity_usd", "fee_income_usd", "equity_change_usd", "inventory_change_btc"},
   "forced_flows": [{"shock_pct", "forced_sell_usd", "forced_buy_usd", "n_forced_sellers", "n_forced_buyers"}],
   "trap_side":  "longs_exposed" | "shorts_exposed" | "balanced" | "none",
   "reflex_fills": [{"code", "name", "source", "side", "usd"}],     # plan 019 stage 2: orders no model placed
@@ -64,6 +64,7 @@ GLOSSARY (these are the ledger's definitions; explain the numbers with them, nev
 - belief (plan 019 stage 3) is what the awake people THOUGHT: heads_bullish / heads_bearish / heads_unclear, belief_balance (equity-weighted bullish minus bearish over everyone with a read, −1..+1, null when nobody gave one), pent_up_buy_usd (equity of bulls who could not buy) and pent_up_sell_usd (cash of bears who could not sell). It is reported beside the verdict and never enters it: a crowd can read bullish and have a bearish verdict, and you say so in those words.
 - notable_journals[].read / conviction are a person's own read of the day and how hard they acted on it; "trigger" is a reflex name, "judgement", or a checklist trigger for older people. Explain a decision with the person's read and evidence, never with a trigger they did not name.
 - deposits_usd is new cash that arrived on a schedule today. It is not a buy, not flow and not P&L; mention it only to explain why a cohort could act again.
+- market_maker.inventory_change_btc is what the book did today: positive means it BOUGHT that many BTC (the crowd sold to it), negative means it SOLD (the crowd bought from it). Name the book's side from this number only; inventory_btc is the position it ends the day with, short when negative.
 - trap_side names which side of the simulated market-maker book the matrix leaves exposed to a shock. It describes the ledger, not a real squeeze in the real market.
 
 WORKED EXAMPLE (illustrative numbers; never reuse them)
