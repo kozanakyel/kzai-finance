@@ -10,6 +10,7 @@ import pytest
 from ai.btc.agent import PersonaAgent
 from ai.btc.config import MODEL_POOL_ORDER, ARCHETYPE_SPECS
 from ai.btc.population_builder import build_population
+from ai.config.ai_settings import AI_SETTINGS
 from core.btc import apply_order, initial_state
 from core.btc.models import OrderSide
 from datetime import date
@@ -21,7 +22,21 @@ def _safe(text: str) -> str:
     return str(text).encode("ascii", "replace").decode()
 
 
-@pytest.mark.parametrize("model_key", MODEL_POOL_ORDER)
+def _live_pool() -> list[str]:
+    """The pool minus providers that are gone (groq since 2026-10-08). ``MODEL_POOL_ORDER``
+    keeps them so ``btc-v1`` still equals what ``build_population`` mints; a row naming
+    one is a flagged HOLD in the chain, not a call, so there is nothing live to test."""
+    live = []
+    for key in MODEL_POOL_ORDER:
+        try:
+            AI_SETTINGS.persona_config(key)
+        except ValueError:
+            continue
+        live.append(key)
+    return live
+
+
+@pytest.mark.parametrize("model_key", _live_pool())
 async def test_each_pool_model_answers_the_persona_contract(model_key: str) -> None:
     pop = build_population("live-test", "BTCUSDT")
     persona = next(p for p in pop if p.model_key == model_key)
