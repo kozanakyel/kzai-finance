@@ -194,7 +194,7 @@ def test_html_leads_with_the_crowd_not_a_signal():
                for d, v in ((16, "bullish"), (17, "neutral"), (18, "bearish"))]
     html = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, rec, day_records=days, history=history).html
     assert "11 of 38 sold into a 3.3% drop. 4 bought." in html
-    assert "19 held, 4 did not look, 1 stop fired with no one deciding. 27 of the 31 who gave a read called the day bearish." in html
+    assert "19 held, 4 did not look, 1 standing order fired with no one deciding. 27 of the 31 who gave a read called the day bearish." in html
     assert 'title="WHALE-01 · stop loss"' in html and 'title="CAUT-02 · did not look"' in html and "a standing order acted" in html
     assert "WHAT THEIR MONEY SAID" in html and "bearish · net seller -3.28% of equity" in html
     assert "The last 3 closes" in html and "FOMO-03" in html and "Fomo trader" in html
