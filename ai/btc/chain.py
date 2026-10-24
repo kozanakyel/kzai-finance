@@ -530,6 +530,11 @@ def build_analyst_payload(
             "equity_change_usd": round(
                 record.market_maker.equity_usd - (previous.market_maker.equity_usd if previous else 0.0), 2
             ),
+            # The side the book took today, precomputed (2026-10-24): left to infer it, the
+            # analyst wrote "the book bought nothing" on a day the crowd sold and the book bought.
+            "inventory_change_btc": round(
+                record.market_maker.inventory_btc - (previous.market_maker.inventory_btc if previous else 0.0), 6
+            ),
         },
         "forced_flows": [f.model_dump(mode="json") for f in record.forced_flows],
         "trap_side": record.trap_side,

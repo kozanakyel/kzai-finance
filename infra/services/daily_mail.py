@@ -269,7 +269,8 @@ def _dot(color: str | None, title: str, auto: bool = False) -> str:
         return (f'<span title="{_e(title)}" style="display:inline-block;width:10px;height:10px;border-radius:7px;'
                 'border:2px solid #cbd5e1;margin:0 5px 5px 0"></span>')
     ring = f"box-shadow:0 0 0 2px {_CARD},0 0 0 4px {_INK};margin:0 8px 5px 3px" if auto else "margin:0 5px 5px 0"
-    return (f'<span{' class="kz-ring"' if auto else ""} title="{_e(title)}" style="display:inline-block;width:14px;height:14px;'
+    cls = ' class="kz-ring"' if auto else ""
+    return (f'<span{cls} title="{_e(title)}" style="display:inline-block;width:14px;height:14px;'
             f'border-radius:7px;background:{color};{ring}"></span>')
 
 
