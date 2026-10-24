@@ -331,9 +331,10 @@ def _crowd_sentence(record: CrowdRunRecord, change_24h: float | None) -> tuple[s
     else:
         head = f"{record.heads_buy} of {n} bought into {move}. {record.heads_sell} sold."
     bits = [f"{awake_hold} held"] + ([f"{asleep} did not look"] if asleep else [])
-    stops = [f for f in (record.payload.get("reflex_fills") or []) if f.get("source") == "reflex"]
-    if stops:
-        bits.append(f"{_plural(len(stops), 'stop')} fired with no one deciding")
+    # stops, targets and rebalancing bands alike; scheduled DCA buys are "schedule", not counted here
+    standing = [f for f in (record.payload.get("reflex_fills") or []) if f.get("source") == "reflex"]
+    if standing:
+        bits.append(f"{_plural(len(standing), 'standing order')} fired with no one deciding")
     sub = ", ".join(bits) + "."
     belief = record.payload.get("belief") or {}
     readers = belief.get("heads_bullish", 0) + belief.get("heads_bearish", 0) + belief.get("heads_unclear", 0)
