@@ -95,14 +95,9 @@ export type RuleCheck = {
   [key: string]: unknown
 }
 
+/** Liveness only: the API process answers. It reads no database. */
 export type Health = {
   status: string
-  db_reachable: boolean
-  symbol: string
-  population: string
-  newest_day: string | null
-  n_days_stored: number
-  schema_state: { code_head: string | null; db_revision: string | null; in_sync: boolean | null }
   version: string | null
   server_time: string
 }

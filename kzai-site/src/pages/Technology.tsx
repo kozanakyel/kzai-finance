@@ -145,7 +145,7 @@ export function Technology() {
           <p className="num mt-3 text-xs leading-relaxed text-ink-faint">
             A bearer key is required for every route except /health.{' '}
             {health.status === 'ok'
-              ? `Live now: api ${health.data.version ?? 'n/a'} · schema ${health.data.schema_state.db_revision ?? 'n/a'}${health.data.schema_state.in_sync === false ? ' (out of sync)' : ''} · ${health.data.n_days_stored} days stored · newest ${health.data.newest_day ?? 'n/a'}.`
+              ? `Live now: api ${health.data.version ?? 'n/a'}.`
               : health.status === 'error'
                 ? `Status line unavailable: ${health.detail}.`
                 : 'Reading the status line…'}

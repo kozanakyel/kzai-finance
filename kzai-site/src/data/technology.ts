@@ -119,7 +119,7 @@ export type ApiEndpoint = {
 export const API_ENDPOINTS: ApiEndpoint[] = [
   {
     path: 'GET /health',
-    returns: 'status, newest day, days stored, schema state, version',
+    returns: 'status and version only; it reads no database',
     feeds: 'the footer status line',
   },
   {

@@ -11,19 +11,12 @@ import { Wordmark } from './Wordmark'
 function StatusLine() {
   const health = useApi<Health>('/health')
   if (health.status === 'ok') {
-    const h = health.data
-    return (
-      <p className="num mt-3 text-xs text-ink-faint">
-        record: {h.n_days_stored} {h.n_days_stored === 1 ? 'day' : 'days'} · newest {h.newest_day ?? 'n/a'} · api{' '}
-        {h.version ?? 'n/a'}
-        {h.db_reachable ? '' : ' · database unreachable'}
-      </p>
-    )
+    return <p className="num mt-3 text-xs text-ink-faint">api online · {health.data.version ?? 'n/a'}</p>
   }
   if (health.status === 'error') {
-    return <p className="num mt-3 text-xs text-warn">record status unavailable: {health.detail}</p>
+    return <p className="num mt-3 text-xs text-warn">api unreachable: {health.detail}</p>
   }
-  return <p className="num mt-3 text-xs text-ink-faint">record: reading status…</p>
+  return <p className="num mt-3 text-xs text-ink-faint">api: checking…</p>
 }
 
 export function Footer() {
