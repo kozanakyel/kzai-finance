@@ -184,16 +184,26 @@ def client(monkeypatch):
 AUTH = {"Authorization": f"Bearer {KEY}"}
 
 
-def test_health_is_open_and_reports_newest_day(client):
+def test_health_is_open_and_only_says_the_process_answers(client):
     r = client.get("/health")
     assert r.status_code == 200
     body = r.json()
-    assert body["status"] == "ok" and body["db_reachable"] is True
-    assert body["newest_day"] == "2026-09-18" and body["n_days_stored"] == 2
+    assert set(body) == {"status", "version", "server_time"} and body["status"] == "ok"
     assert "Cache-Control" not in r.headers
-    # Plan 019 stage 2: the default population (btc-v2) has no runs in this store, so
-    # every endpoint resolves to the newest population that has them, and says which.
-    assert body["population"] == POP != api_main.DEFAULT_POPULATION
+
+
+def test_health_never_touches_the_store():
+    # The Docker healthcheck calls /health every minute; the store read it used to make
+    # (every stored run, payload included) was most of the Supabase egress (2026-10-26).
+    class Tripwire:
+        def __getattr__(self, name):
+            raise AssertionError(f"/health read the store: {name}")
+
+    async def factory():
+        return Tripwire()
+
+    with TestClient(create_app(store_factory=factory)) as c:
+        assert c.get("/health").json()["status"] == "ok"
 
 
 def test_an_explicit_population_is_taken_as_given_even_when_empty(client):

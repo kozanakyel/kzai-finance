@@ -11,7 +11,7 @@ repeated reads between daily runs.
 
 Endpoints
 ---------
-GET /health                    db reachable, newest day, schema head        (no key)
+GET /health                    liveness: the process answers, no DB read    (no key)
 GET /crowd/latest              newest crowd_run with narrative + verdict line
 GET /crowd/days/{date}         one run, its people, payoff matrix, note
 GET /crowd/record              CrowdTrackRecord + credibility + equity series
@@ -33,8 +33,6 @@ from typing import Any, Awaitable, Callable
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
-
 from api.deps import TTLCache, get_cache, get_store, require_key
 from api.schemas import (
     BeliefsOut,
@@ -46,7 +44,6 @@ from api.schemas import (
     MessagesOut,
     NewspaperOut,
     PeopleOut,
-    SchemaState,
     ToolCallsOut,
 )
 from api.queries import (
@@ -88,16 +85,6 @@ def _git_sha() -> str | None:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=3)
         return out.stdout.strip() or None
     except Exception:  # noqa: BLE001 - not a git checkout in the container
-        return None
-
-
-def _code_head() -> str | None:
-    try:
-        from alembic.config import Config
-        from alembic.script import ScriptDirectory
-
-        return ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
-    except Exception:  # noqa: BLE001 - alembic.ini not shipped
         return None
 
 
@@ -159,38 +146,12 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
 
     # ── health (open) ─────────────────────────────────────────────────────────
     @app.get("/health", response_model=Health, tags=["ops"])
-    async def health(request: Request, symbol: str = SymbolQ, population: str | None = PopulationQ) -> Health:
-        store = getattr(request.app.state, "store", None)
-        db_ok, newest, n_days, db_rev = False, None, 0, None
-        population = population or DEFAULT_POPULATION
-        if store is not None:
-            try:
-                population = await _population(store, request.app.state.cache, symbol, None if population == DEFAULT_POPULATION else population)
-                run, n_days = await load_latest(store, population, symbol)
-                newest = run.simulation_date if run else None
-                db_ok = True
-                try:
-                    async with store.engine.connect() as conn:
-                        row = await conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1"))
-                        first = row.first()
-                        db_rev = first[0] if first else None
-                except Exception:  # noqa: BLE001 - no alembic table on a fresh DB
-                    db_rev = None
-            except Exception as exc:  # noqa: BLE001 - report, never raise
-                logger.warning("health_db_failed: %r", exc)
-        head = _code_head()
-        return Health(
-            status="ok" if db_ok else "degraded",
-            db_reachable=db_ok,
-            symbol=symbol,
-            population=population,
-            newest_day=newest,
-            n_days_stored=n_days,
-            schema_state=SchemaState(code_head=head, db_revision=db_rev,
-                                     in_sync=(head == db_rev) if head and db_rev else None),
-            version=getattr(request.app.state, "version", None),
-            server_time=datetime.now(timezone.utc),
-        )
+    async def health(request: Request) -> Health:
+        """Liveness only: the process answers. It never touches the database — the
+        Docker healthcheck calls it every minute, and the read it used to make (every
+        stored run, payload included) was most of the project's Supabase egress."""
+        return Health(status="ok", version=getattr(request.app.state, "version", None),
+                      server_time=datetime.now(timezone.utc))
 
     # ── crowd ─────────────────────────────────────────────────────────────────
     @app.get("/crowd/latest", response_model=CrowdLatest, dependencies=[Depends(require_key)], tags=["crowd"])
