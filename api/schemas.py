@@ -15,20 +15,9 @@ from ai.evaluation.crowd_record import CrowdTrackRecord
 from core.btc.models import CrowdRunRecord
 
 
-class SchemaState(BaseModel):
-    code_head: Optional[str] = None      # newest alembic revision in the repo
-    db_revision: Optional[str] = None    # alembic_version in the database
-    in_sync: Optional[bool] = None
-
-
 class Health(BaseModel):
-    status: str                          # "ok" | "degraded"
-    db_reachable: bool
-    symbol: str
-    population: str
-    newest_day: Optional[date] = None
-    n_days_stored: int = 0
-    schema_state: SchemaState = Field(default_factory=SchemaState)
+    """Liveness only: the process answers. No database read (2026-10-26)."""
+    status: str                          # always "ok" when it answers at all
     version: Optional[str] = None        # git sha when known
     server_time: datetime
 
