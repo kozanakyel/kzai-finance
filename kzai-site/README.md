@@ -10,8 +10,8 @@ floor and the names of the populations that have run, and all are labelled as
 such. Head counts are never typed: the crowd is whatever `/crowd/people`
 returns.
 
-React 19 + Vite 6 + Tailwind 4 + react-router 7, deployed by Netlify from
-`main`.
+React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
+(`kzai-site`) and deployed by Workers Builds on every push to `main`.
 
 ## Pages
 
@@ -25,7 +25,7 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, deployed by Netlify from
 | `/history`    | —                                       | both post-mortem papers (v1, v2) from `src/data/paper.ts`, the v1 audit, the second window, what the audit pointed to and what shipped |
 
 `/science` → `/history` and `/roadmap` → `/history#next` are 301 redirects in
-`netlify.toml`.
+`public/_redirects`.
 
 ## Populations
 
@@ -43,53 +43,43 @@ The plan 019 keys (`asleep`, `round`, `order_source`, `read`, `conviction`,
 null or empty on the checklist population `btc-v1`; the pages render that as
 "no judgement" / `n/a`, never as zero or neutral.
 
-## The proxy and the two environment variables
+## Hosting, the proxy and the two variables
 
-The browser never holds the API key. `netlify/functions/kzai.mts` serves
-`/api/*`, allowlists the nine endpoints the site reads (and the `symbol`,
-`population`, `start`, `end` query parameters), adds
-`Authorization: Bearer ${KZAI_API_KEY}` server-side, forwards the upstream
-status and body verbatim (so a 404's `detail` reaches the page) and sets CDN
-cache headers (`s-maxage=300`) so one upstream call per five minutes per path
-serves every visitor.
+`wrangler.jsonc` serves `./dist` as static assets with single-page-app
+fallback; static files never run any code. `worker/index.ts` runs only for
+`/api/*` (`run_worker_first`). The browser never holds the API key: the Worker
+allowlists the nine endpoints the site reads (and the `symbol`, `population`,
+`start`, `end` query parameters), adds `Authorization: Bearer ${KZAI_API_KEY}`
+server-side, forwards the upstream status and body verbatim (so a 404's
+`detail` reaches the page) and keeps successful answers in Cloudflare's edge
+cache for five minutes, so one upstream call per path serves every visitor.
 
-| Variable        | Value                    | Where                                                        |
-| :-------------- | :----------------------- | :----------------------------------------------------------- |
-| `KZAI_API_KEY`  | the read-only bearer key | Netlify → site `kzaifinance` → Environment variables, all scopes |
-| `KZAI_API_BASE` | `https://api.kzai.org`   | same place; lets a preview point at a staging API            |
+| Variable        | Value                    | Where                                                          |
+| :-------------- | :----------------------- | :------------------------------------------------------------- |
+| `KZAI_API_KEY`  | the read-only bearer key | Worker `kzai-site` → Settings → Variables and secrets (secret) |
+| `KZAI_API_BASE` | `https://api.kzai.org`   | `vars` in `wrangler.jsonc`                                     |
 
 Neither has a `VITE_` prefix, so Vite never inlines them into the bundle.
-`grep -r "kzai_" dist/` must stay empty.
+`grep -r "kzai_" dist/` must stay empty. A `wrangler deploy` keeps the secret;
+set or rotate it with `npx wrangler secret put KZAI_API_KEY` or the dashboard.
+
+Custom domains `kzai.org` and `www.kzai.org` are attached to the Worker
+(Domains tab); `api.kzai.org` is a plain DNS-only A record to the API server
+and does not pass through the Worker.
 
 ## Local development
 
 ```bash
 npm install
 cp .env.example .env      # then paste the two values from the juve project's .env
-npm run dev               # Vite + the Netlify emulator: /api/* runs the proxy locally
+npm run dev               # Vite; /api/* is proxied to the API with the key from .env
+npm run preview:worker    # build, then run the real Worker locally (key in .dev.vars)
 ```
 
-`.env` is gitignored. `npm run build` and `npm run lint` must be clean before
-a commit; Netlify builds every push, and the deploy preview is checked before
-merging to `main`.
-
-## Cloudflare Workers (migration in progress)
-
-The site is moving from Netlify to Cloudflare Workers. Both setups live side
-by side until kzai.org is switched over; Netlify keeps serving production
-until then.
-
-- `wrangler.jsonc` — serves `./dist` as static assets with SPA fallback and
-  runs `worker/index.ts` only for `/api/*`.
-- `worker/index.ts` — the same read-only proxy as
-  `netlify/functions/kzai.mts`, cached at the edge for five minutes.
-- `public/_redirects` — the `/science` and `/roadmap` redirects.
-
-```bash
-npm run build
-npx wrangler secret put KZAI_API_KEY   # once, per Worker
-npx wrangler deploy                    # or connect the repo in Workers Builds
-```
+`.env` and `.dev.vars` are gitignored. `npm run build` and `npm run lint` must
+be clean before a commit; Workers Builds builds and deploys every push to
+`main` (`npm run build`, then `npx wrangler deploy`), and its log is under the
+Worker's Deployments tab.
 
 ## Rules the site keeps
 

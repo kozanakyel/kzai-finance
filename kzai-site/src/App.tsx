@@ -37,7 +37,7 @@ export default function App() {
           <Route path="/people" element={<People />} />
           <Route path="/technology" element={<Technology />} />
           <Route path="/history" element={<History />} />
-          {/* Old routes: Netlify answers these with a 301; this covers in-app links. */}
+          {/* Old routes: public/_redirects answers these with a 301; this covers in-app links. */}
           <Route path="/science" element={<Navigate to="/history" replace />} />
           <Route path="/roadmap" element={<Navigate to="/history#next" replace />} />
           <Route path="*" element={<NotFound />} />

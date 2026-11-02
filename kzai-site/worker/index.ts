@@ -6,9 +6,9 @@
  * in wrangler.jsonc). Everything else, including SPA routes, falls through to
  * the asset binding with single-page-application fallback.
  *
- * `/api/*` is the same read-only proxy as netlify/functions/kzai.mts: the
- * browser calls same-origin `/api/...`, this script adds the bearer key
- * server-side, so the key never reaches the client bundle. Only the nine
+ * `/api/*` is a read-only proxy to the record API: the browser calls
+ * same-origin `/api/...`, this script adds the bearer key server-side, so the
+ * key never reaches the client bundle. Only the nine
  * endpoints the site reads are allowed through — anything else is a 404, so
  * the Worker can never become an open relay. Request headers are never logged.
  *

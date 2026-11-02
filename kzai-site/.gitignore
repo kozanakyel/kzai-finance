@@ -23,9 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local secrets and Netlify CLI state
+# Local secrets
 .env
-.netlify
+.dev.vars
 
-# Wrangler local state
+# Wrangler local state (and the old Netlify CLI cache)
 .wrangler
+.netlify
