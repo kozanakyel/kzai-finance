@@ -73,6 +73,24 @@ npm run dev               # Vite + the Netlify emulator: /api/* runs the proxy l
 a commit; Netlify builds every push, and the deploy preview is checked before
 merging to `main`.
 
+## Cloudflare Workers (migration in progress)
+
+The site is moving from Netlify to Cloudflare Workers. Both setups live side
+by side until kzai.org is switched over; Netlify keeps serving production
+until then.
+
+- `wrangler.jsonc` — serves `./dist` as static assets with SPA fallback and
+  runs `worker/index.ts` only for `/api/*`.
+- `worker/index.ts` — the same read-only proxy as
+  `netlify/functions/kzai.mts`, cached at the edge for five minutes.
+- `public/_redirects` — the `/science` and `/roadmap` redirects.
+
+```bash
+npm run build
+npx wrangler secret put KZAI_API_KEY   # once, per Worker
+npx wrangler deploy                    # or connect the repo in Workers Builds
+```
+
 ## Rules the site keeps
 
 - No number about the present is typed by hand — not even the head count.
