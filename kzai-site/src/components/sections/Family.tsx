@@ -70,7 +70,7 @@ export function Family() {
         <div className="max-w-5xl">
           <Layer>
             <span className="num mr-1 text-xs uppercase tracking-[0.08em] text-ink-dim">Arenas</span>
-            <span className="rounded-full bg-terracotta px-4 py-1.5 text-sm font-semibold text-paper">Bitcoin · live</span>
+            <span className="rounded-full bg-terracotta-deep px-4 py-1.5 text-sm font-semibold text-paper">Bitcoin · live</span>
             <span className={chip}>Other markets · next</span>
             <span className={chip}>A product launch · next</span>
             <span className={chip}>A public question · next</span>

@@ -1,15 +1,8 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Navbar } from './components/layout/Navbar'
 import { Footer } from './components/layout/Footer'
-import { Home } from './pages/Home'
-import { Today } from './pages/Today'
-import { Record } from './pages/Record'
-import { Population } from './pages/Population'
-import { HowItWorks } from './pages/HowItWorks'
-import { Research } from './pages/Research'
-import { Kirke } from './pages/Kirke'
-import { NotFound } from './pages/NotFound'
+import { NotFoundPage, ROUTES } from './routes'
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -44,23 +37,24 @@ export default function App() {
       <ScrollToTop />
       <Navbar />
       <main id="main">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/how-it-works" element={<HowItWorks />} />
-          <Route path="/today" element={<Today />} />
-          <Route path="/record" element={<Record />} />
-          <Route path="/population" element={<Population />} />
-          <Route path="/research" element={<Research />} />
-          <Route path="/kirke" element={<Kirke />} />
-          {/* Old routes: public/_redirects answers these with a 301; this covers in-app links. */}
-          <Route path="/people" element={<Moved to="/population" />} />
-          <Route path="/crew" element={<Moved to="/population" />} />
-          <Route path="/technology" element={<Moved to="/how-it-works" />} />
-          <Route path="/history" element={<Moved to="/research" />} />
-          <Route path="/science" element={<Moved to="/research" />} />
-          <Route path="/roadmap" element={<Moved to="/research#next" />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        {/* Navigations run in a transition, so the old page stays up while
+            the next one's chunk loads; the fallback only shows on a cold
+            load of a route that was not prerendered. */}
+        <Suspense fallback={<div className="min-h-[70vh]" />}>
+          <Routes>
+            {ROUTES.map(({ path, Page }) => (
+              <Route key={path} path={path} element={<Page />} />
+            ))}
+            {/* Old routes: public/_redirects answers these with a 301; this covers in-app links. */}
+            <Route path="/people" element={<Moved to="/population" />} />
+            <Route path="/crew" element={<Moved to="/population" />} />
+            <Route path="/technology" element={<Moved to="/how-it-works" />} />
+            <Route path="/history" element={<Moved to="/research" />} />
+            <Route path="/science" element={<Moved to="/research" />} />
+            <Route path="/roadmap" element={<Moved to="/research#next" />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
     </>

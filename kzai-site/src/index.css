@@ -43,7 +43,10 @@
   --color-paper: #f2e9d8;
   --color-paper-dim: #cfc6b6;
 
-  --color-signature: #c2552b;
+  /* Signature is mostly small text (eyebrows, links), so it takes the deep
+     terracotta: 7.3:1 on bone. Bright terracotta behind or as small text
+     is 3.8:1, below WCAG AA. */
+  --color-signature: #a8441f;
   --color-signature-soft: #d9a27e;
   --color-on-signature: #f2e9d8;
 

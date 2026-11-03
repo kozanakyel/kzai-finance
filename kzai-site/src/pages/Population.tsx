@@ -390,9 +390,9 @@ function Groups({ people, persona }: { people: Person[]; persona: boolean }) {
         return (
           <section key={arch} aria-labelledby={`grp-${arch}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
-              <h3 id={`grp-${arch}`} className="text-2xl text-ink">
+              <h2 id={`grp-${arch}`} className="text-2xl text-ink">
                 {archetypeLabel(arch)}
-              </h3>
+              </h2>
               <p className="num text-[11px] text-ink-faint">
                 {rows.length} {rows.length === 1 ? 'person' : 'people'} · {rows.some((p) => p.equity_usd !== null) ? usd(equity) : 'n/a'} today
                 {persona && subtypes.filter(Boolean).length > 0 ? ` · ${subtypes.filter(Boolean).length} sub-types` : ''}

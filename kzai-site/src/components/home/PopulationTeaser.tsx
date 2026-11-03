@@ -25,25 +25,23 @@ export function PopulationTeaser({ people }: { people: ApiState<People> }) {
         {present.map((a, i) => {
           const n = rows ? rows.filter((p) => p.archetype === a.id).length : null
           return (
-            <Reveal key={a.id} delay={i * 0.04} className="h-full">
-              <li className="panel flex h-full flex-col items-center gap-3 p-6 text-center">
-                <span
-                  aria-hidden
-                  className="inline-flex size-16 items-center justify-center rounded-full font-display text-2xl"
-                  style={{ background: TONE_HEX[a.tone], color: TONE_INK[a.tone] }}
-                >
-                  {a.label.slice(0, 2)}
-                </span>
-                <h3 className="font-sans text-base font-semibold tracking-normal text-ink">{a.label}</h3>
-                <p className="num text-xs text-ink-dim">
-                  {n === null ? (
-                    <span aria-busy="true" className="inline-block h-3 w-16 animate-pulse rounded bg-panel-2" />
-                  ) : (
-                    `${n} ${n === 1 ? 'person' : 'people'}`
-                  )}
-                </p>
-                <p className="text-sm italic leading-relaxed text-ink-dim">“{a.innerVoice}”</p>
-              </li>
+            <Reveal as="li" key={a.id} delay={i * 0.04} className="panel flex h-full flex-col items-center gap-3 p-6 text-center">
+              <span
+                aria-hidden
+                className="inline-flex size-16 items-center justify-center rounded-full font-display text-2xl"
+                style={{ background: TONE_HEX[a.tone], color: TONE_INK[a.tone] }}
+              >
+                {a.label.slice(0, 2)}
+              </span>
+              <h3 className="font-sans text-base font-semibold tracking-normal text-ink">{a.label}</h3>
+              <p className="num text-xs text-ink-dim">
+                {n === null ? (
+                  <span aria-busy="true" className="inline-block h-3 w-16 animate-pulse rounded bg-panel-2" />
+                ) : (
+                  `${n} ${n === 1 ? 'person' : 'people'}`
+                )}
+              </p>
+              <p className="text-sm italic leading-relaxed text-ink-dim">“{a.innerVoice}”</p>
             </Reveal>
           )
         })}

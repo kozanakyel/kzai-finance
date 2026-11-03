@@ -1,6 +1,17 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SITE } from '../data/site'
+import { ogImagePath } from '../routes'
+
+/** What the prerender step writes into a page's <head>; `name` (null on
+ *  the home page) also titles the page's share card. */
+export type Head = { name: string | null; title: string; description: string; url: string; image: string }
+
+/**
+ * Set only by the build's server render (src/entry-server.tsx): the page
+ * reports its head here during render, since effects never run there.
+ */
+export const HeadContext = createContext<{ head?: Head } | null>(null)
 
 function setMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
@@ -13,24 +24,31 @@ function setMeta(attr: 'name' | 'property', key: string, content: string) {
 }
 
 /**
- * Per-route title, description and canonical. `title` is the page's own
- * name; the home page passes null and gets the site title.
+ * Per-route title, description, canonical and share card. `title` is the
+ * page's own name; the home page passes null and gets the site title.
  */
 export function usePageMeta(title: string | null, description: string = SITE.description) {
   const { pathname } = useLocation()
+  const full = title ? `${title} · KZAI` : `KZAI · ${SITE.slogan.replace(/\.$/, '')}`
+  const url = `${SITE.origin}${pathname}`
+  const image = `${SITE.origin}${ogImagePath(pathname)}`
+
+  const server = useContext(HeadContext)
+  if (server) server.head = { name: title, title: full, description, url, image }
+
   useEffect(() => {
-    const full = title ? `${title} · KZAI` : `KZAI · ${SITE.slogan.replace(/\.$/, '')}`
     document.title = full
     setMeta('name', 'description', description)
     setMeta('property', 'og:title', full)
     setMeta('property', 'og:description', description)
-    setMeta('property', 'og:url', `${SITE.origin}${pathname}`)
+    setMeta('property', 'og:url', url)
+    setMeta('property', 'og:image', image)
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!link) {
       link = document.createElement('link')
       link.rel = 'canonical'
       document.head.appendChild(link)
     }
-    link.href = `${SITE.origin}${pathname}`
-  }, [title, description, pathname])
+    link.href = url
+  }, [full, description, url, image])
 }

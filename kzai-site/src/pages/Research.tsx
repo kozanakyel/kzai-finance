@@ -73,18 +73,16 @@ export function Research() {
       >
         <ol className="relative ml-2 border-l-2 border-paper/40 pl-8 sm:ml-4">
           {TIMELINE.map((e, i) => (
-            <Reveal key={e.id} delay={i * 0.05}>
-              <li className="relative pb-10 last:pb-0">
-                <span
-                  aria-hidden
-                  className={`absolute -left-[41px] top-1.5 size-3 rounded-full ${
-                    e.id === 'plan-015' || e.id === 'plan-019' ? 'bg-saffron' : 'bg-paper'
-                  }`}
-                />
-                <span className="num text-sm text-saffron">{e.date}</span>
-                <h3 className="mt-1 text-2xl text-paper">{e.title}</h3>
-                <p className="mt-2 max-w-3xl text-base leading-relaxed text-paper-dim">{e.body}</p>
-              </li>
+            <Reveal as="li" key={e.id} delay={i * 0.05} className="relative pb-10 last:pb-0">
+              <span
+                aria-hidden
+                className={`absolute -left-[41px] top-1.5 size-3 rounded-full ${
+                  e.id === 'plan-015' || e.id === 'plan-019' ? 'bg-saffron' : 'bg-paper'
+                }`}
+              />
+              <span className="num text-sm text-saffron">{e.date}</span>
+              <h3 className="mt-1 text-2xl text-paper">{e.title}</h3>
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-paper-dim">{e.body}</p>
             </Reveal>
           ))}
         </ol>

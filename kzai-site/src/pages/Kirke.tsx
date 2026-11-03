@@ -36,7 +36,7 @@ export function Kirke() {
   )
   return (
     <>
-      <section aria-labelledby="kirke-h" className="mt-8 bg-terracotta text-paper">
+      <section aria-labelledby="kirke-h" className="mt-8 bg-terracotta-deep text-paper">
         <Container>
           <div className="flex flex-wrap items-center gap-10 py-16 sm:py-20">
             <div className="flex flex-[1_1_560px] flex-col gap-5">
