@@ -1,2 +1,6 @@
-/science  /history        301
-/roadmap  /history#next   301
+/people      /population      301
+/crew        /population      301
+/technology  /how-it-works    301
+/history     /research        301
+/science     /research        301
+/roadmap     /research#next   301

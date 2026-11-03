@@ -20,21 +20,21 @@ import type { Person } from '../../lib/api'
  * diagram never carries a head count of its own.
  */
 
-const MONO = 'JetBrains Mono, monospace'
-const SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif'
+const MONO = 'IBM Plex Mono, monospace'
+const SANS = 'Inter Variable, system-ui, sans-serif'
 
 const PILL = {
-  llm: { label: 'LLM', color: '#a4462b', w: 34 },
-  math: { label: 'MATH', color: '#4a7c47', w: 38 },
-  data: { label: 'DATA', color: '#8a887f', w: 38 },
-  store: { label: 'STORE', color: '#8a887f', w: 44 },
+  llm: { label: 'LLM', color: '#c2552b', w: 34 },
+  math: { label: 'MATH', color: '#23465a', w: 38 },
+  data: { label: 'DATA', color: '#6b5f53', w: 38 },
+  store: { label: 'STORE', color: '#6b5f53', w: 44 },
 } as const
 
 function KindPill({ x, y, kind }: { x: number; y: number; kind: keyof typeof PILL }) {
   const { label, color, w } = PILL[kind]
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect width={w} height={16} rx={8} fill="#f2f1ec" stroke={color} strokeOpacity={0.5} />
+      <rect width={w} height={16} rx={8} fill="#f2e9d8" stroke={color} strokeOpacity={0.5} />
       <text x={w / 2} y={11.5} fill={color} fontSize={9.5} textAnchor="middle" fontFamily={MONO} fontWeight={700}>
         {label}
       </text>
@@ -59,11 +59,11 @@ function Box({
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect width={w} height={h} fill="#faf9f4" stroke="#dcd8cc" />
-      <text x={12} y={21} fill="#14140f" fontSize={12} fontFamily={SANS} fontWeight={500}>
+      <rect width={w} height={h} fill="#f7f0e2" stroke="#d8cdb8" />
+      <text x={12} y={21} fill="#17120e" fontSize={12} fontFamily={SANS} fontWeight={500}>
         {stage.label}
       </text>
-      <text x={12} y={36} fill="#8a887f" fontSize={9} fontFamily={MONO}>
+      <text x={12} y={36} fill="#6b5f53" fontSize={9} fontFamily={MONO}>
         {stage.sub}
       </text>
       <KindPill x={w - PILL[stage.kind].w - 8} y={-8} kind={stage.kind} />
@@ -74,7 +74,7 @@ function Box({
 
 function Note({ x, y, children, dim = false }: { x: number; y: number; children: string; dim?: boolean }) {
   return (
-    <text x={x} y={y} fill={dim ? '#8a887f' : '#6b6a63'} fontSize={9.5} fontFamily={MONO}>
+    <text x={x} y={y} fill={dim ? '#6b5f53' : '#4a4038'} fontSize={9.5} fontFamily={MONO}>
       {children}
     </text>
   )
@@ -82,11 +82,11 @@ function Note({ x, y, children, dim = false }: { x: number; y: number; children:
 
 function Arrow({ d, dashed = false }: { d: string; dashed?: boolean }) {
   return (
-    <path d={d} fill="none" stroke="#dcd8cc" strokeWidth={1.5} strokeDasharray={dashed ? '4 5' : undefined} />
+    <path d={d} fill="none" stroke="#d8cdb8" strokeWidth={1.5} strokeDasharray={dashed ? '4 5' : undefined} />
   )
 }
 
-function Head({ x, y, dir = 'right', color = '#a4462b' }: { x: number; y: number; dir?: 'right' | 'down' | 'up'; color?: string }) {
+function Head({ x, y, dir = 'right', color = '#c2552b' }: { x: number; y: number; dir?: 'right' | 'down' | 'up'; color?: string }) {
   if (dir === 'right') return <path d={`M${x},${y - 4.5} l6.5,4.5 -6.5,4.5 z`} fill={color} />
   if (dir === 'down') return <path d={`M${x - 4.5},${y} l4.5,6.5 4.5,-6.5 z`} fill={color} />
   return <path d={`M${x - 4.5},${y} l4.5,-6.5 4.5,6.5 z`} fill={color} />
@@ -244,7 +244,7 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
       </Box>
 
       {/* after the close */}
-      <text x={A_X} y={372} fill="#8a887f" fontSize={9.5} fontFamily={MONO} letterSpacing="1.5">
+      <text x={A_X} y={372} fill="#6b5f53" fontSize={9.5} fontFamily={MONO} letterSpacing="1.5">
         AFTER THE CLOSE
       </text>
       <Box x={A_X} y={392} w={190} h={64} stage={STAGES.evening}>
@@ -267,14 +267,14 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
       <Head x={LED_X + LED_W / 2} y={378} dir="down" />
       {/* evening → tomorrow's Round A/B (dashed, up) */}
       <Arrow d={`M${A_X + 60},392 L${A_X + 60},296`} dashed />
-      <Head x={A_X + 60} y={302} dir="up" color="#8a887f" />
-      <text x={A_X + 66} y={345} fill="#8a887f" fontSize={9} fontFamily={MONO}>
+      <Head x={A_X + 60} y={302} dir="up" color="#6b5f53" />
+      <text x={A_X + 66} y={345} fill="#6b5f53" fontSize={9} fontFamily={MONO}>
         tomorrow’s feed
       </text>
       {/* reflect → Round B (dashed, up) */}
       <Arrow d={`M${A_X + 226 + 88},392 L${A_X + 226 + 88},296`} dashed />
-      <Head x={A_X + 226 + 88} y={302} dir="up" color="#8a887f" />
-      <text x={A_X + 226 + 94} y={345} fill="#8a887f" fontSize={9} fontFamily={MONO}>
+      <Head x={A_X + 226 + 88} y={302} dir="up" color="#6b5f53" />
+      <text x={A_X + 226 + 94} y={345} fill="#6b5f53" fontSize={9} fontFamily={MONO}>
         next week’s beliefs
       </text>
 
@@ -283,14 +283,14 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
       <Head x={OUT_X + OUT_W / 2} y={386} dir="down" />
       <Arrow d={`M${LED_X + 30 + 176},424 L${OUT_X},424`} dashed />
       <g transform={`translate(${OUT_X} 398)`}>
-        <rect width={OUT_W} height={58} fill="#f2f1ec" stroke="#dcd8cc" strokeDasharray="3 6" />
-        <text x={12} y={21} fill="#14140f" fontSize={10} fontFamily={MONO}>
+        <rect width={OUT_W} height={58} fill="#f2e9d8" stroke="#d8cdb8" strokeDasharray="3 6" />
+        <text x={12} y={21} fill="#17120e" fontSize={10} fontFamily={MONO}>
           {STAGES.store.label}
         </text>
-        <text x={12} y={37} fill="#8a887f" fontSize={9} fontFamily={MONO}>
+        <text x={12} y={37} fill="#6b5f53" fontSize={9} fontFamily={MONO}>
           {STAGES.store.sub} · beliefs · tool calls
         </text>
-        <text x={12} y={50} fill="#8a887f" fontSize={9} fontFamily={MONO}>
+        <text x={12} y={50} fill="#6b5f53" fontSize={9} fontFamily={MONO}>
           tomorrow’s wallets
         </text>
         <KindPill x={OUT_W - PILL.store.w - 8} y={-8} kind="store" />
@@ -300,15 +300,15 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
       <path
         d={`M${OUT_X + OUT_W / 2},456 L${OUT_X + OUT_W / 2},484 L${WAKE_X + WAKE_W / 2},484 L${WAKE_X + WAKE_W / 2},296`}
         fill="none"
-        stroke="#dcd8cc"
+        stroke="#d8cdb8"
         strokeWidth={1.5}
         strokeDasharray="4 5"
       />
-      <path d={`M${WAKE_X + WAKE_W / 2 - 4.5},302 l4.5,-6.5 4.5,6.5 z`} fill="#8a887f" />
-      <text x={WAKE_X + WAKE_W / 2 + 8} y={506} fill="#8a887f" fontSize={9.5} fontFamily={MONO}>
+      <path d={`M${WAKE_X + WAKE_W / 2 - 4.5},302 l4.5,-6.5 4.5,6.5 z`} fill="#6b5f53" />
+      <text x={WAKE_X + WAKE_W / 2 + 8} y={506} fill="#6b5f53" fontSize={9.5} fontFamily={MONO}>
         newest row per person = tomorrow’s wallet, memory and standing orders
       </text>
-      <text x={670} y={548} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+      <text x={670} y={548} fill="#6b5f53" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
         {people
           ? `one dot per person from the record · ${rows.length} people${hasRounds ? ` · ${roundA.length} in Round A` : ''}`
           : 'one dot per person, from the record'}

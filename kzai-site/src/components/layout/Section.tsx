@@ -9,43 +9,31 @@ type SectionProps = {
   lede?: ReactNode
   children: ReactNode
   className?: string
-  /** Wider inner column for diagrams that need the room. */
+  /** A sea or black band with bone text instead of the bone page. */
+  tone?: 'bone' | 'sea' | 'ink'
+  /** Kept for callers that ask for the room; every section is full width now. */
   wide?: boolean
 }
 
-export function Section({
-  id,
-  eyebrow,
-  title,
-  lede,
-  children,
-  className = '',
-  wide = false,
-}: SectionProps) {
+const TONES = {
+  bone: { section: '', eyebrow: 'text-sea', title: 'text-ink', lede: 'text-ink-dim' },
+  sea: { section: 'bg-sea text-paper', eyebrow: 'text-saffron', title: 'text-paper', lede: 'text-paper-dim' },
+  ink: { section: 'bg-ink text-paper', eyebrow: 'text-saffron', title: 'text-paper', lede: 'text-paper-dim' },
+} as const
+
+export function Section({ id, eyebrow, title, lede, children, className = '', tone = 'bone' }: SectionProps) {
+  const t = TONES[tone]
   return (
-    <section
-      id={id}
-      className={`scroll-mt-20 border-t border-line/60 py-20 sm:py-28 ${className}`}
-    >
-      <Container className={wide ? 'max-w-7xl' : ''}>
+    <section id={id} className={`scroll-mt-24 py-16 sm:py-24 ${t.section} ${className}`}>
+      <Container>
         {(eyebrow || title || lede) && (
           <Reveal>
-            <header className="mb-12 max-w-3xl">
-              {eyebrow && (
-                <p className="num mb-3 text-xs uppercase tracking-[0.2em] text-signature">
-                  {eyebrow}
-                </p>
-              )}
+            <header className="mb-10 max-w-4xl sm:mb-12">
+              {eyebrow && <p className={`eyebrow mb-4 ${t.eyebrow}`}>{eyebrow}</p>}
               {title && (
-                <h2 className="text-3xl font-semibold leading-tight text-ink sm:text-4xl">
-                  {title}
-                </h2>
+                <h2 className={`text-[34px] leading-[1.06] sm:text-5xl lg:text-[56px] ${t.title}`}>{title}</h2>
               )}
-              {lede && (
-                <p className="mt-4 text-base leading-relaxed text-ink-dim sm:text-lg">
-                  {lede}
-                </p>
-              )}
+              {lede && <p className={`mt-5 max-w-3xl text-lg leading-relaxed ${t.lede}`}>{lede}</p>}
             </header>
           </Reveal>
         )}

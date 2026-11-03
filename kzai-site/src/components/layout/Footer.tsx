@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ExternalLink, FileText, Mail } from 'lucide-react'
-import { NAV, SITE } from '../../data/site'
+import { SITE } from '../../data/site'
 import { PAPERS } from '../../data/paper'
 import { POPULATIONS } from '../../data/trackRecord'
 import { useApi } from '../../hooks/useApi'
@@ -11,88 +11,72 @@ import { Wordmark } from './Wordmark'
 function StatusLine() {
   const health = useApi<Health>('/health')
   if (health.status === 'ok') {
-    return <p className="num mt-3 text-xs text-ink-faint">api online · {health.data.version ?? 'n/a'}</p>
+    return <p className="num text-xs text-paper-dim">api online · {health.data.version ?? 'n/a'}</p>
   }
   if (health.status === 'error') {
-    return <p className="num mt-3 text-xs text-warn">api unreachable: {health.detail}</p>
+    return <p className="num text-xs text-saffron">api unreachable: {health.detail}</p>
   }
-  return <p className="num mt-3 text-xs text-ink-faint">api: checking…</p>
+  return <p className="num text-xs text-paper-dim">api: checking…</p>
+}
+
+const link = 'text-[15px] text-paper transition-colors hover:text-saffron'
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="num text-xs font-medium uppercase tracking-[0.08em] text-saffron">{title}</p>
+      {children}
+    </div>
+  )
 }
 
 export function Footer() {
   return (
-    <footer className="border-t border-line/60 bg-panel/40">
+    <footer className="bg-ink text-paper">
+      <div className="meander" aria-hidden />
       <Container>
-        <div className="flex flex-col gap-10 py-14 sm:flex-row sm:justify-between">
-          <div className="max-w-sm">
-            <Wordmark />
-            <p className="mt-4 text-sm leading-relaxed text-ink-dim">
-              {SITE.tagline}. Realism, not prediction: a research vehicle whose goal is to make a simulated
-              crowd behave measurably like a real one — with the scoring published either way.
-            </p>
-            <a
-              href={`mailto:${SITE.contactEmail}`}
-              className="num mt-5 inline-flex items-center gap-2 text-sm text-signature transition-colors hover:text-signature-soft"
-            >
-              <Mail size={14} />
-              {SITE.contactEmail}
-            </a>
+        <div className="flex flex-col gap-12 py-14 lg:flex-row lg:justify-between">
+          <div className="flex max-w-sm flex-col gap-5">
+            <Wordmark onDark />
+            <p className="font-display text-2xl">{SITE.slogan}</p>
             <StatusLine />
           </div>
 
-          <div className="flex flex-wrap gap-14">
-            <nav className="flex flex-col gap-3">
-              <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">Pages</p>
-              {NAV.map((item) => (
-                <Link key={item.to} to={item.to} className="text-sm text-ink-dim transition-colors hover:text-ink">
-                  {item.label}
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 lg:gap-14">
+            <Column title="Pages">
+              <Link to="/how-it-works" className={link}>How it works</Link>
+              <Link to="/today" className={link}>Today</Link>
+              <Link to="/record" className={link}>Record</Link>
+              <Link to="/population" className={link}>Population</Link>
+              <Link to="/research" className={link}>Research</Link>
+            </Column>
+            <Column title="Voyages">
+              <Link to="/record" className={link}>Current · live</Link>
+              {POPULATIONS.map((p) => (
+                <Link key={p.id} to={`/record?population=${p.id}`} className={link}>
+                  {p.id} · archived
                 </Link>
               ))}
-            </nav>
-
-            <nav className="flex max-w-xs flex-col gap-3">
-              <p className="num text-xs uppercase tracking-[0.2em] text-ink-faint">Research</p>
-              {PAPERS.map((paper) => (
-                <a
-                  key={paper.id}
-                  href={paper.pdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
-                >
-                  <FileText size={14} className="mt-0.5 shrink-0" />
-                  {paper.shortTitle} (PDF)
+            </Column>
+            <Column title="Builders">
+              <a href={SITE.apiDocsUrl} target="_blank" rel="noopener noreferrer" className={link}>API docs</a>
+              <Link to="/kirke#mcp" className={link}>MCP server</Link>
+              {PAPERS.map((p) => (
+                <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                  {p.shortTitle} (PDF)
                 </a>
               ))}
-              {POPULATIONS.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/record?population=${p.id}`}
-                  className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
-                >
-                  <Archive size={14} className="mt-0.5 shrink-0" />
-                  Record of {p.id}, {p.label}
-                </Link>
-              ))}
-              <a
-                href={SITE.apiDocsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-start gap-2 text-sm text-ink-dim transition-colors hover:text-ink"
-              >
-                <ExternalLink size={14} className="mt-0.5 shrink-0" />
-                The read-only API (schema)
-              </a>
-            </nav>
-          </div>
+            </Column>
+            <Column title="Family">
+              <a href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" className={link}>Kirke · kirkeai.org</a>
+              <Link to="/kirke#family" className={link}>Tiresias</Link>
+              <a href={`mailto:${SITE.contactEmail}`} className={link}>Get in touch</a>
+            </Column>
+          </nav>
         </div>
 
-        <div className="border-t border-line/60 py-6">
-          <p className="num text-xs font-medium uppercase tracking-wider text-warn">{SITE.disclaimer}</p>
-          <p className="mt-2 text-xs text-ink-faint">
-            KZAI Finance publishes simulation research, scoring and post-mortems — never buy/sell signals,
-            personalized advice or implied returns. The crowd trades on paper only.
-          </p>
+        <div className="border-t border-paper/20 py-6">
+          <p className="num text-xs text-paper-dim">{SITE.disclaimer}</p>
         </div>
       </Container>
     </footer>

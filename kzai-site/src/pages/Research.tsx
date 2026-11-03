@@ -8,75 +8,54 @@ import { AUDIT_TO_CROWD, TIMELINE } from '../data/history'
 import { PAPERS } from '../data/paper'
 import { APPARATUS, CAUSES, FINDINGS, HIT_RATES, REMOVED } from '../data/science'
 import { TRACK_RECORD } from '../data/trackRecord'
+import { usePageMeta } from '../hooks/usePageMeta'
 
-export function History() {
+export function Research() {
+  usePageMeta(
+    'Research',
+    'Every version of the KZAI crowd is audited against real closes and written up, including the versions that lost to doing nothing.',
+  )
   return (
     <>
       <PageHeader
-        eyebrow="History"
-        title="The failure is why the crowd exists"
-        lede="The first version of this system — six archetype agents and a weighted vote — ran from July to August 2026, was scored against realized closes, and lost to doing nothing. A second window reproduced the failure in a new shape. The ledgered crowd that replaced it followed its rules so exactly that a rule table reproduced every decision it made. The crowd that runs today was designed from those audits. This page is the results, the diagnoses and both papers, numbers first, denominators attached."
+        eyebrow="Research and method · BTC arena"
+        title="We publish the versions that lost too."
+        lede="Each version of the crowd is audited against real closes and written up, whatever the result. Two versions lost to doing nothing; both papers are here, numbers first, denominators attached. The population that runs today was designed from those audits."
       />
-
-      <Section
-        eyebrow="In time"
-        title="Two windows, one reset, two rebuilds"
-        lede="Every stored verdict from both windows stays in the database and remains scoreable. Nothing was deleted from the record; the code that produced it lives in git history."
-      >
-        <ol className="relative ml-2 border-l border-line/60 pl-8 sm:ml-4">
-          {TIMELINE.map((e, i) => (
-            <Reveal key={e.id} delay={i * 0.05}>
-              <li className="relative pb-10 last:pb-0">
-                <span
-                  aria-hidden
-                  className={`absolute -left-[38.5px] top-1.5 size-2.5 rounded-full ${
-                    e.id === 'plan-015' || e.id === 'plan-019' ? 'bg-bullish ring-4 ring-bullish/20' : 'bg-ink-faint'
-                  }`}
-                />
-                <div className="panel p-6">
-                  <span className="num text-xs uppercase tracking-[0.16em] text-signature">{e.date}</span>
-                  <h3 className="mt-2 text-lg font-semibold text-ink">{e.title}</h3>
-                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-dim">{e.body}</p>
-                </div>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
-      </Section>
 
       <Section
         id="papers"
         eyebrow="The papers"
         title="Read the post-mortems"
-        lede="One paper for each system that failed its audit, newest first — each with its methodology, figures and the tables behind every number. The sections below take the first paper apart; the second is summarised here and in the timeline."
+        lede="One paper for each system that failed its audit, newest first, each with its methodology, figures and the tables behind every number."
       >
-        <div className="space-y-6">
+        <div className="grid gap-6 xl:grid-cols-2">
           {PAPERS.map((paper, i) => (
-            <Reveal key={paper.id} delay={i * 0.06}>
-              <article className="panel border border-signature/40 p-6 sm:p-8">
+            <Reveal key={paper.id} delay={i * 0.06} className="h-full">
+              <article className="panel flex h-full flex-col p-6 sm:p-8">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Badge tone="signature">{paper.system}</Badge>
+                  <Badge tone="accent">{paper.system}</Badge>
                   <Badge>{paper.version}</Badge>
                   <span className="num text-xs uppercase tracking-wider text-ink-faint">
                     published {paper.publishedOn} · window {paper.window}
                   </span>
                 </div>
-                <h3 className="mt-4 max-w-3xl text-xl font-semibold leading-snug text-ink sm:text-2xl">{paper.title}</h3>
+                <h3 className="mt-4 text-2xl leading-snug text-ink sm:text-[28px]">{paper.title}</h3>
                 <p className="num mt-3 text-sm text-ink-dim">
-                  {paper.author} · {paper.affiliation}
+                  {paper.author} · independent research
                 </p>
-                <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-dim">{paper.summary}</p>
-                <dl className="mt-6 grid gap-4 border-t border-line/60 pt-5 sm:grid-cols-3">
+                <p className="mt-4 text-base leading-relaxed text-ink-dim">{paper.summary}</p>
+                <dl className="mt-6 grid gap-4 sm:grid-cols-3">
                   {paper.headline.map((h) => (
-                    <div key={h.stat}>
-                      <dt className="num text-2xl font-bold text-ink">{h.stat}</dt>
-                      <dd className="mt-1 text-xs leading-relaxed text-ink-faint">{h.label}</dd>
+                    <div key={h.stat} className="border-t-2 border-ink pt-3">
+                      <dt className="font-display text-[26px] text-ink">{h.stat}</dt>
+                      <dd className="mt-1 text-sm leading-relaxed text-ink-dim">{h.label}</dd>
                     </div>
                   ))}
                 </dl>
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
                   <LinkButton href={paper.pdfUrl} target="_blank" rel="noopener noreferrer">
-                    <FileText size={15} />
+                    <FileText size={16} />
                     Read the {paper.id} paper · PDF
                   </LinkButton>
                 </div>
@@ -84,6 +63,31 @@ export function History() {
             </Reveal>
           ))}
         </div>
+      </Section>
+
+      <Section
+        tone="sea"
+        eyebrow="The log"
+        title="How the crowd got here"
+        lede="Every stored verdict from every window stays in the database and remains scoreable. Nothing was deleted from the record; the code that produced it lives in git history."
+      >
+        <ol className="relative ml-2 border-l-2 border-paper/40 pl-8 sm:ml-4">
+          {TIMELINE.map((e, i) => (
+            <Reveal key={e.id} delay={i * 0.05}>
+              <li className="relative pb-10 last:pb-0">
+                <span
+                  aria-hidden
+                  className={`absolute -left-[41px] top-1.5 size-3 rounded-full ${
+                    e.id === 'plan-015' || e.id === 'plan-019' ? 'bg-saffron' : 'bg-paper'
+                  }`}
+                />
+                <span className="num text-sm text-saffron">{e.date}</span>
+                <h3 className="mt-1 text-2xl text-paper">{e.title}</h3>
+                <p className="mt-2 max-w-3xl text-base leading-relaxed text-paper-dim">{e.body}</p>
+              </li>
+            </Reveal>
+          ))}
+        </ol>
       </Section>
 
       <Section
@@ -219,8 +223,8 @@ export function History() {
               How it scores so far
               <ArrowRight size={15} />
             </RouteButton>
-            <RouteButton to="/technology" variant="ghost">
-              What the crowd is made of
+            <RouteButton to="/how-it-works" variant="ghost">
+              How the simulation works
               <ArrowRight size={15} />
             </RouteButton>
           </div>
