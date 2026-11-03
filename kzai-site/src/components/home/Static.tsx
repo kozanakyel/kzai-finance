@@ -19,17 +19,15 @@ export function StepCards() {
     <Section eyebrow="How the simulation works" title="Five steps, every day." className="pt-0 sm:pt-0">
       <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {STEPS.map((s, i) => (
-          <Reveal key={s.title} delay={i * 0.05} className="h-full">
-            <li className="panel flex h-full flex-col gap-2 p-6">
-              <span className="font-display text-[34px] leading-none text-terracotta" aria-hidden>
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h3 className="mt-3 font-sans text-lg font-semibold tracking-normal text-ink">
-                <span className="sr-only">Step {i + 1}: </span>
-                {s.title}
-              </h3>
-              <p className="text-[15px] leading-relaxed text-ink-dim">{s.body}</p>
-            </li>
+          <Reveal as="li" key={s.title} delay={i * 0.05} className="panel flex h-full flex-col gap-2 p-6">
+            <span className="font-display text-[34px] leading-none text-terracotta" aria-hidden>
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <h3 className="mt-3 font-sans text-lg font-semibold tracking-normal text-ink">
+              <span className="sr-only">Step {i + 1}: </span>
+              {s.title}
+            </h3>
+            <p className="text-[15px] leading-relaxed text-ink-dim">{s.body}</p>
           </Reveal>
         ))}
       </ol>
@@ -49,7 +47,7 @@ export function Arenas() {
   return (
     <Section id="arenas" eyebrow="Arenas" title="Bitcoin is where the crew sails first." className="pt-0 sm:pt-0">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <li className="flex min-h-36 flex-col justify-between rounded-[18px] border-2 border-ink bg-terracotta p-6 text-paper">
+        <li className="flex min-h-36 flex-col justify-between rounded-[18px] border-2 border-ink bg-terracotta-deep p-6 text-paper">
           <span className="font-display text-2xl">Bitcoin</span>
           <span className="num text-xs">Live · daily</span>
         </li>

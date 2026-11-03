@@ -10,13 +10,16 @@ import tailwindcss from '@tailwindcss/vite'
 // only. Nothing without a VITE_ prefix ever reaches the client bundle.
 // The endpoint allowlist lives in the Worker; run `npm run preview:worker`
 // to exercise the real Worker locally.
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const env = loadEnv(mode, process.cwd(), 'KZAI_')
   const base = (env.KZAI_API_BASE || 'https://api.kzai.org').replace(/\/$/, '')
   const headers: Record<string, string> = {}
   if (env.KZAI_API_KEY) headers.Authorization = `Bearer ${env.KZAI_API_KEY}`
   return {
     plugins: [react(), tailwindcss()],
+    // The client build writes a manifest so scripts/prerender.mjs can
+    // preload each page's chunk; the prerender step deletes it from dist.
+    build: { manifest: !isSsrBuild },
     server: {
       proxy: {
         '/api': {

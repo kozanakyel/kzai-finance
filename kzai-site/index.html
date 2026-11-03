@@ -19,11 +19,24 @@
       property="og:description"
       content="KZAI runs a population of AI agents with their own memories and habits, lets them act on the day's news, and publishes what they did and how it scored."
     />
-    <meta property="og:image" content="https://kzai.org/brand/crew-app-icon-sea-512.png" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://kzai.org/og/home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Without scripts, the scroll entrances (Reveal) never run: show it all. -->
+    <noscript><style>[data-reveal] { opacity: 1 !important; transform: none !important; }</style></noscript>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // The build prerenders each static route into #root (data-route). Any
+      // other path is served this file as the SPA fallback: drop the markup
+      // made for another route so it never flashes before the app renders.
+      ;(function (root) {
+        var path = location.pathname.replace(/\/+$/, '') || '/'
+        if (root.dataset.route !== path) root.textContent = ''
+      })(document.getElementById('root'))
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
