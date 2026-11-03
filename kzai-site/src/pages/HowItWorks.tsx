@@ -9,20 +9,29 @@ import { NewspaperFlow } from '../components/diagrams/NewspaperFlow'
 import { DIGEST_NOTE } from '../data/newspaper'
 import { SITE } from '../data/site'
 import { API_ENDPOINTS, ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
+import { DailyCycle } from '../components/sections/DailyCycle'
 import { useApi } from '../hooks/useApi'
+import { usePageMeta } from '../hooks/usePageMeta'
 import type { Health, People } from '../lib/api'
 
-export function Technology() {
+export function HowItWorks() {
+  usePageMeta(
+    'How it works',
+    'One day in the KZAI simulation: the paper, two rounds of decisions, a ledger that fills at the real close, and a record that keeps every miss.',
+  )
   const health = useApi<Health>('/health')
   const people = useApi<People>('/crowd/people')
 
   return (
     <>
       <PageHeader
-        eyebrow="Technology"
-        title="How it is built"
-        lede="The system is one thing: a ledgered crowd of written people. Three layers with an enforced dependency direction, a key-free price chain, a six-source newspaper, reflexes that run before any model, two rounds of judgement with read-only tools and a validator, and a ledger, a market-maker book, a payoff matrix and a verdict that never call a model. Every one of those phrases is unpacked below."
+        eyebrow="How it works"
+        title="One day in the simulation."
+        lede="The daily cycle in plain words first, then every step of the run for builders."
+        aside={<img src="/brand/crew-full-mono-black.svg" alt="" width={300} height={300} className="h-auto w-full max-w-[300px]" />}
       />
+
+      <DailyCycle />
 
       <Section
         eyebrow="Architecture"
@@ -72,7 +81,7 @@ export function Technology() {
           </div>
           <p className="num mt-3 text-center text-xs text-ink-faint">
             Terracotta LLM tags mark where a language model is called: the two rounds of judgement, the evening
-            groups and the Sunday reflection (words only), and the analyst note. Green MATH tags mark deterministic
+            groups and the Sunday reflection (words only), and the analyst note. Sea MATH tags mark deterministic
             stages — the same stored inputs always give the same numbers, so a stored day replays at $0 and never
             searches the web again. Dashed lines are tomorrow: the feed, the beliefs and the wallets the next day
             starts from. The dots are the live population, one per person.
@@ -159,7 +168,7 @@ export function Technology() {
               See it feed a day
               <ArrowRight size={15} />
             </RouteButton>
-            <RouteButton to="/history" variant="ghost">
+            <RouteButton to="/research" variant="ghost">
               Why it is built this way
               <ArrowRight size={15} />
             </RouteButton>

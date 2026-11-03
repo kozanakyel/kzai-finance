@@ -17,7 +17,7 @@ export type Series = {
 const W = 720
 const H = 300
 const PAD = { l: 78, r: 18, t: 18, b: 40 }
-const MONO = 'JetBrains Mono, monospace'
+const MONO = 'IBM Plex Mono, monospace'
 
 function ticks(min: number, max: number, n = 4): number[] {
   if (min === max) {
@@ -91,8 +91,8 @@ export function LineChart({
           <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[520px]" role="img" aria-label={ariaLabel}>
             {yTicks.map((t) => (
               <g key={t}>
-                <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#e0ddd4" />
-                <text x={PAD.l - 8} y={y(t) + 3.5} fill="#8a887f" fontSize={10} textAnchor="end" fontFamily={MONO}>
+                <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#d8cdb8" />
+                <text x={PAD.l - 8} y={y(t) + 3.5} fill="#6b5f53" fontSize={10} textAnchor="end" fontFamily={MONO}>
                   {format(t)}
                 </text>
               </g>
@@ -102,7 +102,7 @@ export function LineChart({
                 key={i}
                 x={x(i)}
                 y={H - PAD.b + 22}
-                fill="#8a887f"
+                fill="#6b5f53"
                 fontSize={10}
                 textAnchor={i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle'}
                 fontFamily={MONO}
@@ -122,13 +122,13 @@ export function LineChart({
                     <polyline points={pts.join(' ')} fill="none" stroke={s.color} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
                     {dates.length <= 60 &&
                       s.values.map((v, i) =>
-                        v === null ? null : <circle key={i} cx={x(i)} cy={y(v)} r={3} fill="#faf9f4" stroke={s.color} strokeWidth={1.8} />,
+                        v === null ? null : <circle key={i} cx={x(i)} cy={y(v)} r={3} fill="#f7f0e2" stroke={s.color} strokeWidth={1.8} />,
                       )}
                   </g>
                 )
               })
             ) : (
-              <text x={W / 2} y={H / 2} fill="#8a887f" fontSize={12} textAnchor="middle" fontFamily={MONO}>
+              <text x={W / 2} y={H / 2} fill="#6b5f53" fontSize={12} textAnchor="middle" fontFamily={MONO}>
                 no stored days to draw
               </text>
             )}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { CrowdDay, CrowdRun, Message, Person, PersonDay } from '../../lib/api'
 import { ARCHETYPES, archetypeHex, archetypeLabel } from '../../data/personalities'
@@ -7,9 +7,9 @@ import { usd } from '../../lib/format'
 /**
  * The site's signature visual, fed live: the crowd as a town square. One
  * dot per person, sized by the money they hold and coloured by archetype.
- * Faded dots slept through the day. A ring marks who bought (green) or
- * sold (terracotta); a dashed ring means the order was a reflex the person
- * had set for themselves. Lines are today's words — posts to the feed in
+ * Faded dots slept through the day. A black ring marks who traded (the
+ * word, bought or sold, is in the title, never in a colour); a dashed ring
+ * means the order was a reflex the person had set for themselves. Lines are today's words — posts to the feed in
  * the middle, DMs between people, evening messages to the groups along the
  * bottom. Round A (the early movers) carries an "A" and draws first.
  *
@@ -19,13 +19,14 @@ import { usd } from '../../lib/format'
  * never draws a placeholder that could pass for a real one.
  */
 
-const MONO = 'JetBrains Mono, monospace'
+const MONO = 'IBM Plex Mono, monospace'
 
-const W = 560
-const H = 480
-const HUB = { x: 280, y: 228 }
-const RX = 172
-const RY = 142
+/** The square for the Today page; the circle fills the home page's kylix. */
+const SHAPES = {
+  square: { W: 560, H: 480, HUB: { x: 280, y: 228 }, RX: 172, RY: 142, groupY: 446, groupSpan: 400, labelMargin: 60, dot: 1 },
+  circle: { W: 560, H: 560, HUB: { x: 280, y: 262 }, RX: 150, RY: 128, groupY: 448, groupSpan: 300, labelMargin: 100, dot: 1.35 },
+} as const
+type Geometry = (typeof SHAPES)[keyof typeof SHAPES]
 /** Cluster bearings, one per archetype in ARCHETYPES order; spare slots for unknowns. */
 const BEARINGS = [-2.45, -1.35, -0.3, 0.78, 1.78, 2.72, -1.9, 0.3]
 const GOLDEN = 2.399963
@@ -55,12 +56,12 @@ type Edge = {
 }
 
 /** Group hubs sit in a row along the bottom edge. */
-function groupHubAt(groups: string[], name: string): { x: number; y: number } {
+function groupHubAt(g: Geometry, groups: string[], name: string): { x: number; y: number } {
   const i = groups.indexOf(name)
   const n = groups.length
-  const span = Math.min(W - 160, 90 * n)
-  const x0 = (W - span) / 2
-  return { x: n === 1 ? W / 2 : x0 + (span / (n - 1)) * i, y: H - 34 }
+  const span = Math.min(g.groupSpan, 90 * n)
+  const x0 = (g.W - span) / 2
+  return { x: n === 1 ? g.W / 2 : x0 + (span / (n - 1)) * i, y: g.groupY }
 }
 
 function hash(s: string): number {
@@ -70,7 +71,7 @@ function hash(s: string): number {
 }
 
 /** Lay the people out: six clusters on an ellipse, a phyllotaxis inside each. */
-function layout(people: Person[], dayRows: Map<string, PersonDay>, asOf: string | undefined): Dot[] {
+function layout(g: Geometry, people: Person[], dayRows: Map<string, PersonDay>, asOf: string | undefined): Dot[] {
   const total = people.reduce((s, p) => s + (p.equity_usd ?? 0), 0)
   const order: string[] = ARCHETYPES.map((a) => a.id)
   for (const p of people) if (!order.includes(p.archetype)) order.push(p.archetype)
@@ -82,14 +83,14 @@ function layout(people: Person[], dayRows: Map<string, PersonDay>, asOf: string 
     const sized = rows
       .map((p) => {
         const share = total > 0 && p.equity_usd !== null ? p.equity_usd / total : null
-        const r = share === null ? 5 : Math.min(24, Math.max(3.5, Math.sqrt(share) * 44))
+        const r = g.dot * (share === null ? 5 : Math.min(24, Math.max(3.5, Math.sqrt(share) * 44)))
         return { p, r }
       })
       .sort((a, b) => b.r - a.r)
     const step = sized[0].r * 2 + 3
     const bearing = BEARINGS[ai % BEARINGS.length]
-    const cx = HUB.x + Math.cos(bearing) * RX
-    const cy = HUB.y + Math.sin(bearing) * RY
+    const cx = g.HUB.x + Math.cos(bearing) * g.RX
+    const cy = g.HUB.y + Math.sin(bearing) * g.RY
     sized.forEach(({ p, r }, i) => {
       const rad = step * Math.sqrt(i) * 0.82
       const ang = i * GOLDEN + hash(arch) * 0.001
@@ -131,6 +132,8 @@ export function CrowdFlow({
   people,
   day,
   quoted = [],
+  shape = 'square',
+  focus = null,
   className = '',
 }: {
   run?: CrowdRun
@@ -138,12 +141,25 @@ export function CrowdFlow({
   day?: CrowdDay
   /** Codes whose dots get a halo because their words are shown beside the square. */
   quoted?: string[]
+  /** 'circle' lays the square out to sit inside the home page's kylix ring. */
+  shape?: keyof typeof SHAPES
+  /** An archetype id to bring forward; the others fade back. */
+  focus?: string | null
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const g = SHAPES[shape]
+  const { W, H, HUB } = g
+  const dim = (arch: string) => focus !== null && arch !== focus
+  // The staged entrance plays once; after it, focus changes fade at once.
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettled(true), 3200)
+    return () => window.clearTimeout(t)
+  }, [])
 
   const dayRows = useMemo(() => new Map((day?.people ?? []).map((p) => [p.code, p])), [day])
-  const dots = useMemo(() => layout(people ?? [], dayRows, run?.simulation_date), [people, dayRows, run])
+  const dots = useMemo(() => layout(g, people ?? [], dayRows, run?.simulation_date), [g, people, dayRows, run])
   const byCode = useMemo(() => new Map(dots.map((d) => [d.code, d])), [dots])
 
   const messages = useMemo(() => day?.messages ?? [], [day])
@@ -159,7 +175,7 @@ export function CrowdFlow({
       let to: { x: number; y: number } | null = null
       if (msg.kind === 'post') to = HUB
       else if (msg.kind === 'dm') to = msg.to ? (byCode.get(msg.to) ?? null) : null
-      else if (msg.kind === 'group' && msg.to) to = groupHubAt(groups, msg.to)
+      else if (msg.kind === 'group' && msg.to) to = groupHubAt(g, groups, msg.to)
       if (!to) continue
       const key = `${msg.from}|${msg.kind}|${msg.to ?? ''}|${msg.round}`
       const prev = m.get(key)
@@ -167,7 +183,7 @@ export function CrowdFlow({
       else m.set(key, { key, from, to, kind: msg.kind, round: msg.round, n: 1, color: archetypeHex(from.archetype) })
     }
     return Array.from(m.values())
-  }, [messages, byCode, groups])
+  }, [g, HUB, messages, byCode, groups])
 
   const spoke = new Set(messages.map((m) => m.from))
   const quotedSet = new Set(quoted)
@@ -176,7 +192,7 @@ export function CrowdFlow({
   const anim = !reduced
 
   const label = run
-    ? `The crowd on ${run.simulation_date}: one dot per person sized by the money they hold, faded if asleep, ringed if they bought or sold; lines are the day's posts, messages and group talk. The verdict was ${run.verdict}.`
+    ? `The crowd on ${run.simulation_date}: one dot per person sized by the money they hold, faded if asleep, ringed if they traded; lines are the day's posts, messages and group talk.`
     : 'The crowd as a town square: one dot per person sized by the money they hold; lines are a day’s messages. No stored day is available, so nothing is drawn yet.'
 
   return (
@@ -195,8 +211,8 @@ export function CrowdFlow({
           const d = `M${e.from.x},${e.from.y} Q${cx},${cy} ${e.to.x},${e.to.y}`
           const strong = e.round === 'A'
           const width = Math.min(3, (strong ? 1.5 : 0.9) + (e.n - 1) * 0.5)
-          const opacity = e.kind === 'group' ? 0.45 : strong ? 0.8 : 0.5
-          const stroke = e.kind === 'dm' ? '#14140f' : e.color
+          const opacity = dim(e.from.archetype) ? 0.06 : e.kind === 'group' ? 0.45 : strong ? 0.8 : 0.5
+          const stroke = e.kind === 'dm' ? '#17120e' : e.color
           const dash = e.kind === 'dm' ? '2 3' : e.kind === 'group' ? '1.5 3' : undefined
           return (
             <motion.path
@@ -208,7 +224,7 @@ export function CrowdFlow({
               strokeDasharray={dash}
               initial={anim ? { pathLength: 0, opacity: 0 } : false}
               animate={{ pathLength: 1, opacity }}
-              transition={anim ? { duration: 0.7, delay: stage(e.round) + (i % 7) * 0.05, ease: 'easeOut' } : { duration: 0 }}
+              transition={anim ? (settled ? { duration: 0.3 } : { duration: 0.7, delay: stage(e.round) + (i % 7) * 0.05, ease: 'easeOut' }) : { duration: 0 }}
             >
               <title>
                 {`${e.from.code} → ${e.kind === 'post' ? 'the feed' : e.kind === 'dm' ? 'a person' : 'a group'} · round ${e.round}${e.n > 1 ? ` · ${e.n} messages` : ''}`}
@@ -219,20 +235,20 @@ export function CrowdFlow({
       </g>
 
       {/* the feed */}
-      <circle cx={HUB.x} cy={HUB.y} r={10} fill="#faf9f4" stroke="#8a887f" />
-      <circle cx={HUB.x} cy={HUB.y} r={3} fill="#8a887f" />
-      <text x={HUB.x} y={HUB.y + 24} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+      <circle cx={HUB.x} cy={HUB.y} r={10} fill="#f7f0e2" stroke="#6b5f53" />
+      <circle cx={HUB.x} cy={HUB.y} r={3} fill="#6b5f53" />
+      <text x={HUB.x} y={HUB.y + 24} fill="#6b5f53" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
         the feed
       </text>
 
       {/* groups along the bottom */}
-      {groups.map((g) => {
-        const p = groupHubAt(groups, g)
+      {groups.map((name) => {
+        const p = groupHubAt(g, groups, name)
         return (
-          <g key={g}>
-            <circle cx={p.x} cy={p.y} r={7} fill="#faf9f4" stroke="#8a887f" strokeDasharray="2 2" />
-            <text x={p.x} y={p.y + 19} fill="#8a887f" fontSize={8.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
-              {g}
+          <g key={name}>
+            <circle cx={p.x} cy={p.y} r={7} fill="#f7f0e2" stroke="#6b5f53" strokeDasharray="2 2" />
+            <text x={p.x} y={p.y + 19} fill="#6b5f53" fontSize={8.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
+              {name}
             </text>
           </g>
         )
@@ -242,15 +258,25 @@ export function CrowdFlow({
       {ARCHETYPES.map((a, ai) => {
         if (!dots.some((d) => d.archetype === a.id)) return null
         const b = BEARINGS[ai]
-        const cx = HUB.x + Math.cos(b) * RX
-        const cy = HUB.y + Math.sin(b) * RY
+        const cx = HUB.x + Math.cos(b) * g.RX
+        const cy = HUB.y + Math.sin(b) * g.RY
         const members = dots.filter((d) => d.archetype === a.id)
         // Label above the upper clusters and below the lower ones, kept inside the square.
         const extent = Math.max(...members.map((d) => Math.abs(d.y - cy) + d.r)) + 14
-        const lx = Math.min(W - 60, Math.max(60, cx))
+        const lx = Math.min(W - g.labelMargin, Math.max(g.labelMargin, cx))
         const ly = Math.sin(b) < 0 ? cy - extent : cy + extent + 6
         return (
-          <text key={a.id} x={lx} y={ly} fill="#8a887f" fontSize={9.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
+          <text
+            key={a.id}
+            x={lx}
+            y={ly}
+            fill="#4a4038"
+            fontSize={10}
+            textAnchor="middle"
+            fontFamily={MONO}
+            opacity={dim(a.id) ? 0.3 : 1}
+            className="max-sm:hidden"
+          >
             {a.label.toLowerCase()}
           </text>
         )
@@ -259,7 +285,9 @@ export function CrowdFlow({
       {/* the people */}
       {dots.map((d, i) => {
         const color = archetypeHex(d.archetype)
-        const ring = d.action === 'BUY' ? '#4a7c47' : d.action === 'SELL' ? '#a4462b' : null
+        const ring = d.action ? '#17120e' : null
+        const base = d.asleep ? 0.28 : 1
+        const shown = dim(d.archetype) ? 0.12 : base
         const title = [
           d.code,
           archetypeLabel(d.archetype),
@@ -274,27 +302,27 @@ export function CrowdFlow({
         return (
           <motion.g
             key={d.code}
-            initial={anim ? { opacity: d.asleep ? 0.28 : 1, scale: 0.55 } : false}
-            animate={{ opacity: d.asleep ? 0.28 : 1, scale: 1 }}
-            transition={anim ? { duration: 0.45, delay: 0.1 + i * 0.015, ease: 'easeOut' } : { duration: 0 }}
+            initial={anim ? { opacity: base, scale: 0.55 } : false}
+            animate={{ opacity: shown, scale: 1 }}
+            transition={anim ? (settled ? { duration: 0.3 } : { duration: 0.45, delay: 0.1 + i * 0.015, ease: 'easeOut' }) : { duration: 0 }}
             style={{ transformOrigin: `${d.x}px ${d.y}px` }}
           >
             <title>{title}</title>
-            {quotedSet.has(d.code) && <circle cx={d.x} cy={d.y} r={d.r + 7} fill="none" stroke="#14140f" strokeOpacity={0.35} />}
+            {quotedSet.has(d.code) && <circle cx={d.x} cy={d.y} r={d.r + 7} fill="none" stroke="#17120e" strokeOpacity={0.35} />}
             {ring && (
               <circle cx={d.x} cy={d.y} r={d.r + 3.5} fill="none" stroke={ring} strokeWidth={1.7} strokeDasharray={d.reflex ? '3 2.5' : undefined} />
             )}
             <circle cx={d.x} cy={d.y} r={d.r} fill={color} />
             {d.roundA && (
               <>
-                <circle cx={d.x + d.r * 0.75} cy={d.y - d.r * 0.75} r={6} fill="#faf9f4" stroke="#14140f" strokeWidth={0.8} />
-                <text x={d.x + d.r * 0.75} y={d.y - d.r * 0.75 + 2.8} fill="#14140f" fontSize={7.5} fontWeight={700} textAnchor="middle" fontFamily={MONO}>
+                <circle cx={d.x + d.r * 0.75} cy={d.y - d.r * 0.75} r={6} fill="#f7f0e2" stroke="#17120e" strokeWidth={0.8} />
+                <text x={d.x + d.r * 0.75} y={d.y - d.r * 0.75 + 2.8} fill="#17120e" fontSize={7.5} fontWeight={700} textAnchor="middle" fontFamily={MONO}>
                   A
                 </text>
               </>
             )}
             {d.tools > 0 && !d.asleep && (
-              <circle cx={d.x - d.r * 0.8} cy={d.y + d.r * 0.8} r={3} fill="#faf9f4" stroke="#a4462b" strokeWidth={1} />
+              <circle cx={d.x - d.r * 0.8} cy={d.y + d.r * 0.8} r={3} fill="#f7f0e2" stroke="#c2552b" strokeWidth={1} />
             )}
           </motion.g>
         )
@@ -302,7 +330,7 @@ export function CrowdFlow({
 
       {/* empty square */}
       {dots.length === 0 && (
-        <text x={W / 2} y={H / 2 + 60} fill="#8a887f" fontSize={12} textAnchor="middle" fontFamily={MONO}>
+        <text x={W / 2} y={H / 2 + 60} fill="#6b5f53" fontSize={12} textAnchor="middle" fontFamily={MONO}>
           {people ? 'no people in this population' : 'the people load from the record'}
         </text>
       )}

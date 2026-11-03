@@ -13,9 +13,10 @@ import { METRICS } from '../data/metrics'
 import { archetypeLabel } from '../data/personalities'
 import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, SENTIMENT_KEYS, TRAP_LABEL } from '../lib/api'
+import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL } from '../lib/api'
 import {
   btc,
   num,
@@ -287,7 +288,7 @@ function Feed({ messages, archetypeOf }: { messages: Message[]; archetypeOf: Map
               {rows.map((m, i) => (
                 <li key={`${m.from}-${i}`} className="flex flex-col gap-2 border-b border-line/40 px-5 py-3 last:border-0 sm:flex-row sm:gap-5">
                   <div className="num flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:w-60">
-                    <Link to={href('/people') + `#${m.from}`} className="font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+                    <Link to={href('/population') + `#${m.from}`} className="font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
                       {m.from}
                     </Link>
                     <span className="text-[11px] text-ink-faint">{archetypeLabel(archetypeOf.get(m.from) ?? '')}</span>
@@ -547,6 +548,7 @@ function PeopleTable({ people, toolsByCode }: { people: PersonDay[]; toolsByCode
 /* ---------- the page ---------- */
 
 export function Today() {
+  usePageMeta("Today's run", 'One day of the KZAI population in the Bitcoin arena: what they read, what they said on their feed, what each one did and why.')
   const [params, setParams] = useSearchParams()
   const { requested, withPop } = usePopulation()
   const record = useApi<CrowdRecord>(withPop('/crowd/record'))
@@ -563,9 +565,9 @@ export function Today() {
   return (
     <>
       <PageHeader
-        eyebrow="Today"
-        title="One day of the crowd"
-        lede="Who looked and who slept, what they read, what they said to each other, what each of them did with their money and why — then what the ledger filled, what the market-maker book absorbed, what a shock would force, and the analyst note that explains those numbers without changing them. Every figure is the stored run; nothing here is typed by hand."
+        eyebrow={`Today · BTC arena · run at ${PIPELINE_TIME} for the day that closed`}
+        title="One day of the crowd."
+        lede="Who looked and who slept, what they read, what they said to each other on their feed, and what each of them did and why. Then what the ledger filled and the analyst note that explains those numbers without changing them. Every figure is the stored run."
       />
 
       <Section>
@@ -851,7 +853,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
             </article>
           ))}
         </div>
-        <p className="num mt-8 text-xs uppercase tracking-wider text-warn/80">{SITE.disclaimer}</p>
       </Reveal>
     </div>
   )

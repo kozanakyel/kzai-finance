@@ -8,9 +8,9 @@ import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
 import { Row, Stat } from '../components/ui/Stat'
 import { archetypeLabel } from '../data/personalities'
-import { SITE } from '../data/site'
 import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
 import { useApi } from '../hooks/useApi'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CohortPnL, CrowdRecord } from '../lib/api'
 import { num, ofN, pctSigned, rate, ratioPct, titleCase, usd, usdSigned } from '../lib/format'
@@ -140,8 +140,8 @@ function RecordView({ data }: { data: CrowdRecord }) {
             title="crowd equity vs buy-and-hold"
             dates={equity.dates}
             series={[
-              { id: 'crowd', label: 'crowd equity', color: '#a4462b', values: equity.crowd_equity },
-              { id: 'bh', label: 'buy-and-hold', color: '#4b4a44', values: equity.buy_and_hold_equity },
+              { id: 'crowd', label: 'crowd equity', color: '#c2552b', values: equity.crowd_equity },
+              { id: 'bh', label: 'holding', color: '#17120e', values: equity.buy_and_hold_equity },
             ]}
             format={(v) => usd(v)}
             ariaLabel="Line chart of the crowd's total equity against a buy-and-hold portfolio of the same starting value, one point per stored day"
@@ -150,8 +150,8 @@ function RecordView({ data }: { data: CrowdRecord }) {
             title="market-maker book equity"
             dates={equity.dates}
             series={[
-              { id: 'mm', label: 'book equity', color: '#4a7c47', values: equity.mm_equity },
-              { id: 'fees', label: 'fee income', color: '#8a887f', values: equity.mm_fee_income },
+              { id: 'mm', label: 'book equity', color: '#23465a', values: equity.mm_equity },
+              { id: 'fees', label: 'fee income', color: '#6b5f53', values: equity.mm_fee_income },
             ]}
             format={(v) => usd(v)}
             ariaLabel="Line chart of the market-maker book's equity and its cumulative fee income, one point per stored day"
@@ -261,7 +261,6 @@ function RecordView({ data }: { data: CrowdRecord }) {
               </li>
             ))}
           </ul>
-          <p className="num mt-6 text-xs uppercase tracking-wider text-warn/80">{SITE.disclaimer}</p>
         </div>
       </Reveal>
     </div>
@@ -269,14 +268,15 @@ function RecordView({ data }: { data: CrowdRecord }) {
 }
 
 export function Record() {
+  usePageMeta('Record', 'Every KZAI run scored against the real closes that followed, with every rate shown as x of n and the misses kept.')
   const { requested, withPop } = usePopulation()
   const rec = useApi<CrowdRecord>(withPop('/crowd/record'))
   return (
     <>
       <PageHeader
-        eyebrow="Record"
-        title="How the crowd scores so far"
-        lede="Every stored day joined against the real closes that followed: cohort P&L against buy-and-hold, net of deposits; the market-maker book; activity against the realized move; and — last — verdict direction with its denominator. One population at a time, each from fresh wallets. Nothing on this page is typed by hand."
+        eyebrow="Record · BTC arena · every voyage"
+        title="Scores with their denominators."
+        lede="Every run is appended, misses included, and every rate shows how many days it comes from. Each stored day is joined against the real closes that followed: simulated cohort P&L against holding, the market-maker book, activity against the realized move and, last, direction. One population at a time, each from fresh wallets."
       />
       <Section>
         {rec.status === 'error' && requested && (

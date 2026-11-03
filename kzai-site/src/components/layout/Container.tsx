@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+/** 1312px of content inside 64px side padding on desktop, 16px on a phone. */
 export function Container({
   children,
   className = '',
@@ -8,7 +9,7 @@ export function Container({
   className?: string
 }) {
   return (
-    <div className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>
+    <div className={`mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-16 ${className}`}>
       {children}
     </div>
   )

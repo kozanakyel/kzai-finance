@@ -1,54 +1,62 @@
-/* Latin-only subsets — the site is English-only, so the cyrillic/greek/
-   vietnamese @font-face blocks would ship dead weight into dist/. */
-@import '@fontsource/instrument-serif/latin-400.css';
-@import '@fontsource/instrument-serif/latin-400-italic.css';
-@import '@fontsource/jetbrains-mono/latin-400.css';
-@import '@fontsource/jetbrains-mono/latin-500.css';
-@import '@fontsource/jetbrains-mono/latin-700.css';
+/* Self-hosted fonts with font-display: swap. The unicode-range on each face
+   means a browser only downloads the subsets a page uses; latin-ext stays in
+   for names such as Uğur. Marcellus is the wordmark only. */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/marcellus/latin.css';
 
 @import 'tailwindcss';
 
 @theme {
-  /* Paper & ink editorial theme — warm paper ground, near-black ink,
-     terracotta signature. Headlines are Instrument Serif; every number and
-     label is JetBrains Mono; body copy is the Helvetica stack. Source:
-     the KZAI Landing design template (claude.ai/design). */
-  --color-bg: #f2f1ec;
-  --color-panel: #faf9f4;
-  --color-panel-2: #eceae1;
-  --color-line: #e0ddd4;
-  --color-brand: #a4462b;
-  --color-accent: #a4462b;
-  --color-accent-soft: #c2764f;
-  --color-bullish: #4a7c47;
-  --color-bearish: #a4462b;
-  --color-warn: #96572c;
-  --color-ink: #14140f;
-  --color-ink-dim: #4b4a44;
-  --color-ink-faint: #8a887f;
+  /* KZAI brand kit: terracotta, glaze black, saffron, bone and the
+     wine-dark sea, plus olive and clay for charts only. The older token
+     names (bg, panel, ink, signature…) are kept so every page reads the
+     new palette without a rename. */
+  --color-terracotta: #c2552b;
+  --color-terracotta-deep: #a8441f;
+  --color-black: #17120e;
+  --color-saffron: #e8a93b;
+  --color-bone: #f2e9d8;
+  --color-sea: #23465a;
+  --color-olive: #6e7238;
+  --color-clay: #d9a27e;
 
-  /* Paper tones for text sitting on ink-dark surfaces (header, inverted
-     panels). */
-  --color-paper: #f2f1ec;
-  --color-paper-dim: #a8a69d;
+  --color-bg: #f2e9d8;
+  --color-panel: #f7f0e2;
+  --color-panel-2: #e9dfcb;
+  --color-line: #d8cdb8;
+  --color-brand: #c2552b;
+  --color-accent: #23465a;
+  --color-accent-soft: #d9a27e;
+  /* No green and red: buying and selling are told apart by word first,
+     then by sea and deep terracotta, never as a trading colour code. */
+  --color-bullish: #23465a;
+  --color-bearish: #a8441f;
+  --color-warn: #8a5a1c;
+  --color-ink: #17120e;
+  --color-ink-dim: #4a4038;
+  --color-ink-faint: #6b5f53;
 
-  /* Signature brand color — used sparingly: CTAs, wordmark, key highlights.
-     Semantic colors (bullish/bearish/warn) stay reserved. */
-  --color-signature: #a4462b;
-  --color-signature-soft: #c2764f;
-  --color-on-signature: #f2f1ec;
+  /* Text on the dark surfaces (black and sea bands). */
+  --color-paper: #f2e9d8;
+  --color-paper-dim: #cfc6b6;
 
-  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Helvetica Neue', Helvetica, Arial, ui-sans-serif, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --color-signature: #c2552b;
+  --color-signature-soft: #d9a27e;
+  --color-on-signature: #f2e9d8;
 
-  /* Editorial shape language: square corners everywhere. rounded-full
-     (dots, pills) is unaffected — it does not read these tokens. */
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-wordmark: 'Marcellus', Georgia, serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
 }
 
 @layer base {
@@ -69,11 +77,13 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    font-weight: 560;
     letter-spacing: -0.01em;
-    /* Instrument Serif ships regular only — never synthesize a faux bold
-       from the font-semibold/font-bold utilities the components carry. */
-    font-synthesis-weight: none;
-    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-terracotta);
+    outline-offset: 3px;
   }
 
   ::selection {
@@ -82,24 +92,42 @@
   }
 }
 
-@layer utilities {
-  /* Faint engineering grid used behind the hero and section breaks */
-  .grid-bg {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px);
-    background-size: 56px 56px;
-  }
-
+@layer components {
+  /* Bone card with the brand's black outline. */
   .panel {
     background-color: var(--color-panel);
-    border: 1px solid var(--color-line);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-xl);
   }
 
+  /* Mono eyebrow over a section title. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-sea);
+  }
+
+  /* Greek key band above the footer. */
+  .meander {
+    height: 26px;
+    background-color: var(--color-terracotta);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='26'%3E%3Cpath d='M2 20H34V6H16V14H26' fill='none' stroke='%23f2e9d8' stroke-width='3'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+  }
+}
+
+@layer utilities {
   .num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-synthesis-weight: none;
+  }
+
+  .wordmark {
+    font-family: var(--font-wordmark);
+    letter-spacing: 0.14em;
   }
 }
 

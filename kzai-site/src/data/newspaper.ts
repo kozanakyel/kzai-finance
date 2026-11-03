@@ -36,11 +36,11 @@ export const NEWS_THEMES: NewsTheme[] = [
 /** The five sentiment scores derived from the digest, with display hexes
     from the editorial ink-and-terracotta palette. */
 export const SENTIMENT_SCORES = [
-  { id: 'overall', label: 'overall', hex: '#57554c' },
-  { id: 'bitcoin', label: 'bitcoin', hex: '#4a7c47' },
-  { id: 'trader', label: 'trader', hex: '#c2764f' },
-  { id: 'fed', label: 'fed', hex: '#a4462b' },
-  { id: 'politics', label: 'politics', hex: '#8a887f' },
+  { id: 'overall', label: 'overall', hex: '#4a4038' },
+  { id: 'bitcoin', label: 'bitcoin', hex: '#23465a' },
+  { id: 'trader', label: 'trader', hex: '#d9a27e' },
+  { id: 'fed', label: 'fed', hex: '#c2552b' },
+  { id: 'politics', label: 'politics', hex: '#6b5f53' },
 ] as const
 
 /**

@@ -111,14 +111,29 @@ export function archetypeLabel(id: string): string {
   return ARCHETYPE_BY_ID[id]?.label ?? id
 }
 
-/** Editorial ink-and-terracotta palette — matches the paper theme tokens. */
+/** One brand-kit colour per temperament: cautious sea, FOMO saffron,
+    methodical olive, speculator terracotta, panic clay, whale black. */
 export const TONE_HEX: Record<Tone, string> = {
-  bearish: '#a4462b',
-  bullish: '#4a7c47',
-  accent: '#57554c',
-  warn: '#c2764f',
-  neutral: '#8a887f',
-  signature: '#96572c',
+  neutral: '#23465a',
+  warn: '#e8a93b',
+  accent: '#6e7238',
+  signature: '#c2552b',
+  bearish: '#d9a27e',
+  bullish: '#17120e',
+}
+
+/** Text that reads on each temperament colour (for initials on a disc). */
+export const TONE_INK: Record<Tone, string> = {
+  neutral: '#f2e9d8',
+  warn: '#17120e',
+  accent: '#f2e9d8',
+  signature: '#f2e9d8',
+  bearish: '#17120e',
+  bullish: '#f2e9d8',
+}
+
+export function archetypeInk(id: string): string {
+  return TONE_INK[ARCHETYPE_BY_ID[id]?.tone ?? 'neutral']
 }
 
 export function archetypeHex(id: string): string {

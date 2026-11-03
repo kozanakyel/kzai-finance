@@ -8,8 +8,8 @@ import { Reveal } from '../components/ui/Reveal'
 import { Row } from '../components/ui/Stat'
 import { ActionBadge } from '../components/ui/VerdictBadge'
 import { ARCHETYPES, ARCHETYPE_BY_ID, archetypeHex, archetypeLabel } from '../data/personalities'
-import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { People as PeopleOut, Person, ReflexSpec, ToolSpec } from '../lib/api'
 import { NEWSPAPER_SECTIONS } from '../lib/api'
@@ -487,20 +487,20 @@ function PeopleView({ data }: { data: PeopleOut }) {
 
       <Groups people={shown} persona={persona} />
 
-      <p className="num text-xs uppercase tracking-wider text-warn/80">{SITE.disclaimer}</p>
     </div>
   )
 }
 
-export function People() {
+export function Population() {
+  usePageMeta('Population', 'Every person in the KZAI population: temperament, wallet, reflexes, reading map, friends and the words they left this week.')
   const { withPop } = usePopulation()
   const people = useApi<PeopleOut>(withPop('/crowd/people'))
   return (
     <>
       <PageHeader
-        eyebrow="People"
-        title="The crowd, one person at a time"
-        lede="Every person belongs to one of six temperaments and a sub-type within it, and has a home folder of their own — a wallet, reflexes they set for themselves, a reading map, people they follow, groups they sit in, and a voice — written and reviewed, not rolled. What they hold today, what they believe this week and what they said this week comes from the stored record."
+        eyebrow="The population"
+        title={people.status === 'ok' ? `${people.data.people.length} people this voyage.` : 'The people this voyage.'}
+        lede="Each one keeps a diary. Every person belongs to a temperament and a sub-type within it, with a wallet, reflexes they set for themselves, a reading map, people they follow, groups they sit in and a voice of their own. What they hold today and what they said this week comes from the stored record."
       />
       <Section>
         <ApiBoundary state={people} what="the people" lines={8}>

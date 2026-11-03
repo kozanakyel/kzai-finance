@@ -5,68 +5,74 @@ import { NAV, SITE } from '../../data/site'
 import { Container } from './Container'
 import { Wordmark } from './Wordmark'
 
-/** Ink-dark editorial header, always solid — the one permanently dark
-    surface on the paper theme. */
+const pill =
+  'min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-ink px-6 text-[15px] font-semibold text-paper transition-colors hover:bg-terracotta'
+
+function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
+  const base = 'border-b-2 py-1.5 text-[15px] font-medium transition-colors'
+  // Hash links (Arenas) point into the home page and are never "current".
+  if (to.includes('#')) {
+    return (
+      <Link to={to} onClick={onClick} className={`${base} border-transparent text-ink hover:text-terracotta`}>
+        {label}
+      </Link>
+    )
+  }
+  return (
+    <NavLink
+      to={to}
+      onClick={onClick}
+      className={({ isActive }) =>
+        `${base} ${isActive ? 'border-terracotta text-ink' : 'border-transparent text-ink hover:text-terracotta'}`
+      }
+    >
+      {label}
+    </NavLink>
+  )
+}
+
 export function Navbar() {
   const [open, setOpen] = useState(false)
-
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-[13px] tracking-[0.02em] transition-colors ${
-      isActive ? 'text-paper' : 'text-paper-dim hover:text-paper'
-    }`
+  const close = () => setOpen(false)
 
   return (
-    <header className="sticky top-0 z-50 bg-ink text-paper">
+    <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm">
       <Container>
-        <nav className="flex h-[72px] items-center justify-between gap-6">
-          <Link to="/" onClick={() => setOpen(false)} aria-label={SITE.name}>
-            <Wordmark onDark />
+        <nav aria-label="Main" className="flex h-[92px] items-center gap-8 border-b border-ink">
+          <Link to="/" onClick={close} aria-label={`${SITE.name} home`}>
+            <Wordmark />
           </Link>
 
-          <div className="hidden items-center gap-8 sm:flex">
+          <div className="ml-auto hidden items-center gap-7 xl:flex">
             {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} className={linkClass} end>
-                {item.label}
-              </NavLink>
+              <NavItem key={item.to} to={item.to} label={item.label} />
             ))}
-            <a
-              href={`mailto:${SITE.contactEmail}`}
-              className="num border border-signature-soft px-4 py-2.5 text-[11px] uppercase tracking-[0.14em] text-signature-soft transition-colors hover:bg-signature-soft hover:text-ink"
-            >
-              Get in touch
-            </a>
           </div>
+
+          <Link to="/today" className={`${pill} ml-auto hidden sm:inline-flex xl:ml-0`}>
+            Today’s run
+          </Link>
 
           <button
             type="button"
-            className="text-paper-dim transition-colors hover:text-paper sm:hidden"
+            className="ml-auto inline-flex size-11 items-center justify-center rounded-full border-2 border-ink sm:ml-0 xl:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
+            aria-controls="mobile-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}
           >
-            {open ? <X size={20} /> : <Menu size={20} />}
+            {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </nav>
 
         {open && (
-          <div className="flex flex-col gap-4 border-t border-paper/15 py-5 sm:hidden">
+          <div id="mobile-nav" className="flex flex-col gap-2 border-b border-ink py-5 xl:hidden">
             {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={linkClass}
-                onClick={() => setOpen(false)}
-                end
-              >
-                {item.label}
-              </NavLink>
+              <NavItem key={item.to} to={item.to} label={item.label} onClick={close} />
             ))}
-            <a
-              href={`mailto:${SITE.contactEmail}`}
-              className="num text-sm text-signature-soft"
-            >
-              Get in touch
-            </a>
+            <Link to="/today" onClick={close} className={`${pill} mt-3 inline-flex sm:hidden`}>
+              Today’s run
+            </Link>
           </div>
         )}
       </Container>
