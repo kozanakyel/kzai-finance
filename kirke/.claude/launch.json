@@ -5,7 +5,7 @@
       "name": "kirke-studio",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "port": 4111
+      "port": 4115
     }
   ]
 }

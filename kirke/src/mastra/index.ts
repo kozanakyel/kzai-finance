@@ -11,4 +11,6 @@ export const mastra = new Mastra({
   agents: { kirke, marketAgent, newcoinAgent, onchainAgent, sentimentAgent, macroAgent },
   storage: new PostgresStore({ id: 'kirke-mastra-storage', connectionString }),
   logger: new PinoLogger({ name: 'kirke', level: 'info' }),
+  // Another project on this machine uses Mastra's default port, 4111.
+  server: { port: 4115 },
 });
