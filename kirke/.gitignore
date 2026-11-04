@@ -1,4 +1,22 @@
-# Secrets: keep local env files out of the repo, but track the example
+# Secrets
 .env
 .env.*
 !.env.example
+.dev.vars
+
+# Dependencies and build output
+node_modules/
+dist/
+.mastra/
+coverage/
+
+# Local data and logs
+*.log
+data/
+exports/
+
+# Editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
