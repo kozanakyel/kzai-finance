@@ -1,0 +1,15 @@
+name: kirke
+services:
+  kirke-mastra-pg:
+    container_name: kirke-mastra-pg
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: kirke_mastra, POSTGRES_PASSWORD: kirke_mastra, POSTGRES_DB: kirke_mastra }
+    ports: ["127.0.0.1:${KIRKE_MASTRA_PG_PORT:-5442}:5432"]
+    volumes: [kirke_mastra_pg:/var/lib/postgresql/data]
+  kirke-pg:
+    container_name: kirke-pg
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: kirke, POSTGRES_PASSWORD: kirke, POSTGRES_DB: kirke }
+    ports: ["127.0.0.1:${KIRKE_PG_PORT:-5443}:5432"]
+    volumes: [kirke_pg:/var/lib/postgresql/data]
+volumes: { kirke_mastra_pg: {}, kirke_pg: {} }

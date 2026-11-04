@@ -202,18 +202,18 @@ services:
     container_name: kirke-mastra-pg
     image: pgvector/pgvector:pg17
     environment: { POSTGRES_USER: kirke_mastra, POSTGRES_PASSWORD: kirke_mastra, POSTGRES_DB: kirke_mastra }
-    ports: ["${KIRKE_MASTRA_PG_PORT:-5442}:5432"]
+    ports: ["127.0.0.1:${KIRKE_MASTRA_PG_PORT:-5442}:5432"]
     volumes: [kirke_mastra_pg:/var/lib/postgresql/data]
   kirke-pg:
     container_name: kirke-pg
     image: pgvector/pgvector:pg17
     environment: { POSTGRES_USER: kirke, POSTGRES_PASSWORD: kirke, POSTGRES_DB: kirke }
-    ports: ["${KIRKE_PG_PORT:-5443}:5432"]
+    ports: ["127.0.0.1:${KIRKE_PG_PORT:-5443}:5432"]
     volumes: [kirke_pg:/var/lib/postgresql/data]
 volumes: { kirke_mastra_pg: {}, kirke_pg: {} }
 ```
 
-Another project on this machine already runs a container called `mastra-pg` on port 5433. Kirke's containers and volumes are prefixed with `kirke`, and its host ports are 5442 and 5443 (5432, 5433 and Supabase's 54321–54324 are avoided). Compose reads the ports from `.env`; if one is ever taken, change `KIRKE_MASTRA_PG_PORT` / `KIRKE_PG_PORT` and the matching database URL.
+Another project on this machine already runs a container called `mastra-pg` on port 5433. Kirke's containers and volumes are prefixed with `kirke`, and its host ports are 5442 and 5443 (5432, 5433 and Supabase's 54321–54324 are avoided). Both ports are bound to `127.0.0.1`, so the databases are reachable only from this machine. Compose reads the ports from `.env`; if one is ever taken, change `KIRKE_MASTRA_PG_PORT` / `KIRKE_PG_PORT` and the matching database URL.
 
 Environment variables:
 
