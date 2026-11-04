@@ -1,0 +1,4 @@
+# Secrets: keep local env files out of the repo, but track the example
+.env
+.env.*
+!.env.example
