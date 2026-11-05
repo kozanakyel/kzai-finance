@@ -10,6 +10,10 @@ dist/
 .mastra/
 coverage/
 
+# Prompts live in the database; `npm run prompts:pull` copies them to .prompts/ for local reading
+seed/
+.prompts/
+
 # Local data and logs
 *.log
 data/

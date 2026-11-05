@@ -16,6 +16,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env scripts/seed-prompts.ts",
     "prompt:publish": "tsx --env-file=.env scripts/publish-prompt.ts",
+    "prompts:pull": "tsx --env-file=.env scripts/pull-prompts.ts",
     "chat": "tsx --env-file=.env scripts/chat.ts",
     "smoke:tools": "tsx --env-file=.env scripts/smoke-tools.ts"
   },
