@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 690" width="1000" role="img" aria-label="People, the market and money are three separate domains; where all three overlap is one crowd day.">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1320"/><stop offset="1" stop-color="#141b2d"/></linearGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs>
+<rect width="1000" height="690" rx="26" fill="url(#bg)"/>
+<g font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<circle cx="500" cy="246" r="214" fill="#ef7a45" fill-opacity=".16" stroke="#ef7a45" stroke-width="2"/>
+<circle cx="376" cy="454" r="214" fill="#4c95ee" fill-opacity=".16" stroke="#4c95ee" stroke-width="2"/>
+<circle cx="624" cy="454" r="214" fill="#2fbf8f" fill-opacity=".16" stroke="#2fbf8f" stroke-width="2"/>
+<text x="500.0" y="96.0" font-size="27" fill="#f2f4f8" font-weight="700" text-anchor="middle" letter-spacing="3">PEOPLE</text>
+<text x="500.0" y="122.0" font-size="16" fill="#aab3c5" font-weight="400" text-anchor="middle">who they are · what they say</text>
+<g transform="translate(438.0 182.0) scale(1.0)" fill="#ef7a45" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<g transform="translate(500.0 166.0) scale(1.35)" fill="#ef7a45" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<g transform="translate(562.0 182.0) scale(1.0)" fill="#ef7a45" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<g transform="translate(378.0 216.0) scale(0.78)" fill="#ef7a45" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<g transform="translate(622.0 216.0) scale(0.78)" fill="#ef7a45" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<g transform="translate(236.0 436.0)"><circle r="22" fill="#4c95ee"/><circle r="15.8" fill="none" stroke="#0e1320" stroke-width="2" opacity=".55"/></g>
+<g transform="translate(296.0 436.0) scale(1.15)"><rect x="-16" y="-16" width="32" height="32" rx="4" fill="#4c95ee"/><rect x="-12" y="-12" width="24" height="3.4" rx="1.5" fill="#0e1320"/><rect x="-12" y="-7" width="24" height="2.6" rx="1.3" fill="#0e1320" opacity=".7"/><rect x="-12" y="-1" width="24" height="2.6" rx="1.3" fill="#0e1320" opacity=".7"/><rect x="-12" y="5" width="15" height="2.6" rx="1.3" fill="#0e1320" opacity=".7"/></g>
+<text x="266.0" y="500.0" font-size="27" fill="#f2f4f8" font-weight="700" text-anchor="middle" letter-spacing="3">MARKET</text>
+<text x="266.0" y="526.0" font-size="16" fill="#aab3c5" font-weight="400" text-anchor="middle">any coin · the day's paper</text>
+<text x="274.0" y="552.0" font-size="13" fill="#6d778c" font-weight="400" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">BTC  ETH  SOL  PAXG  STRK</text>
+<g transform="translate(734.0 436.0) scale(1.45)"><rect x="-13" y="-11" width="26" height="4" rx="2" fill="#2fbf8f"/><rect x="-13" y="-3" width="26" height="4" rx="2" fill="#2fbf8f"/><rect x="-13" y="5" width="26" height="4" rx="2" fill="#2fbf8f"/><rect x="-13" y="13" width="26" height="4" rx="2" fill="#2fbf8f"/></g>
+<text x="734.0" y="500.0" font-size="27" fill="#f2f4f8" font-weight="700" text-anchor="middle" letter-spacing="3">MONEY</text>
+<text x="734.0" y="526.0" font-size="16" fill="#aab3c5" font-weight="400" text-anchor="middle">wallets · ledger · verdict</text>
+<text x="358.0" y="322.0" font-size="19" fill="#f2f4f8" font-weight="600" text-anchor="middle">reads</text>
+<text x="642.0" y="322.0" font-size="19" fill="#f2f4f8" font-weight="600" text-anchor="middle">orders</text>
+<text x="500.0" y="594.0" font-size="19" fill="#f2f4f8" font-weight="600" text-anchor="middle">fills at the close</text>
+<circle cx="500" cy="384" r="60" fill="#e0a526"/>
+<text x="500.0" y="379.0" font-size="18" fill="#0e1320" font-weight="800" text-anchor="middle" letter-spacing="2">ONE</text>
+<text x="500.0" y="402.0" font-size="18" fill="#0e1320" font-weight="800" text-anchor="middle" letter-spacing="2">DAY</text>
+</g>
+</svg>

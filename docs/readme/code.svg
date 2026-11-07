@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" role="img" aria-label="The code is one folder per domain under app; imports only go down, and a test enforces it.">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1320"/><stop offset="1" stop-color="#141b2d"/></linearGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs>
+<rect width="1000" height="560" rx="26" fill="url(#bg)"/>
+<g font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="118" y="34" width="846" height="62" rx="13" fill="#6d778c" fill-opacity=".2" stroke="#6d778c" stroke-width="1.6"/>
+<text x="140.0" y="62.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/api · main.py · scripts/</text>
+<text x="140.0" y="85.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">endpoints, commands, the cron</text>
+<rect x="118" y="108" width="846" height="72" rx="13" fill="#e0a526" fill-opacity=".2" stroke="#e0a526" stroke-width="1.6"/>
+<text x="140.0" y="141.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/crowd</text>
+<text x="140.0" y="164.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">one day: joins everything</text>
+<rect x="118" y="192" width="846" height="62" rx="13" fill="#e56a9c" fill-opacity=".2" stroke="#e56a9c" stroke-width="1.6"/>
+<text x="140.0" y="220.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/society</text>
+<text x="140.0" y="243.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">ties · feed · rounds</text>
+<rect x="118" y="266" width="846" height="62" rx="13" fill="#ef7a45" fill-opacity=".2" stroke="#ef7a45" stroke-width="1.6"/>
+<text x="140.0" y="294.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/people</text>
+<text x="140.0" y="317.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">agent · prompts · tools · memory</text>
+<rect x="118" y="340" width="415" height="86" rx="13" fill="#2fbf8f" fill-opacity=".2" stroke="#2fbf8f" stroke-width="1.6"/>
+<text x="140.0" y="380.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/finance</text>
+<text x="140.0" y="403.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">wallet · ledger · verdict</text>
+<rect x="549" y="340" width="415" height="86" rx="13" fill="#4c95ee" fill-opacity=".2" stroke="#4c95ee" stroke-width="1.6"/>
+<text x="571.0" y="380.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/market</text>
+<text x="571.0" y="403.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">coins · prices · paper</text>
+<rect x="118" y="458" width="846" height="66" rx="13" fill="#7c88a3" fill-opacity=".2" stroke="#7c88a3" stroke-width="1.6"/>
+<text x="140.0" y="488.0" font-size="19" fill="#f2f4f8" font-weight="650" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">app/infra</text>
+<text x="140.0" y="511.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">db · llm · prices · mail · services</text>
+<path d="M76 40 V440" stroke="#aab3c5" stroke-width="2" marker-end="url(#tip)"/>
+<text transform="translate(58 240) rotate(-90)" font-size="15" fill="#aab3c5" text-anchor="middle" letter-spacing="1.2">IMPORTS GO DOWN</text>
+<text x="118.0" y="546.0" font-size="14" fill="#6d778c" font-weight="400" text-anchor="start">a test fails the build when an import points the wrong way</text>
+</g>
+</svg>

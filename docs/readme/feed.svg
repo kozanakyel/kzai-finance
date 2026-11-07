@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" role="img" aria-label="Early movers post to their followers the same day; friends DM; groups talk in the evening. Words never move money.">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1320"/><stop offset="1" stop-color="#141b2d"/></linearGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs>
+<rect width="1000" height="620" rx="26" fill="url(#bg)"/>
+<g font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<path d="M430.51 75.08 A250 250 0 0 1 594.85 301.28" fill="none" stroke="#ef7a45" stroke-opacity=".22" stroke-width="50" stroke-linecap="round"/>
+<path id="g0" d="M442.13 43.13 A284 284 0 0 1 628.83 300.09" fill="none"/><text font-size="13" fill="#aab3c5" font-weight="500" letter-spacing="0.6" text-anchor="middle"><textPath href="#g0" startOffset="50%">fomo chat</textPath></text>
+<path d="M576.80 403.65 A250 250 0 0 1 345.00 560.00" fill="none" stroke="#4c95ee" stroke-opacity=".22" stroke-width="50" stroke-linecap="round"/>
+<path id="g1" d="M345.00 604.00 A294 294 0 0 0 617.59 420.13" fill="none"/><text font-size="13" fill="#aab3c5" font-weight="500" letter-spacing="0.6" text-anchor="middle"><textPath href="#g1" startOffset="50%">macro desk</textPath></text>
+<path d="M243.32 538.39 A250 250 0 0 1 95.15 301.28" fill="none" stroke="#e56a9c" stroke-opacity=".22" stroke-width="50" stroke-linecap="round"/>
+<path id="g2" d="M51.18 299.74 A294 294 0 0 0 225.42 578.58" fill="none"/><text font-size="13" fill="#aab3c5" font-weight="500" letter-spacing="0.6" text-anchor="middle"><textPath href="#g2" startOffset="50%">chart room</textPath></text>
+<path d="M120.30 200.41 A250 250 0 0 1 276.09 69.68" fill="none" stroke="#e0a526" stroke-opacity=".22" stroke-width="50" stroke-linecap="round"/>
+<path id="g3" d="M89.74 185.50 A284 284 0 0 1 266.72 37.00" fill="none"/><text font-size="13" fill="#aab3c5" font-weight="500" letter-spacing="0.6" text-anchor="middle"><textPath href="#g3" startOffset="50%">cautious circle</textPath></text>
+<circle cx="345" cy="310" r="120" fill="none" stroke="#6d778c" stroke-dasharray="2 6"/>
+<circle cx="345" cy="310" r="250" fill="none" stroke="#6d778c" stroke-dasharray="2 6"/>
+<path d="M378.2 178.7 L452.1 100.2" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M383.3 187.5 L522.0 152.9" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M383.5 195.2 L568.0 230.0" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M479.9 285.1 L569.4 239.6" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M472.7 309.0 L544.9 436.7" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M465.5 311.2 L483.4 502.3" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M409.5 431.4 L474.9 506.0" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M397.5 435.9 L397.0 539.5" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M250.5 409.4 L204.9 498.9" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M241.9 399.9 L147.0 437.0" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M241.2 389.0 L113.4 357.0" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M226.8 240.5 L158.2 167.1" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M235.1 236.1 L208.5 117.4" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M242.6 236.0 L273.1 84.4" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M355.2 177.3 L285.0 81.8" stroke="#aab3c5" stroke-width="1.4" stroke-opacity=".7" marker-end="url(#tip)"/>
+<path d="M462.4 89.3 Q465.5 161.2 536.5 149.3" fill="none" stroke="#e56a9c" stroke-width="2.2" stroke-dasharray="6 5"/>
+<path d="M552.3 449.8 Q480.4 445.4 484.8 517.3" fill="none" stroke="#e56a9c" stroke-width="2.2" stroke-dasharray="6 5"/>
+<path d="M133.0 442.5 Q166.3 378.6 98.8 353.4" fill="none" stroke="#e56a9c" stroke-width="2.2" stroke-dasharray="6 5"/>
+<path d="M148.0 156.1 Q213.6 169.1 205.2 102.7" fill="none" stroke="#e56a9c" stroke-width="2.2" stroke-dasharray="6 5"/>
+<circle cx="462.4" cy="89.3" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="536.5" cy="149.3" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="582.8" cy="232.7" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="552.3" cy="449.8" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="484.8" cy="517.3" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="397.0" cy="554.5" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="198.1" cy="512.3" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="133.0" cy="442.5" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="98.8" cy="353.4" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="148.0" cy="156.1" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="205.2" cy="102.7" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="276.1" cy="69.7" r="12" fill="#141b2d" stroke="#aab3c5" stroke-width="2"/>
+<circle cx="365.8" cy="191.8" r="17" fill="#ef7a45"/>
+<circle cx="463.8" cy="293.3" r="17" fill="#ef7a45"/>
+<circle cx="397.6" cy="417.9" r="17" fill="#ef7a45"/>
+<circle cx="258.7" cy="393.4" r="17" fill="#ef7a45"/>
+<circle cx="239.0" cy="253.7" r="17" fill="#ef7a45"/>
+<text x="345.0" y="306.0" font-size="15" fill="#f2f4f8" font-weight="700" text-anchor="middle" letter-spacing="1.5">ROUND A</text>
+<text x="345.0" y="326.0" font-size="13" fill="#aab3c5" font-weight="400" text-anchor="middle">move first</text>
+<path d="M690 150 H734" stroke="#aab3c5" stroke-width="2" marker-end="url(#tip)"/>
+<text x="752.0" y="147.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">post</text>
+<text x="752.0" y="170.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">reaches who follows you</text>
+<path d="M690 250 H734" stroke="#e56a9c" stroke-width="2.4" stroke-dasharray="7 5"/>
+<text x="752.0" y="247.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">DM</text>
+<text x="752.0" y="270.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">reaches one friend</text>
+<path d="M696 350 H728" stroke="#ef7a45" stroke-opacity=".3" stroke-width="22" stroke-linecap="round"/>
+<text x="752.0" y="347.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">group</text>
+<text x="752.0" y="370.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">tonight, words only</text>
+<g transform="translate(712 462)"><circle r="19" fill="none" stroke="#2fbf8f" stroke-width="2.4"/><text y="7" font-size="21" font-weight="700" fill="#2fbf8f" text-anchor="middle">$</text><path d="M-14 -14 L14 14" stroke="#e56a9c" stroke-width="3"/></g>
+<text x="752.0" y="459.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">no money here</text>
+<text x="752.0" y="482.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">words change no wallet</text>
+</g>
+</svg>

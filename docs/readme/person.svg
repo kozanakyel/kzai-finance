@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="1000" role="img" aria-label="A person is six prompt layers from shared rules to their own voice, and holds a wallet, reflexes, tools and memory.">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1320"/><stop offset="1" stop-color="#141b2d"/></linearGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs>
+<rect width="1000" height="650" rx="26" fill="url(#bg)"/>
+<g font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<circle cx="330" cy="312" r="285" fill="#ef7a45" fill-opacity="0.1" stroke="#0e1320" stroke-width="2.5"/>
+<circle cx="330" cy="312" r="243" fill="#ef7a45" fill-opacity="0.16" stroke="#0e1320" stroke-width="2.5"/>
+<circle cx="330" cy="312" r="201" fill="#ef7a45" fill-opacity="0.24" stroke="#0e1320" stroke-width="2.5"/>
+<circle cx="330" cy="312" r="159" fill="#ef7a45" fill-opacity="0.36" stroke="#0e1320" stroke-width="2.5"/>
+<circle cx="330" cy="312" r="117" fill="#ef7a45" fill-opacity="0.52" stroke="#0e1320" stroke-width="2.5"/>
+<circle cx="330" cy="312" r="75" fill="#ef7a45" fill-opacity="0.74" stroke="#0e1320" stroke-width="2.5"/>
+<path id="l0" d="M100.43 189.94 A260 260 0 0 1 559.57 189.94" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l0" startOffset="50%">SHARED RULES</textPath></text>
+<path id="l1" d="M137.52 209.66 A218 218 0 0 1 522.48 209.66" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l1" startOffset="50%">ARCHETYPE · 6 KINDS</textPath></text>
+<path id="l2" d="M174.60 229.37 A176 176 0 0 1 485.40 229.37" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l2" startOffset="50%">SUB-TYPE · 21 KINDS</textPath></text>
+<path id="l3" d="M211.69 249.09 A134 134 0 0 1 448.31 249.09" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l3" startOffset="50%">MY CARD</textPath></text>
+<path id="l4" d="M240.01 292.87 A92 92 0 0 1 419.99 292.87" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l4" startOffset="50%">MY BELIEFS</textPath></text>
+<path id="l5" d="M281.09 301.60 A50 50 0 0 1 378.91 301.60" fill="none"/><text font-size="13" fill="#f2f4f8" font-weight="650" letter-spacing="1.2" text-anchor="middle"><textPath href="#l5" startOffset="50%">MY VOICE</textPath></text>
+<g transform="translate(330.0 314.0) scale(1.5)" fill="#f2f4f8" opacity="1.0"><circle cx="0" cy="-9" r="7"/><path d="M-12 12 a12 12 0 0 1 24 0 z"/></g>
+<path d="M615 312 H668" stroke="#6d778c" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M668 162 V462" stroke="#6d778c" stroke-width="1.5" fill="none"/>
+<path d="M668 162 H700" stroke="#6d778c" stroke-width="1.5"/>
+<circle cx="716" cy="162" r="9" fill="#2fbf8f"/>
+<text x="738.0" y="159.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">wallet</text>
+<text x="738.0" y="182.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">cash · coins · P&amp;L</text>
+<path d="M668 262 H700" stroke="#6d778c" stroke-width="1.5"/>
+<circle cx="716" cy="262" r="9" fill="#2fbf8f"/>
+<text x="738.0" y="259.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">reflexes</text>
+<text x="738.0" y="282.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">stop · target · DCA</text>
+<path d="M668 362 H700" stroke="#6d778c" stroke-width="1.5"/>
+<circle cx="716" cy="362" r="9" fill="#4c95ee"/>
+<text x="738.0" y="359.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">tools</text>
+<text x="738.0" y="382.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">read · search · my history</text>
+<path d="M668 462 H700" stroke="#6d778c" stroke-width="1.5"/>
+<circle cx="716" cy="462" r="9" fill="#e56a9c"/>
+<text x="738.0" y="459.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">memory</text>
+<text x="738.0" y="482.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">my trades · my beliefs</text>
+<text x="330.0" y="630.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="middle">shared on the outside, personal at the center</text>
+</g>
+</svg>
