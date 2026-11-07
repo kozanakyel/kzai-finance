@@ -19,18 +19,18 @@ D0 = date(2026, 9, 1)
 def _persona(cash: float = 10_000.0, frac: float = 0.0) -> Persona:
     return Persona(
         population_id="t", persona_code="FOMO-01", symbol="BTCUSDT", archetype="fomo_trader",
-        model_provider="openai", model="gpt-5-nano", initial_cash_usd=cash, initial_btc_fraction=frac,
+        model_provider="openai", model="gpt-5-nano", initial_cash_usd=cash, initial_asset_fraction=frac,
     )
 
 
 def _equity(state, price):
-    return state.cash_usd + state.btc_units * price
+    return state.cash_usd + state.units * price
 
 
 def test_initial_state_starts_flat_on_pnl() -> None:
     s = initial_state(_persona(10_000, 0.4), 50_000)
     assert s.cash_usd == pytest.approx(6_000)
-    assert s.btc_units == pytest.approx(0.08)
+    assert s.units == pytest.approx(0.08)
     assert s.avg_entry == 50_000
     assert s.unrealized_pnl_pct == 0.0
     assert s.equity_usd == pytest.approx(10_000)
@@ -38,7 +38,7 @@ def test_initial_state_starts_flat_on_pnl() -> None:
 
 def test_initial_state_all_cash_has_null_entry() -> None:
     s = initial_state(_persona(1_000, 0.0), 50_000)
-    assert s.btc_units == 0
+    assert s.units == 0
     assert s.avg_entry is None
     assert s.unrealized_pnl_pct is None
 
@@ -73,9 +73,9 @@ def test_sell_realizes_pnl_against_average_entry() -> None:
     d = PersonaDecision(action=OrderSide.SELL, size_pct=50, journal="trim")
     s1, order = apply_order(s_marked, d, 60_000, SPEC, D0 + timedelta(days=1))
     assert order.side == OrderSide.SELL
-    assert order.btc == pytest.approx(-0.1)
+    assert order.units == pytest.approx(-0.1)
     assert s1.realized_pnl_usd == pytest.approx(1_000)      # 0.1 * (60k - 50k)
-    assert s1.btc_units == pytest.approx(0.1)
+    assert s1.units == pytest.approx(0.1)
     assert s1.last_sale_price == 60_000
     assert _equity(s1, 60_000) + order.fee_usd == pytest.approx(_equity(s_marked, 60_000), abs=0.01)
 
@@ -84,7 +84,7 @@ def test_full_sell_clears_entry_and_position_counters() -> None:
     s0 = initial_state(_persona(10_000, 0.5), 50_000)
     d = PersonaDecision(action=OrderSide.SELL, size_pct=100, journal="out")
     s1, _ = apply_order(s0, d, 50_000, SPEC, D0)
-    assert s1.btc_units == 0.0
+    assert s1.units == 0.0
     assert s1.avg_entry is None
     assert s1.unrealized_pnl_pct is None
     assert s1.days_in_position == 0

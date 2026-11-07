@@ -136,7 +136,6 @@ class PersonaORM(Base):
 
     population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     persona_code: Mapped[str] = mapped_column(String(16), primary_key=True)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
     archetype: Mapped[str] = mapped_column(String(30), nullable=False)
     model_provider: Mapped[str] = mapped_column(String(20), nullable=False)
     model: Mapped[str] = mapped_column(String(60), nullable=False)
@@ -146,14 +145,13 @@ class PersonaORM(Base):
     sees_whale_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sees_retail_chatter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    initial_btc_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    initial_asset_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     # Plan 019 stage 1: home folder. NULL for people minted before folders existed.
     subtype: Mapped[str | None] = mapped_column(String(40), nullable=True)
     home_path: Mapped[str | None] = mapped_column(String(120), nullable=True)
     card_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
-    __table_args__ = (Index("ix_personas_symbol", "symbol"),)
 
 
 class CrowdRunORM(Base):
@@ -202,7 +200,7 @@ class CrowdRunORM(Base):
     pent_up_buy_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     pent_up_sell_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    mm_inventory_btc: Mapped[float] = mapped_column(Float, nullable=False)
+    mm_inventory_units: Mapped[float] = mapped_column(Float, nullable=False)
     mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
     mm_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
     mm_fee_income_usd: Mapped[float] = mapped_column(Float, nullable=False)
@@ -252,9 +250,9 @@ class PersonaDayORM(Base):
     n_tool_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # stage 4
     round: Mapped[str | None] = mapped_column(String(8), nullable=True)  # stage 5
     order_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    order_btc: Mapped[float] = mapped_column(Float, nullable=False)
+    order_units: Mapped[float] = mapped_column(Float, nullable=False)
     cash_after: Mapped[float] = mapped_column(Float, nullable=False)
-    btc_after: Mapped[float] = mapped_column(Float, nullable=False)
+    units_after: Mapped[float] = mapped_column(Float, nullable=False)
     equity_after: Mapped[float] = mapped_column(Float, nullable=False)
     unrealized_pnl_pct_after: Mapped[float | None] = mapped_column(Float, nullable=True)
     input_hash: Mapped[str] = mapped_column(String(64), nullable=False)

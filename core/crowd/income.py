@@ -38,7 +38,7 @@ def apply_deposit(state: PersonaState, usd: float, price: float) -> PersonaState
     if usd <= 0:
         return state
     cash = state.cash_usd + usd
-    equity = cash + state.btc_units * price
+    equity = cash + state.units * price
     peak = state.peak_equity_usd + usd
     return state.model_copy(
         update={

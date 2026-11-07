@@ -1,14 +1,14 @@
 """Mint persona home folders (plan 019 stage 1).
 
-    python scripts/mint_persona_homes.py --population btc-v1        # 36 folders from the RNG-stream roster
-    python scripts/mint_persona_homes.py --population btc-v2        # 38 folders from the sub-type matrix
+    python scripts/mint_persona_homes.py --population crowd-v1        # 36 folders from the RNG-stream roster
+    python scripts/mint_persona_homes.py --population crowd-v2        # 38 folders from the sub-type matrix
 
-``btc-v1`` is written from ``build_population`` so the folders say exactly what the
+``crowd-v1`` is written from ``build_population`` so the folders say exactly what the
 ``personas`` table says (the stage 1 gate: syncing them changes no stored audit).
 Sub-types are assigned by code order; cards are the one-line backstories.
 
-``btc-v2`` is minted from the folders, not from the RNG stream: every draw is seeded
-per person (``btc-v2:<CODE>:<what>``), so adding or renaming a person never shifts
+``crowd-v2`` is minted from the folders, not from the RNG stream: every draw is seeded
+per person (``crowd-v2:<CODE>:<what>``), so adding or renaming a person never shifts
 anyone else's numbers. Head counts are ``HEAD_COUNTS_V2`` (38, three whales). The
 cards, voices and the social graph below were written by hand for review.
 
@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import argparse
 import random
+
+from core.society.seeds import seed_namespace
 import sys
 from pathlib import Path
 
@@ -55,7 +57,7 @@ from core.society.models import Attention, Social  # noqa: E402
 WHALE = "whale_accumulator"
 # Whale capital split (owner decision 2026-10-04: three people, same total).
 WHALE_SHARES = {"WHALE-01": 0.5, "WHALE-02": 0.3, "WHALE-03": 0.2}
-# btc-v2's pool: every slot of the frozen MODEL_POOL_ORDER (btc-v1 still mints from it) on
+# crowd-v2's pool: every slot of the frozen MODEL_POOL_ORDER (crowd-v1 still mints from it) on
 # Claude Haiku 5.5. The groq people moved on 2026-10-08 when Groq was removed; the OpenAI
 # people followed on 2026-10-18 after the 13-day all-Haiku replay
 # (the Claude model trial of 2026-10-08). The pool keeps its length, so the
@@ -63,7 +65,7 @@ WHALE_SHARES = {"WHALE-01": 0.5, "WHALE-02": 0.3, "WHALE-03": 0.2}
 V2_MODEL_POOL: tuple[str, ...] = tuple("anthropic:claude-haiku-5-5" for _ in MODEL_POOL_ORDER)
 
 
-# ── btc-v1: the stored roster, as folders ─────────────────────────────────────
+# ── crowd-v1: the stored roster, as folders ─────────────────────────────────────
 
 def _v1_subtype(code: str, archetype: str) -> str:
     """Sub-types by code order, same rule the v2 matrix uses, so the two rosters agree."""
@@ -75,7 +77,7 @@ def persona_to_home(p: Persona, population_id: str) -> PersonaHome:
     spec = PersonaSpec(
         code=p.persona_code, archetype=p.archetype, subtype=_v1_subtype(p.persona_code, p.archetype),
         model=p.model_key, reasoning_effort=p.reasoning_effort, backstory=p.traits.get("backstory", ""),
-        traits=traits, wallet=Wallet(initial_cash_usd=p.initial_cash_usd, initial_btc_fraction=p.initial_btc_fraction),
+        traits=traits, wallet=Wallet(initial_cash_usd=p.initial_cash_usd, initial_asset_fraction=p.initial_asset_fraction),
         reads=dict(p.reads), sees_whale_alert=p.sees_whale_alert, sees_retail_chatter=p.sees_retail_chatter,
     )
     card = f"{p.traits.get('backstory', '')}\n\nI am one of the {population_id} crowd, minted from my archetype before people had homes.\n"
@@ -83,7 +85,7 @@ def persona_to_home(p: Persona, population_id: str) -> PersonaHome:
                        card=card, voice="", card_hash=card_hash(card))
 
 
-# ── btc-v2: the hand-written roster ───────────────────────────────────────────
+# ── crowd-v2: the hand-written roster ───────────────────────────────────────────
 # code -> subtype, backstory, card, voice, follows, friends, groups
 
 V2_ROSTER: dict[str, dict] = {
@@ -266,7 +268,7 @@ def _tools_for(code: str, block: dict | None) -> Tools | None:
 
 
 def _rng(population_id: str, code: str, what: str) -> random.Random:
-    return random.Random(f"{population_id}:{code}:{what}")
+    return random.Random(f"{seed_namespace(population_id)}:{code}:{what}")
 
 
 def _draw(rng: random.Random, rng_range: tuple[float, float] | None, digits: int = 2) -> float | None:
@@ -276,12 +278,12 @@ def _draw(rng: random.Random, rng_range: tuple[float, float] | None, digits: int
     return round(rng.uniform(lo, hi), digits)
 
 
-def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[PersonaHome]:
+def mint_v2(population_id: str = "crowd-v2", symbol: str = "BTCUSDT") -> list[PersonaHome]:
     counts = HEAD_COUNTS_V2
     money = cohort_capital(TOTAL_CROWD_CAPITAL_USD)
     homes: list[PersonaHome] = []
     for offset, (archetype, template) in enumerate(ARCHETYPE_TEMPLATES.items()):
-        # Codes keep their btc-v1 numbers (the stored 36 plus two whales); the roster
+        # Codes keep their crowd-v1 numbers (the stored 36 plus two whales); the roster
         # names each person's sub-type and the counts must match the plan's matrix.
         assigned = [
             (code, V2_ROSTER[code]["subtype"])
@@ -320,7 +322,7 @@ def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[Pers
                 stop_loss_pct=stop, stop_sell_pct=sub.stop_sell_pct,
                 take_profit_pct=_draw(r, sub.take_profit_pct, 1), take_profit_sell_pct=sub.take_profit_sell_pct,
                 dca=DcaSchedule(weekday=sub.dca_weekday, pct_cash=_draw(r, sub.dca_pct_cash, 1)) if sub.dca_weekday is not None else None,
-                rebalance=RebalanceBand(target_btc_weight=_draw(r, sub.rebalance_target, 2), band=sub.rebalance_band) if sub.rebalance_target else None,
+                rebalance=RebalanceBand(target_asset_weight=_draw(r, sub.rebalance_target, 2), band=sub.rebalance_band) if sub.rebalance_target else None,
             )
             income = None
             if sub.income_weekly_pct_of_start:
@@ -330,7 +332,7 @@ def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[Pers
                 code=code, archetype=archetype, subtype=sub_name, model=model_key,
                 reasoning_effort="low" if provider == "openai" else None,
                 backstory=roster["backstory"], traits=traits,
-                wallet=Wallet(initial_cash_usd=cash, initial_btc_fraction=round(t.uniform(*template.initial_btc_fraction), 3)),
+                wallet=Wallet(initial_cash_usd=cash, initial_asset_fraction=round(t.uniform(*template.initial_asset_fraction), 3)),
                 reads=dict(sub.reads) if sub.reads else {},
                 sees_whale_alert=template.sees_whale_alert, sees_retail_chatter=template.sees_retail_chatter,
                 reflexes=None if reflexes.is_empty() else reflexes,
@@ -347,17 +349,17 @@ def mint_v2(population_id: str = "btc-v2", symbol: str = "BTCUSDT") -> list[Pers
     return homes
 
 
-def mint_v1(population_id: str = "btc-v1", symbol: str = "BTCUSDT", seed: int = 42) -> list[PersonaHome]:
+def mint_v1(population_id: str = "crowd-v1", symbol: str = "BTCUSDT", seed: int = 42) -> list[PersonaHome]:
     return [persona_to_home(p, population_id) for p in build_population(population_id, symbol, seed=seed)]
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--population", default="btc-v2", choices=("btc-v1", "btc-v2"))
+    parser.add_argument("--population", default="crowd-v2", choices=("crowd-v1", "crowd-v2"))
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--overwrite-prose", action="store_true", help="rewrite card.md / voice.md too")
     args = parser.parse_args(argv)
-    homes = mint_v1(args.population, args.symbol) if args.population == "btc-v1" else mint_v2(args.population, args.symbol)
+    homes = mint_v1(args.population, args.symbol) if args.population == "crowd-v1" else mint_v2(args.population, args.symbol)
     for home in homes:
         write_home(home, PERSONAS_ROOT, overwrite_prose=args.overwrite_prose)
     total = sum(h.spec.wallet.initial_cash_usd for h in homes)

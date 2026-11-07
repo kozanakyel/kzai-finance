@@ -21,7 +21,7 @@ PAYLOAD = {
     "sentiment": {"overall": 0.07, "fed": -0.7},
     "my_pages": {"regulatory_political": "The regulator files suit against a major exchange over unregistered securities; a hearing is set for 14 October."},
     "feed": [{"from": "FOMO-03", "text": "+3.1% and the timeline is green again. Adding."}],
-    "wallet": {"cash_usd": 74421.21, "btc_units": 0.4, "unrealized_pnl_pct": 1.8},
+    "wallet": {"cash_usd": 74421.21, "units": 0.4, "unrealized_pnl_pct": 1.8},
     "my_standing_orders": {"stop": {"at_pnl_pct": -10.7, "sells_pct_of_holdings": 50.0}},
     "my_experience": None,
     "my_journal": ["Watching the regulatory column."],
@@ -137,10 +137,10 @@ def test_input_numbers_include_the_ones_written_in_pages_and_ungrounded_hold_is_
 
 
 def test_belief_balance_is_equity_weighted_nullable_and_counts_pent_up_money() -> None:
-    bull_rich = PersonaState(cash_usd=5.0, btc_units=1.0, equity_usd=100_005.0)      # all-in bull
-    bear_cash = PersonaState(cash_usd=50_000.0, btc_units=0.0, equity_usd=50_000.0)  # coinless bear
-    unclear = PersonaState(cash_usd=10_000.0, btc_units=0.1, equity_usd=20_000.0)
-    silent = PersonaState(cash_usd=1.0, btc_units=0.0, equity_usd=1.0)
+    bull_rich = PersonaState(cash_usd=5.0, units=1.0, equity_usd=100_005.0)      # all-in bull
+    bear_cash = PersonaState(cash_usd=50_000.0, units=0.0, equity_usd=50_000.0)  # coinless bear
+    unclear = PersonaState(cash_usd=10_000.0, units=0.1, equity_usd=20_000.0)
+    silent = PersonaState(cash_usd=1.0, units=0.0, equity_usd=1.0)
     out = belief_balance([("bullish", bull_rich, False, True), ("bearish", bear_cash, True, False),
                           ("unclear", unclear, True, True), (None, silent, True, False)])
     assert (out["heads_bullish"], out["heads_bearish"], out["heads_unclear"], out["heads_no_read"]) == (1, 1, 1, 1)

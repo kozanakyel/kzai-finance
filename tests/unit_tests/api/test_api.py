@@ -34,7 +34,7 @@ from core.domain.entities import DailyNewspaper, DailyPrice
 
 pytestmark = pytest.mark.free
 
-POP, SYM, KEY = "btc-v1", "BTCUSDT", "test-key-123"
+POP, SYM, KEY = "crowd-v1", "BTCUSDT", "test-key-123"
 D1, D2 = date(2026, 9, 17), date(2026, 9, 18)
 T0 = datetime(2026, 9, 17, 15, 5)
 
@@ -54,7 +54,7 @@ def _run(day, generated_at, **over) -> CrowdRunRecord:
 
 
 def _pd(run, code, arch, equity, side=OrderSide.HOLD) -> PersonaDayRecord:
-    st = PersonaState(cash_usd=equity, btc_units=0.0, equity_usd=equity, journal=["hi <there>"])
+    st = PersonaState(cash_usd=equity, units=0.0, equity_usd=equity, journal=["hi <there>"])
     return PersonaDayRecord(
         run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM, simulation_date=run.simulation_date,
         archetype=arch, model="openai:gpt-5-mini", state_before=st, decision=PersonaDecision(action=side, journal="j"),

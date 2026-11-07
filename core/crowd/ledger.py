@@ -36,22 +36,22 @@ MAX_LAST_ACTIONS = 3
 
 
 def initial_state(persona: Persona, price: float) -> PersonaState:
-    """Day-zero wallet: ``initial_btc_fraction`` of the money already in BTC at ``price``.
+    """Day-zero wallet: ``initial_asset_fraction`` of the money already in BTC at ``price``.
 
     The entry is today's price, so the person starts flat on P&L — a methodical
     holder "already in" is a position, not a windfall.
     """
     if price <= 0:
         raise ValueError("price must be positive")
-    invested = persona.initial_cash_usd * persona.initial_btc_fraction
-    btc = invested / price
+    invested = persona.initial_cash_usd * persona.initial_asset_fraction
+    units = invested / price
     cash = persona.initial_cash_usd - invested
-    equity = cash + btc * price
+    equity = cash + units * price
     return PersonaState(
         cash_usd=round(cash, 2),
-        btc_units=btc,
-        avg_entry=price if btc > 0 else None,
-        unrealized_pnl_pct=0.0 if btc > 0 else None,
+        units=units,
+        avg_entry=price if units > 0 else None,
+        unrealized_pnl_pct=0.0 if units > 0 else None,
         realized_pnl_usd=0.0,
         equity_usd=round(equity, 2),
         peak_equity_usd=round(equity, 2),
@@ -81,7 +81,7 @@ def order_capacity(state: PersonaState, spec: ArchetypeSpec, price: float) -> tu
     if price <= 0:
         raise ValueError("price must be positive")
     can_buy = state.cash_usd * spec.max_buy_pct_cash / 100.0 >= MIN_ORDER_USD
-    can_sell = state.btc_units * price * spec.max_sell_pct_holdings / 100.0 >= MIN_ORDER_USD
+    can_sell = state.units * price * spec.max_sell_pct_holdings / 100.0 >= MIN_ORDER_USD
     return can_buy, can_sell
 
 
@@ -116,8 +116,8 @@ def mark_to_market(
     """
     if price <= 0:
         raise ValueError("price must be positive")
-    equity = state.cash_usd + state.btc_units * price
-    held = state.btc_units > 0
+    equity = state.cash_usd + state.units * price
+    held = state.units > 0
 
     unrealized = None
     if held and state.avg_entry:
@@ -164,7 +164,7 @@ def apply_order(
     Caps come from the archetype spec, not the model. A BUY spends ``size_pct`` of
     cash; a SELL disposes of ``size_pct`` of holdings. Fees reduce cash. Realized
     P&L on a sale is measured against the average entry. Money is conserved:
-    cash + btc*price before == cash + btc*price after + fee.
+    cash + units*price before == cash + units*price after + fee.
     """
     if price <= 0:
         raise ValueError("price must be positive")
@@ -180,15 +180,15 @@ def apply_order(
                 side=OrderSide.HOLD, price=price, requested_pct=requested, executed_pct=0.0
             )
         fee = usd * fee_rate
-        btc = (usd - fee) / price
-        new_btc = state.btc_units + btc
+        units = (usd - fee) / price
+        new_units = state.units + units
         # Volume-weighted average entry across the old position and the new lot.
-        prev_cost = (state.avg_entry or 0.0) * state.btc_units
-        avg_entry = (prev_cost + btc * price) / new_btc if new_btc > 0 else None
+        prev_cost = (state.avg_entry or 0.0) * state.units
+        avg_entry = (prev_cost + units * price) / new_units if new_units > 0 else None
         new = state.model_copy(
             update={
                 "cash_usd": round(state.cash_usd - usd, 2),
-                "btc_units": new_btc,
+                "units": new_units,
                 "avg_entry": avg_entry,
                 "last_actions": _push(state.last_actions, "BUY", MAX_LAST_ACTIONS),
                 "journal": _push(state.journal, decision.journal, MAX_JOURNAL),
@@ -197,7 +197,7 @@ def apply_order(
         )
         new = _revalue(new, price)
         order = PersonaOrder(
-            side=OrderSide.BUY, usd=round(usd, 2), btc=btc, price=price,
+            side=OrderSide.BUY, usd=round(usd, 2), units=units, price=price,
             requested_pct=requested, executed_pct=executed,
             capped=executed < requested, fee_usd=round(fee, 4),
         )
@@ -205,19 +205,19 @@ def apply_order(
 
     if side == OrderSide.SELL:
         executed = min(requested, spec.max_sell_pct_holdings)
-        btc = state.btc_units * executed / 100.0
-        usd = btc * price
-        if usd < MIN_ORDER_USD or state.btc_units <= 0:
+        units = state.units * executed / 100.0
+        usd = units * price
+        if usd < MIN_ORDER_USD or state.units <= 0:
             return _hold(state, decision, price, today, requested), PersonaOrder(
                 side=OrderSide.HOLD, price=price, requested_pct=requested, executed_pct=0.0
             )
         fee = usd * fee_rate
-        realized = (price - (state.avg_entry or price)) * btc
-        remaining = state.btc_units - btc
+        realized = (price - (state.avg_entry or price)) * units
+        remaining = state.units - units
         new = state.model_copy(
             update={
                 "cash_usd": round(state.cash_usd + usd - fee, 2),
-                "btc_units": remaining if remaining > 1e-12 else 0.0,
+                "units": remaining if remaining > 1e-12 else 0.0,
                 "avg_entry": state.avg_entry if remaining > 1e-12 else None,
                 "realized_pnl_usd": round(state.realized_pnl_usd + realized, 2),
                 "last_sale_price": price,
@@ -227,11 +227,11 @@ def apply_order(
                 "days_since_trade": 0,
             }
         )
-        if new.btc_units == 0.0:
+        if new.units == 0.0:
             new = new.model_copy(update={"days_in_position": 0, "losing_streak": 0})
         new = _revalue(new, price)
         order = PersonaOrder(
-            side=OrderSide.SELL, usd=round(-usd, 2), btc=-btc, price=price,
+            side=OrderSide.SELL, usd=round(-usd, 2), units=-units, price=price,
             requested_pct=requested, executed_pct=executed,
             capped=executed < requested, fee_usd=round(fee, 4),
         )
@@ -256,9 +256,9 @@ def _hold(
 
 
 def _revalue(state: PersonaState, price: float) -> PersonaState:
-    equity = state.cash_usd + state.btc_units * price
+    equity = state.cash_usd + state.units * price
     unrealized = None
-    if state.btc_units > 0 and state.avg_entry:
+    if state.units > 0 and state.avg_entry:
         unrealized = round((price - state.avg_entry) / state.avg_entry * 100, 4)
     peak = max(state.peak_equity_usd, equity)
     new = state.model_copy(

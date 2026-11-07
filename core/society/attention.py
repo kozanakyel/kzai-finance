@@ -12,6 +12,8 @@ A person without an attention block always looks.
 from __future__ import annotations
 
 import random
+
+from core.society.seeds import seed_namespace
 from datetime import date
 from typing import Optional
 
@@ -46,7 +48,7 @@ def looks_today(population_id: str, code: str, day: date, attention: Optional[At
         return True
     if p <= 0.0:
         return False
-    return random.Random(f"{population_id}:{code}:{day.isoformat()}:attention").random() < p
+    return random.Random(f"{seed_namespace(population_id)}:{code}:{day.isoformat()}:attention").random() < p
 
 
 __all__ = ["attention_from_traits", "is_bored", "look_probability", "looks_today"]

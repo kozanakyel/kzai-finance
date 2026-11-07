@@ -24,9 +24,9 @@ TOTAL_CROWD_CAPITAL_USD = 10_000_000.0
 DEFAULT_POPULATION_SIZE = 36
 
 # The population the daily pipeline and the API default to. One constant,
-# so the plan 019 switch from ``btc-v1`` (minted from the RNG stream) to ``btc-v2``
+# so the plan 019 switch from ``crowd-v1`` (minted from the RNG stream) to ``crowd-v2``
 # (minted from the home folders, 38 people) is one line.
-DEFAULT_POPULATION_ID = "btc-v2"      # since plan 019 stage 2; btc-v1 stays a scored record
+DEFAULT_POPULATION_ID = "crowd-v2"      # since plan 019 stage 2; crowd-v1 stays a scored record
 
 # Plan 019: explicit head counts for the folder-minted population. ``head_counts(38)``
 # from population_share would give the whale cohort one person; the owner's decision
@@ -44,7 +44,7 @@ POPULATION_SIZE_V2 = sum(HEAD_COUNTS_V2.values())   # 38
 # Plan 019 stage 3: which archetypes of a folder-minted population decide with the
 # judgement stack (evidence, read, conviction) instead of the checklist prompt. The
 # cautious cohort piloted it (owner decision 6); every archetype followed once the
-# pilot's gate was measured. A population without home folders (btc-v1) never uses it.
+# pilot's gate was measured. A population without home folders (crowd-v1) never uses it.
 JUDGEMENT_ARCHETYPES: tuple[str, ...] = (
     FinancialPersonalityType.FOMO_TRADER.value,
     FinancialPersonalityType.METHODICAL_INVESTOR.value,
@@ -56,9 +56,9 @@ JUDGEMENT_ARCHETYPES: tuple[str, ...] = (
 
 # Round-robin order of the model pool. Personas are assigned so that every
 # archetype has members on at least two models; the whale is pinned to the first.
-# Frozen: btc-v1 (and btc-v2's first mint) came from this pool, and btc-v1's folders
+# Frozen: crowd-v1 (and crowd-v2's first mint) came from this pool, and crowd-v1's folders
 # must stay equal to what it mints. The groq entries no longer run (provider removed
-# 2026-10-08). btc-v2 runs every person on anthropic:claude-haiku-5-5 since 2026-10-18
+# 2026-10-08). crowd-v2 runs every person on anthropic:claude-haiku-5-5 since 2026-10-18
 # (its folders; scripts/mint_persona_homes.py::V2_MODEL_POOL).
 MODEL_POOL_ORDER: tuple[str, ...] = (
     "openai:gpt-5-mini",
@@ -93,7 +93,7 @@ class ArchetypeTemplate(BaseModel):
     sections: dict[str, float]
     # Optional sections a member may or may not subscribe to (probability).
     optional_sections: dict[str, float] = Field(default_factory=dict)
-    initial_btc_fraction: tuple[float, float]       # uniform range
+    initial_asset_fraction: tuple[float, float]       # uniform range
     loss_tolerance_pct: tuple[float, float]         # uniform range
     patience_days: tuple[int, int]
     leverage: tuple[float, float]
@@ -117,7 +117,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"social_pulse": 0.9, "market_analysis": 0.4},
         optional_sections={"technical_trading": 0.3},
-        initial_btc_fraction=(0.0, 0.4),
+        initial_asset_fraction=(0.0, 0.4),
         loss_tolerance_pct=(3.0, 8.0),
         patience_days=(1, 3),
         leverage=(1.0, 3.0),
@@ -151,7 +151,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"macro_economic": 0.9, "technical_trading": 0.7, "market_analysis": 0.6},
         optional_sections={"regulatory_political": 0.5},
-        initial_btc_fraction=(0.4, 0.75),
+        initial_asset_fraction=(0.4, 0.75),
         loss_tolerance_pct=(15.0, 30.0),
         patience_days=(7, 30),
         leverage=(1.0, 1.0),
@@ -176,7 +176,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"macro_economic": 1.0, "regulatory_political": 1.0, "market_analysis": 0.5},
         optional_sections={"technical_trading": 0.5, "geopolitical_global": 0.5},
-        initial_btc_fraction=(0.55, 0.75),
+        initial_asset_fraction=(0.55, 0.75),
         loss_tolerance_pct=(25.0, 40.0),
         patience_days=(30, 120),
         leverage=(1.0, 1.0),
@@ -198,7 +198,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"regulatory_political": 0.8, "macro_economic": 0.8, "geopolitical_global": 0.6},
         optional_sections={"market_analysis": 0.3},
-        initial_btc_fraction=(0.2, 0.5),
+        initial_asset_fraction=(0.2, 0.5),
         loss_tolerance_pct=(6.0, 12.0),
         patience_days=(5, 20),
         leverage=(1.0, 1.0),
@@ -227,7 +227,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"technical_trading": 1.0, "market_analysis": 0.6},
         optional_sections={"social_pulse": 0.3},
-        initial_btc_fraction=(0.0, 0.3),
+        initial_asset_fraction=(0.0, 0.3),
         loss_tolerance_pct=(2.0, 5.0),
         patience_days=(1, 2),
         leverage=(2.0, 5.0),
@@ -250,7 +250,7 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         ),
         sections={"social_pulse": 0.9, "regulatory_political": 0.6, "geopolitical_global": 0.6},
         optional_sections={},
-        initial_btc_fraction=(0.2, 0.5),
+        initial_asset_fraction=(0.2, 0.5),
         loss_tolerance_pct=(2.0, 5.0),
         patience_days=(1, 2),
         leverage=(1.0, 1.0),

@@ -11,7 +11,7 @@ from ai.society.population import PERSONAS_ROOT
 from core.crowd.models import Persona
 from core.crowd.spec import PersonaSpec
 
-POP, CODE = "btc-v2", "CAUT-04"
+POP, CODE = "crowd-v2", "CAUT-04"
 
 
 def _flat() -> dict:

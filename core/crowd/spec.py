@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 
 from core.society.models import Attention, Social
 
@@ -37,9 +37,9 @@ class DcaSchedule(BaseModel):
 
 
 class RebalanceBand(BaseModel):
-    """Trade back to a target BTC weight once the weight leaves the band (stage 2)."""
+    """Trade back to a target asset weight once the weight leaves the band (stage 2)."""
 
-    target_btc_weight: float = Field(ge=0.0, le=1.0)
+    target_asset_weight: float = Field(ge=0.0, le=1.0, validation_alias=AliasChoices("target_asset_weight", "target_btc_weight"))
     band: float = Field(gt=0.0, le=0.5)
 
 
@@ -125,7 +125,7 @@ class Tools(BaseModel):
 
 class Wallet(BaseModel):
     initial_cash_usd: float = Field(ge=0.0)
-    initial_btc_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
+    initial_asset_fraction: float = Field(ge=0.0, le=1.0, default=0.0, validation_alias=AliasChoices("initial_asset_fraction", "initial_btc_fraction"))
 
 
 class PersonaSpec(BaseModel):
@@ -178,7 +178,7 @@ class PersonaHome(BaseModel):
     """A loaded folder: the spec plus the two prose files and where it came from."""
 
     population_id: str
-    home_path: str                      # "btc-v2/CAUT-04", relative to the personas root
+    home_path: str                      # "crowd-v2/CAUT-04", relative to the personas root
     spec: PersonaSpec
     card: str = ""
     voice: str = ""

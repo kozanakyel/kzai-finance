@@ -88,7 +88,7 @@ def test_a_yaml_without_provider_still_parses_to_tavily() -> None:
 
 
 def test_the_btc_v2_searchers_carry_the_owners_assignment() -> None:
-    found = {h.spec.code: h.spec.tools.web_search.provider for h in homes.load_population_homes("btc-v2")
+    found = {h.spec.code: h.spec.tools.web_search.provider for h in homes.load_population_homes("crowd-v2")
              if h.spec.tools and h.spec.tools.web_search}
     assert found == OWNER_CHOICE
 

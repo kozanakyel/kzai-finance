@@ -6,7 +6,7 @@ production database. This script closes the gap in two steps, both through the S
 Management API (one HTTPS request = one transaction):
 
     python scripts/crowd_mirror_via_https.py pull                 # production -> local (read-only on production)
-    python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply   # computes on the local copy
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1 --apply   # computes on the local copy
     python scripts/crowd_mirror_via_https.py push-audits          # dry run: counts the rows it would upsert
     python scripts/crowd_mirror_via_https.py push-audits --apply  # local crowd_run_audits -> production
 
@@ -211,7 +211,7 @@ async def push_audits(population_id: str, symbol: str, apply: bool) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("pull", "push-audits"))
-    parser.add_argument("--population", default="btc-v1")
+    parser.add_argument("--population", default="crowd-v1")
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--reset", action="store_true", help="pull: truncate the local crowd tables first")
     parser.add_argument("--apply", action="store_true", help="push-audits: write to production (default: dry run)")

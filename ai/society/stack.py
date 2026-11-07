@@ -21,7 +21,7 @@ JSON INPUT SCHEMA (``build_onboard_prompt``, the user message of the ``onboard``
 {
   "code", "archetype", "subtype", "backstory",
   "traits":   {trait: number},
-  "wallet":   {"initial_cash_usd", "initial_btc_fraction"},
+  "wallet":   {"initial_cash_usd", "initial_asset_fraction"},
   "reads":    {section: "full" | "headlines"},
   "reflexes": {...} | null,   "income": {...} | null,   "attention": {...} | null,
   "round":    "A" | "B" | null,

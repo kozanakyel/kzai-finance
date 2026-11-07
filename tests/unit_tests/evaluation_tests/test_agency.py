@@ -33,7 +33,7 @@ RUN = uuid4()
 
 
 def _row(code, arch, side, day=D1, trigger="judgement", grounded=True, source="decision", version="019"):
-    st = PersonaState(cash_usd=100.0, btc_units=0.0, equity_usd=100.0)
+    st = PersonaState(cash_usd=100.0, units=0.0, equity_usd=100.0)
     return PersonaDayRecord(
         run_id=RUN, population_id="p", persona_code=code, symbol="BTCUSDT", simulation_date=day, archetype=arch, model="m",
         state_before=st, decision=PersonaDecision(trigger=trigger, action=side, grounding_ok=grounded, order_source=source,

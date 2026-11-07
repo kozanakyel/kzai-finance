@@ -10,6 +10,8 @@ models; the whale is pinned to the first model in the pool.
 from __future__ import annotations
 
 import random
+
+from core.society.seeds import seed_namespace
 from datetime import datetime
 
 from ai.crowd.config import (
@@ -50,7 +52,7 @@ def trigger_traits_for(
     wallets, models or reads the main stream draws, and an existing population can
     be backfilled with exactly what a fresh build would mint.
     """
-    rng = random.Random(f"{population_id}:{seed}:{persona_code}:triggers")
+    rng = random.Random(f"{seed_namespace(population_id)}:{seed}:{persona_code}:triggers")
     return {key: round(rng.uniform(lo, hi), 2) for key, (lo, hi) in template.trigger_traits.items()}
 
 
@@ -69,7 +71,7 @@ def build_population(
     model_pool: tuple[str, ...] = MODEL_POOL_ORDER,
 ) -> list[Persona]:
     """Generate the personas. Pure; persist them with ``store.upsert_personas``."""
-    rng = random.Random(f"{population_id}:{seed}")
+    rng = random.Random(f"{seed_namespace(population_id)}:{seed}")
     counts = head_counts(population_size)
     money = cohort_capital(total_capital_usd)
     now = datetime.utcnow()
@@ -88,7 +90,7 @@ def build_population(
             else:
                 model_key = model_pool[(i + offset) % len(model_pool)]
             provider, model, effort = _split_model_key(model_key)
-            lo, hi = template.initial_btc_fraction
+            lo, hi = template.initial_asset_fraction
             tlo, thi = template.loss_tolerance_pct
             plo, phi = template.patience_days
             llo, lhi = template.leverage
@@ -113,7 +115,7 @@ def build_population(
                     sees_whale_alert=template.sees_whale_alert,
                     sees_retail_chatter=template.sees_retail_chatter,
                     initial_cash_usd=wallets[i],
-                    initial_btc_fraction=round(rng.uniform(lo, hi), 3),
+                    initial_asset_fraction=round(rng.uniform(lo, hi), 3),
                     created_at=now,
                 )
             )

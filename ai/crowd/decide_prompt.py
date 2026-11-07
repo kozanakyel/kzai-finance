@@ -7,7 +7,7 @@ JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decid
                 "leverage", "cooling_off", "sizes": {"buy": {light, normal, heavy}, "sell": {...}},
                 "friends": {code: relationship}, "tools": {...} | null},
   "market":    {"date", "close", "price_change_24h_pct", "price_change_7d_pct", "rsi", "volatility", "vol_regime"},
-  "sentiment": {"overall", "trader", "bitcoin", "fed", "politics"}   (each nullable),
+  "sentiment": {"overall", "trader", "asset", "fed", "politics"}   (each nullable),
   "my_pages":  {section: text} | null,
   "feed":      [{"from", "text", "when"}] | null          (stage 5; posts and DMs addressed to me),
   "wallet":    {... as the checklist prompt ...},

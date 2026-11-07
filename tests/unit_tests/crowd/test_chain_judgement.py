@@ -1,7 +1,7 @@
 """The chain runs folder-minted people through the judgement stack (plan 019 stage 3) — free tier.
 
 A fake judgement agent returns evidence, a read and a conviction; nothing is billed. Pins
-that btc-v2 people get the ten-block input and the stack, that btc-v1 people keep the
+that crowd-v2 people get the ten-block input and the stack, that crowd-v1 people keep the
 checklist, that belief sits beside the verdict and never in it, and that a standing
 order a person asks for runs the next day.
 """
@@ -59,7 +59,7 @@ class _JudgeAgent:
 async def test_folder_people_get_the_stack_and_the_ten_block_input(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
     store = _Store(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     judged = [d for d in days if d.decision.prompt_version == "019"]
     assert len(judged) == len([d for d in days if d.decision.order_source == "decision"]), "every asked person was judged"
@@ -81,7 +81,7 @@ async def test_folder_people_get_the_stack_and_the_ten_block_input(monkeypatch) 
 async def test_belief_sits_beside_the_verdict_and_never_in_it(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
     store = _Store(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     belief = record.payload["belief"]
     assert belief["heads_bearish"] == 11 and belief["heads_bullish"] == 38 - 11 - belief["heads_no_read"]
     assert record.belief_balance is not None and record.belief_balance > 0, "most equity read bullish"
@@ -95,13 +95,13 @@ async def test_belief_sits_beside_the_verdict_and_never_in_it(monkeypatch) -> No
 async def test_a_requested_stop_runs_from_the_next_day(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
     store = _Store(TUESDAY, last_change=0.1)
-    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     fomo1 = next(d for d in days if d.persona_code == "FOMO-01")
     assert [o.kind for o in fomo1.state_after.standing_orders] == ["stop"] and fomo1.state_after.standing_orders[0].pct == -3.0
     # Next day the price gaps down 4%: the person's own stop, not the yaml one, fires with no call.
     store.last, store.last_change = TUESDAY + timedelta(days=1), -4.0
-    record = await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="crowd-v2", narrate=False)
     _, days2 = store.runs[1]
     fomo1_day2 = next(d for d in days2 if d.persona_code == "FOMO-01")
     assert fomo1_day2.decision.order_source == "reflex" and fomo1_day2.decision.trigger == "stop_loss"
@@ -112,7 +112,7 @@ async def test_a_requested_stop_runs_from_the_next_day(monkeypatch) -> None:
 async def test_v1_people_keep_the_checklist(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
     store = _Store(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v1", narrate=False)
     _, days = store.runs[0]
     assert all(d.decision.prompt_version == "018" and d.decision.read is None for d in days)
     assert record.belief_balance is None and record.payload["n_judgement"] == 0

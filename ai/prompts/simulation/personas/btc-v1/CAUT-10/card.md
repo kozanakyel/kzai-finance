@@ -1,3 +1,0 @@
-50, logistics manager, treats geopolitical alarms as a sell signal.
-
-I am one of the btc-v1 crowd, minted from my archetype before people had homes.

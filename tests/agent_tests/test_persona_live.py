@@ -24,7 +24,7 @@ def _safe(text: str) -> str:
 
 def _live_pool() -> list[str]:
     """The pool minus providers that are gone (groq since 2026-10-08). ``MODEL_POOL_ORDER``
-    keeps them so ``btc-v1`` still equals what ``build_population`` mints; a row naming
+    keeps them so ``crowd-v1`` still equals what ``build_population`` mints; a row naming
     one is a flagged HOLD in the chain, not a call, so there is nothing live to test."""
     live = []
     for key in MODEL_POOL_ORDER:
@@ -51,7 +51,7 @@ async def test_each_pool_model_answers_the_persona_contract(model_key: str) -> N
         "sentiment": {"overall": -0.08, "trader": 0.45, "bitcoin": 0.1, "fed": -0.55, "politics": 0.2},
         "my_pages": {"macro_economic": "FOMC hiked 25bp; markets absorbing."},
         "social": None,
-        "wallet": {"cash_usd": state.cash_usd, "btc_units": state.btc_units, "avg_entry": state.avg_entry,
+        "wallet": {"cash_usd": state.cash_usd, "units": state.units, "avg_entry": state.avg_entry,
                    "unrealized_pnl_pct": state.unrealized_pnl_pct, "realized_pnl_usd": 0.0, "equity_usd": state.equity_usd,
                    "drawdown_pct": 0.0, "days_in_position": 0, "losing_streak": 0, "regret_flag": False, "mood": "neutral"},
         "my_journal": [],

@@ -6,8 +6,8 @@ and checked against the checklist that run was given (``rule_version_for``). Onl
 ``crowd_run_audits`` is written — an upsert of derived numbers; ``crowd_runs`` and
 ``persona_days`` are read, never touched. A second run rewrites the same rows.
 
-    python scripts/backfill_crowd_run_audits.py --population btc-v1            # dry run
-    python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1            # dry run
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1 --apply
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ async def main(population_id: str, symbol: str, apply: bool) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--population", default="btc-v1")
+    parser.add_argument("--population", default="crowd-v1")
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--apply", action="store_true", help="write crowd_run_audits (default: dry run)")
     args = parser.parse_args()

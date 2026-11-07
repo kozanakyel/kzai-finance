@@ -98,7 +98,7 @@ class PersonaAgent:
             try:
                 config = AI_SETTINGS.persona_config(persona.model_key)
             except ValueError as exc:
-                # A row naming a provider that is gone (groq since 2026-10-08; btc-v1 and
+                # A row naming a provider that is gone (groq since 2026-10-08; crowd-v1 and
                 # stored rows still say it): this person is a flagged HOLD, the day runs.
                 service = _NoService(str(exc))
             else:

@@ -16,7 +16,7 @@ from enum import Enum
 from typing import Optional
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from core.society.models import DirectMessage, Evidence, Person
 
@@ -56,14 +56,14 @@ class Persona(Person):
     stage A): the symbol, the archetype, what they read and the opening wallet.
     """
 
-    symbol: str
+    symbol: str = ""            # the run's symbol, stamped at load time; not a stored column since 0018
     archetype: str               # FinancialPersonalityType.value
     # section -> "full" | "headlines". Sections absent here are not seen at all.
     reads: dict[str, str] = Field(default_factory=dict)
     sees_whale_alert: bool = True
     sees_retail_chatter: bool = False
     initial_cash_usd: float = Field(ge=0.0)
-    initial_btc_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
+    initial_asset_fraction: float = Field(ge=0.0, le=1.0, default=0.0)
 
 
 class StandingOrder(BaseModel):
@@ -88,7 +88,7 @@ class PersonaState(BaseModel):
     """
 
     cash_usd: float = Field(ge=0.0)
-    btc_units: float = Field(ge=0.0)
+    units: float = Field(ge=0.0)
     avg_entry: Optional[float] = None
     unrealized_pnl_pct: Optional[float] = None
     realized_pnl_usd: float = 0.0
@@ -162,7 +162,7 @@ class PersonaOrder(BaseModel):
 
     side: OrderSide
     usd: float = 0.0      # +bought, -sold (notional at price)
-    btc: float = 0.0      # +bought, -sold
+    units: float = 0.0    # +bought, -sold
     price: float
     requested_pct: float = 0.0
     executed_pct: float = 0.0
@@ -219,10 +219,15 @@ class PersonaToolCall(BaseModel):
 class MarketMakerBook(BaseModel):
     """The computed liquidity provider: it takes the other side of net crowd flow."""
 
-    inventory_btc: float = 0.0
+    inventory_units: float = 0.0
     cash_usd: float = 0.0
     equity_usd: float = 0.0
     fee_income_usd: float = 0.0
+
+    @computed_field  # type: ignore[misc]  - deprecated API alias, one release (2026-11)
+    @property
+    def inventory_btc(self) -> float:
+        return self.inventory_units
 
 
 class ForcedFlow(BaseModel):

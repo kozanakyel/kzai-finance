@@ -22,7 +22,7 @@ from core.crowd.models import (
 
 
 def _state(cash, btc, entry=None):
-    return PersonaState(cash_usd=cash, btc_units=btc, avg_entry=entry, equity_usd=cash + btc * 50_000)
+    return PersonaState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * 50_000)
 
 
 def _persona(code, arch, tol=5.0):
@@ -35,9 +35,9 @@ def _persona(code, arch, tol=5.0):
 
 def test_flows_and_herding_by_heads_and_capital() -> None:
     orders = [
-        PersonaOrder(side=OrderSide.BUY, usd=1_000, btc=0.02, price=50_000),
-        PersonaOrder(side=OrderSide.BUY, usd=500, btc=0.01, price=50_000),
-        PersonaOrder(side=OrderSide.SELL, usd=-3_000, btc=-0.06, price=50_000),
+        PersonaOrder(side=OrderSide.BUY, usd=1_000, units=0.02, price=50_000),
+        PersonaOrder(side=OrderSide.BUY, usd=500, units=0.01, price=50_000),
+        PersonaOrder(side=OrderSide.SELL, usd=-3_000, units=-0.06, price=50_000),
         PersonaOrder(side=OrderSide.HOLD, price=50_000),
     ]
     states = [_state(10_000, 0)] * 4
@@ -72,11 +72,11 @@ def test_implied_move_is_linear_and_disclosed() -> None:
 def test_market_maker_takes_the_other_side_and_keeps_fees() -> None:
     book = MarketMakerBook()
     orders = [
-        PersonaOrder(side=OrderSide.BUY, usd=10_000, btc=0.2, price=50_000, fee_usd=10),
-        PersonaOrder(side=OrderSide.SELL, usd=-2_500, btc=-0.05, price=50_000, fee_usd=2.5),
+        PersonaOrder(side=OrderSide.BUY, usd=10_000, units=0.2, price=50_000, fee_usd=10),
+        PersonaOrder(side=OrderSide.SELL, usd=-2_500, units=-0.05, price=50_000, fee_usd=2.5),
     ]
     book = update_market_maker(book, orders, 50_000)
-    assert book.inventory_btc == pytest.approx(-0.15)      # crowd net bought 0.15
+    assert book.inventory_units == pytest.approx(-0.15)      # crowd net bought 0.15
     assert book.cash_usd == pytest.approx(7_500 + 12.5)
     assert book.fee_income_usd == pytest.approx(12.5)
     assert book.equity_usd == pytest.approx(7_512.5 - 0.15 * 50_000)

@@ -29,7 +29,7 @@ def _persona(code="FOMO-01") -> Persona:
         population_id=POP, persona_code=code, symbol=SYM, archetype="fomo_trader",
         model_provider="openai", model="gpt-5-nano", reasoning_effort="low",
         traits={"loss_tolerance_pct": 5.0, "backstory": "test"}, reads={"social_pulse": "full"},
-        initial_cash_usd=1000.0, initial_btc_fraction=0.2,
+        initial_cash_usd=1000.0, initial_asset_fraction=0.2,
     )
 
 
@@ -41,7 +41,7 @@ def _run(day: date, generated_at: datetime) -> CrowdRunRecord:
         flow_ratio=0.1, activity_ratio=0.1, heads_buy=1, heads_sell=0, heads_hold=0,
         headcount_herding=1.0, capital_herding=1.0, crowd_implied_move_pct=5.0,
         verdict="bullish", verdict_margin=0.01,
-        market_maker=MarketMakerBook(inventory_btc=-0.002, cash_usd=100, equity_usd=0.0),
+        market_maker=MarketMakerBook(inventory_units=-0.002, cash_usd=100, equity_usd=0.0),
         forced_flows=[ForcedFlow(shock_pct=-3.0, forced_sell_usd=10.0)], trap_side="none",
         cost_usd=0.0002, warnings=["w"], payload={"k": 1},
     )
@@ -100,7 +100,7 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
     runs = await repo.fetch_runs(POP, SYM, d1, d1)
     assert len(runs) == 2, "two runs of one day must both survive"
     assert runs[0].forced_flows[0].forced_sell_usd == 10.0
-    assert runs[0].market_maker.inventory_btc == -0.002
+    assert runs[0].market_maker.inventory_units == -0.002
 
     days = await repo.fetch_persona_days(late.run_id)
     assert len(days) == 1 and days[0].decision.journal == "second run"

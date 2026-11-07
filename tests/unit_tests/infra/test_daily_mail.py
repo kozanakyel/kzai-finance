@@ -15,7 +15,7 @@ DAY = date(2026, 9, 18)
 
 def _record(**over) -> CrowdRunRecord:
     base = dict(
-        population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY, generated_at=datetime(2026, 9, 18, 15, 5),
+        population_id="crowd-v1", symbol="BTCUSDT", simulation_date=DAY, generated_at=datetime(2026, 9, 18, 15, 5),
         close=76_875.0, verdict="neutral", verdict_margin=0.01, heads_buy=0, heads_sell=0, heads_hold=36,
         n_personas=36, n_called=36, n_fallback=0, crowd_equity_usd=10_000_000.0, trap_side="shorts_exposed",
         market_maker=MarketMakerBook(), forced_flows=[ForcedFlow(shock_pct=-5, forced_sell_usd=327_588.97, n_forced_sellers=13)],
@@ -140,7 +140,7 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
     could trade at all, printed next to the head count."""
     record = _record()
     audit = CrowdRunAudit(
-        run_id=record.run_id, population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY,
+        run_id=record.run_id, population_id="crowd-v1", symbol="BTCUSDT", simulation_date=DAY,
         rule_version="018", n_people=36, n_evaluated=36, n_match=36, match_share=1.0,
         n_can_buy=28, n_can_sell=36, cash_share=0.4795,
     )
@@ -158,9 +158,9 @@ def _day(code: str, archetype: str, side: str, source: str = "decision", asleep:
 
     from core.crowd.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
 
-    state = PersonaState(cash_usd=100.0, btc_units=0.0)
+    state = PersonaState(cash_usd=100.0, units=0.0)
     return PersonaDayRecord(
-        run_id=uuid4(), population_id="btc-v2", persona_code=code, symbol="BTCUSDT", simulation_date=DAY, archetype=archetype,
+        run_id=uuid4(), population_id="crowd-v2", persona_code=code, symbol="BTCUSDT", simulation_date=DAY, archetype=archetype,
         model="anthropic:claude-haiku-5-5", state_before=state, state_after=state,
         decision=PersonaDecision(action=OrderSide(side), order_source=source, asleep=asleep, trigger="stop_loss" if source == "reflex" else "none"),
         order=PersonaOrder(side=OrderSide(side), price=76_875.0),

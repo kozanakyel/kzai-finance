@@ -182,7 +182,7 @@ class AISettings(BaseModel):
                 max_tokens=2 * self.PERSONA_CALL_MAX_TOKENS,
                 reasoning_effort="low",
             )
-        # groq was removed on 2026-10-08; btc-v1 folders and stored rows still name it.
+        # groq was removed on 2026-10-08; crowd-v1 folders and stored rows still name it.
         raise ValueError(f"unknown persona model provider in {model_key!r}")
 
     def analyst_config(self, model_key: str) -> LLMModelServiceConfig:

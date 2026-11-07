@@ -18,6 +18,8 @@ from datetime import date
 
 from core.config.settings import settings
 from core.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaDayRecord
+from core.exceptions.errors import UnknownAssetError
+from core.market import get_asset
 from infra.libs.logger import get_logger
 from infra.services.resend_service import ResendService
 
@@ -53,6 +55,27 @@ def _pct(v: float | None, digits: int = 2) -> str:
 
 def _usd(v: float | None) -> str:
     return "n/a" if v is None else f"${v:,.0f}"
+
+
+def _asset_unit(symbol: str) -> str:
+    try:
+        return get_asset(symbol).unit_name
+    except UnknownAssetError:
+        return symbol
+
+
+def _price(symbol: str, v: float | None) -> str:
+    """A close printed with the registry's decimals: $75,742.61 for BTC, $0.0408 for STRK."""
+    if v is None:
+        return "n/a"
+    try:
+        return get_asset(symbol).fmt_price(v)
+    except UnknownAssetError:
+        return f"${v:,.2f}"
+
+
+def _units(record: CrowdRunRecord, decimals: int) -> str:
+    return f"{record.market_maker.inventory_units:+.{decimals}f} {_asset_unit(record.symbol)}"
 
 
 def _usd_signed(v: float | None) -> str:
@@ -360,7 +383,7 @@ def _render_html(
     # masthead: who, when, the tape, how every step went
     ch24 = m.get("price_change_24h_pct")
     arrow24 = ("▲", _BUY) if (ch24 or 0) > 0 else ("▼", _SELL) if (ch24 or 0) < 0 else ("", _PANEL_MUTED)
-    tape = [(symbol, f"{record.close:,.0f}" if record else "n/a")]
+    tape = [(symbol, _price(symbol, record.close) if record else "n/a")]
     if record:
         tape += [("24H", f'<span style="color:{arrow24[1]}">{arrow24[0]}</span> {_e(_pct_or_na(ch24))}'),
                  ("7D", _e(_pct_or_na(m.get("price_change_7d_pct")))), ("RSI", _e(m.get("rsi", "n/a"))), ("VOL", _e(m.get("vol_regime", "n/a")))]
@@ -425,7 +448,7 @@ def _render_html(
         figs = [
             ("NET FLOW", _signed_html(record.net_flow_usd), f"gross {_usd(record.gross_flow_usd)}"),
             ("BELIEF", _e(bal), "bearish −1 · bullish +1"),
-            ("MARKET MAKER", _e(_usd_signed(record.market_maker.equity_usd)), f"{record.market_maker.inventory_btc:+.2f} BTC"),
+            ("MARKET MAKER", _e(_usd_signed(record.market_maker.equity_usd)), _units(record, 2)),
             ("CROWD", _e(f"${record.crowd_equity_usd / 1e6:,.2f}M" if abs(record.crowd_equity_usd) >= 1e6 else _usd(record.crowd_equity_usd)),
              f"calls {record.n_called}/{record.n_personas} · ${record.cost_usd:.3f}"),
         ]
@@ -526,7 +549,7 @@ def _render_html(
                 names = ", ".join(f'{_label(c["subtype"]).lower()} {c["n"]}' for c in still)
                 body += f'<div class="kz-muted" style="font:12px/1.5 {_SANS};color:{_MUTED};margin:6px 0 16px">No net flow: {_e(names)}</div>'
         details = [
-            ("Close", f'{_usd(record.close)} · 24h {m.get("price_change_24h_pct")}% · 7d {m.get("price_change_7d_pct")}% · RSI {m.get("rsi")} · vol {m.get("vol_regime")}'),
+            ("Close", f'{_price(record.symbol, record.close)} · 24h {m.get("price_change_24h_pct")}% · 7d {m.get("price_change_7d_pct")}% · RSI {m.get("rsi")} · vol {m.get("vol_regime")}'),
             ("Net flow", f"{_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%"),
             ("Heads", f"buy/sell/hold {record.heads_buy}/{record.heads_sell}/{record.heads_hold} · asleep {record.heads_asleep} · herding heads "
                       f"{record.headcount_herding if record.headcount_herding is not None else 'n/a'} · capital {record.capital_herding if record.capital_herding is not None else 'n/a'}"),
@@ -534,7 +557,7 @@ def _render_html(
             ("Reflexes", _reflex_line(record)),
             ("Belief", _belief_line(record)),
             ("Crowd equity", _usd(record.crowd_equity_usd)),
-            ("Market maker", f"inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
+            ("Market maker", f"inventory {_units(record, 4)} · cash {_usd(record.market_maker.cash_usd)} · equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}"),
             ("Calls", f"{record.n_called}/{record.n_personas} · fallbacks {record.n_fallback} · cost ${record.cost_usd:.4f}"),
         ]
         body += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + "".join(
@@ -637,7 +660,7 @@ def compose_daily_mail(
         m = record.payload.get("market") or {}
         lines += [
             f"VERDICT {record.verdict.upper()} · {_verdict_line(record)} · mode {record.mode}",
-            f"Close {_usd(record.close)} · 24h {m.get('price_change_24h_pct')}% · 7d {m.get('price_change_7d_pct')}% · "
+            f"Close {_price(record.symbol, record.close)} · 24h {m.get('price_change_24h_pct')}% · 7d {m.get('price_change_7d_pct')}% · "
             f"RSI {m.get('rsi')} · vol regime {m.get('vol_regime')}",
             f"Net flow {_usd_signed(record.net_flow_usd)} ({record.flow_ratio * 100:+.2f}% of equity) · "
             f"gross {_usd(record.gross_flow_usd)} · activity {record.activity_ratio * 100:.2f}%",
@@ -650,7 +673,7 @@ def compose_daily_mail(
             f"Reflexes: {_reflex_line(record)}",
             f"Belief: {_belief_line(record)}",
             f"Said: {_posts_line(record)}",
-            f"Market maker: inventory {record.market_maker.inventory_btc:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
+            f"Market maker: inventory {record.market_maker.inventory_units:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
         ]

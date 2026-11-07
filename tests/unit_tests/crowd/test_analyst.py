@@ -54,7 +54,7 @@ def _service(reply) -> CrowdAnalystService:
 
 def _day(run_id, code, arch, action, journal, price=50_000.0):
     persona = Persona(population_id="t", persona_code=code, symbol="BTCUSDT", archetype=arch,
-                      model_provider="openai", model="gpt-5-nano", initial_cash_usd=10_000, initial_btc_fraction=0.5)
+                      model_provider="openai", model="gpt-5-nano", initial_cash_usd=10_000, initial_asset_fraction=0.5)
     spec = ArchetypeSpec(archetype=arch, max_buy_pct_cash=90, max_sell_pct_holdings=100)
     before = initial_state(persona, price)
     dec = PersonaDecision(trigger="x" if action != "HOLD" else "none", action=OrderSide(action), size_pct=20 if action != "HOLD" else 0, journal=journal)
@@ -69,7 +69,7 @@ def _run(**over) -> CrowdRunRecord:
                 buy_usd=1000, sell_usd=0, net_flow_usd=1000, gross_flow_usd=1000, crowd_equity_usd=20_000,
                 flow_ratio=0.05, activity_ratio=0.05, heads_buy=1, heads_sell=0, heads_hold=1,
                 headcount_herding=0.5, capital_herding=1.0, verdict="bullish", verdict_margin=0.01,
-                market_maker=MarketMakerBook(inventory_btc=-0.02, cash_usd=1001, equity_usd=1.0),
+                market_maker=MarketMakerBook(inventory_units=-0.02, cash_usd=1001, equity_usd=1.0),
                 forced_flows=[ForcedFlow(shock_pct=-3.0, forced_sell_usd=500, n_forced_sellers=1)],
                 trap_side="longs_exposed",
                 payload={"market": {"close": 50_000, "rsi": 55}, "sentiment": {"overall": 0.1}})
@@ -94,7 +94,7 @@ def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> No
     assert p["flows"]["flow_multiple"] == pytest.approx(5.0), "0.05 flow ratio over a 0.01 margin"
     assert p["notable_journals"][0]["code"] == "FOMO-01", "people who acted come first"
     assert p["market_maker"]["equity_change_usd"] == pytest.approx(1.0 - 1.0)
-    assert p["market_maker"]["inventory_change_btc"] == pytest.approx(-0.02 - prev.market_maker.inventory_btc), "the book's side today, precomputed"
+    assert p["market_maker"]["inventory_change_units"] == pytest.approx(-0.02 - prev.market_maker.inventory_units), "the book's side today, precomputed"
     assert p["flows"]["heads_total"] == run.n_personas
     assert "Second sentence" not in str(p)
 

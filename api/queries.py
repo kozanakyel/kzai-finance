@@ -359,10 +359,12 @@ def people_rows(
                 "sees_whale_alert": p.sees_whale_alert,
                 "sees_retail_chatter": p.sees_retail_chatter,
                 "initial_cash_usd": p.initial_cash_usd,
-                "initial_btc_fraction": p.initial_btc_fraction,
+                "initial_asset_fraction": p.initial_asset_fraction,
+                "initial_btc_fraction": p.initial_asset_fraction,   # deprecated alias, one release
                 "as_of": state.simulation_date if state else None,
                 "cash_usd": None if after is None else round(after.cash_usd, 2),
-                "btc_units": None if after is None else round(after.btc_units, 6),
+                "units": None if after is None else round(after.units, 6),
+                "btc_units": None if after is None else round(after.units, 6),   # deprecated alias, one release
                 "equity_usd": None if after is None else round(after.equity_usd, 2),
                 "pnl_pct": None if after is None or after.unrealized_pnl_pct is None
                 else round(after.unrealized_pnl_pct, 2),
@@ -402,9 +404,9 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
     """The population an endpoint shows when none was asked for (plan 019 stage 2).
 
-    The default population is the one the daily pipeline writes (``btc-v2``); until
+    The default population is the one the daily pipeline writes (``crowd-v2``); until
     its first stored day the newest population that *has* runs is shown instead, so
-    the switch from ``btc-v1`` never leaves the surfaces empty. A store without
+    the switch from ``crowd-v1`` never leaves the surfaces empty. A store without
     ``list_populations`` (older fakes) resolves to the preferred id.
     """
     preferred = preferred or DEFAULT_POPULATION

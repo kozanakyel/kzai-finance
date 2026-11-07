@@ -40,7 +40,7 @@ def _payload(
         "sentiment": {"overall": overall, "trader": trader, "bitcoin": 0.6, "fed": fed, "politics": politics},
         "my_pages": {"regulatory_political": "A hearing is scheduled."} if pages else None,
         "social": {"whale_alert": None, "retail_chatter": chatter} if chatter is not None else None,
-        "wallet": {"cash_usd": cash, "btc_units": btc, "unrealized_pnl_pct": pnl if btc else None,
+        "wallet": {"cash_usd": cash, "units": btc, "unrealized_pnl_pct": pnl if btc else None,
                    "regret_flag": regret},
         "my_journal": [],
     }

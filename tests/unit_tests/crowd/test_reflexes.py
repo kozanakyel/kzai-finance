@@ -19,7 +19,7 @@ from core.crowd import (
     mark_to_market,
     standing_orders_block,
 )
-from core.crowd.reflexes import btc_weight
+from core.crowd.reflexes import asset_weight
 from core.crowd.models import ArchetypeSpec, OrderSide, Persona, PersonaState, StandingOrder
 from core.crowd.spec import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
 
@@ -30,7 +30,7 @@ SPEC = ArchetypeSpec(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=1
 
 
 def _state(cash: float, btc: float, entry: float | None, price: float) -> PersonaState:
-    s = PersonaState(cash_usd=cash, btc_units=btc, avg_entry=entry, equity_usd=cash + btc * price,
+    s = PersonaState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * price,
                      peak_equity_usd=cash + btc * price)
     return mark_to_market(s, price, TUE)
 
@@ -75,7 +75,7 @@ def test_an_exit_fires_once_per_crossing_and_rearms_when_pnl_crosses_back() -> N
     s = Reflexes(stop_loss_pct=5.0, stop_sell_pct=100.0)
     down = _state(100, 1.0, 100_000, 94_000)
     flat, _ = apply_order(down, evaluate_reflexes(s, down, 94_000, TUE).decision, 94_000, SPEC, TUE)
-    assert flat.btc_units == 0.0
+    assert flat.units == 0.0
     assert rearm_reflexes(disarm_reflex(flat, "stop_loss"), s).disarmed_reflexes == []
     assert disarm_reflex(up, "dca") == up, "only exits arm and disarm"
 
@@ -88,17 +88,17 @@ def test_nothing_held_means_no_exit_fires() -> None:
 # ── rebalancing returns toward the target, both ways ─────────────────────────
 
 def test_rebalance_sells_after_a_rally_and_buys_after_a_dip_back_to_target() -> None:
-    r = Reflexes(rebalance=RebalanceBand(target_btc_weight=0.5, band=0.08))
+    r = Reflexes(rebalance=RebalanceBand(target_asset_weight=0.5, band=0.08))
     heavy = _state(40_000, 1.0, 50_000, 60_000)       # 60% in BTC
     fill = evaluate_reflexes(r, heavy, 60_000, TUE)
     assert fill.name == "rebalance_sell" and fill.decision.action == OrderSide.SELL
     after, order = apply_order(heavy, fill.decision, 60_000, SPEC, TUE, fee_bps=0.0)
-    assert btc_weight(after, 60_000) == pytest.approx(0.5, abs=1e-6)
+    assert asset_weight(after, 60_000) == pytest.approx(0.5, abs=1e-6)
     light = _state(60_000, 1.0, 50_000, 40_000)       # 40% in BTC
     fill = evaluate_reflexes(r, light, 40_000, TUE)
     assert fill.name == "rebalance_buy" and fill.decision.action == OrderSide.BUY
     after, _ = apply_order(light, fill.decision, 40_000, SPEC, TUE, fee_bps=0.0)
-    assert btc_weight(after, 40_000) == pytest.approx(0.5, abs=1e-6)
+    assert asset_weight(after, 40_000) == pytest.approx(0.5, abs=1e-6)
     inside = _state(45_000, 1.0, 50_000, 55_000)      # 55%: inside the band
     assert evaluate_reflexes(r, inside, 55_000, TUE) is None
 
@@ -148,7 +148,7 @@ def test_deposits_arrive_on_schedule_and_never_read_as_a_recovery() -> None:
     monthly = IncomeSchedule(usd=1000, every="monthly", day_of_month=5)
     assert deposit_for(monthly, MON) == 1000.0 and deposit_for(None, MON) == 0.0
     assert income_from_traits({"income": {"usd": 400, "every": "weekly", "weekday": 4}}) == weekly
-    s = PersonaState(cash_usd=100, btc_units=0.0, equity_usd=100, peak_equity_usd=200, drawdown_pct=-50.0)
+    s = PersonaState(cash_usd=100, units=0.0, equity_usd=100, peak_equity_usd=200, drawdown_pct=-50.0)
     after = apply_deposit(s, 50, 1.0)
     assert after.cash_usd == 150 and after.equity_usd == 150 and after.deposits_total_usd == 50
     assert after.peak_equity_usd == 250 and after.drawdown_pct == pytest.approx(-40.0), "the peak rises with the deposit"
@@ -162,13 +162,13 @@ def test_money_is_conserved_including_deposits_under_random_reflexes() -> None:
         price0 = rng.uniform(20_000, 120_000)
         persona = Persona(population_id="t", persona_code="X-01", symbol="BTCUSDT", archetype="x",
                           model_provider="openai", model="m", initial_cash_usd=rng.uniform(1_000, 500_000),
-                          initial_btc_fraction=rng.uniform(0, 1))
+                          initial_asset_fraction=rng.uniform(0, 1))
         state = initial_state(persona, price0)
         r = Reflexes(
             stop_loss_pct=rng.choice([None, rng.uniform(1, 15)]), stop_sell_pct=rng.uniform(10, 100),
             take_profit_pct=rng.choice([None, rng.uniform(1, 15)]), take_profit_sell_pct=rng.uniform(10, 100),
             dca=rng.choice([None, DcaSchedule(weekday=rng.randint(0, 6), pct_cash=rng.uniform(1, 10))]),
-            rebalance=rng.choice([None, RebalanceBand(target_btc_weight=rng.uniform(0.1, 0.9), band=rng.uniform(0.02, 0.2))]),
+            rebalance=rng.choice([None, RebalanceBand(target_asset_weight=rng.uniform(0.1, 0.9), band=rng.uniform(0.02, 0.2))]),
         )
         deposits = fees = 0.0
         start = state.equity_usd
@@ -187,12 +187,12 @@ def test_money_is_conserved_including_deposits_under_random_reflexes() -> None:
                 assert order.side == fill.decision.action or order.side == OrderSide.HOLD
             # Mark the start forward at this price so the identity reads at one price.
             day = date.fromordinal(day.toordinal() + 1)
-        held_value = state.cash_usd + state.btc_units * price
+        held_value = state.cash_usd + state.units * price
         # Equity moves with price on the coins held; strip that by re-pricing the start.
         # The ledger identity that must hold: cash+coins == everything that came in minus fees,
         # with coins valued at the price they were bought/sold at — so check it per step instead:
         assert state.deposits_total_usd == pytest.approx(deposits, abs=0.1), "cents of rounding over ten days"
-        assert held_value >= 0 and state.cash_usd >= 0 and state.btc_units >= 0
+        assert held_value >= 0 and state.cash_usd >= 0 and state.units >= 0
         assert start > 0
 
 
@@ -203,16 +203,16 @@ def test_each_fill_conserves_money_at_the_fill_price() -> None:
         price = rng.uniform(20_000, 120_000)
         s = _state(rng.uniform(0, 50_000), rng.uniform(0, 2), price * rng.uniform(0.8, 1.2), price)
         r = Reflexes(stop_loss_pct=rng.uniform(0.5, 10), take_profit_pct=rng.uniform(0.5, 10),
-                     rebalance=RebalanceBand(target_btc_weight=rng.uniform(0.1, 0.9), band=0.05),
+                     rebalance=RebalanceBand(target_asset_weight=rng.uniform(0.1, 0.9), band=0.05),
                      dca=DcaSchedule(weekday=MON.weekday(), pct_cash=rng.uniform(1, 20)))
         usd = rng.uniform(0, 1_000)
         before = apply_deposit(s, usd, price)
-        assert before.cash_usd + before.btc_units * price == pytest.approx(s.cash_usd + s.btc_units * price + usd, abs=0.02)
+        assert before.cash_usd + before.units * price == pytest.approx(s.cash_usd + s.units * price + usd, abs=0.02)
         fill = evaluate_reflexes(r, before, price, MON)
         assert fill is not None
         after, order = apply_order(before, fill.decision, price, SPEC, MON)
-        assert after.cash_usd + after.btc_units * price + order.fee_usd == pytest.approx(
-            before.cash_usd + before.btc_units * price, abs=0.02
+        assert after.cash_usd + after.units * price + order.fee_usd == pytest.approx(
+            before.cash_usd + before.units * price, abs=0.02
         )
 
 
@@ -225,7 +225,7 @@ def test_payoff_matrix_uses_the_persons_own_stops_and_bands_and_falls_back_other
                   model="m", initial_cash_usd=1, traits={"loss_tolerance_pct": 4.0,
                                                           "reflexes": {"stop_loss_pct": 4.0, "stop_sell_pct": 50.0,
                                                                        "take_profit_pct": 2.0, "take_profit_sell_pct": 25.0}})
-    band = own.model_copy(update={"persona_code": "BAND", "traits": {"reflexes": {"rebalance": {"target_btc_weight": 0.5, "band": 0.005}}}})
+    band = own.model_copy(update={"persona_code": "BAND", "traits": {"reflexes": {"rebalance": {"target_asset_weight": 0.5, "band": 0.005}}}})
     legacy = own.model_copy(update={"persona_code": "OLD", "traits": {"loss_tolerance_pct": 4.0}})
     price = 100_000.0
     s_own = _state(1_000, 1.0, 100_000, price)                 # flat P&L

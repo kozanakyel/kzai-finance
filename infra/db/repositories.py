@@ -487,9 +487,9 @@ class PersonaRepository(IPersonaRepository):
         await self._session.execute(stmt)
 
     async def list_populations(self, symbol: str) -> list[str]:
+        # Since 0018 a population is not tied to a symbol: every stored population is listed.
         stmt = (
             select(PersonaORM.population_id)
-            .where(PersonaORM.symbol == symbol)
             .distinct()
             .order_by(PersonaORM.population_id.asc())
         )

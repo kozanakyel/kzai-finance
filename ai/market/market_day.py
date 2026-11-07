@@ -28,7 +28,7 @@ async def load_market_day(
     warnings: list[str] = []
 
     prices = await store.fetch_prices(symbol, day - timedelta(days=lookback_days), day)
-    built = market_block(day, prices)
+    built = market_block(day, prices, asset.price_decimals)
     if built is None:
         logger.warning("market_day_no_close symbol=%s date=%s", symbol, day)
         return None

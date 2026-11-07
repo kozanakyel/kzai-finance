@@ -12,7 +12,7 @@ KEYS = {
 
 
 def _state(cash: float, btc: float, price: float = 50_000.0) -> PersonaState:
-    return PersonaState(cash_usd=cash, btc_units=btc, equity_usd=cash + btc * price)
+    return PersonaState(cash_usd=cash, units=btc, equity_usd=cash + btc * price)
 
 
 def _crowd() -> list[tuple[str | None, PersonaState, bool, bool]]:

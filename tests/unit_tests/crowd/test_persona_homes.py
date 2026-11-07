@@ -2,7 +2,7 @@
 
 The folders under ``ai/prompts/simulation/personas/`` are the source of a person.
 These tests pin: the yaml contract, that every committed folder loads, the 38-person
-matrix, that ``btc-v1`` folders say exactly what the RNG-stream builder says (so a
+matrix, that ``crowd-v1`` folders say exactly what the RNG-stream builder says (so a
 sync changes no stored audit), per-person seeding, idempotent sync, and the stack.
 """
 from __future__ import annotations
@@ -109,18 +109,18 @@ def test_head_counts_are_explicit_and_the_subtype_matrix_sums_to_them() -> None:
 
 
 def test_btc_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
-    loaded = homes.load_population_homes("btc-v2")
+    loaded = homes.load_population_homes("crowd-v2")
     assert len(loaded) == POPULATION_SIZE_V2
     by_arch = Counter(h.spec.archetype for h in loaded)
     assert by_arch == Counter(HEAD_COUNTS_V2)
     by_sub = Counter(h.spec.subtype for h in loaded)
     assert by_sub == Counter({t.name: t.count for t in SUBTYPE_TEMPLATES.values()})
-    v1_codes = {h.spec.code for h in homes.load_population_homes("btc-v1")}
+    v1_codes = {h.spec.code for h in homes.load_population_homes("crowd-v1")}
     v2_codes = {h.spec.code for h in loaded}
     assert v1_codes < v2_codes and v2_codes - v1_codes == {"WHALE-02", "WHALE-03"}
     # Same total capital, and the whale cohort's total is unchanged by the split.
     whales = [h.spec.wallet.initial_cash_usd for h in loaded if h.spec.archetype == "whale_accumulator"]
-    v1_whale = sum(p.initial_cash_usd for p in build_population("btc-v1", SYM) if p.archetype == "whale_accumulator")
+    v1_whale = sum(p.initial_cash_usd for p in build_population("crowd-v1", SYM) if p.archetype == "whale_accumulator")
     assert sum(whales) == pytest.approx(v1_whale, rel=1e-6)
     assert sum(h.spec.wallet.initial_cash_usd for h in loaded) == pytest.approx(10_000_000.0, rel=1e-6)
     # The social graph only names people who exist, and friendships are mutual.
@@ -143,16 +143,16 @@ def test_btc_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
     every draw is seeded by population and code, not by position in one stream."""
     import importlib
     mint = importlib.import_module("scripts.mint_persona_homes")
-    a = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
-    b = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
+    a = {h.spec.code: h.spec for h in mint.mint_v2("crowd-v2")}
+    b = {h.spec.code: h.spec for h in mint.mint_v2("crowd-v2")}
     assert a == b, "deterministic"
-    on_disk = {h.spec.code: h.spec for h in homes.load_population_homes("btc-v2")}
+    on_disk = {h.spec.code: h.spec for h in homes.load_population_homes("crowd-v2")}
     assert a == on_disk, "the committed folders are what the mint produces"
     # Dropping one whale from the split changes whale wallets only.
     original = dict(mint.WHALE_SHARES)
     try:
         mint.WHALE_SHARES.update({"WHALE-01": 0.6, "WHALE-02": 0.3, "WHALE-03": 0.1})
-        shifted = {h.spec.code: h.spec for h in mint.mint_v2("btc-v2")}
+        shifted = {h.spec.code: h.spec for h in mint.mint_v2("crowd-v2")}
     finally:
         mint.WHALE_SHARES.clear()
         mint.WHALE_SHARES.update(original)
@@ -162,56 +162,56 @@ def test_btc_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
         assert shifted[code] == spec, code
 
 
-# ── btc-v1: folders say what the table says ──────────────────────────────────
+# ── crowd-v1: folders say what the table says ──────────────────────────────────
 
 def test_btc_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
     """The stage 1 gate: syncing the folders changes nothing the audit reads —
     traits, reads, wallets and models equal what ``build_population`` minted."""
-    built = {p.persona_code: p for p in build_population("btc-v1", SYM, seed=42)}
-    loaded = homes.load_population_homes("btc-v1")
+    built = {p.persona_code: p for p in build_population("crowd-v1", SYM, seed=42)}
+    loaded = homes.load_population_homes("crowd-v1")
     assert len(loaded) == len(built) == 36
     for h in loaded:
         p = homes.home_to_persona(h, SYM, built[h.spec.code].created_at)
         b = built[h.spec.code]
         assert p.traits == b.traits, h.spec.code
         assert p.reads == b.reads and p.model_key == b.model_key and p.reasoning_effort == b.reasoning_effort
-        assert p.initial_cash_usd == b.initial_cash_usd and p.initial_btc_fraction == b.initial_btc_fraction
+        assert p.initial_cash_usd == b.initial_cash_usd and p.initial_asset_fraction == b.initial_asset_fraction
         assert (p.sees_whale_alert, p.sees_retail_chatter) == (b.sees_whale_alert, b.sees_retail_chatter)
-        assert p.subtype and p.home_path == f"btc-v1/{h.spec.code}" and p.card_hash
-        assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no stage 2+ blocks on btc-v1"
+        assert p.subtype and p.home_path == f"crowd-v1/{h.spec.code}" and p.card_hash
+        assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no stage 2+ blocks on crowd-v1"
 
 
 def test_default_population_is_the_folder_minted_one_since_stage_two() -> None:
-    assert DEFAULT_POPULATION_ID == "btc-v2"
+    assert DEFAULT_POPULATION_ID == "crowd-v2"
 
 
 # ── sync ─────────────────────────────────────────────────────────────────────
 
 async def test_sync_is_idempotent_and_never_deletes() -> None:
     store = _Store()
-    first = await homes.sync_population(store, "btc-v2", SYM, apply=True)
+    first = await homes.sync_population(store, "crowd-v2", SYM, apply=True)
     assert first.n_homes == 38 and len(first.new) == 38 and store.upserts == 1
-    second = await homes.sync_population(store, "btc-v2", SYM, apply=True)
+    second = await homes.sync_population(store, "crowd-v2", SYM, apply=True)
     assert second.new == [] and second.changed == [] and len(second.unchanged) == 38
     assert store.upserts == 1, "nothing to write the second time"
     # A row the folders no longer carry is reported, never removed.
     ghost = store.personas["FOMO-01"].model_copy(update={"persona_code": "FOMO-99"})
     store.personas["FOMO-99"] = ghost
-    third = await homes.sync_population(store, "btc-v2", SYM, apply=False)
+    third = await homes.sync_population(store, "crowd-v2", SYM, apply=False)
     assert third.only_in_table == ["FOMO-99"] and "FOMO-99" in store.personas
     assert "dry run" in third.summary()
 
 
 async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) -> None:
     created = datetime(2026, 9, 17, 12, 0)
-    v1 = homes.load_home("btc-v1", "CAUT-04")
+    v1 = homes.load_home("crowd-v1", "CAUT-04")
     store = _Store([homes.home_to_persona(v1, SYM, created)])
     # Copy the folder, change only the card, sync from the copy.
-    folder = tmp_path / "btc-v1" / "CAUT-04"
+    folder = tmp_path / "crowd-v1" / "CAUT-04"
     folder.mkdir(parents=True)
     (folder / "persona.yaml").write_text(homes.spec_to_yaml(v1.spec), encoding="utf-8")
     (folder / "card.md").write_text("I teach chemistry and I read the regulatory page first.\n", encoding="utf-8")
-    report = await homes.sync_population(store, "btc-v1", SYM, apply=True, root=tmp_path)
+    report = await homes.sync_population(store, "crowd-v1", SYM, apply=True, root=tmp_path)
     assert report.changed == ["CAUT-04"]
     stored = store.personas["CAUT-04"]
     assert stored.created_at == created, "sync never rewrites when a person was minted"
@@ -224,7 +224,7 @@ async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) 
 def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> None:
     common, base, sub = society_homes.load_common(), homes.load_archetype_base("cautious_investor"), homes.load_subtype("cautious_investor", "regulatory_worrier")
     assert common and base and sub
-    card = homes.load_home("btc-v2", "CAUT-04").card
+    card = homes.load_home("crowd-v2", "CAUT-04").card
     prompt = assemble_system_prompt(common, base, sub, card, beliefs=None, voice="Dry.", task=society_homes.load_task("decide"))
     parts = prompt.split(LAYER_SEPARATOR)
     assert parts[0].startswith("# Common rules") and parts[1].startswith("# Archetype") and parts[2].startswith("# Sub-type")
@@ -255,7 +255,7 @@ def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None
 
 
 def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
-    h = homes.load_home("btc-v2", "FOMO-03")
+    h = homes.load_home("crowd-v2", "FOMO-03")
     prompt = build_onboard_prompt(h.spec.model_dump(mode="json", exclude_none=True), "BASE", "SUB")
     assert prompt.startswith('{"code": "FOMO-03"') and '"archetype_text": "BASE"' in prompt and '"subtype_text": "SUB"' in prompt
     assert "CAUT-04" in prompt, "the sibling edge travels with the person"

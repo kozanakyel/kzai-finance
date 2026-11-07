@@ -42,9 +42,9 @@ class _FakeLLM(IChatCompletionModel):
 
 
 def _persona() -> Persona:
-    return Persona(population_id="btc-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
+    return Persona(population_id="crowd-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
                    model_provider="openai", model="gpt-5-mini", reasoning_effort="low", initial_cash_usd=1000,
-                   subtype="regulatory_worrier", home_path="btc-v2/CAUT-04")
+                   subtype="regulatory_worrier", home_path="crowd-v2/CAUT-04")
 
 
 def _service(*replies) -> PersonaDecideService:
@@ -107,7 +107,7 @@ def test_judgement_rows_are_audited_on_the_action_alone() -> None:
     compared on the action; a reflex row is not evaluated at all."""
     quiet = {"me": {"loss_tolerance_pct": 6.0}, "market": {"price_change_24h_pct": 0.1, "price_change_7d_pct": 0.4, "rsi": 55.0, "volatility": 3.0},
              "sentiment": {"overall": 0.0, "trader": 0.1, "fed": 0.0, "politics": 0.0},
-             "wallet": {"cash_usd": 1000.0, "btc_units": 0.1, "unrealized_pnl_pct": 2.0, "regret_flag": False}, "my_pages": None}
+             "wallet": {"cash_usd": 1000.0, "units": 0.1, "unrealized_pnl_pct": 2.0, "regret_flag": False}, "my_pages": None}
     hold = audit_decision("CAUT-04", "cautious_investor", "m", quiet, "judgement", OrderSide.HOLD, False, True, True)
     sell = audit_decision("CAUT-04", "cautious_investor", "m", quiet, "judgement", OrderSide.SELL, False, True, True)
     assert hold.match is True and sell.match is False and hold.llm_trigger == "judgement"

@@ -1,6 +1,6 @@
 """The agency gate (plan 019 stage 3): replay stored days and measure whether people decide.
 
-    python scripts/agency_gate.py --population btc-v2 --from 2026-09-29 --to 2026-10-02 \
+    python scripts/agency_gate.py --population crowd-v2 --from 2026-09-29 --to 2026-10-02 \
         --retest 2 --ablation --swap --cohort cautious_investor
 
 For each day: one base replay, ``--retest`` extra samples of the same input, one replay

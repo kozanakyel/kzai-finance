@@ -119,7 +119,7 @@ sequenceDiagram
 ## 4. The crowd
 
 ```mermaid
-pie showData title Capital share by archetype (btc-v2)
+pie showData title Capital share by archetype (crowd-v2)
     "Whale" : 35
     "Methodical" : 30
     "Cautious" : 15
@@ -224,7 +224,7 @@ python main.py crowd --symbol BTCUSDT                # today by hand
 python main.py crowd-day --symbol BTCUSDT --date 2026-11-06 --journals   # $0: one day in full
 python main.py crowd-evaluate --symbol BTCUSDT       # $0: the record, scored
 python main.py newspaper --symbol BTCUSDT            # the paper only
-python main.py personas-show btc-v2                  # the roster
+python main.py personas-show crowd-v2                  # the roster
 uvicorn api.main:app --port 8000                     # read-only API (bearer KZAI_API_KEY)
 ```
 

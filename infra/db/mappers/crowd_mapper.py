@@ -29,13 +29,27 @@ from infra.db.models import (
 )
 
 
+# ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
+
+_STATE_LEGACY = {"btc_units": "units"}
+_ORDER_LEGACY = {"btc": "units"}
+
+
+def _compat(data: dict | None, legacy: dict[str, str]) -> dict:
+    """Old key -> new key where the new one is absent. History is never rewritten."""
+    out = dict(data or {})
+    for old, new in legacy.items():
+        if old in out and new not in out:
+            out[new] = out.pop(old)
+    return out
+
+
 # ── personas ────────────────────────────────────────────────────────────────
 
 def persona_orm_to_domain(row: PersonaORM) -> Persona:
     return Persona(
         population_id=row.population_id,
         persona_code=row.persona_code,
-        symbol=row.symbol,
         archetype=row.archetype,
         model_provider=row.model_provider,
         model=row.model,
@@ -45,7 +59,7 @@ def persona_orm_to_domain(row: PersonaORM) -> Persona:
         sees_whale_alert=row.sees_whale_alert,
         sees_retail_chatter=row.sees_retail_chatter,
         initial_cash_usd=row.initial_cash_usd,
-        initial_btc_fraction=row.initial_btc_fraction,
+        initial_asset_fraction=row.initial_asset_fraction,
         created_at=row.created_at,
         subtype=row.subtype,
         home_path=row.home_path,
@@ -57,7 +71,6 @@ def persona_domain_to_orm_dict(p: Persona) -> dict:
     return {
         "population_id": p.population_id,
         "persona_code": p.persona_code,
-        "symbol": p.symbol,
         "archetype": p.archetype,
         "model_provider": p.model_provider,
         "model": p.model,
@@ -67,7 +80,7 @@ def persona_domain_to_orm_dict(p: Persona) -> dict:
         "sees_whale_alert": p.sees_whale_alert,
         "sees_retail_chatter": p.sees_retail_chatter,
         "initial_cash_usd": p.initial_cash_usd,
-        "initial_btc_fraction": p.initial_btc_fraction,
+        "initial_asset_fraction": p.initial_asset_fraction,
         "created_at": p.created_at,
         "subtype": p.subtype,
         "home_path": p.home_path,
@@ -111,7 +124,7 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
         pent_up_buy_usd=row.pent_up_buy_usd,
         pent_up_sell_usd=row.pent_up_sell_usd,
         market_maker=MarketMakerBook(
-            inventory_btc=row.mm_inventory_btc,
+            inventory_units=row.mm_inventory_units,
             cash_usd=row.mm_cash_usd,
             equity_usd=row.mm_equity_usd,
             fee_income_usd=row.mm_fee_income_usd,
@@ -157,7 +170,7 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "belief_balance": r.belief_balance,
         "pent_up_buy_usd": r.pent_up_buy_usd,
         "pent_up_sell_usd": r.pent_up_sell_usd,
-        "mm_inventory_btc": r.market_maker.inventory_btc,
+        "mm_inventory_units": r.market_maker.inventory_units,
         "mm_cash_usd": r.market_maker.cash_usd,
         "mm_equity_usd": r.market_maker.equity_usd,
         "mm_fee_income_usd": r.market_maker.fee_income_usd,
@@ -181,11 +194,11 @@ def persona_day_orm_to_domain(row: PersonaDayORM) -> PersonaDayRecord:
         simulation_date=row.simulation_date,
         archetype=row.archetype,
         model=row.model,
-        state_before=PersonaState(**row.state_before),
+        state_before=PersonaState(**_compat(row.state_before, _STATE_LEGACY)),
         input_hash=row.input_hash,
         decision=PersonaDecision(**row.decision),
-        order=PersonaOrder(**row.order_detail),
-        state_after=PersonaState(**row.state_after),
+        order=PersonaOrder(**_compat(row.order_detail, _ORDER_LEGACY)),
+        state_after=PersonaState(**_compat(row.state_after, _STATE_LEGACY)),
         latency_s=row.latency_s,
         tokens_in=row.tokens_in,
         tokens_out=row.tokens_out,
@@ -218,9 +231,9 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "n_tool_calls": d.n_tool_calls,
         "round": d.round,
         "order_usd": d.order.usd,
-        "order_btc": d.order.btc,
+        "order_units": d.order.units,
         "cash_after": d.state_after.cash_usd,
-        "btc_after": d.state_after.btc_units,
+        "units_after": d.state_after.units,
         "equity_after": d.state_after.equity_usd,
         "unrealized_pnl_pct_after": d.state_after.unrealized_pnl_pct,
         "input_hash": d.input_hash,

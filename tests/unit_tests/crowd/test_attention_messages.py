@@ -24,7 +24,7 @@ DAY = date(2026, 10, 6)
 
 
 def _state(pnl=None, streak=0, quiet=0):
-    return PersonaState(cash_usd=100.0, btc_units=0.1, equity_usd=100.0, unrealized_pnl_pct=pnl,
+    return PersonaState(cash_usd=100.0, units=0.1, equity_usd=100.0, unrealized_pnl_pct=pnl,
                         losing_streak=streak, days_since_trade=quiet)
 
 
@@ -42,12 +42,12 @@ def test_probability_rises_on_a_big_move_a_loss_or_boredom_and_is_one_without_a_
 
 def test_the_draw_is_seeded_per_person_and_day_and_matches_its_probability() -> None:
     att = Attention(base=0.4, big_move=0.9)
-    a = [looks_today("btc-v2", "CAUT-07", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
-    b = [looks_today("btc-v2", "CAUT-07", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
+    a = [looks_today("crowd-v2", "CAUT-07", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
+    b = [looks_today("crowd-v2", "CAUT-07", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
     assert a == b, "a replay wakes the same people"
-    c = [looks_today("btc-v2", "CAUT-08", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
+    c = [looks_today("crowd-v2", "CAUT-08", date(2026, 10, d), att, _state(pnl=1.0), 0.5, {}) for d in range(1, 29)]
     assert a != c, "a different person draws differently"
-    share = sum(looks_today("btc-v2", f"P-{i:03d}", DAY, att, _state(pnl=1.0), 0.5, {}) for i in range(2000)) / 2000
+    share = sum(looks_today("crowd-v2", f"P-{i:03d}", DAY, att, _state(pnl=1.0), 0.5, {}) for i in range(2000)) / 2000
     assert 0.35 < share < 0.45
     assert looks_today("x", "y", DAY, Attention(base=1.0, big_move=1.0), _state(), 0.0, {}) is True
     assert looks_today("x", "y", DAY, Attention(base=0.0, big_move=0.0), _state(pnl=1.0), 0.0, {}) is False

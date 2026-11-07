@@ -113,6 +113,7 @@ from core.society import (
     social_from_traits,
     top_posts,
 )
+from core.society.seeds import seed_namespace
 from core.society.models import (
     PersonaBelief,
     PersonaMessage,
@@ -201,7 +202,7 @@ def social_for(
 def wallet_block(state: PersonaState) -> dict:
     return {
         "cash_usd": round(state.cash_usd, 2),
-        "btc_units": round(state.btc_units, 6),
+        "units": round(state.units, 6),
         "avg_entry": round(state.avg_entry, 2) if state.avg_entry else None,
         "unrealized_pnl_pct": round(state.unrealized_pnl_pct, 2) if state.unrealized_pnl_pct is not None else None,
         "realized_pnl_usd": round(state.realized_pnl_usd, 2),
@@ -307,7 +308,7 @@ class JudgementStack:
 
     def uses_judgement(self, persona: Persona) -> bool:
         """A person decides by judgement when they have a home, a conviction -> size table
-        (a person without one cannot be asked for a conviction: ``btc-v1`` keeps the
+        (a person without one cannot be asked for a conviction: ``crowd-v1`` keeps the
         checklist) and their archetype is switched on."""
         return (
             persona.home_path is not None
@@ -376,7 +377,7 @@ def audit_day(
         spec = personal_spec(ARCHETYPE_SPECS[persona.archetype], persona.traits)
         can_buy, can_sell = order_capacity(d.state_before, spec, record.close)
         cash += d.state_before.cash_usd
-        equity += d.state_before.cash_usd + d.state_before.btc_units * record.close
+        equity += d.state_before.cash_usd + d.state_before.units * record.close
         items.append(
             audit_decision(
                 d.persona_code, d.archetype, d.model, payloads[d.persona_code],
@@ -484,7 +485,7 @@ def build_analyst_payload(
             ),
         },
         "market_maker": {
-            "inventory_btc": round(record.market_maker.inventory_btc, 6),
+            "inventory_units": round(record.market_maker.inventory_units, 6),
             "cash_usd": record.market_maker.cash_usd,
             "equity_usd": record.market_maker.equity_usd,
             "fee_income_usd": record.market_maker.fee_income_usd,
@@ -493,8 +494,8 @@ def build_analyst_payload(
             ),
             # The side the book took today, precomputed (2026-10-24): left to infer it, the
             # analyst wrote "the book bought nothing" on a day the crowd sold and the book bought.
-            "inventory_change_btc": round(
-                record.market_maker.inventory_btc - (previous.market_maker.inventory_btc if previous else 0.0), 6
+            "inventory_change_units": round(
+                record.market_maker.inventory_units - (previous.market_maker.inventory_units if previous else 0.0), 6
             ),
         },
         "forced_flows": [f.model_dump(mode="json") for f in record.forced_flows],
@@ -599,7 +600,7 @@ async def _evening_round(
     cost = 0.0
     for group, members in groups.items():
         awake = [c for c in members if c in results and c not in asleep and not results[c].decision.is_fallback]
-        rng = random.Random(f"{population_id}:{day.isoformat()}:{group}")
+        rng = random.Random(f"{seed_namespace(population_id)}:{day.isoformat()}:{group}")
         speakers = sorted(rng.sample(awake, min(EVENING_SPEAKERS_PER_GROUP, len(awake))))
         thread = [{"from": m.sender, "text": m.text, "when": "today" if m.kind == "post" else "yesterday"}
                   for m in todays_posts if m.sender in members]
@@ -693,14 +694,14 @@ async def ensure_population(
     store: IDataStore, population_id: str, symbol: str, seed: int = 42
 ) -> list[Persona]:
     """The stored roster; minted on first use. A population with home folders
-    (plan 019 stage 1, e.g. ``btc-v2``) is synced from them; one without (``btc-v1``
+    (plan 019 stage 1, e.g. ``crowd-v2``) is synced from them; one without (``crowd-v1``
     and test populations) is built from the RNG stream as before."""
-    personas = await store.fetch_personas(population_id)
+    personas = [p.model_copy(update={"symbol": symbol}) for p in await store.fetch_personas(population_id)]
     if personas:
         return personas
     if list_codes(population_id):
         report = await sync_population(store, population_id, symbol, apply=True)
-        personas = await store.fetch_personas(population_id)
+        personas = [p.model_copy(update={"symbol": symbol}) for p in await store.fetch_personas(population_id)]
         logger.info("population_synced id=%s symbol=%s %s", population_id, symbol, report.summary())
         return personas
     personas = build_population(population_id, symbol, seed=seed)
@@ -734,7 +735,7 @@ async def run_crowd_day(
     symbol: str,
     day: date,
     store: IDataStore,
-    population_id: str = "btc-v1",
+    population_id: str = "crowd-v1",
     seed: int = 42,
     verdict_margin: float = DEFAULT_VERDICT_MARGIN,
     impact_coefficient: float = DEFAULT_IMPACT_COEFFICIENT,

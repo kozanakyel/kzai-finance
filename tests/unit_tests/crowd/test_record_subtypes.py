@@ -19,7 +19,7 @@ from core.crowd.models import (
 from core.domain.entities import DailyPrice
 
 pytestmark = pytest.mark.free
-POP, SYM = "btc-v2", "BTCUSDT"
+POP, SYM = "crowd-v2", "BTCUSDT"
 D1, D2 = date(2026, 10, 5), date(2026, 10, 6)
 
 
@@ -30,7 +30,7 @@ def _run(day: date, close: float) -> CrowdRunRecord:
 
 def _day(run, code, arch, before, after, *, side=OrderSide.HOLD, deposit=0.0, source="decision", asleep=False):
     def mk(eq, dep):
-        return PersonaState(cash_usd=eq, btc_units=0.0, equity_usd=eq, deposits_total_usd=dep)
+        return PersonaState(cash_usd=eq, units=0.0, equity_usd=eq, deposits_total_usd=dep)
 
     return PersonaDayRecord(run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM, simulation_date=run.simulation_date,
                             archetype=arch, model="m", state_before=mk(before + deposit, deposit),

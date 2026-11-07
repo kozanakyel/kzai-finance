@@ -56,8 +56,10 @@ class MarketDay(BaseModel):
         return sorted(k for k, v in (self.digest or {}).items() if v is None)
 
 
-def market_block(day: date, prices: list[DailyPrice]) -> tuple[dict, float] | None:
-    """Market snapshot for ``day`` from stored closes up to and including it; None = no close."""
+def market_block(day: date, prices: list[DailyPrice], price_decimals: int = 2) -> tuple[dict, float] | None:
+    """Market snapshot for ``day`` from stored closes up to and including it; None = no close.
+
+    ``price_decimals`` comes from the asset registry (2 for BTC, 4 for STRK)."""
     window = [p for p in prices if p.date <= day]
     if not window or window[-1].date != day:
         return None
@@ -70,7 +72,7 @@ def market_block(day: date, prices: list[DailyPrice]) -> tuple[dict, float] | No
     return (
         {
             "date": day.isoformat(),
-            "close": round(latest.close, 2),
+            "close": round(latest.close, price_decimals),
             "price_change_24h_pct": round(latest.price_change_pct, 2),
             "price_change_7d_pct": round(chg7, 2) if chg7 is not None else None,
             "rsi": round(rsi, 1) if rsi is not None else None,

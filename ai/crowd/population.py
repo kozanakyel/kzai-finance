@@ -132,7 +132,7 @@ def home_to_persona(home: PersonaHome, symbol: str, created_at: datetime | None 
         sees_whale_alert=spec.sees_whale_alert,
         sees_retail_chatter=spec.sees_retail_chatter,
         initial_cash_usd=spec.wallet.initial_cash_usd,
-        initial_btc_fraction=spec.wallet.initial_btc_fraction,
+        initial_asset_fraction=spec.wallet.initial_asset_fraction,
         created_at=created_at or datetime.utcnow(),
         subtype=spec.subtype,
         home_path=home.home_path,
@@ -206,7 +206,7 @@ async def sync_population(
     run finds everything unchanged and writes nothing new. Never deletes a row —
     a person only in the table is reported, not removed."""
     homes = load_population_homes(population_id, root)
-    stored = await store.fetch_personas(population_id)
+    stored = [p.model_copy(update={"symbol": symbol}) for p in await store.fetch_personas(population_id)]
     created = {p.persona_code: p.created_at for p in stored}
     rows = [home_to_persona(h, symbol, created.get(h.spec.code)) for h in homes]
     new, changed, unchanged, only_table = diff_homes(stored, rows)

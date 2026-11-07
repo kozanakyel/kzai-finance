@@ -20,7 +20,7 @@ def test_the_user_prompt_carries_asset_symbol_and_text() -> None:
 def test_the_system_prompt_is_asset_neutral_and_is_the_configured_one() -> None:
     assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
     # Bitcoin appears only as the stored field name; the rules and examples speak of "the asset".
-    assert "itcoin" not in NEWSPAPER_SENTIMENT_SYSTEM_PROMPT.replace("bitcoin_score", "")
+    assert "itcoin" not in NEWSPAPER_SENTIMENT_SYSTEM_PROMPT.replace("asset_score", "")
     for field in SentimentResponse.model_fields:
         assert f'"{field}"' in NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
 
@@ -53,5 +53,5 @@ def test_every_worked_example_is_strict_json_on_one_line_in_key_order() -> None:
         data = json.loads(text)  # strict: a real line break inside a string would fail here
         assert list(data) == ["explanation", "politics_score", "fed_score", "trader_score", "asset_score", "overall_score"]
         SentimentResponse(**data)
-        aspects = [data[k] for k in ("politics_score", "fed_score", "trader_score", "bitcoin_score")]
+        aspects = [data[k] for k in ("politics_score", "fed_score", "trader_score", "asset_score")]
         assert abs(data["overall_score"]) <= max(abs(a) for a in aspects), "overall never beyond the strongest aspect"

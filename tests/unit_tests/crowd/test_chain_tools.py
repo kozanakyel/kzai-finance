@@ -56,9 +56,9 @@ class _ToolLLM(IChatCompletionModel):
 
 
 def _persona() -> Persona:
-    return Persona(population_id="btc-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
+    return Persona(population_id="crowd-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
                    model_provider="openai", model="gpt-5-mini", initial_cash_usd=1000, subtype="regulatory_worrier",
-                   home_path="btc-v2/CAUT-04")
+                   home_path="crowd-v2/CAUT-04")
 
 
 async def test_the_decide_loop_calls_a_tool_then_answers_and_quotes_the_result() -> None:
@@ -134,7 +134,7 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     monkeypatch.setattr(chain, "_live_searcher", lambda: fake_search)
     monkeypatch.setattr(chain, "run_mode", lambda day: "live")
     store = _ToolStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
     searchers = {p.persona_code for p in store.personas if (p.traits.get("tools") or {}).get("web_search")}
     assert searchers and calls, "the people with a search budget searched"
     stored = [c for c in store.tool_calls if c.tool == "web_search"]
@@ -147,13 +147,13 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     # Treg stage 3: each person's own source comes first in their ladder and is stored.
     own = {p.persona_code: chain.tools_of(p).web_search.provider for p in store.personas if p.persona_code in searchers}
     assert all(c.provider == own[c.persona_code] for c in stored if c.ok)
-    assert len(set(own.values())) > 1, "the btc-v2 searchers do not all share one source"
+    assert len(set(own.values())) > 1, "the crowd-v2 searchers do not all share one source"
 
     # Replay of the same day: stored results come back, the searcher is never called.
     calls.clear()
     monkeypatch.setattr(chain, "run_mode", lambda day: "replay")
     monkeypatch.setattr(chain, "_live_searcher", lambda: (_ for _ in ()).throw(AssertionError("a replay must not build a searcher")))
-    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="btc-v2", narrate=False)
+    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
     assert calls == [] and replay.mode == "replay"
     replayed = [c for c in store.tool_calls if c.run_id == replay.run_id and c.tool == "web_search"]
     assert replayed and all(c.ok for c in replayed) and all(json.loads(c.result)[0]["title"] == "T" for c in replayed)

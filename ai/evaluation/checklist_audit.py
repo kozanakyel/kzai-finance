@@ -117,7 +117,7 @@ def _triggers(archetype: str, payload: dict, version: str) -> list[tuple[str, Or
     c7 = m.get("price_change_7d_pct")
     rsi = m.get("rsi")
     vol = m.get("volatility")
-    held = (w.get("btc_units") or 0) > 0
+    held = (w.get("units", w.get("btc_units")) or 0) > 0   # rows before 2026-11 say btc_units
     pnl = w.get("unrealized_pnl_pct")
     regret = bool(w.get("regret_flag"))
     tolerance = me.get("loss_tolerance_pct")

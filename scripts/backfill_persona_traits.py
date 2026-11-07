@@ -5,8 +5,8 @@ A population minted before plan 018 has no ``chase_sentiment`` / ``take_profit_p
 person (``trigger_traits_for``, seeded per person), and only the keys that are
 missing — nothing already stored is overwritten, so a second run changes nothing.
 
-    python scripts/backfill_persona_traits.py --population btc-v1            # dry run
-    python scripts/backfill_persona_traits.py --population btc-v1 --apply
+    python scripts/backfill_persona_traits.py --population crowd-v1            # dry run
+    python scripts/backfill_persona_traits.py --population crowd-v1 --apply
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ async def main(population_id: str, seed: int, apply: bool) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--population", default="btc-v1")
+    parser.add_argument("--population", default="crowd-v1")
     parser.add_argument("--seed", type=int, default=42, help="the seed the population was minted with")
     parser.add_argument("--apply", action="store_true", help="write to the DB (default: dry run)")
     args = parser.parse_args()

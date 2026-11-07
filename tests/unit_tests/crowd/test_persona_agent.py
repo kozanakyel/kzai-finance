@@ -101,7 +101,7 @@ async def test_agent_never_raises_and_records_fallback_and_cost() -> None:
 
 
 async def test_a_removed_provider_is_a_flagged_hold_not_a_crash() -> None:
-    """btc-v1 rows still name groq (removed 2026-10-08): the person holds, the day runs."""
+    """crowd-v1 rows still name groq (removed 2026-10-08): the person holds, the day runs."""
     gone = _persona().model_copy(update={"model_provider": "groq", "model": "openai/gpt-oss-20b"})
     agent = PersonaAgent(gone)
     res = await agent.run({"me": {"code": "SPEC-01"}})

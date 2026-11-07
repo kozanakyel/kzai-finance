@@ -30,18 +30,18 @@ personas-sync
     Upsert a population's home folders (ai/prompts/simulation/personas/<population>/)
     into the personas table (plan 019 stage 1). Dry run by default. Zero cost.
 
-    python main.py personas-sync --population btc-v2 --apply
+    python main.py personas-sync --population crowd-v2 --apply
 
 personas-show
     Print one person's folder (persona.yaml, card, voice) and their stored diary. Zero cost.
 
-    python main.py personas-show --population btc-v2 --code CAUT-04
+    python main.py personas-show --population crowd-v2 --code CAUT-04
 
 personas-onboard
     Draft card.md / voice.md for the homes of a population that have none (one
     gpt-5-mini call per person, ~$0.002). Drafts are written to the folder for review.
 
-    python main.py personas-onboard --population btc-v2 --code WHALE-03
+    python main.py personas-onboard --population crowd-v2 --code WHALE-03
 
 newspaper
     Fetch or create the day's multi-source paper (~$0.09; reading is $0).
@@ -612,7 +612,7 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
     print(f"  Heads buy/sell/hold {run.heads_buy}/{run.heads_sell}/{run.heads_hold}   herding heads {run.headcount_herding}  capital {run.capital_herding}   "
           f"crowd equity ${run.crowd_equity_usd:,.0f}")
     mm = run.market_maker
-    print(f"  Market-maker book: inventory {mm.inventory_btc:+.4f} BTC   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
+    print(f"  Market-maker book: inventory {mm.inventory_units:+.4f} BTC   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
     print(f"  Payoff matrix (trap side: {run.trap_side}):")
     for f in run.forced_flows:
         print(f"    {f.shock_pct:+.0f}%  forced sell ${f.forced_sell_usd:>12,.0f} ({f.n_forced_sellers:2} people)   forced buy ${f.forced_buy_usd:>12,.0f} ({f.n_forced_buyers:2} people)")

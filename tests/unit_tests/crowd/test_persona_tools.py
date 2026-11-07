@@ -36,7 +36,7 @@ def _prices(n: int = 40) -> list[DailyPrice]:
 
 
 def _trade(day: date, side: OrderSide, usd: float, price: float) -> PersonaDayRecord:
-    st = PersonaState(cash_usd=1.0, btc_units=0.0, equity_usd=1.0)
+    st = PersonaState(cash_usd=1.0, units=0.0, equity_usd=1.0)
     return PersonaDayRecord(run_id=uuid4(), population_id="p", persona_code="X", symbol="BTCUSDT", simulation_date=day,
                             archetype="x", model="m", state_before=st, decision=PersonaDecision(action=side),
                             order=PersonaOrder(side=side, usd=usd, price=price), state_after=st)

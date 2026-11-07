@@ -16,10 +16,10 @@ TODAY = date(2026, 10, 11)
 
 def _day(offset: int, side: OrderSide, price: float, *, source="decision", trigger="judgement", asleep=False,
          realized=0.0, drawdown=0.0, deposits=0.0) -> PersonaDayRecord:
-    state = PersonaState(cash_usd=100.0, btc_units=1.0, equity_usd=100.0 + price, realized_pnl_usd=realized,
+    state = PersonaState(cash_usd=100.0, units=1.0, equity_usd=100.0 + price, realized_pnl_usd=realized,
                          drawdown_pct=drawdown, deposits_total_usd=deposits)
     return PersonaDayRecord(
-        run_id=uuid4(), population_id="btc-v2", persona_code="FOMO-03", symbol="BTCUSDT",
+        run_id=uuid4(), population_id="crowd-v2", persona_code="FOMO-03", symbol="BTCUSDT",
         simulation_date=TODAY - timedelta(days=offset), archetype="fomo_trader", model="m", state_before=state,
         decision=PersonaDecision(trigger=trigger, action=side, order_source=source, asleep=asleep),
         order=PersonaOrder(side=side, usd=100.0 if side == OrderSide.BUY else -100.0 if side == OrderSide.SELL else 0.0, price=price),

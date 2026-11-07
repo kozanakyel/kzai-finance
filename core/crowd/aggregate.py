@@ -147,13 +147,13 @@ def update_market_maker(
     Its P&L over time is read off ``equity_usd`` by the evaluator; nothing here
     forecasts anything.
     """
-    net_btc = sum(o.btc for o in orders)          # crowd's net BTC bought
+    net_units = sum(o.units for o in orders)          # crowd's net BTC bought
     net_usd = sum(o.usd for o in orders)          # crowd's net USD paid
     fees = sum(o.fee_usd for o in orders)
-    inventory = book.inventory_btc - net_btc
+    inventory = book.inventory_units - net_units
     cash = book.cash_usd + net_usd + fees
     return MarketMakerBook(
-        inventory_btc=inventory,
+        inventory_units=inventory,
         cash_usd=round(cash, 2),
         equity_usd=round(cash + inventory * price, 2),
         fee_income_usd=round(book.fee_income_usd + fees, 4),
@@ -165,28 +165,28 @@ def _own_rules_at_shock(persona: Persona, state: PersonaState, shocked: float) -
     shocked price (plan 019 stage 2), or None when the person has none and the archetype
     constants apply. Stops and targets sell their share; a rebalance band trades back to
     its target; schedules do not react to price."""
-    from core.crowd.reflexes import btc_weight, effective_reflexes
+    from core.crowd.reflexes import asset_weight, effective_reflexes
 
     reflexes = effective_reflexes(persona.traits, state)
     if reflexes is None:
         return None
     sell = buy = 0.0
-    held = state.btc_units > 0 and state.avg_entry
+    held = state.units > 0 and state.avg_entry
     pnl = (shocked - state.avg_entry) / state.avg_entry * 100 if held else None
     if pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct:
-        sell = state.btc_units * shocked * reflexes.stop_sell_pct / 100.0
+        sell = state.units * shocked * reflexes.stop_sell_pct / 100.0
     elif pnl is not None and reflexes.take_profit_pct is not None and pnl >= reflexes.take_profit_pct:
-        sell = state.btc_units * shocked * reflexes.take_profit_sell_pct / 100.0
+        sell = state.units * shocked * reflexes.take_profit_sell_pct / 100.0
     elif reflexes.rebalance is not None:
-        shocked_state = state.model_copy(update={"equity_usd": state.cash_usd + state.btc_units * shocked})
-        weight = btc_weight(shocked_state, shocked)
+        shocked_state = state.model_copy(update={"equity_usd": state.cash_usd + state.units * shocked})
+        weight = asset_weight(shocked_state, shocked)
         band = reflexes.rebalance
         if weight is not None:
             equity = shocked_state.equity_usd
-            if weight > band.target_btc_weight + band.band:
-                sell = (weight - band.target_btc_weight) * equity
-            elif weight < band.target_btc_weight - band.band:
-                buy = min(state.cash_usd, (band.target_btc_weight - weight) * equity)
+            if weight > band.target_asset_weight + band.band:
+                sell = (weight - band.target_asset_weight) * equity
+            elif weight < band.target_asset_weight - band.band:
+                buy = min(state.cash_usd, (band.target_asset_weight - weight) * equity)
     return sell, buy
 
 
@@ -229,10 +229,10 @@ def forced_flows(
                     n_buy += 1
                 continue
             tolerance = float(persona.traits.get("loss_tolerance_pct", 8.0))
-            if shock < 0 and state.btc_units > 0 and state.avg_entry:
+            if shock < 0 and state.units > 0 and state.avg_entry:
                 pnl_after = (shocked - state.avg_entry) / state.avg_entry * 100
                 if pnl_after <= -tolerance and spec.forced_sell_pct > 0:
-                    sell_usd += state.btc_units * shocked * spec.forced_sell_pct / 100.0
+                    sell_usd += state.units * shocked * spec.forced_sell_pct / 100.0
                     n_sell += 1
             if shock > 0 and state.cash_usd > 0 and spec.chase_pct > 0:
                 buy_usd += state.cash_usd * spec.chase_pct / 100.0

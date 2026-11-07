@@ -58,12 +58,12 @@ def effective_reflexes(traits: dict, state: PersonaState) -> Optional[Reflexes]:
     return None if merged.is_empty() else merged
 
 
-def btc_weight(state: PersonaState, price: float) -> Optional[float]:
+def asset_weight(state: PersonaState, price: float) -> Optional[float]:
     """BTC value as a share of equity; None when the person has no equity."""
-    equity = state.cash_usd + state.btc_units * price
+    equity = state.cash_usd + state.units * price
     if equity <= 0:
         return None
-    return state.btc_units * price / equity
+    return state.units * price / equity
 
 
 def _sell(name: str, pct: float, journal: str) -> ReflexFill:
@@ -81,23 +81,23 @@ def _buy(name: str, pct: float, journal: str) -> ReflexFill:
 
 
 def rebalance_fill(band: RebalanceBand, state: PersonaState, price: float) -> Optional[ReflexFill]:
-    weight = btc_weight(state, price)
+    weight = asset_weight(state, price)
     if weight is None:
         return None
-    equity = state.cash_usd + state.btc_units * price
-    if weight > band.target_btc_weight + band.band and state.btc_units > 0:
-        excess_usd = (weight - band.target_btc_weight) * equity
-        pct = excess_usd / (state.btc_units * price) * 100.0
+    equity = state.cash_usd + state.units * price
+    if weight > band.target_asset_weight + band.band and state.units > 0:
+        excess_usd = (weight - band.target_asset_weight) * equity
+        pct = excess_usd / (state.units * price) * 100.0
         if excess_usd >= MIN_ORDER_USD:
             return _sell("rebalance_sell", pct,
-                         f"My coins reached {weight:.0%} of my money against a {band.target_btc_weight:.0%} target; "
+                         f"My coins reached {weight:.0%} of my money against a {band.target_asset_weight:.0%} target; "
                          f"I sold back to the target as planned.")
-    if weight < band.target_btc_weight - band.band and state.cash_usd > 0:
-        shortfall_usd = (band.target_btc_weight - weight) * equity
+    if weight < band.target_asset_weight - band.band and state.cash_usd > 0:
+        shortfall_usd = (band.target_asset_weight - weight) * equity
         pct = shortfall_usd / state.cash_usd * 100.0
         if shortfall_usd >= MIN_ORDER_USD:
             return _buy("rebalance_buy", pct,
-                        f"My coins fell to {weight:.0%} of my money against a {band.target_btc_weight:.0%} target; "
+                        f"My coins fell to {weight:.0%} of my money against a {band.target_asset_weight:.0%} target; "
                         f"I bought back to the target as planned.")
     return None
 
@@ -143,7 +143,7 @@ def evaluate_reflexes(
     if reflexes is None:
         return None
     pnl = state.unrealized_pnl_pct
-    held = state.btc_units > 0 and state.btc_units * price >= MIN_ORDER_USD
+    held = state.units > 0 and state.units * price >= MIN_ORDER_USD
     disarmed = set(state.disarmed_reflexes)
     if (held and pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct
             and "stop_loss" not in disarmed):
@@ -176,7 +176,7 @@ def standing_orders_block(reflexes: Optional[Reflexes]) -> Optional[dict]:
     if reflexes.take_profit_pct is not None:
         block["target"] = {"at_pnl_pct": reflexes.take_profit_pct, "sells_pct_of_holdings": reflexes.take_profit_sell_pct}
     if reflexes.rebalance is not None:
-        block["rebalance"] = {"target_btc_weight": reflexes.rebalance.target_btc_weight, "band": reflexes.rebalance.band}
+        block["rebalance"] = {"target_asset_weight": reflexes.rebalance.target_asset_weight, "band": reflexes.rebalance.band}
     if reflexes.dca is not None:
         block["dca"] = reflexes.dca.model_dump(mode="json", exclude_none=True)
     return block or None
@@ -195,7 +195,7 @@ __all__ = [
     "SCHEDULE_NAMES",
     "ReflexFill",
     "apply_standing_orders",
-    "btc_weight",
+    "asset_weight",
     "dca_fill",
     "disarm_reflex",
     "effective_reflexes",

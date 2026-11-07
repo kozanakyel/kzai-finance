@@ -66,7 +66,7 @@ The CLI (`main.py`) exposes `crowd`, `crowd-day`, `crowd-evaluate`, `personas-sy
 
 ## Process
 - New crowd behaviour: spec in `core/society/` (people) or `core/crowd/` (money) first, pure, then the prompt, then the agent; the daily numbers must never depend on a model call succeeding.
-- **A person is a folder.** `ai/prompts/simulation/personas/<population>/<CODE>/` holds `persona.yaml`, `card.md`, `voice.md`; `main.py personas-sync --apply` upserts it into `personas`. Change a person by editing the folder in a reviewed diff, never by writing the row. `btc-v1` folders must stay equal to what `build_population` mints; `btc-v2` is the 38-person folder-minted population.
+- **A person is a folder.** `ai/prompts/simulation/personas/<population>/<CODE>/` holds `persona.yaml`, `card.md`, `voice.md`; `main.py personas-sync --apply` upserts it into `personas`. Change a person by editing the folder in a reviewed diff, never by writing the row. `crowd-v1` folders must stay equal to what `build_population` mints; `crowd-v2` is the 38-person folder-minted population.
 - Symbols are always Binance style (`BTCUSDT`); convert with `utils/symbols.py`.
 - Keys are read only through `core/config/settings.py`; never print, log or commit one.
 

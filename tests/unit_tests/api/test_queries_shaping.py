@@ -43,7 +43,7 @@ def _run(day: date, generated_at: datetime, *, close: float = 100.0, equity: flo
 
 
 def _state(equity: float, pnl: float | None = None, journal: list[str] | None = None) -> PersonaState:
-    return PersonaState(cash_usd=equity, btc_units=0.0, equity_usd=equity, unrealized_pnl_pct=pnl,
+    return PersonaState(cash_usd=equity, units=0.0, equity_usd=equity, unrealized_pnl_pct=pnl,
                         mood="anxious" if pnl is not None and pnl < -5 else "neutral",
                         journal=journal or [])
 
