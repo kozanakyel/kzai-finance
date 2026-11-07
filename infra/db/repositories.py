@@ -9,7 +9,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.btc.models import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
+from core.crowd.models import CrowdRunAudit, CrowdRunRecord, Persona, PersonaDayRecord, PersonaToolCall
 from core.society.models import PersonaBelief, PersonaMessage
 from core.domain.entities import DailyNewspaper, DailyPrice, DailySentiment, NewsItem
 from core.domain.repositories import (
@@ -170,7 +170,7 @@ class SentimentRepository(ISentimentRepository):
                 "politics_sentiment": stmt.excluded.politics_sentiment,
                 "fed_sentiment": stmt.excluded.fed_sentiment,
                 "trader_sentiment": stmt.excluded.trader_sentiment,
-                "bitcoin_sentiment": stmt.excluded.bitcoin_sentiment,
+                "asset_sentiment": stmt.excluded.asset_sentiment,
                 "overall_sentiment": stmt.excluded.overall_sentiment,
                 "raw_news": stmt.excluded.raw_news,
                 "explanation": stmt.excluded.explanation,

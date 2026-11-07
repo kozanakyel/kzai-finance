@@ -71,9 +71,9 @@ from datetime import date, datetime
 from typing import Sequence
 
 from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
-from ai.btc.config import DEFAULT_POPULATION_ID
+from ai.crowd.config import DEFAULT_POPULATION_ID
 from core.config.settings import settings
-from core.btc.calendar import settled_day
+from core.crowd.calendar import settled_day
 from infra.db.store import DataStore
 
 
@@ -240,7 +240,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
     """Fetch or create the day's multi-source newspaper (plan 014)."""
-    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
+    from ai.market.news.daily_newspaper_chain import get_or_create_daily_newspaper
 
     store = store or DataStore()
     await store.initialize()
@@ -521,7 +521,7 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
     """Run the ledgered crowd (plan 015) for one day or a replay range."""
     from datetime import timedelta
 
-    from ai.btc.chain import run_crowd_day
+    from ai.crowd.chain import run_crowd_day
 
     store = store or DataStore()
     await store.initialize()
@@ -700,7 +700,7 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
 
 async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
     """Folders -> personas table (plan 019 stage 1). Reports new / changed / unchanged."""
-    from ai.btc.population import sync_population
+    from ai.crowd.population import sync_population
 
     store = store or DataStore()
     await store.initialize()
@@ -719,7 +719,7 @@ async def handle_personas_sync_command(args: argparse.Namespace, store: DataStor
 
 async def handle_personas_show_command(args: argparse.Namespace) -> int:
     """One person: the folder in full, then their newest stored days. Reads only."""
-    from ai.btc.population import load_home, spec_to_yaml
+    from ai.crowd.population import load_home, spec_to_yaml
 
     try:
         home = load_home(args.population, args.code)
@@ -754,7 +754,7 @@ async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
     """Draft cards for homes without one. Writes the folder; a person reviews it."""
     from ai.config.ai_settings import AI_SETTINGS
     from ai.society.stack import build_onboard_prompt
-    from ai.btc.population import (
+    from ai.crowd.population import (
         load_archetype_base,
         load_home,
         load_subtype,

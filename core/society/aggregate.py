@@ -2,7 +2,7 @@
 
 ``belief_balance`` rolls each person's ``read`` into head counts, an optionally weighted
 balance and the belief that could not be acted on. It knows nothing about money: an arena
-that has a stake passes it in as ``weight`` and ``blocked_*_amount`` (``core/btc`` passes
+that has a stake passes it in as ``weight`` and ``blocked_*_amount`` (``core/crowd`` passes
 equity and cash); a crowd without one passes reads only and gets a head balance.
 Statistics with nothing to stand on are ``None``, never 0.
 """

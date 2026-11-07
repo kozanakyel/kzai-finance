@@ -16,7 +16,7 @@ from ai.evaluation.agency import (
     rule_reproducibility,
 )
 from ai.evaluation.agency import test_retest as retest_share  # not a test: pytest must not collect it
-from core.btc.models import (
+from core.crowd.models import (
     CrowdRunAudit,
     OrderSide,
     PersonaDayRecord,

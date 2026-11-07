@@ -1,6 +1,6 @@
 """Memory, beliefs second (plan 019 stage 6). Pure.
 
-A person's facts come from an arena's own rows (for BTC, ``core/btc/experience.py``
+A person's facts come from an arena's own rows (for BTC, ``core/crowd/experience.py``
 over the ledger). A belief written on a reflection is kept only if it names one of
 those facts verbatim; ``beliefs_grounded`` is that filter. Beliefs are words: they
 enter the prompt stack and never the ledger.
@@ -24,7 +24,7 @@ def beliefs_grounded(drafts: Iterable[tuple[str, str]], facts: Iterable[str]) ->
         if not b or not f:
             continue
         if any(f == k or (len(f) >= 12 and (f in k or k in f)) for k in known):
-            kept.append((b[:280], fact.strip()))
+            kept.append((b, fact.strip()))
     return kept
 
 

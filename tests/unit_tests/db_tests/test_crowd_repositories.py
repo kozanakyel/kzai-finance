@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from core.btc import apply_order, initial_state
-from core.btc.models import (
+from core.crowd import apply_order, initial_state
+from core.crowd.models import (
     ArchetypeSpec,
     CrowdRunRecord,
     ForcedFlow,
@@ -117,7 +117,7 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
 
 async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> None:
     """Plan 019 stage 4: a replay re-reads the live day's searches; a duplicate id is ignored."""
-    from core.btc.models import PersonaToolCall
+    from core.crowd.models import PersonaToolCall
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -191,7 +191,7 @@ async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_s
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
     """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""
-    from core.btc.models import CrowdRunAudit, PersonaRuleAudit
+    from core.crowd.models import CrowdRunAudit, PersonaRuleAudit
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])

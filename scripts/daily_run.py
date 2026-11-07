@@ -20,7 +20,7 @@ Why a script instead of a scheduled ``main.py crowd`` call
   writing nothing is exactly the failure this script exists to catch.
 
 The day boundary is the daily bar's close, 00:00 UTC (03:00 Istanbul): the run
-targets the day that just closed (``core/btc/calendar.py::settled_day``) and
+targets the day that just closed (``core/crowd/calendar.py::settled_day``) and
 refuses a day that is still open. Since 2026-09-30 GitHub Actions runs it at 03:17
 and 04:17 Istanbul, so the crowd prices the settled close, not an intraday bar.
 
@@ -59,7 +59,7 @@ if str(REPO_ROOT) not in sys.path:
 # manual one behave identically.
 os.chdir(REPO_ROOT)
 
-from ai.btc.config import DEFAULT_POPULATION_ID  # noqa: E402
+from ai.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
 from core.config.settings import settings  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 from infra.libs.logger import get_logger  # noqa: E402
@@ -163,7 +163,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     makes this idempotent. A failure here must never sink the crowd — the paper
     is enrichment, not a dependency.
     """
-    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
+    from ai.market.news.daily_newspaper_chain import get_or_create_daily_newspaper
 
     started = time.monotonic()
     try:
@@ -199,7 +199,7 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     partial bar is replaced by the final close on the next run. The serving
     provider is logged here and on the ``prices`` span (``price_provider``).
     """
-    from ai.btc.news.price_agent import PriceAgent
+    from ai.market.news.price_agent import PriceAgent
 
     started = time.monotonic()
     agent = PriceAgent(store=store)
@@ -224,7 +224,7 @@ async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) ->
     crowd-only runner silently stopped writing `sentiments` (2026-09-16 and
     09-17 had papers but no scores). Cache-first: a stored row is reused.
     """
-    from ai.btc.news.sentiment_agent import SentimentAgent
+    from ai.market.news.sentiment_agent import SentimentAgent
     from core.domain.entities import NewsItem
 
     try:
@@ -264,7 +264,7 @@ async def run_crowd_one(
     skip_if_exists: bool,
 ) -> str:
     """Run and persist the crowd for one day. Returns a status string; never raises."""
-    from ai.btc.chain import run_crowd_day
+    from ai.crowd.chain import run_crowd_day
 
     if skip_if_exists:
         existing = await store.fetch_crowd_runs(population_id, symbol, target_date, target_date)
@@ -389,7 +389,7 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     load_dotenv(REPO_ROOT / ".env", override=True)
 
-    from core.btc import settled_day
+    from core.crowd import settled_day
 
     args = parse_args(argv)
     live_day = settled_day()

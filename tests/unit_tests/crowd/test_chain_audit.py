@@ -10,12 +10,12 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.agent import PersonaCallResult
+import ai.crowd.chain as chain
+from ai.crowd.agent import PersonaCallResult
 from ai.evaluation.checklist_audit import checklist_outcome
-from ai.btc.checklist_prompts import build_persona_user_prompt
-from ai.btc.population_builder import build_population
-from core.btc.models import OrderSide, PersonaDecision
+from ai.crowd.checklist_prompts import build_persona_user_prompt
+from ai.crowd.population_builder import build_population
+from core.crowd.models import OrderSide, PersonaDecision
 from core.domain.entities import DailyPrice, DailySentiment
 
 POP, SYM = "test-audit-pop", "BTCUSDT"
@@ -159,5 +159,5 @@ def test_rebuild_restores_the_key_order_jsonb_shuffles() -> None:
     assert tuple(market) == chain.MARKET_KEYS
     assert tuple(chain.sentiment_block(None)) == chain.SENTIMENT_KEYS
     shuffled = dict(reversed(list(market.items())))
-    assert list(chain._in_order(shuffled, chain.MARKET_KEYS).items()) == list(market.items())
-    assert list(chain._in_order({"extra": 1, "rsi": 50.0}, chain.MARKET_KEYS)) == ["rsi", "extra"]
+    assert list(chain.in_order(shuffled, chain.MARKET_KEYS).items()) == list(market.items())
+    assert list(chain.in_order({"extra": 1, "rsi": 50.0}, chain.MARKET_KEYS)) == ["rsi", "extra"]

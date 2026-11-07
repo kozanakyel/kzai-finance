@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ai.btc.config import (
+from ai.crowd.config import (
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_ID,
     HEAD_COUNTS_V2,
@@ -23,11 +23,11 @@ from ai.btc.config import (
     subtypes_of,
 )
 from ai.society.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
-from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES
-from ai.btc import population as homes
+from ai.market.news.newspaper_digest import NEWSPAPER_THEMES
+from ai.crowd import population as homes
 from ai.society import population as society_homes
-from ai.btc.population_builder import build_population
-from core.btc.spec import PersonaSpec, Sizes
+from ai.crowd.population_builder import build_population
+from core.crowd.spec import PersonaSpec, Sizes
 
 pytestmark = pytest.mark.free
 
@@ -240,7 +240,7 @@ def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> Non
 
 
 def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None:
-    from ai.btc.config import ARCHETYPE_SPECS
+    from ai.crowd.config import ARCHETYPE_SPECS
 
     on_disk = homes.list_subtypes()
     for archetype, spec in ARCHETYPE_SPECS.items():

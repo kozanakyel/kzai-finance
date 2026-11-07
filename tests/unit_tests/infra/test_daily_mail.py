@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
-from core.btc.models import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
+from core.crowd.models import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
 from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
 
 pytestmark = pytest.mark.free
@@ -156,7 +156,7 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
 def _day(code: str, archetype: str, side: str, source: str = "decision", asleep: bool = False):
     from uuid import uuid4
 
-    from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+    from core.crowd.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
 
     state = PersonaState(cash_usd=100.0, btc_units=0.0)
     return PersonaDayRecord(

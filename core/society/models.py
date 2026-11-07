@@ -1,6 +1,6 @@
 """Domain models of the society layer: who a person is connected to, when they look,
 what they say and what they come to believe. No money here — a wallet, an order or a
-price belongs to an arena (``core/btc``) that sits on top of this layer.
+price belongs to an arena (``core/crowd``) that sits on top of this layer.
 
 Words never move money: a ``PersonaMessage`` reaches the people who follow its author,
 its named friend or its group, and a ``PersonaBelief`` enters the prompt stack only.
@@ -18,7 +18,7 @@ class Person(BaseModel):
     """One person in a population, without a stake (plan 020 stage A).
 
     What every arena needs: who they are, which model speaks for them and where their
-    home folder is. An arena subclasses it with its stake (``core.btc.models.Persona``
+    home folder is. An arena subclasses it with its stake (``core.crowd.models.Persona``
     adds the symbol, the wallet and what they read).
     """
 

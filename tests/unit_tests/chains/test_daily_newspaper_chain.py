@@ -1,7 +1,7 @@
 """Unit tests for the daily newspaper chain (plan 014) — mocked agent/service/store.
 
 The chain's contract is containment: every test here asserts a rung of the
-degradation ladder (``ai/btc/news/daily_newspaper_chain.py`` docstring), and none of them may
+degradation ladder (``ai/market/news/daily_newspaper_chain.py`` docstring), and none of them may
 see an exception escape `get_or_create_daily_newspaper`.
 """
 from __future__ import annotations
@@ -11,13 +11,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.btc.news.daily_newspaper_chain import (
+from ai.market.news.daily_newspaper_chain import (
     DISTILLATION_FAILED_WARNING,
     digest_or_none,
     get_or_create_daily_newspaper,
 )
-from ai.btc.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from ai.btc.news.newspaper_response import (
+from ai.market.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
+from ai.market.news.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
     SourceResult,

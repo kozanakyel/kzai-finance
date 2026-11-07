@@ -17,10 +17,10 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from ai.btc.config import DEFAULT_POPULATION_ID
+from ai.crowd.config import DEFAULT_POPULATION_ID
 from ai.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from core.config.settings import settings
-from core.btc.models import (
+from core.crowd.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     Persona,

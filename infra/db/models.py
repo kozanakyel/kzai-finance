@@ -37,7 +37,7 @@ class SentimentORM(Base):
     politics_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
     fed_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
     trader_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    bitcoin_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
+    asset_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
     overall_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
     raw_news: Mapped[str] = mapped_column(Text, nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")

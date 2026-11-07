@@ -10,10 +10,10 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.config import DEFAULT_POPULATION_ID
-from core.btc import deposit_for, income_from_traits
-from core.btc.models import OrderSide
+import ai.crowd.chain as chain
+from ai.crowd.config import DEFAULT_POPULATION_ID
+from core.crowd import deposit_for, income_from_traits
+from core.crowd.models import OrderSide
 from core.domain.entities import DailyPrice, DailySentiment
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 

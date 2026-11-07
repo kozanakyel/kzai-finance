@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.btc import (
+from core.crowd import (
     aggregate_flows,
     crowd_implied_move_pct,
     forced_flows,
@@ -11,7 +11,7 @@ from core.btc import (
     update_market_maker,
     verdict_from_flow,
 )
-from core.btc.models import (
+from core.crowd.models import (
     ArchetypeSpec,
     MarketMakerBook,
     OrderSide,

@@ -5,7 +5,7 @@ from collections import Counter
 
 import pytest
 
-from ai.btc.config import (
+from ai.crowd.config import (
     ARCHETYPE_SPECS,
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_SIZE,
@@ -15,10 +15,10 @@ from ai.btc.config import (
     cohort_capital,
     head_counts,
 )
-from ai.btc.profiles import DEFAULT_PERSONALITY_PROFILES
-from ai.btc.checklist_prompts import PERSONA_SYSTEM_PROMPTS
-from ai.btc.population_builder import build_population, trigger_traits_for
-from core.btc import initial_state
+from ai.crowd.profiles import DEFAULT_PERSONALITY_PROFILES
+from ai.crowd.checklist_prompts import PERSONA_SYSTEM_PROMPTS
+from ai.crowd.population_builder import build_population, trigger_traits_for
+from core.crowd import initial_state
 
 
 def test_head_counts_follow_population_share_and_sum_exactly() -> None:
@@ -108,7 +108,7 @@ def test_thresholds_do_not_shift_the_rest_of_the_population(monkeypatch) -> None
 
 
 def test_payload_carries_own_thresholds_only_for_people_who_have_them() -> None:
-    from ai.btc.chain import build_persona_payload
+    from ai.crowd.chain import build_persona_payload
 
     pop = build_population("btc-test", "BTCUSDT")
     fomo = next(p for p in pop if p.archetype == "fomo_trader")

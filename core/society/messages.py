@@ -24,7 +24,7 @@ MAX_FEED_ITEMS = 12
 
 class Words(Protocol):
     """What an answer said aloud: a public post and direct messages (an arena's
-    decision carries them, e.g. ``core.btc.models.PersonaDecision``)."""
+    decision carries them, e.g. ``core.crowd.models.PersonaDecision``)."""
 
     post: Optional[str]
     dms: list[DirectMessage]
@@ -41,11 +41,11 @@ def messages_from_decision(
     """The post and the DMs a decision carried, as stored rows. Only friends receive DMs."""
     out: list[PersonaMessage] = []
     if decision.post:
-        out.append(PersonaMessage(simulation_date=day, round=round_name, sender=code, kind="post", text=decision.post[:280]))
+        out.append(PersonaMessage(simulation_date=day, round=round_name, sender=code, kind="post", text=decision.post))
     allowed = set(friends)
     for dm in decision.dms:
         if dm.to in allowed:
-            out.append(PersonaMessage(simulation_date=day, round=round_name, sender=code, kind="dm", recipient=dm.to, text=dm.text[:280]))
+            out.append(PersonaMessage(simulation_date=day, round=round_name, sender=code, kind="dm", recipient=dm.to, text=dm.text))
     return out
 
 

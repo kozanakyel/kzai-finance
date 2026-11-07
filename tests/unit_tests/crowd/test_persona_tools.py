@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.btc.tools import (
+from ai.crowd.tools import (
     CROWD_SEARCH_CAP_PER_DAY,
     MAX_TOOL_CALLS,
     SearchAnswer,
@@ -17,9 +17,9 @@ from ai.btc.tools import (
     filter_search_results,
     tool_schemas,
 )
-from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+from core.crowd.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
 from core.domain.entities import DailyPrice
-from core.btc.spec import Tools
+from core.crowd.spec import Tools
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 2)

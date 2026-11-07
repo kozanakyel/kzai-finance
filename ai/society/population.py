@@ -9,7 +9,7 @@
 This is the society layer's view of a population: which people exist, their card and
 voice, the shared rules and the task texts. What a ``persona.yaml`` means — wallet,
 archetype, reflexes — and how a folder becomes a ``personas`` row is the arena's job
-(``ai/btc/population.py``).
+(``ai/crowd/population.py``).
 """
 from __future__ import annotations
 

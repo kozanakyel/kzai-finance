@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ai.btc import population as homes
+from ai.crowd import population as homes
 from ai.society.population import PERSONAS_ROOT
-from core.btc.models import Persona
-from core.btc.spec import PersonaSpec
+from core.crowd.models import Persona
+from core.crowd.spec import PersonaSpec
 
 POP, CODE = "btc-v2", "CAUT-04"
 

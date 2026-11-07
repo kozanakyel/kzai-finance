@@ -13,16 +13,16 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from ai.btc.news.newspaper_agent import NewspaperAgent
-from ai.btc.news.price_agent import PriceAgent
-from ai.btc.news.sentiment_agent import SentimentAgent
+from ai.market.news.newspaper_agent import NewspaperAgent
+from ai.market.news.price_agent import PriceAgent
+from ai.market.news.sentiment_agent import SentimentAgent
 from ai.config.ai_settings import AI_SETTINGS
-from ai.btc.news.newspaper_response import (
+from ai.market.news.newspaper_response import (
     NewspaperQueries,
     NewspaperResult,
     SourceResult,
 )
-from ai.btc.news.newspaper_query_service import NewspaperQueryService
+from ai.market.news.newspaper_query_service import NewspaperQueryService
 from core.config.settings import settings
 from infra.db.store import DataStore
 from infra.llm.anthropic_service import AnthropicService

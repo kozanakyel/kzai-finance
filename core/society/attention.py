@@ -3,7 +3,7 @@
 Real people do not open the app every day. Each person has a base probability of
 looking and a higher one when something calls for it (``Attention`` in their yaml).
 What counts as "something calls for it" is the arena's business — for BTC a big move,
-a losing position or boredom (``core/btc/attention.py``); this layer only turns that
+a losing position or boredom (``core/crowd/attention.py``); this layer only turns that
 into a probability and draws. The draw is seeded by population, code and day, so a
 replay wakes the same people and a re-test sample of the same day asks the same people.
 

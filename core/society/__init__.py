@@ -1,9 +1,9 @@
 """core.society — the population layer: people, their ties, their attention, their words
 and their memory. Pure, and knows nothing about money or any market.
 
-An arena (today only ``core/btc``) sits on top: it gives each person a stake, says what
+An arena (today only ``core/crowd``) sits on top: it gives each person a stake, says what
 alarms them, turns their decisions into ledgered orders and computes the day's verdict.
-Dependencies run one way: ``core/btc`` imports ``core/society``, never the reverse.
+Dependencies run one way: ``core/crowd`` imports ``core/society``, never the reverse.
 """
 from __future__ import annotations
 

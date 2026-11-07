@@ -35,7 +35,7 @@ class DailySentiment(BaseModel):
     politics_sentiment: float = 0.0
     fed_sentiment: float = 0.0
     trader_sentiment: float = 0.0
-    bitcoin_sentiment: float = 0.0
+    asset_sentiment: float = 0.0
     overall_sentiment: float = 0.0
     raw_news: str = ""
     explanation: str = ""
@@ -50,7 +50,7 @@ class DailyFeatures(BaseModel):
     politics_sentiment: float
     fed_sentiment: float
     trader_sentiment: float
-    bitcoin_sentiment: float
+    asset_sentiment: float
     overall_sentiment: float
     next_day_direction: Optional[PriceDirection] = None
 

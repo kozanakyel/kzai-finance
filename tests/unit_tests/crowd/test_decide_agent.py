@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
-from ai.btc.agent import PersonaAgent
+from ai.crowd.agent import PersonaAgent
 from ai.config.ai_settings import LLMModelServiceConfig
 from ai.evaluation.checklist_audit import audit_decision
-from ai.btc.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
+from ai.crowd.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
 from ai.society.stack import build_repair_prompt
-from ai.btc.decide_service import PersonaDecideService, UngroundedAnswer
-from core.btc.models import OrderSide, Persona
+from ai.crowd.decide_service import PersonaDecideService, UngroundedAnswer
+from core.crowd.models import OrderSide, Persona
 from core.exceptions.errors import ExternalAPIError
 from core.llm.interfaces import IChatCompletionModel
 from tests.unit_tests.crowd.test_decision_validator import PAYLOAD, _answer

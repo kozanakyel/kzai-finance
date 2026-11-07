@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from ai.btc.news.sentiment_llm_service import SentimentLLMService
+from ai.market.news.sentiment_llm_service import SentimentLLMService
 from ai.society.grounding import extract_json_object
 from core.llm.json_text import parse_json_object
 
@@ -66,7 +66,7 @@ class _Reply:
 async def test_sentiment_service_accepts_a_fenced_claude_answer() -> None:
     from ai.config.ai_settings import AI_SETTINGS
 
-    scores = {"politics_score": 0.1, "fed_score": -0.2, "trader_score": 0.3, "bitcoin_score": 0.4,
+    scores = {"politics_score": 0.1, "fed_score": -0.2, "trader_score": 0.3, "asset_score": 0.4,
               "overall_score": 0.2, "explanation": "test"}
     cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.model_copy(update={"service": _Reply(f"```json\n{json.dumps(scores)}\n```")})
     result = await SentimentLLMService(cfg).execute(json.dumps({"news_text": "x"}, ensure_ascii=False))

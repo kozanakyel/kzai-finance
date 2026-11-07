@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from core.btc import (
+from core.crowd import (
     is_bored,
     look_probability,
     looks_today,
@@ -16,7 +16,7 @@ from core.society import (
     messages_from_decision,
     top_posts,
 )
-from core.btc.models import OrderSide, PersonaDecision, PersonaState
+from core.crowd.models import OrderSide, PersonaDecision, PersonaState
 from core.society.models import DirectMessage, PersonaMessage, Attention, Social
 
 pytestmark = pytest.mark.free

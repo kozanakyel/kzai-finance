@@ -64,7 +64,7 @@ class PersonaReflectService:
                 grounded = ground_text(text, numbers, "belief", notes)
                 if grounded:
                     kept.append(BeliefDraft(text=grounded, from_fact=fact))
-            return ReflectReply(beliefs=kept[:MAX_BELIEFS], note=str(parsed.get("note") or "")[:600])
+            return ReflectReply(beliefs=kept[:MAX_BELIEFS], note=str(parsed.get("note") or ""))
         except Exception as exc:
             raise ExternalAPIError(f"PersonaReflectService failed: {exc}") from exc
 

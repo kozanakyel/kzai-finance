@@ -25,7 +25,7 @@ def _price(day: date, close: float) -> DailyPrice:
 
 def _sentiment(day: date, overall: float) -> DailySentiment:
     return DailySentiment(date=day, politics_sentiment=0.1, fed_sentiment=-0.2, trader_sentiment=0.3,
-                          bitcoin_sentiment=0.4, overall_sentiment=overall, raw_news="paper", explanation="why")
+                          asset_sentiment=0.4, overall_sentiment=overall, raw_news="paper", explanation="why")
 
 
 async def _delete_symbol(*symbols: str) -> None:

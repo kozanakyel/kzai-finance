@@ -3,7 +3,7 @@
 A person may only cite numbers that are in the input they were given; a post, a DM,
 a group message or a belief carrying any other number is dropped. This is the society
 layer's check — it knows nothing about markets. An arena's decision validator (for
-BTC, ``ai/btc/validator.py``) adds its own checks on top: quotes against the pages,
+BTC, ``ai/crowd/validator.py``) adds its own checks on top: quotes against the pages,
 values against named fields, sizes from the person's table.
 """
 from __future__ import annotations

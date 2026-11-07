@@ -9,9 +9,9 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
+import ai.crowd.chain as chain
 from ai.society.reflect_service import BeliefDraft, ReflectReply
-from core.btc.models import OrderSide
+from core.crowd.models import OrderSide
 from tests.unit_tests.crowd.test_chain_judgement import _JudgeAgent
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

@@ -12,10 +12,10 @@ import json
 from datetime import date, timedelta
 
 
-import ai.btc.chain as chain
-from ai.btc.agent import PersonaCallResult
-from ai.btc.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
-from core.btc.models import OrderSide, PersonaDecision, StandingOrder
+import ai.crowd.chain as chain
+from ai.crowd.agent import PersonaCallResult
+from ai.crowd.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
+from core.crowd.models import OrderSide, PersonaDecision, StandingOrder
 from core.society.models import Evidence
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store

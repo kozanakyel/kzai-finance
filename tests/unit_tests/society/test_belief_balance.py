@@ -1,8 +1,8 @@
 """The society belief roll-up and its BTC wrapper (plan 020 stage A) — free tier."""
 from __future__ import annotations
 
-from core.btc.aggregate import belief_balance as btc_belief_balance
-from core.btc.models import PersonaState
+from core.crowd.aggregate import belief_balance as btc_belief_balance
+from core.crowd.models import PersonaState
 from core.society import BeliefRow, belief_balance
 
 KEYS = {

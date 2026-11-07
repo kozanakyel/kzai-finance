@@ -1,86 +1,55 @@
-"""core.btc — the BTC arena: pure arithmetic for the ledgered crowd (plan 015).
+"""Deprecated import path: ``core.btc`` moved to ``core.crowd`` (two-layer split, 2026-11).
 
-The people, their ties, attention, words and memory are the society layer
-(``core/society``); this package gives them wallets and turns their decisions into
-ledgered orders, the verdict, the market-maker book and the payoff matrix.
-
-Nothing here does I/O or calls a model. A stored day replays through these
-functions at zero cost, which is the property the whole design rests on.
+Importing anything under ``core.btc`` still works for one release and warns once; the
+module objects are the new ones, so there is exactly one copy of every class.
+Delete this package after the next release.
 """
 from __future__ import annotations
 
-from core.btc.aggregate import (
-    DEFAULT_IMPACT_COEFFICIENT,
-    DEFAULT_SHOCKS_PCT,
-    DEFAULT_VERDICT_MARGIN,
-    aggregate_flows,
-    belief_balance,
-    cohort_flows,
-    crowd_implied_move_pct,
-    forced_flows,
-    trap_side,
-    update_market_maker,
-    verdict_from_flow,
-)
-from core.btc.attention import alarmed, is_bored, look_probability, looks_today
-from core.btc.calendar import run_mode, settled_day
-from core.btc.experience import experience_facts
-from core.btc.income import apply_deposit, deposit_for, income_from_traits
-from core.btc.ledger import (
-    DEFAULT_FEE_BPS,
-    MIN_ORDER_USD,
-    apply_order,
-    initial_state,
-    mark_to_market,
-    order_capacity,
-    personal_spec,
-)
-from core.btc.reflexes import (
-    ReflexFill,
-    apply_standing_orders,
-    disarm_reflex,
-    effective_reflexes,
-    evaluate_reflexes,
-    rearm_reflexes,
-    reflexes_from_traits,
-    standing_orders_block,
-)
+import importlib
+import importlib.abc
+import importlib.util
+import sys
+import warnings
 
-__all__ = [
-    "alarmed",
-    "experience_facts",
-    "is_bored",
-    "look_probability",
-    "looks_today",
-    "ReflexFill",
-    "apply_deposit",
-    "apply_standing_orders",
-    "deposit_for",
-    "disarm_reflex",
-    "effective_reflexes",
-    "evaluate_reflexes",
-    "income_from_traits",
-    "rearm_reflexes",
-    "reflexes_from_traits",
-    "standing_orders_block",
-    "DEFAULT_FEE_BPS",
-    "DEFAULT_IMPACT_COEFFICIENT",
-    "DEFAULT_SHOCKS_PCT",
-    "DEFAULT_VERDICT_MARGIN",
-    "aggregate_flows",
-    "belief_balance",
-    "cohort_flows",
-    "apply_order",
-    "crowd_implied_move_pct",
-    "forced_flows",
-    "initial_state",
-    "mark_to_market",
-    "MIN_ORDER_USD",
-    "order_capacity",
-    "personal_spec",
-    "run_mode",
-    "settled_day",
-    "trap_side",
-    "update_market_maker",
-    "verdict_from_flow",
-]
+_OLD = "core.btc"
+_MAP = {'core.btc': 'core.crowd'}
+
+
+def _target(name: str) -> str:
+    for old, new in sorted(_MAP.items(), key=lambda kv: -len(kv[0])):
+        if name == old or name.startswith(old + "."):
+            return new + name[len(old):]
+    raise ImportError(name)
+
+
+class _Loader(importlib.abc.Loader):
+    def __init__(self, target: str) -> None:
+        self.target = target
+
+    def create_module(self, spec):
+        return importlib.import_module(self.target)   # the real module object is reused
+
+    def exec_module(self, module) -> None:
+        return None
+
+
+class _Finder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == _OLD or not fullname.startswith(_OLD + "."):
+            return None
+        new = _target(fullname)
+        warnings.warn(f"{fullname} moved to {new}; the old path goes away next release",
+                      DeprecationWarning, stacklevel=2)
+        return importlib.util.spec_from_loader(fullname, _Loader(new), is_package=True)
+
+
+if not any(isinstance(f, _Finder) for f in sys.meta_path):
+    sys.meta_path.insert(0, _Finder())
+
+warnings.warn(f"{_OLD} moved to {_MAP[_OLD]}; the old path goes away next release",
+              DeprecationWarning, stacklevel=2)
+_pkg = importlib.import_module(_MAP[_OLD])
+__all__ = getattr(_pkg, "__all__", [])
+globals().update({k: getattr(_pkg, k) for k in __all__})
+__path__ = []   # a namespace-less package: every submodule resolves through the finder

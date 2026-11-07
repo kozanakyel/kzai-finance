@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai.btc.config import (  # noqa: E402
+from ai.crowd.config import (  # noqa: E402
     ARCHETYPE_TEMPLATES,
     HEAD_COUNTS_V2,
     MODEL_POOL_ORDER,
@@ -35,11 +35,11 @@ from ai.btc.config import (  # noqa: E402
     cohort_capital,
     subtypes_of,
 )
-from ai.btc.population import write_home  # noqa: E402
+from ai.crowd.population import write_home  # noqa: E402
 from ai.society.population import PERSONAS_ROOT, card_hash  # noqa: E402
-from ai.btc.population_builder import build_population, trigger_traits_for  # noqa: E402
-from core.btc.models import Persona  # noqa: E402
-from core.btc.spec import (  # noqa: E402
+from ai.crowd.population_builder import build_population, trigger_traits_for  # noqa: E402
+from core.crowd.models import Persona  # noqa: E402
+from core.crowd.spec import (  # noqa: E402
     DcaSchedule,
     IncomeSchedule,
     PersonaHome,

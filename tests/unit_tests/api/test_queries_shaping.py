@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from api import queries
-from core.btc.models import (
+from core.crowd.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
@@ -160,7 +160,7 @@ def test_queries_imports_no_model_clients():
     import inspect
 
     source = inspect.getsource(queries)
-    forbidden = ("ai.btc.chain", "ai.btc.agent", "ai.btc.news", "_service", "infra.llm", "import openai", "import groq", "langchain")
+    forbidden = ("ai.crowd.chain", "ai.crowd.agent", "ai.market.news", "_service", "infra.llm", "import openai", "import groq", "langchain")
     imports = [line for line in source.splitlines() if line.lstrip().startswith(("import ", "from "))]
     assert not [line for line in imports if any(f in line for f in forbidden)], imports
 

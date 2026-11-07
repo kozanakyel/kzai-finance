@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-import ai.btc.chain as chain
+import ai.crowd.chain as chain
 from ai.society.reflect_service import BeliefDraft, ReflectReply
 from ai.society.talk_service import TalkReply
 

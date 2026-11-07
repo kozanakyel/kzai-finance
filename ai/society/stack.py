@@ -4,7 +4,7 @@ Pure string assembly, the society layer's prompt material. The texts come from t
 folders and are handed in by the caller (``ai/society/population.py`` reads the files;
 this module does no I/O). One system prompt is six layers; the task prompt says which
 job the call is; the user message carries the day as JSON. The arena's own task input
-(for BTC the ``decide`` message) is built in the arena (``ai/btc/decide_prompt.py``).
+(for BTC the ``decide`` message) is built in the arena (``ai/crowd/decide_prompt.py``).
 
 JSON INPUT SCHEMA (``build_reflect_user_prompt``, the user message of the ``reflect`` task)
 -------------------------------------------------------------------------------------------
@@ -85,7 +85,7 @@ def build_repair_prompt(original_user_prompt: str, previous_answer: str, errors:
     return json.dumps(
         {
             "input": json.loads(original_user_prompt),
-            "your_previous_answer": previous_answer[:4000],
+            "your_previous_answer": previous_answer,
             "what_could_not_be_checked": errors,
             "instruction": (
                 "Answer again with the full JSON object. Keep only evidence you can quote verbatim "

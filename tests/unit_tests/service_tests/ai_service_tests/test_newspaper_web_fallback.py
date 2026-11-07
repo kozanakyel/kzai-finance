@@ -1,7 +1,7 @@
 """The newspaper's web-search fallback goes to Claude, and no OpenAI client is built. Fakes only."""
 from types import SimpleNamespace
 
-from ai.btc.news.newspaper_agent import NewspaperAgent
+from ai.market.news.newspaper_agent import NewspaperAgent
 from ai.config.ai_settings import AI_SETTINGS
 from core.llm.interfaces import WebSearchResult
 from infra.services.treg_service import TregCall, TregSearch

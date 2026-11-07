@@ -19,8 +19,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai.btc.config import ARCHETYPE_TEMPLATES  # noqa: E402
-from ai.btc.population_builder import trigger_traits_for  # noqa: E402
+from ai.crowd.config import ARCHETYPE_TEMPLATES  # noqa: E402
+from ai.crowd.population_builder import trigger_traits_for  # noqa: E402
 from infra.db.store import DataStore  # noqa: E402
 
 

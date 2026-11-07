@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from api import deps as api_deps, main as api_main
 from api.main import create_app
 from core.config import settings as settings_module
-from core.btc.models import (
+from core.crowd.models import (
     CrowdRunAudit,
     CrowdRunRecord,
     ForcedFlow,
@@ -297,7 +297,7 @@ def test_api_imports_no_streamlit_or_model_clients():
 
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
-        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.btc.chain", "ai.btc.agent", "ai.btc.news", "_service", "infra.llm", "openai", "groq"))], lines
+        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.crowd.chain", "ai.crowd.agent", "ai.market.news", "_service", "infra.llm", "openai", "groq"))], lines
 
 
 def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):

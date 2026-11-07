@@ -2,13 +2,13 @@
 import json
 from datetime import date
 
-from ai.btc.news.sentiment_agent import SentimentAgent
+from ai.market.news.sentiment_agent import SentimentAgent
 from ai.config.ai_settings import AI_SETTINGS
-from ai.btc.news.newspaper_sentiment_prompt import (
+from ai.market.news.newspaper_sentiment_prompt import (
     NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
     build_newspaper_sentiment_prompt,
 )
-from ai.btc.news.sentiment_response import SentimentResponse
+from ai.market.news.sentiment_response import SentimentResponse
 from core.domain.entities import NewsItem
 
 
@@ -51,7 +51,7 @@ def test_every_worked_example_is_strict_json_on_one_line_in_key_order() -> None:
     assert len(outputs) == 4
     for text in outputs:
         data = json.loads(text)  # strict: a real line break inside a string would fail here
-        assert list(data) == ["explanation", "politics_score", "fed_score", "trader_score", "bitcoin_score", "overall_score"]
+        assert list(data) == ["explanation", "politics_score", "fed_score", "trader_score", "asset_score", "overall_score"]
         SentimentResponse(**data)
         aspects = [data[k] for k in ("politics_score", "fed_score", "trader_score", "bitcoin_score")]
         assert abs(data["overall_score"]) <= max(abs(a) for a in aspects), "overall never beyond the strongest aspect"

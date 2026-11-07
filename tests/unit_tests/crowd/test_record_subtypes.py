@@ -6,7 +6,7 @@ from datetime import date, datetime
 import pytest
 
 from ai.evaluation.crowd_record import evaluate_crowd
-from core.btc.models import (
+from core.crowd.models import (
     CrowdRunRecord,
     MarketMakerBook,
     OrderSide,

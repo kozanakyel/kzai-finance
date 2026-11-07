@@ -12,7 +12,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 from ai.evaluation.crowd_record import CrowdTrackRecord
-from core.btc.models import CrowdRunRecord
+from core.crowd.models import CrowdRunRecord
 
 
 class Health(BaseModel):

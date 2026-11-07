@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import pytest
 
-from ai.btc.agent import PersonaAgent
-from ai.btc.config import MODEL_POOL_ORDER, ARCHETYPE_SPECS
-from ai.btc.population_builder import build_population
+from ai.crowd.agent import PersonaAgent
+from ai.crowd.config import MODEL_POOL_ORDER, ARCHETYPE_SPECS
+from ai.crowd.population_builder import build_population
 from ai.config.ai_settings import AI_SETTINGS
-from core.btc import apply_order, initial_state
-from core.btc.models import OrderSide
+from core.crowd import apply_order, initial_state
+from core.crowd.models import OrderSide
 from datetime import date
 
 pytestmark = pytest.mark.cost
