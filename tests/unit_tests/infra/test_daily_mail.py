@@ -5,8 +5,9 @@ from datetime import date, datetime
 
 import pytest
 
-from core.btc.models import CrowdRunAudit, CrowdRunRecord, ForcedFlow, MarketMakerBook
-from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
+from app.crowd.models import CrowdRunAudit, CrowdRunRecord
+from app.finance.models import ForcedFlow, MarketMakerBook
+from app.infra.mail.daily_mail import compose_daily_mail, send_daily_mail, should_send
 
 pytestmark = pytest.mark.free
 
@@ -15,7 +16,7 @@ DAY = date(2026, 9, 18)
 
 def _record(**over) -> CrowdRunRecord:
     base = dict(
-        population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY, generated_at=datetime(2026, 9, 18, 15, 5),
+        population_id="crowd-v1", symbol="BTCUSDT", simulation_date=DAY, generated_at=datetime(2026, 9, 18, 15, 5),
         close=76_875.0, verdict="neutral", verdict_margin=0.01, heads_buy=0, heads_sell=0, heads_hold=36,
         n_personas=36, n_called=36, n_fallback=0, crowd_equity_usd=10_000_000.0, trap_side="shorts_exposed",
         market_maker=MarketMakerBook(), forced_flows=[ForcedFlow(shock_pct=-5, forced_sell_usd=327_588.97, n_forced_sellers=13)],
@@ -53,7 +54,7 @@ def test_result_subject_carries_verdict_heads_and_trap_side():
 
 
 def test_asleep_heads_and_posts_are_in_the_subject_and_the_body():
-    """Plan 019 stage 5: who did not look is counted, never hidden; the day's words are quoted."""
+    """Who did not look is counted, never hidden; the day's words are quoted."""
     record = _record(heads_asleep=13, heads_hold=23, payload={**_record().payload, "n_messages": 2,
                      "top_posts": [{"code": "FOMO-03", "round": "A", "text": "Adding. Don't fade this."}]})
     mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, record)
@@ -61,7 +62,7 @@ def test_asleep_heads_and_posts_are_in_the_subject_and_the_body():
     assert "asleep 13" in mail.text and "Said: FOMO-03 (A): \"Adding. Don't fade this.\"" in mail.text
     assert "Adding. Don&#x27;t fade this." in mail.html or "Adding. Don't fade this." in mail.html
     quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
-    assert "/asleep" not in quiet.subject and "Said: n/a" in quiet.text, "a run before stage 5 says n/a, not silence"
+    assert "/asleep" not in quiet.subject and "Said: n/a" in quiet.text, "a run without messages says n/a, not silence"
 
 
 def test_verdict_line_prints_the_magnitude_not_the_margin_alone():
@@ -110,8 +111,8 @@ def test_missing_note_is_said_not_invented():
 
 
 async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
-    from core.config import settings as settings_module
-    from infra.services.resend_service import ResendService
+    from app.config import settings as settings_module
+    from app.infra.mail.resend_service import ResendService
 
     mail = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
     monkeypatch.setattr(settings_module.settings, "daily_mail_to", "")
@@ -121,7 +122,7 @@ async def test_send_is_a_no_op_without_recipient_or_key(monkeypatch):
 
 
 def test_reflex_fills_and_deposits_are_printed_as_what_they_are():
-    """Plan 019 stage 2: orders no model placed, and new cash, beside the heads."""
+    """Orders no model placed, and new cash, beside the heads."""
     quiet = compose_daily_mail(DAY, "BTCUSDT", {"BTCUSDT:crowd": "ok"}, _record())
     assert "Reflexes: no standing order fired · no deposits" in quiet.text
     rec = _record(n_reflex_orders=2, deposits_usd=1234.6, payload={
@@ -136,11 +137,11 @@ def test_reflex_fills_and_deposits_are_printed_as_what_they_are():
 
 
 def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
-    """Plan 019 stage 0: the share of the day a fixed rule table reproduces, and who
+    """The share of the day a fixed rule table reproduces, and who
     could trade at all, printed next to the head count."""
     record = _record()
     audit = CrowdRunAudit(
-        run_id=record.run_id, population_id="btc-v1", symbol="BTCUSDT", simulation_date=DAY,
+        run_id=record.run_id, population_id="crowd-v1", symbol="BTCUSDT", simulation_date=DAY,
         rule_version="018", n_people=36, n_evaluated=36, n_match=36, match_share=1.0,
         n_can_buy=28, n_can_sell=36, cash_share=0.4795,
     )
@@ -156,14 +157,15 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
 def _day(code: str, archetype: str, side: str, source: str = "decision", asleep: bool = False):
     from uuid import uuid4
 
-    from core.btc.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+    from app.finance.models import Order, OrderSide, WalletState
+    from app.people.models import PersonaDayRecord, PersonaDecision
 
-    state = PersonaState(cash_usd=100.0, btc_units=0.0)
+    state = WalletState(cash_usd=100.0, units=0.0)
     return PersonaDayRecord(
-        run_id=uuid4(), population_id="btc-v2", persona_code=code, symbol="BTCUSDT", simulation_date=DAY, archetype=archetype,
+        run_id=uuid4(), population_id="crowd-v2", persona_code=code, symbol="BTCUSDT", simulation_date=DAY, archetype=archetype,
         model="anthropic:claude-haiku-5-5", state_before=state, state_after=state,
         decision=PersonaDecision(action=OrderSide(side), order_source=source, asleep=asleep, trigger="stop_loss" if source == "reflex" else "none"),
-        order=PersonaOrder(side=OrderSide(side), price=76_875.0),
+        order=Order(side=OrderSide(side), price=76_875.0),
     )
 
 

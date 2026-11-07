@@ -1,9 +1,9 @@
-"""The society belief roll-up and its BTC wrapper (plan 020 stage A) — free tier."""
+"""The society belief roll-up and its BTC wrapper — free tier."""
 from __future__ import annotations
 
-from core.btc.aggregate import belief_balance as btc_belief_balance
-from core.btc.models import PersonaState
-from core.society import BeliefRow, belief_balance
+from app.crowd.wallets import belief_balance as btc_belief_balance
+from app.finance.models import WalletState
+from app.society.aggregate import BeliefRow, belief_balance
 
 KEYS = {
     "heads_bullish", "heads_bearish", "heads_unclear", "heads_no_read",
@@ -11,11 +11,11 @@ KEYS = {
 }
 
 
-def _state(cash: float, btc: float, price: float = 50_000.0) -> PersonaState:
-    return PersonaState(cash_usd=cash, btc_units=btc, equity_usd=cash + btc * price)
+def _state(cash: float, btc: float, price: float = 50_000.0) -> WalletState:
+    return WalletState(cash_usd=cash, units=btc, equity_usd=cash + btc * price)
 
 
-def _crowd() -> list[tuple[str | None, PersonaState, bool, bool]]:
+def _crowd() -> list[tuple[str | None, WalletState, bool, bool]]:
     return [
         ("bullish", _state(5.0, 2.0), False, True),          # all-in bull: pent up
         ("bullish", _state(30_000.0, 0.1), True, True),

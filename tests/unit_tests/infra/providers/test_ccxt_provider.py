@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from core.interfaces.financial_data_provider import OHLCVBar
-from infra.services.providers.ccxt_provider import CCXTDataProvider
+from app.infra.prices.ccxt_provider import CCXTDataProvider
+from app.market.prices.provider import OHLCVBar
 
 
 def test_normalize_symbol_btcusdt() -> None:

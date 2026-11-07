@@ -1,0 +1,52 @@
+code: WHALE-01
+archetype: whale_accumulator
+subtype: family_office
+model: anthropic:claude-haiku-5-5
+backstory: Family office desk, thinks in quarters, accumulates into other people's fear.
+traits:
+  loss_tolerance_pct: 38.8
+  patience_days: 78
+  leverage: 1.0
+  wealth_rank_in_cohort: 1
+wallet:
+  initial_cash_usd: 1750000.0
+  initial_asset_fraction: 0.687
+reads:
+  macro_economic: full
+  regulatory_political: full
+  market_analysis: full
+  geopolitical_global: headlines
+sees_whale_alert: false
+sees_retail_chatter: true
+reflexes:
+  stop_sell_pct: 100.0
+  take_profit_sell_pct: 50.0
+  rebalance:
+    target_asset_weight: 0.57
+    band: 0.12
+sizes:
+  buy:
+    light: 5.0
+    normal: 12.0
+    heavy: 25.0
+  sell:
+    light: 3.0
+    normal: 8.0
+    heavy: 15.0
+attention:
+  base: 0.9
+  big_move: 1.0
+  move_pct: 3.0
+round: A
+tools:
+  web_search:
+    per_day: 1
+    topic: finance
+    provider: perplexity
+  read_section: 2
+  price_history: 0
+social:
+  follows: []
+  friends: {}
+  groups:
+  - macro-desk

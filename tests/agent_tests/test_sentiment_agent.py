@@ -22,19 +22,16 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import date, timedelta
 
 import pytest
 
-from ai.btc.news.sentiment_agent import SentimentAgent
-from ai.btc.news.sentiment_response import SentimentResponse
-from core.domain.entities import DailySentiment, NewsItem
+from app.market.sentiment.sentiment_response import SentimentResponse
 
 logger = logging.getLogger(__name__)
 
 
 def _require_openai():
-    from core.config.settings import settings
+    from app.config.settings import settings
 
     if not (os.getenv("OPENAI_API_KEY", "").strip() or settings.openai_api_key.strip()):
         pytest.skip("OPENAI_API_KEY required for real SentimentLLMService test.")
@@ -79,7 +76,7 @@ TECHNICAL | BTC consolidating $69,000–$71,500 range; key resistance at $70,800
         "politics_score",
         "fed_score",
         "trader_score",
-        "bitcoin_score",
+        "asset_score",
         "overall_score",
     ):
         value = getattr(result, field)
@@ -89,14 +86,14 @@ TECHNICAL | BTC consolidating $69,000–$71,500 range; key resistance at $70,800
     logger.info("  politics : %+.4f", result.politics_score)
     logger.info("  fed      : %+.4f", result.fed_score)
     logger.info("  trader   : %+.4f", result.trader_score)
-    logger.info("  bitcoin  : %+.4f", result.bitcoin_score)
+    logger.info("  bitcoin  : %+.4f", result.asset_score)
     logger.info("  overall  : %+.4f", result.overall_score)
     logger.info("  explain  : %s", result.explanation[:200])
 
     print(f"\n[SentimentLLMService direct]")
     print(
         f"  politics={result.politics_score:+.4f}  fed={result.fed_score:+.4f}  "
-        f"trader={result.trader_score:+.4f}  btc={result.bitcoin_score:+.4f}  "
+        f"trader={result.trader_score:+.4f}  btc={result.asset_score:+.4f}  "
         f"overall={result.overall_score:+.4f}"
     )
     print(f"  explanation: {result.explanation}")

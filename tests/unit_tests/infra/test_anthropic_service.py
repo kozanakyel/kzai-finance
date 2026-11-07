@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from core.exceptions.errors import ExternalAPIError
-from infra.llm.anthropic_service import RAW_CONTENT_KEY, AnthropicService
+from app.infra.llm.anthropic_service import RAW_CONTENT_KEY, AnthropicService
+from app.shared.errors import ExternalAPIError
 
 
 def _block(type_: str, **fields: Any) -> SimpleNamespace:
@@ -103,8 +103,8 @@ def test_openai_shaped_assistant_message_converts() -> None:
 
 
 def test_persona_and_analyst_configs_route_to_claude() -> None:
-    from ai.config.ai_settings import AI_SETTINGS
-    from ai.btc.config import estimate_cost_usd
+    from app.config.ai_settings import AI_SETTINGS
+    from app.config.pricing import estimate_cost_usd
 
     persona = AI_SETTINGS.persona_config("anthropic:claude-haiku-5-5")
     assert isinstance(persona.service, AnthropicService)

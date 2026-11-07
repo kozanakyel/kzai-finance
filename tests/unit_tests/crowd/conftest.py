@@ -1,18 +1,19 @@
 """Hermetic defaults for the crowd unit tests (free tier).
 
-The chain's only paid steps are the persona calls (tests replace ``PersonaAgent``) and,
-since plan 019 stage 5, the evening group round. This fixture replaces the talk service
-and the reflect service with canned replies so a bare ``pytest`` never reaches a model, and wakes everyone so the
-stage 1–4 pins do not depend on the attention draw. ``test_chain_talking.py`` overrides
-both where attention and the evening round are the subject.
+The chain's only paid steps are the persona calls (tests replace ``PersonaAgent``) and the
+evening group round. This fixture replaces the talk and reflect services with canned replies
+so a bare ``pytest`` never reaches a model, and wakes everyone so the money tests do not
+depend on the attention draw. ``test_chain_talking.py`` and the stored-day replay put the
+real draw back.
 """
 from __future__ import annotations
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.society.reflect_service import BeliefDraft, ReflectReply
-from ai.society.talk_service import TalkReply
+import app.crowd.chain as chain
+from app.people.reflect_service import BeliefDraft, ReflectReply
+from app.people.talk_service import TalkReply
+from app.society import rounds
 
 
 class CannedTalk:
@@ -47,6 +48,6 @@ class CannedReflect:
 
 @pytest.fixture(autouse=True)
 def _hermetic_crowd(monkeypatch):
-    monkeypatch.setattr(chain, "talk_service_factory", CannedTalk)
-    monkeypatch.setattr(chain, "reflect_service_factory", CannedReflect)
+    monkeypatch.setattr(rounds, "talk_service_factory", CannedTalk)
+    monkeypatch.setattr(rounds, "reflect_service_factory", CannedReflect)
     monkeypatch.setattr(chain, "looks_today", lambda *args, **kwargs: True)

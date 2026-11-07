@@ -6,7 +6,7 @@ name: daily-crowd
 # Two scheduled attempts a day, right after the daily bar closes: Binance and
 # yfinance cut the daily candle at 00:00 UTC (03:00 Europe/Istanbul, UTC+3 all
 # year), so 00:17 and 01:17 UTC = 03:17 and 04:17 Istanbul. The runner targets
-# the day that just closed (core/btc/calendar.py::settled_day), so the crowd
+# the day that just closed (app/market/calendar.py::settled_day), so the crowd
 # prices the settled close, not an intraday bar (until 2026-09-30 it ran at
 # 18:07/21:07 Istanbul, ~63% into the day). GitHub drops or delays top-of-the-hour
 # crons most, so never schedule at :00. The second is a retry: --skip-if-exists
@@ -27,9 +27,9 @@ on:
         required: false
         default: ""
       symbols:
-        description: "Comma-separated symbols"
+        description: "Comma-separated symbols. Empty = CROWD_SYMBOLS below."
         required: false
-        default: "BTCUSDT"
+        default: ""
 
 concurrency:
   group: daily-crowd
@@ -59,6 +59,7 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       DAILY_MAIL_TO: ${{ secrets.DAILY_MAIL_TO }}
       PRICE_PROVIDER_ORDER: '["yfinance","treg_tiingo","treg_twelvedata"]'
+      CROWD_SYMBOLS: '["BTCUSDT"]'
     steps:
       - uses: actions/checkout@v4
 
@@ -77,7 +78,8 @@ jobs:
 
       - name: Daily run
         run: |
-          ARGS="--skip-if-exists --symbols ${{ github.event.inputs.symbols || 'BTCUSDT' }}"
+          ARGS="--skip-if-exists"
+          if [ -n "${{ github.event.inputs.symbols }}" ]; then ARGS="$ARGS --symbols ${{ github.event.inputs.symbols }}"; fi
           if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
           python scripts/daily_run.py $ARGS
 

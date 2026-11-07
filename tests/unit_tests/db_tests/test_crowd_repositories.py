@@ -1,4 +1,4 @@
-"""Crowd tables round-trip against the real database (plan 015) — db tier, rolled back.
+"""Crowd tables round-trip against the real database — db tier, rolled back.
 
 Uses the NullPool ``db_session`` fixture; nothing persists past the test.
 """
@@ -6,22 +6,16 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from core.btc import apply_order, initial_state
-from core.btc.models import (
-    ArchetypeSpec,
-    CrowdRunRecord,
-    ForcedFlow,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-)
-from infra.db.repositories import CrowdRunRepository, PersonaRepository
+from app.crowd.models import CrowdRunRecord
+from app.crowd.wallets import initial_state
+from app.finance.ledger import apply_order
+from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, TradingLimits
+from app.infra.db.repositories import CrowdRunRepository, PersonaRepository
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 POP = "test-pop-rollback"
 SYM = "BTCUSDT"
-SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
+SPEC = TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
 
 
 def _persona(code="FOMO-01") -> Persona:
@@ -29,7 +23,7 @@ def _persona(code="FOMO-01") -> Persona:
         population_id=POP, persona_code=code, symbol=SYM, archetype="fomo_trader",
         model_provider="openai", model="gpt-5-nano", reasoning_effort="low",
         traits={"loss_tolerance_pct": 5.0, "backstory": "test"}, reads={"social_pulse": "full"},
-        initial_cash_usd=1000.0, initial_btc_fraction=0.2,
+        initial_cash_usd=1000.0, initial_asset_fraction=0.2,
     )
 
 
@@ -41,7 +35,7 @@ def _run(day: date, generated_at: datetime) -> CrowdRunRecord:
         flow_ratio=0.1, activity_ratio=0.1, heads_buy=1, heads_sell=0, heads_hold=0,
         headcount_herding=1.0, capital_herding=1.0, crowd_implied_move_pct=5.0,
         verdict="bullish", verdict_margin=0.01,
-        market_maker=MarketMakerBook(inventory_btc=-0.002, cash_usd=100, equity_usd=0.0),
+        market_maker=MarketMakerBook(inventory_units=-0.002, cash_usd=100, equity_usd=0.0),
         forced_flows=[ForcedFlow(shock_pct=-3.0, forced_sell_usd=10.0)], trap_side="none",
         cost_usd=0.0002, warnings=["w"], payload={"k": 1},
     )
@@ -75,7 +69,7 @@ async def test_personas_upsert_and_fetch(db_session) -> None:
     rows = await repo.fetch_population(POP)
     assert len(rows) == 2 and rows[0].model == "gpt-5-mini"
     assert POP in await repo.list_populations(SYM)
-    # Plan 019 stage 1: a person minted before folders has NULL home columns; a synced
+    # A person minted before folders has NULL home columns; a synced
     # one carries subtype, home_path and card_hash, and they round-trip.
     assert rows[0].subtype is None and rows[0].home_path is None and rows[0].card_hash is None
     homed = _persona("FOMO-02").model_copy(update={"subtype": "feed_leader", "home_path": f"{POP}/FOMO-02", "card_hash": "c" * 64})
@@ -100,7 +94,7 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
     runs = await repo.fetch_runs(POP, SYM, d1, d1)
     assert len(runs) == 2, "two runs of one day must both survive"
     assert runs[0].forced_flows[0].forced_sell_usd == 10.0
-    assert runs[0].market_maker.inventory_btc == -0.002
+    assert runs[0].market_maker.inventory_units == -0.002
 
     days = await repo.fetch_persona_days(late.run_id)
     assert len(days) == 1 and days[0].decision.journal == "second run"
@@ -116,8 +110,8 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
 
 
 async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> None:
-    """Plan 019 stage 4: a replay re-reads the live day's searches; a duplicate id is ignored."""
-    from core.btc.models import PersonaToolCall
+    """A replay re-reads the live day's searches; a duplicate id is ignored."""
+    from app.people.models import PersonaToolCall
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -137,9 +131,9 @@ async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> N
 
 
 async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -> None:
-    """Plan 019 stage 5: the words of a day are tomorrow's feed; a duplicate id is ignored;
+    """The words of a day are tomorrow's feed; a duplicate id is ignored;
     ``heads_asleep`` and ``persona_days.round`` round-trip."""
-    from core.society.models import PersonaMessage
+    from app.society.models import PersonaMessage
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -164,8 +158,8 @@ async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -
 
 
 async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_session) -> None:
-    """Plan 019 stage 6: two Sundays of beliefs both survive; the latest date per person is current."""
-    from core.society.models import PersonaBelief
+    """Two Sundays of beliefs both survive; the latest date per person is current."""
+    from app.people.models import PersonaBelief
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -189,9 +183,9 @@ async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_s
 
 
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
-    """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
+    """The audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""
-    from core.btc.models import CrowdRunAudit, PersonaRuleAudit
+    from app.crowd.models import CrowdRunAudit, PersonaRuleAudit
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])

@@ -1,4 +1,4 @@
-"""Audit crowd runs stored before plan 019 stage 0 wrote an audit with every run.
+"""Audit crowd runs stored before every run wrote its own audit.
 
 For each stored run the inputs are rebuilt from stored rows (wallet before, the
 run's market and sentiment, the stored paper, social signals from the previous run)
@@ -6,8 +6,8 @@ and checked against the checklist that run was given (``rule_version_for``). Onl
 ``crowd_run_audits`` is written — an upsert of derived numbers; ``crowd_runs`` and
 ``persona_days`` are read, never touched. A second run rewrites the same rows.
 
-    python scripts/backfill_crowd_run_audits.py --population btc-v1            # dry run
-    python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1            # dry run
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1 --apply
 """
 from __future__ import annotations
 
@@ -21,11 +21,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai.btc.chain import audit_day, rebuild_payloads  # noqa: E402
-from ai.btc.news.daily_newspaper_chain import digest_or_none  # noqa: E402
-from ai.evaluation.checklist_audit import rule_version_for  # noqa: E402
-from ai.btc.checklist_prompts import build_persona_user_prompt  # noqa: E402
-from infra.db.store import DataStore  # noqa: E402
+from app.crowd.audit import audit_day, rebuild_payloads  # noqa: E402
+from app.crowd.checklist_audit import rule_version_for  # noqa: E402
+from app.infra.db.store import DataStore  # noqa: E402
+from app.market.market_day import digest_or_none  # noqa: E402
+from app.people.checklist_prompts import build_persona_user_prompt  # noqa: E402
 
 
 async def main(population_id: str, symbol: str, apply: bool) -> int:
@@ -76,7 +76,7 @@ async def main(population_id: str, symbol: str, apply: bool) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--population", default="btc-v1")
+    parser.add_argument("--population", default="crowd-v1")
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--apply", action="store_true", help="write crowd_run_audits (default: dry run)")
     args = parser.parse_args()

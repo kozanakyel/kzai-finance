@@ -2,14 +2,13 @@
 CLI entrypoint for the ledgered crowd, the daily newspaper, metrics and the track record.
 
 The six-archetype chain and its report/PDF commands (`analysis`, `report`,
-`simulation`, `weekly-report`, `customer-report`) were removed on 2026-09-18
-(plan 016 stage 2). Their 21 stored `simulation_runs` rows remain scoreable
+`simulation`, `weekly-report`, `customer-report`) were removed on 2026-09-18. Their 21 stored `simulation_runs` rows remain scoreable
 through `evaluate`.
 
 Commands
 --------
 crowd
-    Run the ledgered crowd (38 people since plan 019 stage 2) for one day or a replay range (~$0.03/day).
+    Run the ledgered crowd for one day or a replay range (~$0.03/day).
 
     python main.py crowd --symbol BTCUSDT
     python main.py crowd --replay-from 2026-08-15 --replay-to 2026-09-16 --skip-if-exists
@@ -27,21 +26,26 @@ crowd-evaluate
     python main.py crowd-evaluate --symbol BTCUSDT
 
 personas-sync
-    Upsert a population's home folders (ai/prompts/simulation/personas/<population>/)
-    into the personas table (plan 019 stage 1). Dry run by default. Zero cost.
+    Upsert a population's home folders (app/people/personas/<population>/)
+    into the personas table. Dry run by default. Zero cost.
 
-    python main.py personas-sync --population btc-v2 --apply
+    python main.py personas-sync --population crowd-v2 --apply
 
 personas-show
     Print one person's folder (persona.yaml, card, voice) and their stored diary. Zero cost.
 
-    python main.py personas-show --population btc-v2 --code CAUT-04
+    python main.py personas-show --population crowd-v2 --code CAUT-04
 
 personas-onboard
     Draft card.md / voice.md for the homes of a population that have none (one
-    gpt-5-mini call per person, ~$0.002). Drafts are written to the folder for review.
+    model call per person, ~$0.002). Drafts are written to the folder for review.
 
-    python main.py personas-onboard --population btc-v2 --code WHALE-03
+    python main.py personas-onboard --population crowd-v2 --code WHALE-03
+
+assets-register
+    Add a coin to the asset registry; the row goes into app/market/assets.py for review.
+
+    python main.py assets-register --symbol ARBUSDT --decimals 4 --vol 6
 
 newspaper
     Fetch or create the day's multi-source paper (~$0.09; reading is $0).
@@ -70,12 +74,11 @@ import json
 from datetime import date, datetime
 from typing import Sequence
 
-from ai.evaluation.track_record import DIRECTION_THRESHOLD_PCT
-from ai.btc.config import DEFAULT_POPULATION_ID
-from core.config.settings import settings
-from core.btc.calendar import settled_day
-from infra.db.store import DataStore
-
+from app.config.settings import settings
+from app.crowd.config import DEFAULT_POPULATION_ID
+from app.evaluation.track_record import DIRECTION_THRESHOLD_PCT
+from app.infra.db.store import DataStore
+from app.market.calendar import settled_day
 
 DEFAULT_RECENT_WINDOW_DAYS = 90
 DEFAULT_FULL_WINDOW_DAYS = 365
@@ -97,7 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     newspaper_parser = subparsers.add_parser(
         "newspaper",
-        help="Fetch or create the day's multi-source newspaper (plan 014). "
+        help="Fetch or create the day's multi-source newspaper. "
         "Creating spends ~$0.06-0.10 (6 searches + 2 mini calls); reading is $0.",
     )
     newspaper_parser.add_argument("--symbol", default=settings.default_symbol)
@@ -167,7 +170,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     crowd_parser = subparsers.add_parser(
         "crowd",
-        help="Run the ledgered crowd for one day or a replay range (plan 015 / 019). "
+        help="Run the ledgered crowd for one day or a replay range. "
              "Papers are never created here: past days replay the paper stored on that day.",
     )
     crowd_parser.add_argument("--symbol", default=settings.default_symbol)
@@ -203,11 +206,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sync_parser = subparsers.add_parser(
         "personas-sync",
-        help="Upsert a population's home folders into the personas table (plan 019 stage 1). "
+        help="Upsert a population's home folders into the personas table. "
         "Dry run unless --apply.",
     )
     sync_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
-    sync_parser.add_argument("--symbol", default=settings.default_symbol)
     sync_parser.add_argument("--apply", action="store_true", help="write the new and changed rows")
 
     show_parser = subparsers.add_parser(
@@ -226,6 +228,19 @@ def build_parser() -> argparse.ArgumentParser:
     onboard_parser.add_argument("--code", default=None, help="one persona code; default: every home without a card")
     onboard_parser.add_argument("--overwrite", action="store_true", help="redraft even where a card exists")
 
+    assets_parser = subparsers.add_parser(
+        "assets-register",
+        help="Add a coin to the asset registry: writes one row into app/market/assets.py for review.",
+    )
+    assets_parser.add_argument("--symbol", required=True, help="Binance style, e.g. ARBUSDT")
+    assets_parser.add_argument("--name", default=None, help="Full name; looked up on CoinGecko when omitted")
+    assets_parser.add_argument("--coingecko-id", default=None, help="Looked up on CoinGecko when omitted")
+    assets_parser.add_argument("--x-terms", default=None, help="X search clause (default: name OR ticker OR $TICKER)")
+    assets_parser.add_argument("--keywords", default=None, help="Comma-separated news keywords (default: name, ticker)")
+    assets_parser.add_argument("--decimals", type=int, default=4, help="Price decimals (default: %(default)s)")
+    assets_parser.add_argument("--vol", type=float, default=5.0, help="Typical daily volatility %% (default: %(default)s)")
+    assets_parser.add_argument("--yahoo-ticker", default=None, help="Only when Yahoo does not use <BASE>-USD")
+
     return parser
 
 
@@ -239,8 +254,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
-    """Fetch or create the day's multi-source newspaper (plan 014)."""
-    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
+    """Fetch or create the day's multi-source newspaper."""
+    from app.market.newspaper.daily_newspaper_chain import get_or_create_daily_newspaper
 
     store = store or DataStore()
     await store.initialize()
@@ -287,7 +302,7 @@ async def _load_bars_from_provider(
 ) -> tuple[list, str]:
     from datetime import timedelta
 
-    from infra.services.providers.factory import create_price_provider
+    from app.infra.prices.factory import create_price_provider
 
     provider = create_price_provider(provider_order)
     # A few extra calendar days so weekends/gaps still leave `days` bars.
@@ -319,7 +334,7 @@ def _fmt_metric(value: float | None, digits: int = 4) -> str:
 
 async def handle_metrics_command(args: argparse.Namespace) -> None:
     """Stylized-facts statistics for one symbol. Zero LLM calls, zero cost."""
-    from core.analytics import (
+    from app.market.analytics import (
         compute_stylized_facts,
         latest_rsi,
         stylized_facts_distance,
@@ -413,8 +428,8 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
     """Track record of stored simulation runs. Reads the DB only — zero cost."""
     from datetime import timedelta
 
-    from ai.evaluation.track_record import evaluate_track_record
-    from core.domain.evaluation import MIN_CREDIBLE_SAMPLE
+    from app.evaluation.models import MIN_CREDIBLE_SAMPLE
+    from app.evaluation.track_record import evaluate_track_record
 
     store = DataStore()
     await store.initialize()
@@ -518,10 +533,10 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
 
 
 async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
-    """Run the ledgered crowd (plan 015) for one day or a replay range."""
+    """Run the ledgered crowd for one day or a replay range."""
     from datetime import timedelta
 
-    from ai.btc.chain import run_crowd_day
+    from app.crowd.chain import run_crowd_day
 
     store = store or DataStore()
     await store.initialize()
@@ -603,7 +618,7 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
     _sep()
     print(f"  Close {market.get('close')}   24h {market.get('price_change_24h_pct')}%   7d {market.get('price_change_7d_pct')}%   "
           f"RSI {market.get('rsi')}   vol {market.get('volatility')}% ({market.get('vol_regime')})")
-    print(f"  Sentiment overall {sentiment.get('overall')}  trader {sentiment.get('trader')}  bitcoin {sentiment.get('bitcoin')}  "
+    print(f"  Sentiment overall {sentiment.get('overall')}  trader {sentiment.get('trader')}  asset {sentiment.get('asset')}  "
           f"fed {sentiment.get('fed')}  politics {sentiment.get('politics')}")
     print(f"  Paper sections: {', '.join(run.payload.get('newspaper_sections_present') or []) or 'none'}")
     _sep("-")
@@ -612,7 +627,7 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
     print(f"  Heads buy/sell/hold {run.heads_buy}/{run.heads_sell}/{run.heads_hold}   herding heads {run.headcount_herding}  capital {run.capital_herding}   "
           f"crowd equity ${run.crowd_equity_usd:,.0f}")
     mm = run.market_maker
-    print(f"  Market-maker book: inventory {mm.inventory_btc:+.4f} BTC   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
+    print(f"  Market-maker book: inventory {mm.inventory_units:+.4f} units   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
     print(f"  Payoff matrix (trap side: {run.trap_side}):")
     for f in run.forced_flows:
         print(f"    {f.shock_pct:+.0f}%  forced sell ${f.forced_sell_usd:>12,.0f} ({f.n_forced_sellers:2} people)   forced buy ${f.forced_buy_usd:>12,.0f} ({f.n_forced_buyers:2} people)")
@@ -650,7 +665,7 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
 
 async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
     """Score the stored crowd runs. Reads the DB only - zero cost."""
-    from ai.evaluation.crowd_record import evaluate_crowd
+    from app.evaluation.crowd_record import evaluate_crowd
 
     store = DataStore()
     await store.initialize()
@@ -699,12 +714,12 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
 
 
 async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
-    """Folders -> personas table (plan 019 stage 1). Reports new / changed / unchanged."""
-    from ai.btc.population import sync_population
+    """Folders -> personas table. Reports new / changed / unchanged."""
+    from app.crowd.population import sync_population
 
     store = store or DataStore()
     await store.initialize()
-    report = await sync_population(store, args.population, args.symbol, apply=args.apply)
+    report = await sync_population(store, args.population, apply=args.apply)
     _sep()
     print(f"  PERSONAS SYNC  {report.summary()}")
     _sep("-")
@@ -719,7 +734,7 @@ async def handle_personas_sync_command(args: argparse.Namespace, store: DataStor
 
 async def handle_personas_show_command(args: argparse.Namespace) -> int:
     """One person: the folder in full, then their newest stored days. Reads only."""
-    from ai.btc.population import load_home, spec_to_yaml
+    from app.crowd.population import load_home, spec_to_yaml
 
     try:
         home = load_home(args.population, args.code)
@@ -752,19 +767,16 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
 
 async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
     """Draft cards for homes without one. Writes the folder; a person reviews it."""
-    from ai.config.ai_settings import AI_SETTINGS
-    from ai.society.stack import build_onboard_prompt
-    from ai.btc.population import (
+    from app.config.ai_settings import AI_SETTINGS
+    from app.crowd.population import (
         load_archetype_base,
         load_home,
         load_subtype,
         write_home,
     )
-    from ai.society.population import (
-        PERSONAS_ROOT,
-        list_codes,
-    )
-    from ai.society.onboard_service import PersonaOnboardService
+    from app.people.homes import PERSONAS_ROOT, list_codes
+    from app.people.onboard_service import PersonaOnboardService
+    from app.people.stack import build_onboard_prompt
 
     codes = [args.code] if args.code else list_codes(args.population)
     service = PersonaOnboardService(AI_SETTINGS.PERSONA_ONBOARD_CONFIG)
@@ -791,6 +803,30 @@ async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+async def handle_assets_register_command(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    import app.market.assets as registry
+    from app.infra.services.coingecko_service import search_coin
+
+    symbol = args.symbol.strip().upper()
+    base = symbol.removesuffix("USDT").removesuffix("USDC").removesuffix("USD")
+    name, coin_id = args.name, args.coingecko_id
+    if name is None or coin_id is None:
+        match = await search_coin(base)
+        if match is None:
+            print(f"CoinGecko knows no coin with the ticker {base}. Pass --name and --coingecko-id.")
+            return 1
+        name, coin_id = name or match.name, coin_id or match.coingecko_id
+    x_terms = args.x_terms or f"{name.lower()} OR ${base}"
+    keywords = [k.strip() for k in args.keywords.split(",")] if args.keywords else [name, base]
+    asset = registry.make_asset(symbol, name, coin_id, x_terms, keywords, args.decimals, args.vol, args.yahoo_ticker)
+    path = Path(registry.__file__)
+    path.write_text(registry.insert_row(path.read_text(encoding="utf-8"), asset), encoding="utf-8")
+    print(f"Registered {symbol} ({name}, CoinGecko id {coin_id}) in {path.name}. Review the row and commit it.")
+    return 0
+
+
 async def main_async(argv: Sequence[str] | None = None):
     import os
     import sys as _sys
@@ -809,7 +845,7 @@ async def main_async(argv: Sequence[str] | None = None):
     print("Tracing:", os.getenv("LANGSMITH_TRACING"))
     print("Endpoint:", os.getenv("LANGSMITH_ENDPOINT"))
     print("API key exists:", bool(os.getenv("LANGSMITH_API_KEY")))
-    
+
     args = parse_args(argv)
     if args.command == "newspaper":
         return await handle_newspaper_command(args)
@@ -829,6 +865,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_personas_show_command(args)
     if args.command == "personas-onboard":
         return await handle_personas_onboard_command(args)
+    if args.command == "assets-register":
+        return await handle_assets_register_command(args)
     raise SystemExit(f"unknown command: {args.command}")
 
 

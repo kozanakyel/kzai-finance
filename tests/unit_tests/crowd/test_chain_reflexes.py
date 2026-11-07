@@ -1,7 +1,7 @@
-"""The chain runs reflexes and deposits before anyone is asked (plan 019 stage 2) — free tier.
+"""The chain runs reflexes and deposits before anyone is asked — free tier.
 
 Same in-memory store and rule-following fake agents as ``test_chain_audit.py``; nothing
-is billed. The population is ``btc-v2`` from the home folders, so the two DCA savers,
+is billed. The population is ``crowd-v2`` from the home folders, so the two DCA savers,
 the treasury and everyone with a stop are real people with real yaml numbers.
 """
 from __future__ import annotations
@@ -10,11 +10,11 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.config import DEFAULT_POPULATION_ID
-from core.btc import deposit_for, income_from_traits
-from core.btc.models import OrderSide
-from core.domain.entities import DailyPrice, DailySentiment
+import app.crowd.chain as chain
+from app.crowd.config import DEFAULT_POPULATION_ID
+from app.finance.income import deposit_for, income_from_traits
+from app.finance.models import OrderSide
+from app.market.models import DailyPrice, DailySentiment
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 
 SYM = "BTCUSDT"
@@ -71,7 +71,7 @@ class _Store:
     async def upsert_crowd_run_audit(self, audit):
         self.audits.append(audit)
 
-    # Plan 019 stage 4: the tool snapshot reads a person's history and stored searches.
+    # The tool snapshot reads a person's history and stored searches.
     async def fetch_population_days(self, population_id, symbol):
         return [d for _, days in self.runs for d in days]
 
@@ -81,14 +81,14 @@ class _Store:
     async def fetch_persona_tool_calls(self, population_id, symbol, day):
         return [c for c in getattr(self, "tool_calls", []) if c.simulation_date == day]
 
-    # Plan 019 stage 5: the words of the day, read back as tomorrow's feed.
+    # The words of the day, read back as tomorrow's feed.
     async def append_persona_messages(self, messages):
         self.messages = getattr(self, "messages", []) + list(messages)
 
     async def fetch_persona_messages(self, population_id, symbol, start, end):
         return [m for m in getattr(self, "messages", []) if start <= m.simulation_date <= end]
 
-    # Plan 019 stage 6: Sunday beliefs, the newest reflection date per person is current.
+    # Sunday beliefs, the newest reflection date per person is current.
     async def append_persona_beliefs(self, beliefs):
         self.beliefs = getattr(self, "beliefs", []) + list(beliefs)
 
@@ -109,10 +109,10 @@ class _Store:
 async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2", narrate=False)
     assert record is not None and record.n_personas == 38
     assert all(p.subtype and p.home_path for p in store.personas)
-    assert DEFAULT_POPULATION_ID == "btc-v2"
+    assert DEFAULT_POPULATION_ID == "crowd-v2"
 
 
 async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatch) -> None:
@@ -126,7 +126,7 @@ async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatc
 
     monkeypatch.setattr(chain, "PersonaAgent", _Counting)
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     scheduled = [d for d in days if d.decision.order_source == "schedule"]
     codes = {d.persona_code for d in scheduled}
@@ -147,7 +147,7 @@ async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatc
 async def test_friday_deposits_land_before_the_order_and_are_never_flow(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(FRIDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     by_code = {p.persona_code: p for p in store.personas}
     expected = sum(deposit_for(income_from_traits(p.traits), FRIDAY) for p in store.personas)
@@ -168,7 +168,7 @@ async def test_equity_sums_hold_across_a_deposit_day_and_a_reflex_day(monkeypatc
     + what the orders moved in value terms (fees out), on the day's close."""
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(FRIDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     before = sum(d.state_before.equity_usd for d in days)   # includes today's deposits
     fees = sum(d.order.fee_usd for d in days)
@@ -178,10 +178,10 @@ async def test_equity_sums_hold_across_a_deposit_day_and_a_reflex_day(monkeypatc
 
 
 async def test_v1_population_is_untouched_by_stage_two(monkeypatch) -> None:
-    """btc-v1 has no reflexes, no schedules and no income: every order is still a decision."""
+    """crowd-v1 has no reflexes, no schedules and no income: every order is still a decision."""
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="btc-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v1", narrate=False)
     _, days = store.runs[0]
     assert record.n_reflex_orders == 0 and record.deposits_usd == 0.0 and record.payload["reflex_fills"] == []
     assert all(d.decision.order_source == "decision" and d.deposit_usd == 0.0 for d in days)

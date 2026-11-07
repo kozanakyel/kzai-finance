@@ -6,8 +6,6 @@ credit exhausted / rate limited / network) without running the real pipeline.
 Every probe is deliberately the cheapest request the provider offers:
   - LLMs   : smallest model, ~1 token prompt, tiny max_tokens
   - Tavily : search_depth="basic", max_results=1  (1 credit)
-  - BrightData : one request against example.com (a few KB)
-  - OpenAI vector store : list-only (no storage, no query cost)
 
 Run:
     venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost
@@ -15,7 +13,6 @@ Run:
     # single provider
     venv/Scripts/python.exe -m pytest tests/agent_tests/test_paid_api_health.py --run-cost -k anthropic
 
-    # include the slow/expensive BrightData YouTube dataset probe
     HEALTH_CHECK_YOUTUBE=1 venv/Scripts/python.exe -m pytest ... --run-cost
 
 Statuses printed in the summary table:
@@ -34,11 +31,10 @@ import os
 import time
 from dataclasses import dataclass, field
 
-
 import pytest
 
-from core.config.settings import settings
-from core.llm.enums import (
+from app.config.settings import settings
+from app.infra.llm.enums import (
     ClaudeModelEnums,
     OpenAIModelEnums,
     PerplexityModelEnums,
@@ -147,7 +143,7 @@ _REPORTS: list[ProbeReport] = []
 
 
 async def _probe_openai() -> str:
-    from infra.llm.openai_service import OpenAIService
+    from app.infra.llm.openai_service import OpenAIService
 
     service = OpenAIService(default_model=OpenAIModelEnums.GPT_5_NANO_ALIAS.value)
     try:
@@ -162,19 +158,8 @@ async def _probe_openai() -> str:
         await _safe_close_service_clients(service)
 
 
-async def _probe_openai_vector_store() -> str:
-    from infra.llm.openai_vector_store_service import OpenAIVectorStoreService
-
-    service = OpenAIVectorStoreService()
-    try:
-        stores = await service.list_vector_stores(limit=1)
-        return f"list_vector_stores ok, visible={len(stores)}"
-    finally:
-        await _safe_close_service_clients(service)
-
-
 async def _probe_perplexity() -> str:
-    from infra.llm.perplexity_service import PerplexityService
+    from app.infra.llm.perplexity_service import PerplexityService
 
     service = PerplexityService()
     try:
@@ -190,7 +175,7 @@ async def _probe_perplexity() -> str:
 
 
 async def _probe_anthropic() -> str:
-    from infra.llm.anthropic_service import AnthropicService
+    from app.infra.llm.anthropic_service import AnthropicService
 
     service = AnthropicService()
     try:
@@ -209,7 +194,7 @@ async def _probe_anthropic() -> str:
 
 
 async def _probe_xai() -> str:
-    from infra.llm.xai_service import XAIService
+    from app.infra.llm.xai_service import XAIService
 
     service = XAIService()
     try:
@@ -225,7 +210,7 @@ async def _probe_xai() -> str:
 
 
 async def _probe_tavily() -> str:
-    from infra.services.tavily_service import TavilyService
+    from app.infra.services.tavily_service import TavilyService
 
     service = TavilyService()
     try:
@@ -241,35 +226,6 @@ async def _probe_tavily() -> str:
         return f"depth=basic max_results=1 hits={len(results)}"
     finally:
         await _safe_close_service_clients(service)
-
-
-async def _probe_brightdata_unlocker() -> str:
-    from infra.services.brightdata_service import BrightDataWebUnlockerClient
-
-    client = BrightDataWebUnlockerClient()
-    payload = await client.fetch("https://example.com")
-    body = str(payload.get("body", ""))
-    return f"zone={client.zone or '<unset>'} status={payload.get('status_code')} body_chars={len(body)}"
-
-
-async def _probe_brightdata_serp() -> str:
-    from infra.services.brightdata_service import BrightDataSerpClient
-
-    client = BrightDataSerpClient()
-    payload = await client.search("bitcoin")
-    body = str(payload.get("body", ""))
-    return f"zone={client.zone or '<unset>'} status={payload.get('status_code')} body_chars={len(body)}"
-
-
-async def _probe_brightdata_youtube() -> str:
-    from infra.services.brightdata_youtube_service import BrightDataYouTubeService
-
-    service = BrightDataYouTubeService()
-    result = await service.get_transcript(
-        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        language="English",
-    )
-    return f"has_transcript={getattr(result, 'has_transcript', None)}"
 
 
 # ── Probe registry ────────────────────────────────────────────────────────────
@@ -290,8 +246,6 @@ class Probe:
 PROBES: list[Probe] = [
     Probe("openai", "OPENAI_API_KEY", settings.openai_api_key, _probe_openai,
           "gpt-5-nano, 16 max tokens"),
-    Probe("openai_vector_store", "OPENAI_API_KEY", settings.openai_api_key,
-          _probe_openai_vector_store, "list only, no storage cost"),
     Probe("perplexity", "PERPLEXITY_API_KEY", settings.perplexity_api_key,
           _probe_perplexity, "sonar, 16 max tokens"),
     Probe("anthropic", "ANTHROPIC_API_KEY", settings.anthropic_api_key, _probe_anthropic,
@@ -300,18 +254,6 @@ PROBES: list[Probe] = [
           "grok-4-1-fast-non-reasoning, 16 max tokens"),
     Probe("tavily", "TAVILY_API_KEY", settings.tavily_api_key, _probe_tavily,
           "1 search credit"),
-    Probe("brightdata_unlocker", "WEB_UNLOCKER_BRIGHTDATA_API_KEY",
-          settings.web_unlocker_brightdata_api_key, _probe_brightdata_unlocker,
-          "example.com, ~1 KB",
-          extra_required={"BRIGHTDATA_ZONE": settings.brightdata_zone}),
-    Probe("brightdata_serp", "WEB_UNLOCKER_BRIGHTDATA_API_KEY",
-          settings.web_unlocker_brightdata_api_key, _probe_brightdata_serp,
-          "one Google SERP",
-          extra_required={"BRIGHTDATA_SERP_ZONE": settings.brightdata_serp_zone}),
-    Probe("brightdata_youtube", "WEB_UNLOCKER_BRIGHTDATA_API_KEY",
-          settings.web_unlocker_brightdata_api_key, _probe_brightdata_youtube,
-          "SLOW + pricey dataset scrape", opt_in_env="HEALTH_CHECK_YOUTUBE",
-          timeout_s=300.0),
 ]
 
 

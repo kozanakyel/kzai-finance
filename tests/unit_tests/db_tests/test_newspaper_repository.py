@@ -1,4 +1,4 @@
-"""Integration tests for NewspaperRepository against real Supabase (plan 014).
+"""Integration tests for NewspaperRepository against real Supabase.
 
 No mocks (project rule). Each test uses a throwaway `T…USDT` symbol and cleans up
 in `finally`. The behavior that distinguishes this table from the run logs is
@@ -13,10 +13,10 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from core.domain.entities import DailyNewspaper
-from core.exceptions.errors import NotFoundError
-from infra.db.models import DailyNewspaperORM
-from infra.db.uow import SqlAlchemyUnitOfWork
+from app.infra.db.models import DailyNewspaperORM
+from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.market.models import DailyNewspaper
+from app.shared.errors import NotFoundError
 
 
 def _symbol() -> str:

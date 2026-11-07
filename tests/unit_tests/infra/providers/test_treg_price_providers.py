@@ -14,16 +14,21 @@ from pathlib import Path
 import httpx
 import pytest
 
-from core.config.settings import settings
-from core.exceptions.errors import ExternalAPIError
-from core.interfaces.financial_data_provider import OHLCVBar
-from infra.services.providers.factory import create_price_provider
-from infra.services.providers.fallback_provider import FallbackDataProvider
-from infra.services.providers.treg_prices import clean_bars, split_symbol, spot_check_close, to_naive_utc
-from infra.services.providers.treg_tiingo_provider import TregTiingoCryptoProvider
-from infra.services.providers.treg_twelvedata_provider import TregTwelveDataProvider
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
-from infra.services.treg_service import TregService
+from app.config.settings import settings
+from app.infra.prices.factory import create_price_provider
+from app.infra.prices.fallback_provider import FallbackDataProvider
+from app.infra.prices.treg_prices import (
+    clean_bars,
+    split_symbol,
+    spot_check_close,
+    to_naive_utc,
+)
+from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
+from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
+from app.infra.prices.yfinance_provider import YFinanceDataProvider
+from app.infra.services.treg_service import TregService
+from app.market.prices.provider import OHLCVBar
+from app.shared.errors import ExternalAPIError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "treg"
 START, END = datetime(2026, 11, 1), datetime(2026, 11, 7)

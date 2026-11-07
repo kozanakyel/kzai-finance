@@ -1,12 +1,12 @@
-"""Population builder (plan 015) — free tier."""
+"""Population builder — free tier."""
 from __future__ import annotations
 
 from collections import Counter
 
 import pytest
 
-from ai.btc.config import (
-    ARCHETYPE_SPECS,
+from app.crowd.config import (
+    ARCHETYPE_LIMITS,
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_SIZE,
     MODEL_POOL_ORDER,
@@ -15,10 +15,10 @@ from ai.btc.config import (
     cohort_capital,
     head_counts,
 )
-from ai.btc.profiles import DEFAULT_PERSONALITY_PROFILES
-from ai.btc.checklist_prompts import PERSONA_SYSTEM_PROMPTS
-from ai.btc.population_builder import build_population, trigger_traits_for
-from core.btc import initial_state
+from app.crowd.population_builder import build_population, trigger_traits_for
+from app.crowd.wallets import initial_state
+from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
+from app.people.profiles import DEFAULT_PERSONALITY_PROFILES
 
 
 def test_head_counts_follow_population_share_and_sum_exactly() -> None:
@@ -31,8 +31,8 @@ def test_head_counts_follow_population_share_and_sum_exactly() -> None:
 
 
 def test_population_is_deterministic_and_money_matches_capital_share() -> None:
-    a = build_population("btc-test", "BTCUSDT", seed=7)
-    b = build_population("btc-test", "BTCUSDT", seed=7)
+    a = build_population("crowd-test", seed=7)
+    b = build_population("crowd-test", seed=7)
     assert [p.model_dump(exclude={"created_at"}) for p in a] == [p.model_dump(exclude={"created_at"}) for p in b]
     assert len(a) == DEFAULT_POPULATION_SIZE
     money = cohort_capital()
@@ -45,7 +45,7 @@ def test_population_is_deterministic_and_money_matches_capital_share() -> None:
 
 
 def test_every_cohort_spans_two_models_and_the_whale_is_on_the_first() -> None:
-    pop = build_population("btc-test", "BTCUSDT")
+    pop = build_population("crowd-test")
     models_by_arch: dict[str, set[str]] = {}
     for p in pop:
         models_by_arch.setdefault(p.archetype, set()).add(p.model_key)
@@ -59,19 +59,19 @@ def test_every_cohort_spans_two_models_and_the_whale_is_on_the_first() -> None:
 
 
 def test_codes_are_unique_and_prompts_and_specs_cover_every_archetype() -> None:
-    pop = build_population("btc-test", "BTCUSDT")
+    pop = build_population("crowd-test")
     codes = [p.persona_code for p in pop]
     assert len(codes) == len(set(codes))
     for p in pop:
         assert p.archetype in PERSONA_SYSTEM_PROMPTS
-        assert p.archetype in ARCHETYPE_SPECS
+        assert p.archetype in ARCHETYPE_LIMITS
         assert p.reads, p.persona_code
         assert set(p.reads.values()) <= {"full", "headlines"}
         assert "loss_tolerance_pct" in p.traits and "backstory" in p.traits
 
 
 def test_reading_depth_varies_inside_a_cohort() -> None:
-    pop = build_population("btc-test", "BTCUSDT")
+    pop = build_population("crowd-test")
     fomo = [p for p in pop if p.archetype == "fomo_trader"]
     depths = {p.reads.get("market_analysis") for p in fomo}
     # nine FOMO traders at p(full)=0.4 — both depths appear with overwhelming probability
@@ -79,14 +79,14 @@ def test_reading_depth_varies_inside_a_cohort() -> None:
 
 
 def test_fomo_traders_draw_their_own_trigger_thresholds() -> None:
-    pop = build_population("btc-test", "BTCUSDT")
+    pop = build_population("crowd-test")
     template = ARCHETYPE_TEMPLATES["fomo_trader"]
     fomo = [p for p in pop if p.archetype == "fomo_trader"]
     for p in fomo:
         for key, (lo, hi) in template.trigger_traits.items():
             assert lo <= p.traits[key] <= hi, (p.persona_code, key)
         # the backfill helper reproduces exactly what a fresh build mints
-        assert trigger_traits_for(template, "btc-test", p.persona_code).items() <= p.traits.items()
+        assert trigger_traits_for(template, "crowd-test", p.persona_code).items() <= p.traits.items()
     for key in template.trigger_traits:
         assert len({p.traits[key] for p in fomo}) > 1, key
     others = [p for p in pop if p.archetype != "fomo_trader"]
@@ -94,10 +94,10 @@ def test_fomo_traders_draw_their_own_trigger_thresholds() -> None:
 
 
 def test_thresholds_do_not_shift_the_rest_of_the_population(monkeypatch) -> None:
-    with_thresholds = build_population("btc-test", "BTCUSDT")
+    with_thresholds = build_population("crowd-test")
     template = ARCHETYPE_TEMPLATES["fomo_trader"]
     monkeypatch.setitem(ARCHETYPE_TEMPLATES, "fomo_trader", template.model_copy(update={"trigger_traits": {}}))
-    without = build_population("btc-test", "BTCUSDT")
+    without = build_population("crowd-test")
 
     def strip(p):
         d = p.model_dump(exclude={"created_at"})
@@ -108,9 +108,9 @@ def test_thresholds_do_not_shift_the_rest_of_the_population(monkeypatch) -> None
 
 
 def test_payload_carries_own_thresholds_only_for_people_who_have_them() -> None:
-    from ai.btc.chain import build_persona_payload
+    from app.crowd.inputs import build_persona_payload
 
-    pop = build_population("btc-test", "BTCUSDT")
+    pop = build_population("crowd-test")
     fomo = next(p for p in pop if p.archetype == "fomo_trader")
     meth = next(p for p in pop if p.archetype == "methodical_investor")
     me = build_persona_payload(fomo, initial_state(fomo, 80_000.0), {}, {}, None, None)["me"]

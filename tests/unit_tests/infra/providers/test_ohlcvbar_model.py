@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
-from core.interfaces.financial_data_provider import OHLCVBar
+from app.market.prices.provider import OHLCVBar
 
 
 def _bar(**overrides) -> OHLCVBar:

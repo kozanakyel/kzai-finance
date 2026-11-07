@@ -6,11 +6,10 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from core.domain.entities import DailyPrice, DailySentiment
-from core.exceptions.errors import NotFoundError
-from infra.db.models import PriceORM, SentimentORM
-from infra.db.uow import SqlAlchemyUnitOfWork
-
+from app.infra.db.models import PriceORM, SentimentORM
+from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.market.models import DailyPrice, DailySentiment
+from app.shared.errors import NotFoundError
 
 # ---------------------------------------------------------------------------
 # UoW round trips on synthetic rows (no network, no model; the `news` table
@@ -25,7 +24,7 @@ def _price(day: date, close: float) -> DailyPrice:
 
 def _sentiment(day: date, overall: float) -> DailySentiment:
     return DailySentiment(date=day, politics_sentiment=0.1, fed_sentiment=-0.2, trader_sentiment=0.3,
-                          bitcoin_sentiment=0.4, overall_sentiment=overall, raw_news="paper", explanation="why")
+                          asset_sentiment=0.4, overall_sentiment=overall, raw_news="paper", explanation="why")
 
 
 async def _delete_symbol(*symbols: str) -> None:
@@ -95,16 +94,6 @@ async def test_uow_commits_on_success_and_rolls_back_on_failure():
 # ---------------------------------------------------------------------------
 # New per-repo fixture tests (use db_session — skips gracefully if DB absent)
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_uow_has_vectors_attribute():
-    """Verify UoW exposes vectors repository after __aenter__."""
-    from infra.db.vector_repository import VectorStoreRepository
-
-    async with SqlAlchemyUnitOfWork() as uow:
-        assert uow.vectors is not None
-        assert isinstance(uow.vectors, VectorStoreRepository)
 
 
 @pytest.mark.asyncio

@@ -5,7 +5,7 @@
 # tests (`pytest --run-db`) and `alembic upgrade head` run against a throw-away local
 # PostgreSQL 16 + pgvector on port 5433. Production reads go through the Supabase MCP /
 # Management API and production migrations through scripts/alembic_via_https.py.
-# See AGENTS.md, Cloud Sessions.
+#
 #
 # Idempotent. The environment setup script may already have installed pgvector and run
 # initdb (that disk state is cached); this hook only has to start the server, which a
