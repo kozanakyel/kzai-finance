@@ -8,9 +8,10 @@
  *
  * `/api/*` is a read-only proxy to the record API: the browser calls
  * same-origin `/api/...`, this script adds the bearer key server-side, so the
- * key never reaches the client bundle. Only the nine
- * endpoints the site reads are allowed through — anything else is a 404, so
- * the Worker can never become an open relay. Request headers are never logged.
+ * key never reaches the client bundle. Only the paths the pages read are
+ * allowed through — anything else is a 404, so the Worker can never become an
+ * open relay. Cache misses are rate limited per visitor, so nobody can run the
+ * API or its database from here. Request headers are never logged.
  *
  * KZAI_API_KEY is a secret (`wrangler secret put KZAI_API_KEY` or the
  * dashboard); KZAI_API_BASE is a plain var in wrangler.jsonc.
@@ -20,37 +21,60 @@ type Env = {
   ASSETS: { fetch(request: Request): Promise<Response> }
   KZAI_API_KEY?: string
   KZAI_API_BASE?: string
+  API_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
 
 type Ctx = { waitUntil(promise: Promise<unknown>): void }
 
-// The public site shows Bitcoin only. Other coins exist behind the API key.
+// The public site shows Bitcoin only, and only what its pages read. Other coins
+// and the rest of the API exist behind the API key.
 const ALLOWED: RegExp[] = [
-  /^\/health$/,
   /^\/crowd\/latest\/BTCUSDT$/,
   /^\/crowd\/days\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
   /^\/crowd\/record\/BTCUSDT$/,
   /^\/crowd\/people\/BTCUSDT$/,
-  /^\/crowd\/messages\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
-  /^\/crowd\/beliefs\/BTCUSDT$/,
   /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
 ]
 
-// `population` selects crowd-v1 / crowd-v2 (the server picks the newest with
-// runs when it is absent); `start` / `end` bound /crowd/beliefs.
-const ALLOWED_QUERY = new Set(['population', 'start', 'end'])
+// The crowds a page can pin (the server picks the newest with runs when none
+// is asked for). No other query reaches the API or the cache key.
+const POPULATIONS = new Set(['crowd-v1', 'crowd-v2'])
+
+// A day before the project began or after tomorrow cannot exist.
+const FIRST_DAY_MS = Date.UTC(2026, 0, 1)
+const ONE_DAY_MS = 86_400_000
 
 // The data changes once a day; one upstream call per five minutes per path
 // serves every visitor from Cloudflare's cache.
 const EDGE_TTL_SECONDS = 300
 const BROWSER_TTL_SECONDS = 60
+// A missing row stays missing for a while: repeats never reach the API.
+const MISS_TTL_SECONDS = 60
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
   })
+}
+
+function possibleDay(path: string): boolean {
+  const day = path.match(/\d{4}-\d{2}-\d{2}$/)
+  if (!day) return true
+  const ms = Date.parse(`${day[0]}T00:00:00Z`)
+  return ms >= FIRST_DAY_MS && ms <= Date.now() + ONE_DAY_MS
+}
+
+/** A limiter that fails must never take the site down with it. */
+async function withinLimit(req: Request, env: Env): Promise<boolean> {
+  if (!env.API_LIMITER) return true
+  try {
+    const key = req.headers.get('cf-connecting-ip') ?? 'unknown'
+    return (await env.API_LIMITER.limit({ key })).success
+  } catch {
+    return true
+  }
 }
 
 async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
@@ -60,8 +84,12 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
 
   const url = new URL(req.url)
   const path = url.pathname.replace(/^\/api/, '') || '/'
-  if (!ALLOWED.some((re) => re.test(path))) {
-    return json({ detail: `no such endpoint: ${path}` }, 404)
+  if (!ALLOWED.some((re) => re.test(path)) || !possibleDay(path)) {
+    return json({ detail: 'not found' }, 404)
+  }
+  const population = url.searchParams.get('population')
+  if (population !== null && !POPULATIONS.has(population)) {
+    return json({ detail: 'not found' }, 404)
   }
 
   const key = env.KZAI_API_KEY
@@ -70,14 +98,11 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   }
   const base = (env.KZAI_API_BASE ?? 'https://api.kzai.org').replace(/\/$/, '')
 
-  // Only allow-listed query parameters reach the API or the cache key.
   const upstream = new URL(base + path)
   const cacheUrl = new URL(url.origin + '/api' + path)
-  for (const [k, v] of url.searchParams) {
-    if (ALLOWED_QUERY.has(k)) {
-      upstream.searchParams.set(k, v)
-      cacheUrl.searchParams.set(k, v)
-    }
+  if (population !== null) {
+    upstream.searchParams.set('population', population)
+    cacheUrl.searchParams.set('population', population)
   }
 
   // The Cache API is a no-op on *.workers.dev and works on kzai.org.
@@ -86,8 +111,13 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   const hit = await cache.match(cacheKey)
   if (hit) {
     const headers = new Headers(hit.headers)
-    headers.set('Cache-Control', `public, max-age=${BROWSER_TTL_SECONDS}`)
+    headers.set('Cache-Control', hit.ok ? `public, max-age=${BROWSER_TTL_SECONDS}` : 'no-store')
+    headers.set('X-Content-Type-Options', 'nosniff')
     return new Response(hit.body, { status: hit.status, headers })
+  }
+
+  if (!(await withinLimit(req, env))) {
+    return json({ detail: 'too many requests, try again in a minute' }, 429)
   }
 
   let res: Response
@@ -107,9 +137,20 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   // Upstream status and body pass through verbatim so a 404's `detail`
   // reaches the page.
   if (!res.ok) {
+    if (res.status === 404) {
+      ctx.waitUntil(
+        cache.put(
+          cacheKey,
+          new Response(body, {
+            status: 404,
+            headers: { 'Content-Type': contentType, 'Cache-Control': `public, max-age=${MISS_TTL_SECONDS}` },
+          }),
+        ),
+      )
+    }
     return new Response(body, {
       status: res.status,
-      headers: { 'Content-Type': contentType, 'Cache-Control': 'no-store' },
+      headers: { 'Content-Type': contentType, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
     })
   }
 
@@ -124,7 +165,7 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   )
   return new Response(body, {
     status: res.status,
-    headers: { 'Content-Type': contentType, 'Cache-Control': `public, max-age=${BROWSER_TTL_SECONDS}` },
+    headers: { 'Content-Type': contentType, 'Cache-Control': `public, max-age=${BROWSER_TTL_SECONDS}`, 'X-Content-Type-Options': 'nosniff' },
   })
 }
 

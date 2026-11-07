@@ -28,15 +28,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      // The build prerenders each static route into #root (data-route). Any
-      // other path is served this file as the SPA fallback: drop the markup
-      // made for another route so it never flashes before the app renders.
-      ;(function (root) {
-        var path = location.pathname.replace(/\/+$/, '') || '/'
-        if (root.dataset.route !== path) root.textContent = ''
-      })(document.getElementById('root'))
-    </script>
+    <script src="/route-guard.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
