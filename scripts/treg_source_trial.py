@@ -14,7 +14,7 @@ with the stored page, and the share of the stored digest's numbers that appear i
 answer.
 
 Reads the database once (read-only), closes it, then calls Treg. Writes only to --out.
-See docs/notes/2026-10-18-treg-evaluation.md.
+Measured 2026-10-18; the prices and limits live in ``infra/services/treg_service.py``.
 
     python scripts/treg_source_trial.py --start 2026-10-08 --end 2026-10-17 --out <dir>
 """

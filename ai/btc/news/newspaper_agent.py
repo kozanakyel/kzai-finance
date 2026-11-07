@@ -5,7 +5,7 @@ dispatches each query to a dedicated search tool in parallel, and aggregates
 all results into a NewspaperResult with full untruncated content.
 
 Each section is a ladder: the rungs run in order and the first usable answer wins
-(``_ladder``). Since 2026-10-18 (plan: docs/notes/2026-10-18-treg-evaluation.md) the
+(``_ladder``). Since 2026-10-18 (the Treg evaluation of that date) the
 fallback rungs after Tavily/Perplexity go through Treg (``infra/services/treg_service.py``):
 TinyFish with the section's short queries (free, our key), then Keenable, then Exa.
 

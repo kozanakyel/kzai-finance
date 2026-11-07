@@ -58,7 +58,7 @@ WHALE_SHARES = {"WHALE-01": 0.5, "WHALE-02": 0.3, "WHALE-03": 0.2}
 # btc-v2's pool: every slot of the frozen MODEL_POOL_ORDER (btc-v1 still mints from it) on
 # Claude Haiku 5.5. The groq people moved on 2026-10-08 when Groq was removed; the OpenAI
 # people followed on 2026-10-18 after the 13-day all-Haiku replay
-# (docs/notes/2026-10-08-claude-model-trial.md). The pool keeps its length, so the
+# (the Claude model trial of 2026-10-08). The pool keeps its length, so the
 # round-robin and every other draw are unchanged.
 V2_MODEL_POOL: tuple[str, ...] = tuple("anthropic:claude-haiku-5-5" for _ in MODEL_POOL_ORDER)
 

@@ -48,7 +48,7 @@ def test_concurrency_limit_default():
 
 def test_every_daily_llm_call_is_on_claude() -> None:
     """2026-10-18: the newspaper, sentiment and onboarding calls moved off OpenAI
-    (docs/notes/2026-10-18-openai-to-claude.md). The OpenAI adapter stays in the repo."""
+    after a 10-day replay scored twice. The OpenAI adapter stays in the repo."""
     from ai.config.ai_settings import AI_SETTINGS
     from infra.llm.anthropic_service import AnthropicService
 
