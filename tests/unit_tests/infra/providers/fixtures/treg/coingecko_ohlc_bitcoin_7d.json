@@ -1,0 +1,21 @@
+{
+ "request": {
+  "name": "coingecko_ohlc_bitcoin_7d",
+  "endpoint": "coingecko.coins.ohlc",
+  "method": "GET",
+  "params": {
+   "coin_id": "bitcoin",
+   "vs_currency": "usd",
+   "days": "7"
+  },
+  "body": null,
+  "status": 404,
+  "cost_usd": 0.0,
+  "served_by": null,
+  "latency_s": 0.73,
+  "error": "\"no coingecko credential in this org — coingecko.coins.ohlc is a marketplace endpoint\\n  connect one:  treg connections connect --provider coingecko\\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …\""
+ },
+ "data": {
+  "detail": "no coingecko credential in this org — coingecko.coins.ohlc is a marketplace endpoint\n  connect one:  treg connections connect --provider coingecko\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …"
+ }
+}

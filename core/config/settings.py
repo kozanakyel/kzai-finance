@@ -48,11 +48,13 @@ class Settings(BaseSettings):
     fetch_days: int = 7
     default_symbol: str = "BTCUSDT"
 
-    # Price data provider order (first that succeeds wins)
-    # Supported values: "binance", "yfinance", "ccxt", "ccxt_kraken", etc.
+    # Price data provider order (first that succeeds wins; PRICE_PROVIDER_ORDER overrides).
+    # Supported values: "yfinance", "treg_tiingo", "treg_twelvedata", "binance", "ccxt", "ccxt_kraken".
     # yfinance leads: it needs no API key, and the stylized facts it yields match
-    # Binance to ~1.7%. The one thing it cannot supply is the taker buy/sell split.
-    price_provider_order: list[str] = ["yfinance", "binance", "ccxt"]
+    # Binance to ~1.7%. The Treg rungs (plan 021) run on the one Treg token: Tiingo
+    # (OHLCV with volume), then Twelve Data (OHLC only). An empty treg_api_key drops
+    # them with one warning and Yahoo runs alone.
+    price_provider_order: list[str] = ["yfinance", "treg_tiingo", "treg_twelvedata"]
 
     # Database
     supabase_connection_string: str = Field(

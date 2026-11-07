@@ -1,0 +1,21 @@
+{
+ "request": {
+  "name": "coingecko_market_chart_bitcoin_7d",
+  "endpoint": "coingecko.coins.market-chart",
+  "method": "GET",
+  "params": {
+   "coin_id": "bitcoin",
+   "vs_currency": "usd",
+   "days": "7"
+  },
+  "body": null,
+  "status": 404,
+  "cost_usd": 0.0,
+  "served_by": null,
+  "latency_s": 1.0,
+  "error": "\"no coingecko credential in this org — coingecko.coins.market-chart is a marketplace endpoint\\n  connect one:  treg connections connect --provider coingecko\\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …\\nanother provider serves crypto.price.history:\\n  tiingo.crypto.prices  free  (callable now on treg's key)\\n  coingecko.coins.history  price unknown  (needs your ow"
+ },
+ "data": {
+  "detail": "no coingecko credential in this org — coingecko.coins.market-chart is a marketplace endpoint\n  connect one:  treg connections connect --provider coingecko\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …\nanother provider serves crypto.price.history:\n  tiingo.crypto.prices  free  (callable now on treg's key)\n  coingecko.coins.history  price unknown  (needs your own coingecko credential)"
+ }
+}

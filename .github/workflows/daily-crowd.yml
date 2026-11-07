@@ -58,7 +58,7 @@ jobs:
       LANGSMITH_PROJECT: ${{ secrets.LANGSMITH_PROJECT }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       DAILY_MAIL_TO: ${{ secrets.DAILY_MAIL_TO }}
-      PRICE_PROVIDER_ORDER: '["yfinance","ccxt"]'
+      PRICE_PROVIDER_ORDER: '["yfinance","treg_tiingo","treg_twelvedata"]'
     steps:
       - uses: actions/checkout@v4
 

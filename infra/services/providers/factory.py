@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 from core.interfaces.financial_data_provider import IFinancialDataProvider
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+TREG_PROVIDERS = ("treg_tiingo", "treg_twelvedata")
 
 
 def create_price_provider(
@@ -11,18 +16,25 @@ def create_price_provider(
 
     Args:
         provider_order: List of provider names in priority order.
-            Supported values: "binance", "yfinance", "ccxt".
+            Supported values: "yfinance", "treg_tiingo", "treg_twelvedata",
+            "binance", "ccxt" (or "ccxt_<exchange>").
             If None, reads from settings.price_provider_order.
 
     Returns:
         FallbackDataProvider wrapping the requested providers, or a single
         provider if only one name is given.
+
+    The ``treg_*`` rungs need ``settings.treg_api_key``. When it is empty they are
+    left out with one warning, so Yahoo (or whatever else is listed) runs alone.
     """
+    from core.config.settings import settings
+
     if provider_order is None:
-        from core.config.settings import settings
         provider_order = settings.price_provider_order
 
     providers: list[IFinancialDataProvider] = []
+    treg_client = None
+    treg_warned = False
     for name in provider_order:
         name_lower = name.strip().lower()
         if name_lower == "binance":
@@ -37,6 +49,24 @@ def create_price_provider(
             exchange_id = parts[1] if len(parts) > 1 else "binance"
             from infra.services.providers.ccxt_provider import CCXTDataProvider
             providers.append(CCXTDataProvider(exchange_id=exchange_id))
+        elif name_lower in TREG_PROVIDERS:
+            if not settings.treg_api_key:
+                if not treg_warned:
+                    logger.warning("price_provider_order lists %s but TREG_API_KEY is empty - "
+                                   "running without the Treg fallbacks",
+                                   ", ".join(n for n in provider_order if n.strip().lower() in TREG_PROVIDERS))
+                    treg_warned = True
+                continue
+            if treg_client is None:
+                from infra.services.providers.treg_prices import TREG_PRICE_TIMEOUT_S
+                from infra.services.treg_service import TregService
+                treg_client = TregService(timeout_s=TREG_PRICE_TIMEOUT_S)
+            if name_lower == "treg_tiingo":
+                from infra.services.providers.treg_tiingo_provider import TregTiingoCryptoProvider
+                providers.append(TregTiingoCryptoProvider(treg_client))
+            else:
+                from infra.services.providers.treg_twelvedata_provider import TregTwelveDataProvider
+                providers.append(TregTwelveDataProvider(treg_client))
         else:
             raise ValueError(f"Unknown price provider: {name!r}")
 

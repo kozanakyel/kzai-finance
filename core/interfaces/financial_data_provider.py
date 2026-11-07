@@ -93,7 +93,7 @@ class OHLCVBar(BaseModel):
     volume: float                     # base asset volume (e.g., BTC for BTC-USD)
     quote_volume: float               # quote asset volume (e.g., USD equivalent)
     num_trades: Optional[int] = None
-    provider: str                     # "binance" | "yfinance" | "ccxt"
+    provider: str                     # "yfinance" | "treg_tiingo" | "treg_twelvedata" | "binance" | "ccxt_*"
 
 
 # ── Abstract provider interface ──────────────────────────────────────────────
