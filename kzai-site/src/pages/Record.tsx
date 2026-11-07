@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { SYMBOL } from '../lib/api'
 import { LineChart } from '../components/diagrams/LineChart'
-import { MoneyStack } from '../components/diagrams/SystemFigures'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
@@ -288,15 +287,6 @@ export function Record() {
           {(data) => <RecordView data={data} />}
         </ApiBoundary>
       </Section>
-      {!requested && (
-        <Section eyebrow="How the money moves" title="From one wallet to one verdict.">
-          <Reveal>
-            <div className="panel p-5 sm:p-9">
-              <MoneyStack />
-            </div>
-          </Reveal>
-        </Section>
-      )}
     </>
   )
 }

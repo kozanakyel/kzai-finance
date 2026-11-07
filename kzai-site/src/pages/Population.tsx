@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { PersonLayers } from '../components/diagrams/SystemFigures'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
@@ -494,7 +493,7 @@ function PeopleView({ data }: { data: PeopleOut }) {
 
 export function Population() {
   usePageMeta('Population', 'Every person in the KZAI population: temperament, wallet, reflexes, reading map, friends and the words they left this week.')
-  const { requested, withPop } = usePopulation()
+  const { withPop } = usePopulation()
   const people = useApi<PeopleOut>(withPop(`/crowd/people/${SYMBOL}`))
   return (
     <>
@@ -503,15 +502,6 @@ export function Population() {
         title={people.status === 'ok' ? `${people.data.people.length} people this voyage.` : 'The people this voyage.'}
         lede="Each one keeps a diary. Every person belongs to a temperament and a sub-type within it, with a wallet, reflexes they set for themselves, a reading map, people they follow, groups they sit in and a voice of their own. What they hold today and what they said this week comes from the stored record."
       />
-      {!requested && (
-        <Section eyebrow="One person" title="Six layers and a wallet.">
-          <Reveal>
-            <div className="panel p-5 sm:p-9">
-              <PersonLayers people={people.status === 'ok' ? people.data.people : undefined} />
-            </div>
-          </Reveal>
-        </Section>
-      )}
       <Section>
         <ApiBoundary state={people} what="the people" lines={8}>
           {(data) => <PeopleView data={data} />}
