@@ -9,6 +9,7 @@ from core.domain.entities import DailyPrice
 from core.domain.repositories import IDataStore
 from core.interfaces.financial_data_provider import IFinancialDataProvider, OHLCVBar
 from infra.db.store import DataStore
+from infra.libs.tracing import get_current_run_tree
 from utils.logger import get_logger
 from utils.symbols import normalize_symbol
 
@@ -25,6 +26,8 @@ class PriceAgent:
         self.service = service
         self.store = store or DataStore()
         self._logger = get_logger("ai.btc.news.price")
+        # Which provider served the last fetch ("cache" when nothing was fetched).
+        self.last_provider: str | None = None
 
     async def fetch_and_process(
         self,
@@ -38,6 +41,7 @@ class PriceAgent:
 
         cached = await self.store.fetch_prices(normalized_symbol, start_date, end_date)
         if len(cached) == days:
+            self.last_provider = "cache"
             self._logger.info(
                 "cache_hit prices symbol=%s start=%s end=%s count=%d",
                 normalized_symbol,
@@ -68,9 +72,30 @@ class PriceAgent:
             start=start_dt,
             end=end_dt,
         )
+        self.last_provider = ohlcv_bars[-1].provider if ohlcv_bars else None
+        self._logger.info("prices_served_by provider=%s symbol=%s bars=%d",
+                          self.last_provider, normalized_symbol, len(ohlcv_bars))
+        span = get_current_run_tree()
+        if span is not None:
+            span.add_metadata({"price_provider": self.last_provider, "price_bars": len(ohlcv_bars)})
+        if self.last_provider and self.last_provider.startswith("treg_"):
+            await self._spot_check(normalized_symbol, ohlcv_bars[-1].close)
         daily_prices = self._aggregate_ohlcv_bars(ohlcv_bars, start_date, end_date)
         await self.store.upsert_prices(normalized_symbol, daily_prices)
         return await self.store.fetch_prices(normalized_symbol, start_date, end_date)
+
+    async def _spot_check(self, symbol: str, close: float) -> None:
+        """A fallback served the data: compare its last close with the live CoinGecko price.
+
+        Warns above 1% (``treg_prices.SPOT_CHECK_WARN_PCT``); never raises, never changes the bars.
+        """
+        try:
+            from infra.services.providers.treg_prices import TREG_PRICE_TIMEOUT_S, spot_check_close
+            from infra.services.treg_service import TregService
+
+            await spot_check_close(TregService(timeout_s=TREG_PRICE_TIMEOUT_S), symbol, close)
+        except Exception as exc:  # noqa: BLE001
+            self._logger.warning("price_spot_check_skipped symbol=%s error=%r", symbol, exc)
 
     @staticmethod
     def _aggregate_ohlcv_bars(

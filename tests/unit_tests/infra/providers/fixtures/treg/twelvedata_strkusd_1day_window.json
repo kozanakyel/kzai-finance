@@ -1,0 +1,72 @@
+{
+ "request": {
+  "endpoint": "twelvedata.time-series",
+  "params": {
+   "symbol": "STRK/USD",
+   "interval": "1day",
+   "start_date": "2026-11-01",
+   "end_date": "2026-11-06",
+   "timezone": "UTC",
+   "outputsize": "50"
+  },
+  "status": 200,
+  "cost_usd": 0.0,
+  "latency_s": 1.11,
+  "error": null
+ },
+ "data": {
+  "meta": {
+   "symbol": "STRK/USD",
+   "interval": "1day",
+   "currency_base": "Starknet",
+   "currency_quote": "US Dollar",
+   "exchange": "Binance",
+   "type": "Digital Currency"
+  },
+  "values": [
+   {
+    "datetime": "2026-11-06",
+    "open": "0.03932",
+    "high": "0.04186",
+    "low": "0.03919",
+    "close": "0.04083"
+   },
+   {
+    "datetime": "2026-11-05",
+    "open": "0.04257",
+    "high": "0.04468",
+    "low": "0.03844",
+    "close": "0.03931"
+   },
+   {
+    "datetime": "2026-11-04",
+    "open": "0.04227",
+    "high": "0.0449",
+    "low": "0.04101",
+    "close": "0.04257"
+   },
+   {
+    "datetime": "2026-11-03",
+    "open": "0.04104",
+    "high": "0.04519",
+    "low": "0.04002",
+    "close": "0.04227"
+   },
+   {
+    "datetime": "2026-11-02",
+    "open": "0.04277",
+    "high": "0.04391",
+    "low": "0.04032",
+    "close": "0.04102"
+   },
+   {
+    "datetime": "2026-11-01",
+    "open": "0.0442",
+    "high": "0.04445",
+    "low": "0.04236",
+    "close": "0.04278"
+   }
+  ],
+  "status": "ok"
+ }
+}

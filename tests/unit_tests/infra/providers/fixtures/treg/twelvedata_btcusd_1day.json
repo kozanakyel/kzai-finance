@@ -1,0 +1,66 @@
+{
+ "request": {
+  "name": "twelvedata_btcusd_1day",
+  "endpoint": "twelvedata.time-series",
+  "method": "GET",
+  "params": {
+   "symbol": "BTC/USD",
+   "interval": "1day",
+   "outputsize": "5"
+  },
+  "body": null,
+  "status": 200,
+  "cost_usd": 0.0,
+  "served_by": null,
+  "latency_s": 0.92,
+  "error": null
+ },
+ "data": {
+  "meta": {
+   "symbol": "BTC/USD",
+   "interval": "1day",
+   "currency_base": "Bitcoin",
+   "currency_quote": "US Dollar",
+   "exchange": "Binance",
+   "type": "Digital Currency"
+  },
+  "values": [
+   {
+    "datetime": "2026-11-07",
+    "open": "75844",
+    "high": "76249.99",
+    "low": "75790",
+    "close": "75986.69"
+   },
+   {
+    "datetime": "2026-11-06",
+    "open": "76088.01",
+    "high": "76416.24",
+    "low": "74888",
+    "close": "75844"
+   },
+   {
+    "datetime": "2026-11-05",
+    "open": "80504.01",
+    "high": "80918.01",
+    "low": "75208.42",
+    "close": "76088.01"
+   },
+   {
+    "datetime": "2026-11-04",
+    "open": "77453.85",
+    "high": "81196.01",
+    "low": "75736.38",
+    "close": "80504.01"
+   },
+   {
+    "datetime": "2026-11-03",
+    "open": "76816.01",
+    "high": "78063.3",
+    "low": "76388.88",
+    "close": "77453.86"
+   }
+  ],
+  "status": "ok"
+ }
+}

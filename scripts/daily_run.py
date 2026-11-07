@@ -194,23 +194,25 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     """Refresh the price window through ``target_date``. Never raises.
 
     The retired analysis chain used to do this; without it the crowd finds no
-    close for today and cannot run. yfinance leads (key-free), then binance,
-    then ccxt. Rows are upserted, so yesterday's partial bar is replaced by the
-    final close on the next run.
+    close for today and cannot run. yfinance leads (key-free), then the Treg
+    rungs (Tiingo, Twelve Data; PR 43). Rows are upserted, so yesterday's
+    partial bar is replaced by the final close on the next run. The serving
+    provider is logged here and on the ``prices`` span (``price_provider``).
     """
     from ai.btc.news.price_agent import PriceAgent
 
     started = time.monotonic()
+    agent = PriceAgent(store=store)
     try:
-        prices = await PriceAgent(store=store).fetch_and_process(
+        prices = await agent.fetch_and_process(
             days=PRICE_WINDOW_DAYS, symbol=symbol, end_date=target_date
         )
     except Exception as exc:  # noqa: BLE001
         logger.error("FAILED %s:prices %s: %r", symbol, target_date, exc)
         return "failed"
     have_today = any(p.date == target_date for p in prices)
-    logger.info("%s %s:prices %s in %.1fs - %d bars, today=%s", "ok" if have_today else "WARN",
-                symbol, target_date, time.monotonic() - started, len(prices), have_today)
+    logger.info("%s %s:prices %s in %.1fs - %d bars, today=%s, served_by=%s", "ok" if have_today else "WARN",
+                symbol, target_date, time.monotonic() - started, len(prices), have_today, agent.last_provider)
     return "ok" if have_today else "failed"
 
 

@@ -52,6 +52,11 @@ class FallbackDataProvider(IFinancialDataProvider):
                         symbol,
                         len(bars),
                     )
+                    if provider is not self._providers[0]:
+                        logger.warning(
+                            "price_provider_fallback_served provider=%s primary=%s symbol=%s",
+                            provider.provider_name, self._providers[0].provider_name, symbol,
+                        )
                     return bars
                 logger.warning(
                     "price_provider_empty provider=%s symbol=%s — trying next",
