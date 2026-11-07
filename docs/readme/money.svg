@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" role="img" aria-label="Money stacks from each person's wallet, reflexes, limits and ledger up to the crowd's flows, book, payoff matrix and one verdict.">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1320"/><stop offset="1" stop-color="#141b2d"/></linearGradient>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/></marker>
+</defs>
+<rect width="1000" height="660" rx="26" fill="url(#bg)"/>
+<g font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<path d="M60 542.0 L340 614.8 L340 630.8 L60 558.0 Z" fill="#19373e"/>
+<path d="M620 542.0 L340 614.8 L340 630.8 L620 558.0 Z" fill="#1b4345"/>
+<path d="M340 469.2 L620 542.0 L340 614.8 L60 542.0 Z" fill="#1f5e55" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M95 464.0 L340 527.7 L340 543.7 L95 480.0 Z" fill="#1a3d41"/>
+<path d="M585 464.0 L340 527.7 L340 543.7 L585 480.0 Z" fill="#1c4c4a"/>
+<path d="M340 400.3 L585 464.0 L340 527.7 L95 464.0 Z" fill="#216c5e" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M130 386.0 L340 440.6 L340 456.6 L130 402.0 Z" fill="#1b4345"/>
+<path d="M550 386.0 L340 440.6 L340 456.6 L550 402.0 Z" fill="#1d544f"/>
+<path d="M340 331.4 L550 386.0 L340 440.6 L130 386.0 Z" fill="#247a66" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M165 308.0 L340 353.5 L340 369.5 L165 324.0 Z" fill="#1c4948"/>
+<path d="M515 308.0 L340 353.5 L340 369.5 L515 324.0 Z" fill="#1f5c54"/>
+<path d="M340 262.5 L515 308.0 L340 353.5 L165 308.0 Z" fill="#26886e" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M200 230.0 L340 266.4 L340 282.4 L200 246.0 Z" fill="#1d4f4c"/>
+<path d="M480 230.0 L340 266.4 L340 282.4 L480 246.0 Z" fill="#206559"/>
+<path d="M340 193.6 L480 230.0 L340 266.4 L200 230.0 Z" fill="#289676" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M235 152.0 L340 179.3 L340 195.3 L235 168.0 Z" fill="#1d554f"/>
+<path d="M445 152.0 L340 179.3 L340 195.3 L445 168.0 Z" fill="#226d5e"/>
+<path d="M340 124.7 L445 152.0 L340 179.3 L235 152.0 Z" fill="#2ba47f" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M270 74.0 L340 92.2 L340 108.2 L270 90.0 Z" fill="#1e5a53"/>
+<path d="M410 74.0 L340 92.2 L340 108.2 L410 90.0 Z" fill="#237663"/>
+<path d="M340 55.8 L410 74.0 L340 92.2 L270 74.0 Z" fill="#2db287" stroke="#141b2d" stroke-width="1.5"/>
+<path d="M420 74.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="72.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">verdict</text>
+<text x="664.0" y="94.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">neutral unless net flow passes 1%</text>
+<path d="M455 152.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="150.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">book · payoff</text>
+<text x="664.0" y="172.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">market maker · who is forced at a shock</text>
+<path d="M490 230.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="228.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">flows</text>
+<text x="664.0" y="250.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">net · gross · herding</text>
+<path d="M525 308.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="306.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">ledger</text>
+<text x="664.0" y="328.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">fills at the close · fee · money conserved</text>
+<path d="M560 386.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="384.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">limits</text>
+<text x="664.0" y="406.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">max buy · max sell</text>
+<path d="M595 464.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="462.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">reflexes</text>
+<text x="664.0" y="484.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">stop · target · band · DCA</text>
+<path d="M630 542.0 H652" stroke="#6d778c" stroke-width="1" stroke-dasharray="2 5"/>
+<text x="664.0" y="540.0" font-size="21" fill="#f2f4f8" font-weight="650" text-anchor="start">wallet</text>
+<text x="664.0" y="562.0" font-size="15" fill="#aab3c5" font-weight="400" text-anchor="start">cash · coins · entry · P&amp;L</text>
+<path d="M42 50 H30 V256 H42" fill="none" stroke="#aab3c5" stroke-width="1.6"/>
+<path d="M42 282 H30 V582 H42" fill="none" stroke="#aab3c5" stroke-width="1.6"/>
+<text transform="translate(20 153.0) rotate(-90)" font-size="14" fill="#aab3c5" text-anchor="middle" letter-spacing="1.5">THE CROWD</text>
+<text transform="translate(20 432.0) rotate(-90)" font-size="14" fill="#aab3c5" text-anchor="middle" letter-spacing="1.5">EACH PERSON</text>
+</g>
+</svg>

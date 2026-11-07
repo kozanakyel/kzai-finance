@@ -12,16 +12,17 @@ repeated reads between daily runs.
 Endpoints
 ---------
 GET /health                    liveness: the process answers, no DB read    (no key)
-GET /crowd/latest              newest crowd_run with narrative + verdict line
-GET /crowd/days/{date}         one run, its people, payoff matrix, note
-GET /crowd/record              CrowdTrackRecord + credibility + equity series
-GET /crowd/people              personas + latest wallets, beliefs, recent words, who they know
-GET /crowd/messages/{date}     the day's posts, DMs and group messages
-GET /crowd/beliefs             current beliefs per person, or a date range
-GET /crowd/tool-calls/{date}   who looked what up behind the day's run, without the result text
-GET /newspaper/{date}          digest sections, sources_ok, warnings (no raw payload)
+GET /crowd/latest/{symbol}              newest run of that coin with its note and verdict line
+GET /crowd/days/{symbol}/{date}         one run, its people, payoff matrix, note
+GET /crowd/record/{symbol}              track record, credibility and equity series
+GET /crowd/people/{symbol}              people with their wallets for that coin, beliefs, recent words
+GET /crowd/messages/{symbol}/{date}     the day's posts, DMs and group messages
+GET /crowd/beliefs/{symbol}             current beliefs per person, or a date range
+GET /crowd/tool-calls/{symbol}/{date}   who looked what up behind the day's run, without the result text
+GET /newspaper/{symbol}/{date}          digest sections, sources_ok, warnings (no raw payload)
 
-``symbol`` and ``population`` are optional query parameters everywhere they apply.
+``symbol`` is a registered Binance-style pair (``BTCUSDT``); an unknown one is a 404.
+``population`` is an optional query parameter on the crowd endpoints.
 """
 from __future__ import annotations
 
@@ -31,13 +32,12 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from typing import Any, Awaitable, Callable
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import TTLCache, get_cache, get_store, require_key
 from app.api.queries import (
     DEFAULT_POPULATION,
-    DEFAULT_SYMBOL,
     belief_line,
     is_credible,
     load_beliefs,
@@ -69,11 +69,21 @@ from app.api.schemas import (
 )
 from app.config.settings import settings
 from app.evaluation.models import MIN_CREDIBLE_SAMPLE
+from app.market.assets import is_registered
 from app.shared.logger import get_logger
 
 logger = get_logger("api")
 
-SymbolQ = Query(default=DEFAULT_SYMBOL, description="Binance-style symbol, e.g. BTCUSDT")
+
+
+def known_symbol(symbol: str = Path(description="Binance-style symbol, e.g. BTCUSDT")) -> str:
+    """The coin a path names, normalised; a coin the registry does not know is a 404."""
+    key = symbol.strip().upper()
+    if not is_registered(key):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown symbol {key}")
+    return key
+
+
 PopulationQ = Query(default=None, description=f"Crowd population id (default: {DEFAULT_POPULATION}, or the newest "
                     "population with stored runs while the default has none)")
 
@@ -155,8 +165,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
                       server_time=datetime.now(timezone.utc))
 
     # ── crowd ─────────────────────────────────────────────────────────────────
-    @app.get("/crowd/latest", response_model=CrowdLatest, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_latest(symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/latest/{symbol}", response_model=CrowdLatest, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_latest(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdLatest:
         population = await _population(store, cache, symbol, population)
         run, n_days = await cache.get_or_compute(
@@ -166,8 +176,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population}")
         return CrowdLatest(run=run, verdict_line=verdict_line(run), n_days_stored=n_days)
 
-    @app.get("/crowd/days/{day}", response_model=CrowdDayOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_day(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/days/{symbol}/{day}", response_model=CrowdDayOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_day(day: date, symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                         store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdDayOut:
         population = await _population(store, cache, symbol, population)
         view = await cache.get_or_compute(
@@ -183,8 +193,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             messages=messages_view(view.messages),
         )
 
-    @app.get("/crowd/record", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_record(symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/record/{symbol}", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_record(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdRecordOut:
         population = await _population(store, cache, symbol, population)
         loaded = await cache.get_or_compute(
@@ -198,8 +208,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             equity=EquitySeriesOut(**{**series.as_dict(), "dates": series.dates}),
         )
 
-    @app.get("/crowd/people", response_model=PeopleOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_people(symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/people/{symbol}", response_model=PeopleOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_people(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> PeopleOut:
         population = await _population(store, cache, symbol, population)
         rows = await cache.get_or_compute(
@@ -210,8 +220,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         as_of = max((r["as_of"] for r in rows if r["as_of"]), default=None)
         return PeopleOut(population=population, symbol=symbol, as_of=as_of, people=rows)
 
-    @app.get("/crowd/messages/{day}", response_model=MessagesOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_messages(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/messages/{symbol}/{day}", response_model=MessagesOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_messages(day: date, symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                              store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> MessagesOut:
         population = await _population(store, cache, symbol, population)
         rows = await cache.get_or_compute(
@@ -219,8 +229,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         )
         return MessagesOut(population=population, symbol=symbol, date=day, messages=rows)
 
-    @app.get("/crowd/beliefs", response_model=BeliefsOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_beliefs(symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/beliefs/{symbol}", response_model=BeliefsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_beliefs(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                             start: date | None = Query(default=None), end: date | None = Query(default=None),
                             store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> BeliefsOut:
         population = await _population(store, cache, symbol, population)
@@ -229,8 +239,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         )
         return BeliefsOut(population=population, symbol=symbol, start=start, end=end, beliefs=rows)
 
-    @app.get("/crowd/tool-calls/{day}", response_model=ToolCallsOut, dependencies=[Depends(require_key)], tags=["crowd"])
-    async def crowd_tool_calls(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+    @app.get("/crowd/tool-calls/{symbol}/{day}", response_model=ToolCallsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_tool_calls(day: date, symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
                                store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> ToolCallsOut:
         population = await _population(store, cache, symbol, population)
         rows = await cache.get_or_compute(
@@ -241,8 +251,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         return ToolCallsOut(population=population, symbol=symbol, date=day, tool_calls=rows)
 
     # ── newspaper ─────────────────────────────────────────────────────────────
-    @app.get("/newspaper/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])
-    async def newspaper(day: date, symbol: str = SymbolQ,
+    @app.get("/newspaper/{symbol}/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])
+    async def newspaper(day: date, symbol: str = Depends(known_symbol),
                         store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> NewspaperOut:
         view = await cache.get_or_compute(f"paper:{symbol}:{day}", lambda: load_newspaper(store, symbol, day))
         if view is None:

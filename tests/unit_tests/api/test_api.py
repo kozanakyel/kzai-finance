@@ -208,15 +208,15 @@ def test_health_never_touches_the_store():
 
 
 def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
-    r = client.get("/crowd/latest", params={"population": "btc-v9"}, headers=AUTH)
-    assert r.status_code == 404 and "btc-v9" in r.json()["detail"]
-    assert client.get("/crowd/latest", headers=AUTH).json()["run"]["population_id"] == POP
+    r = client.get("/crowd/latest/BTCUSDT", params={"population": "crowd-v9"}, headers=AUTH)
+    assert r.status_code == 404 and "crowd-v9" in r.json()["detail"]
+    assert client.get("/crowd/latest/BTCUSDT", headers=AUTH).json()["run"]["population_id"] == POP
 
 
 def test_every_data_route_needs_the_bearer_key(client):
-    for path in ("/crowd/latest", "/crowd/days/2026-09-18", "/crowd/record", "/crowd/people", "/newspaper/2026-09-18",
-                 "/crowd/messages/2026-09-18", "/crowd/beliefs",
-                 "/crowd/tool-calls/2026-09-18"):
+    for path in ("/crowd/latest/BTCUSDT", "/crowd/days/BTCUSDT/2026-09-18", "/crowd/record/BTCUSDT", "/crowd/people/BTCUSDT", "/newspaper/BTCUSDT/2026-09-18",
+                 "/crowd/messages/BTCUSDT/2026-09-18", "/crowd/beliefs/BTCUSDT",
+                 "/crowd/tool-calls/BTCUSDT/2026-09-18"):
         assert client.get(path).status_code == 401, path
         assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
         assert client.get(path, headers=AUTH).status_code == 200, path
@@ -224,19 +224,19 @@ def test_every_data_route_needs_the_bearer_key(client):
 
 def test_unset_key_closes_the_api(client, monkeypatch):
     monkeypatch.setattr(settings_module.settings, "kzai_api_key", "")
-    assert client.get("/crowd/latest", headers=AUTH).status_code == 503
+    assert client.get("/crowd/latest/BTCUSDT", headers=AUTH).status_code == 503
     assert client.get("/health").status_code == 200
 
 
 def test_latest_returns_the_newest_day_with_narrative_and_line(client):
-    body = client.get("/crowd/latest", headers=AUTH).json()
+    body = client.get("/crowd/latest/BTCUSDT", headers=AUTH).json()
     assert body["run"]["simulation_date"] == "2026-09-18"
     assert body["run"]["payload"]["narrative"]["crowd_read"] == "They bought."
     assert "BULLISH" in body["verdict_line"] and body["n_days_stored"] == 2
 
 
 def test_day_carries_people_payoff_and_note(client):
-    r = client.get("/crowd/days/2026-09-18", headers=AUTH)
+    r = client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH)
     body = r.json()
     assert body["n_runs_stored"] == 1 and body["has_note"] is True
     assert [p["code"] for p in body["people"]] == ["A-01", "B-01"]
@@ -246,14 +246,14 @@ def test_day_carries_people_payoff_and_note(client):
 
 
 def test_missing_day_and_paper_are_404_with_a_reason(client):
-    r = client.get("/crowd/days/2026-01-01", headers=AUTH)
+    r = client.get("/crowd/days/BTCUSDT/2026-01-01", headers=AUTH)
     assert r.status_code == 404 and "2026-01-01" in r.json()["detail"]
-    assert client.get("/newspaper/2026-01-01", headers=AUTH).status_code == 404
-    assert client.get("/crowd/latest", headers=AUTH, params={"population": "nope"}).status_code == 404
+    assert client.get("/newspaper/BTCUSDT/2026-01-01", headers=AUTH).status_code == 404
+    assert client.get("/crowd/latest/BTCUSDT", headers=AUTH, params={"population": "nope"}).status_code == 404
 
 
 def test_record_has_denominators_credibility_and_equity_series(client):
-    body = client.get("/crowd/record", headers=AUTH).json()
+    body = client.get("/crowd/record/BTCUSDT", headers=AUTH).json()
     rec = body["record"]
     assert rec["n_days_scored"] == 2 and rec["verdict_n"] == 1 and rec["corr_activity_absret"] is None
     assert body["is_credible"] is False and body["min_credible_sample"] == 30
@@ -262,30 +262,30 @@ def test_record_has_denominators_credibility_and_equity_series(client):
 
 
 def test_people_join_latest_wallets(client):
-    body = client.get("/crowd/people", headers=AUTH).json()
+    body = client.get("/crowd/people/BTCUSDT", headers=AUTH).json()
     assert body["as_of"] == "2026-09-18" and [p["code"] for p in body["people"]] == ["A-01", "B-01"]
     assert body["people"][0]["equity_usd"] == 110 and body["people"][0]["last_journal"] == "hi <there>"
 
 
 def test_newspaper_omits_the_raw_payload(client):
-    body = client.get("/newspaper/2026-09-18", headers=AUTH).json()
+    body = client.get("/newspaper/BTCUSDT/2026-09-18", headers=AUTH).json()
     assert body["digest"] == {"macro": "Fed held.", "social": None}
     assert body["sections_present"] == ["macro"] and body["sources_ok"] == 5 and "payload" not in body
 
 
 def test_cache_absorbs_repeated_reads(client):
     before = client.store.calls
-    client.get("/crowd/latest", headers=AUTH)
+    client.get("/crowd/latest/BTCUSDT", headers=AUTH)
     after_first = client.store.calls
     # The first read resolves the population (the empty default, then the one with runs)
     # and loads the latest run; everything, the resolution included, is cached after that.
     assert after_first == before + 3
-    client.get("/crowd/latest", headers=AUTH)
+    client.get("/crowd/latest/BTCUSDT", headers=AUTH)
     assert client.store.calls == after_first
 
 
 def test_cors_allows_the_site_origin_only(client):
-    ok = client.options("/crowd/latest", headers={"Origin": "https://kzai.org",
+    ok = client.options("/crowd/latest/BTCUSDT", headers={"Origin": "https://kzai.org",
                                                   "Access-Control-Request-Method": "GET",
                                                   "Access-Control-Request-Headers": "authorization"})
     assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == "https://kzai.org"
@@ -295,7 +295,6 @@ def test_cors_allows_the_site_origin_only(client):
 
 def test_api_imports_no_model_clients():
     import app.api.deps  # noqa: F401
-    import app.api.schemas
 
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
@@ -303,7 +302,7 @@ def test_api_imports_no_model_clients():
 
 
 def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
-    body = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    body = client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH).json()
     assert body["rule_check"]["match_share"] == 1.0 and "items" not in body["rule_check"]
     assert body["rule_check"]["summary"].startswith("rule table reproduces 2/2 decisions")
     people = {p["code"]: p for p in body["people"]}
@@ -311,31 +310,31 @@ def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
     assert people["B-01"]["rule_match"] is None
 
     client.store.audit_error = True
-    other = client.get("/crowd/days/2026-09-17", headers=AUTH).json()
+    other = client.get("/crowd/days/BTCUSDT/2026-09-17", headers=AUTH).json()
     assert other["rule_check"] is None and len(other["people"]) == 2
 
 
 def test_messages_beliefs_and_people_keys_are_only_added(client):
     """The day's words and the beliefs travel; a day without them is an empty list."""
-    msgs = client.get("/crowd/messages/2026-09-18", headers=AUTH).json()
+    msgs = client.get("/crowd/messages/BTCUSDT/2026-09-18", headers=AUTH).json()
     assert [(m["from"], m["kind"], m["to"]) for m in msgs["messages"]] == [("A-01", "post", None), ("A-01", "dm", "B-01")]
     assert msgs["messages"][0]["text"] == "Adding <here>." and msgs["date"] == "2026-09-18"
-    assert client.get("/crowd/messages/2026-09-17", headers=AUTH).json()["messages"] == []
-    beliefs = client.get("/crowd/beliefs", headers=AUTH).json()
+    assert client.get("/crowd/messages/BTCUSDT/2026-09-17", headers=AUTH).json()["messages"] == []
+    beliefs = client.get("/crowd/beliefs/BTCUSDT", headers=AUTH).json()
     assert beliefs["start"] is None and [b["code"] for b in beliefs["beliefs"]] == ["A-01"]
     assert beliefs["beliefs"][0]["from_fact"].startswith("0 of my 1 buys")
-    ranged = client.get("/crowd/beliefs", headers=AUTH, params={"start": "2026-09-01", "end": "2026-09-17"}).json()
+    ranged = client.get("/crowd/beliefs/BTCUSDT", headers=AUTH, params={"start": "2026-09-01", "end": "2026-09-17"}).json()
     assert ranged["beliefs"] == [] and ranged["end"] == "2026-09-17"
-    day = client.get("/crowd/days/2026-09-18", headers=AUTH).json()
+    day = client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH).json()
     assert len(day["messages"]) == 2 and day["belief_line"] is None, "a checklist run has no belief block"
-    person = client.get("/crowd/people", headers=AUTH).json()["people"][0]
+    person = client.get("/crowd/people/BTCUSDT", headers=AUTH).json()["people"][0]
     assert person["beliefs"][0]["text"] == "I chase less." and person["recent_messages"][0]["kind"] == "post"
     assert person["follows"] == [] and person["round"] is None and person["last_journal"] == "hi <there>", "old keys stay"
 
 
 def test_day_rows_carry_the_judgement_and_old_rows_stay_empty(client):
     """Read, conviction and evidence travel, so the site never has to guess them."""
-    people = {p["code"]: p for p in client.get("/crowd/days/2026-09-18", headers=AUTH).json()["people"]}
+    people = {p["code"]: p for p in client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH).json()["people"]}
     a = people["A-01"]
     assert (a["prompt_version"], a["read"], a["conviction"], a["grounding_ok"], a["n_tool_calls"]) == ("019", "bullish", "normal", True, 1)
     assert a["evidence"] == [{"source": "market.price_change_24h_pct", "quote": None, "value": 1.2}]
@@ -346,13 +345,19 @@ def test_day_rows_carry_the_judgement_and_old_rows_stay_empty(client):
 
 
 def test_tool_calls_list_the_query_and_count_but_never_the_result_text(client):
-    body = client.get("/crowd/tool-calls/2026-09-18", headers=AUTH).json()
+    body = client.get("/crowd/tool-calls/BTCUSDT/2026-09-18", headers=AUTH).json()
     assert body["date"] == "2026-09-18" and body["population"] == POP
     assert [(c["code"], c["tool"]) for c in body["tool_calls"]] == [("A-01", "web_search")], "only the day's newest run"
     call = body["tool_calls"][0]
     assert call["arguments"] == {"query": "bitcoin etf flows"} and call["n_results"] == 5 and call["n_dropped_after_close"] == 1
     assert "result" not in call and "third-party" not in str(body)
-    assert client.get("/crowd/tool-calls/2026-09-17", headers=AUTH).json()["tool_calls"] == []
-    missing = client.get("/crowd/tool-calls/2026-09-01", headers=AUTH)
+    assert client.get("/crowd/tool-calls/BTCUSDT/2026-09-17", headers=AUTH).json()["tool_calls"] == []
+    missing = client.get("/crowd/tool-calls/BTCUSDT/2026-09-01", headers=AUTH)
     assert missing.status_code == 404 and "no crowd run stored" in missing.json()["detail"]
 
+
+def test_every_path_names_a_registered_coin(client):
+    assert client.get("/crowd/latest/btcusdt", headers=AUTH).status_code == 200, "lower case is the same coin"
+    missing = client.get("/crowd/latest/NOPEUSDT", headers=AUTH)
+    assert missing.status_code == 404 and "NOPEUSDT" in missing.json()["detail"]
+    assert client.get("/crowd/latest", headers=AUTH).status_code == 404, "a path without a coin does not exist"
