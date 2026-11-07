@@ -1,6 +1,6 @@
-"""Who reads what (plan 019 stage 5). Pure routing over the social graph — the society layer.
+"""Who reads what. Pure routing over the social graph — the society layer.
 
-Channels and timing (``docs/plans/019-persona-agents.md`` §4):
+Channels and timing:
 
 * a **post** reaches the people who follow the sender — in Round B the same day when it
   was written in Round A, otherwise the next day;

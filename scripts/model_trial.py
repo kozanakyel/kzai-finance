@@ -105,7 +105,7 @@ def _asked(side: dict) -> bool:
 def _summary(rows: list[dict], who: str) -> dict:
     sides = [r[who] for r in rows]
     asked = [s for s in sides if _asked(s)]
-    # One model for everyone must not turn a cohort into one voice (docs/notes/2026-09-18).
+    # One model for everyone must not turn a cohort into one voice (crowd heterogeneity audit, 2026-09-18).
     actions: dict[str, set[str]] = {}
     for r in rows:
         if _asked(r[who]):

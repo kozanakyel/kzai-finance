@@ -5,8 +5,8 @@
 
 Since 2026-09-17 this is the only daily pipeline. The six-archetype simulation
 (`main.py simulation`, `simulation_runs`) stopped being scheduled on that date:
-its verdict was a deterministic function of "did the crowd sell today?" (see
-docs/plans/015-ledgered-crowd.md and the 2026-09-17 audit). The command and its
+its verdict was a deterministic function of "did the crowd sell today?" (the
+2026-09-17 audit; see the v1 post-mortem under docs/paper/). The command and its
 record still exist for the historical evaluator; they are simply no longer run.
 
 Why a script instead of a scheduled ``main.py crowd`` call

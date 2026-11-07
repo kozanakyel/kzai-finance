@@ -5,7 +5,7 @@ out of this module is contained, and a total failure simply hands the caller
 ``None`` so the simulation runs on the existing news+sentiment channels with
 ``newspaper_digest: null`` in its context.
 
-Degradation ladder (see docs/plans/014-daily-newspaper.md §5):
+Degradation ladder:
   0  all sources + distillation ok      → full row stored
   1  some sources fail                  → survivors distilled, warnings recorded
   1b distillation fails, sources stored → row persisted with all-None digest and

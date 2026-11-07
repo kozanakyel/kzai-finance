@@ -1,7 +1,7 @@
 """Unit tests for the daily newspaper chain (plan 014) — mocked agent/service/store.
 
 The chain's contract is containment: every test here asserts a rung of the
-degradation ladder in docs/plans/014-daily-newspaper.md §5, and none of them may
+degradation ladder (``ai/btc/news/daily_newspaper_chain.py`` docstring), and none of them may
 see an exception escape `get_or_create_daily_newspaper`.
 """
 from __future__ import annotations

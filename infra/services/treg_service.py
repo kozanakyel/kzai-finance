@@ -26,7 +26,7 @@ provider 429 is retried once after a short wait. ``first_usable`` runs rungs in 
 returns the first answer with enough results dated in the window, plus every attempt.
 Which rungs, in which order, per newspaper section, is the caller's decision (``ai/``).
 
-Evaluation and measured prices: ``docs/notes/2026-10-18-treg-evaluation.md``.
+Prices and limits above were measured on 2026-10-18.
 """
 from __future__ import annotations
 

@@ -61,7 +61,7 @@ class AISettings(BaseModel):
     LLM_CONCURRENCY_LIMIT: int = 7
 
     # Claude since 2026-10-18 (was gpt-5-mini): measured on 10 stored days, each scored
-    # twice (docs/notes/2026-10-18-openai-to-claude.md). Sonnet 5.5 at medium effort was
+    # twice. Sonnet 5.5 at medium effort was
     # the steadiest setup (run-to-run 0.033 against gpt-5-mini's 0.062 on the same
     # prompt), ~4 s and ~$0.015 a day. 16K is the non-streaming ceiling of the Anthropic
     # SDK (24K is refused without streaming); an answer uses ~1-2K.
@@ -126,7 +126,7 @@ class AISettings(BaseModel):
     # ledger's numbers. It explains and never votes, so it gets a real writing
     # model at medium effort. Sonnet 5.5 since 2026-10-08 (was gpt-5-mini): measured
     # on the stored runs at ~1.2K output tokens, ~10 s, ~$0.024/day
-    # (docs/notes/2026-10-08-claude-model-trial.md). The Anthropic adapter ignores
+    # (Claude model trial, 2026-10-08). The Anthropic adapter ignores
     # response_format; it stays for `analyst_config` on an OpenAI model.
     CROWD_ANALYST_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(

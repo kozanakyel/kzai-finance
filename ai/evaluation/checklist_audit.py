@@ -5,7 +5,7 @@ archetype an ordered list of numeric triggers. This module writes those triggers
 plain predicates and evaluates them on the exact payload a persona saw. Where the
 model's (trigger, action) equals the predicates' answer, the model added nothing a
 function could not. On 2026-09-17 → 09-30 that was 611 of 611 decisions
-(``docs/notes/2026-10-01-persona-agency.md``).
+(the persona-agency audit of 2026-10-01; v2 post-mortem under docs/paper/v2/).
 
 Rule versions are frozen. ``"015"`` is the checklist the model was given before
 2026-09-30 20:13 UTC; ``"018"`` is the plan 018 FOMO change. When plan 019 replaces

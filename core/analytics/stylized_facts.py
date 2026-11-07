@@ -34,7 +34,7 @@ import math
 
 from pydantic import BaseModel, Field
 
-# ── Guards (see docs/plans/001-stylized-facts-foundation.md, decision D5) ────
+# ── Guards (decision D5 of the 2026-08 stylized-facts foundation) ─────────────
 
 MIN_OBS_MOMENTS = 4        # below this, the 4th moment is meaningless
 MIN_OBS_TAIL = 50          # below this, a Hill tail estimate is not credible
