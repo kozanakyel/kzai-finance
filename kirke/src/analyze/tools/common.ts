@@ -52,7 +52,7 @@ export const getKzaiCrowd = dataTool({
   source: 'KZAI',
   inputSchema: z.object({}),
   run: async (_input, signal) => {
-    const [latest, record] = await Promise.all([kzaiGet<any>('/crowd/latest', signal), kzaiGet<any>('/crowd/record', signal)]);
+    const [latest, record] = await Promise.all([kzaiGet<any>('/crowd/latest/BTCUSDT', signal), kzaiGet<any>('/crowd/record/BTCUSDT', signal)]);
     return {
       symbol: latest.run?.symbol ?? null,
       simulationDate: latest.run?.simulation_date ?? null,
