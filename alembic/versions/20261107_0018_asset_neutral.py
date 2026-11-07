@@ -17,6 +17,9 @@ that stores one (``personas``, ``crowd_runs``, ``persona_days``, ``crowd_run_aud
 ``personas.home_path`` (``btc-v2/CAUT-04`` -> ``crowd-v2/CAUT-04``). The seeded draws keep
 their old namespace in code (``core/society/seeds.py``), so nothing minted or drawn moves.
 
+``personas.traits`` is the one JSON rewritten, because ``personas`` is an upsert table, not a
+log: ``reflexes.rebalance.target_btc_weight`` becomes ``target_asset_weight``.
+
 ``persona_messages.text`` and ``persona_beliefs.text`` widen from 280 characters to text:
 nothing a person says is cut any more.
 
@@ -58,6 +61,14 @@ def _rewrite_population_ids(pairs) -> None:
         )
 
 
+def _rename_band_key(old: str, new: str) -> None:
+    op.execute(
+        f"UPDATE personas SET traits = jsonb_set(traits #- '{{reflexes,rebalance,{old}}}', "
+        f"'{{reflexes,rebalance,{new}}}', traits #> '{{reflexes,rebalance,{old}}}') "
+        f"WHERE traits #> '{{reflexes,rebalance,{old}}}' IS NOT NULL"
+    )
+
+
 def upgrade() -> None:
     op.alter_column("sentiments", "bitcoin_sentiment", new_column_name="asset_sentiment")
     op.alter_column("personas", "initial_btc_fraction", new_column_name="initial_asset_fraction")
@@ -71,11 +82,13 @@ def upgrade() -> None:
     op.alter_column("persona_messages", "text", type_=sa.Text(), existing_type=sa.String(280), existing_nullable=False)
     op.alter_column("persona_beliefs", "text", type_=sa.Text(), existing_type=sa.String(280), existing_nullable=False)
 
+    _rename_band_key("target_btc_weight", "target_asset_weight")
     _rewrite_population_ids(POPULATION_IDS)
 
 
 def downgrade() -> None:
     _rewrite_population_ids([(new, old) for old, new in POPULATION_IDS])
+    _rename_band_key("target_asset_weight", "target_btc_weight")
 
     # a longer text would not fit the old column: keep the first 280 characters
     op.execute(sa.text("UPDATE persona_messages SET text = left(text, 280) WHERE length(text) > 280"))

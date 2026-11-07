@@ -40,12 +40,12 @@ OUTPUT FORMAT (exact):
 EXAMPLE (illustrative, not real news; the geopolitical source had failed):
 {"macro_economic": "US CPI 3.4% YoY in September vs 3.2% consensus; core 3.1%; 10y yield rose to 4.9%; Fed's Waller said further hikes 'remain on the table'.", "regulatory_political": "SEC opened a 21-day comment period on a staking ETF filing; Senate Banking scheduled a market-structure markup for next week.", "market_analysis": "US spot BTC ETFs saw -$640M net over three sessions (IBIT -$410M); exchange reserves fell 1.2% on the week; perpetual funding turned negative on Binance.", "geopolitical_global": null, "technical_trading": "BTC tested $77,500 support; CME basis narrowed to 5.1% annualized; 25-delta put skew widened to 6 vols.", "social_pulse": "Mood fearful after the CPI print; posts focus on a $70k target and ETF outflows; 'capitulation' trending."}"""
 
-# The call reads every source whole. A day's sources measured 270K to 540K characters in
-# October 2026, so this budget (about 100K tokens, below the model's higher price tier and
-# its context limit) leaves most days untouched. Above it only the largest sources shorten,
-# never the small ones. The retry budget is for a call the provider refused for its size:
-# a shorter digest is better than a day where nobody reads a paper.
-MAX_DIGEST_INPUT_CHARS = 400_000
+# The call reads sources whole up to this budget. A day's sources measured 270K to 540K
+# characters in October 2026, mostly one raw page, at about 2.1 characters a token. 200K stays
+# below the model's higher price tier (100K tokens) and far from its context limit: small
+# sources are always whole and only the largest shortens. The retry budget is for a call the
+# provider refused: a shorter digest is better than a day where nobody reads a paper.
+MAX_DIGEST_INPUT_CHARS = 200_000
 RETRY_DIGEST_INPUT_CHARS = 60_000
 
 
