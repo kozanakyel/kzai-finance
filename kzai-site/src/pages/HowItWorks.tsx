@@ -1,26 +1,24 @@
-import { ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { SYMBOL } from '../lib/api'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
-import { LinkButton, RouteButton } from '../components/ui/Button'
+import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { PipelineFlow } from '../components/diagrams/PipelineFlow'
 import { NewspaperFlow } from '../components/diagrams/NewspaperFlow'
 import { DIGEST_NOTE } from '../data/newspaper'
-import { SITE } from '../data/site'
-import { API_ENDPOINTS, ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
+import { ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
 import { DailyCycle } from '../components/sections/DailyCycle'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
-import type { Health, People } from '../lib/api'
+import type { People } from '../lib/api'
 
 export function HowItWorks() {
   usePageMeta(
     'How it works',
     'One day in the KZAI simulation: the paper, two rounds of decisions, a ledger that fills at the real close, and a record that keeps every miss.',
   )
-  const health = useApi<Health>('/health')
   const people = useApi<People>(`/crowd/people/${SYMBOL}`)
 
   return (
@@ -122,59 +120,16 @@ export function HowItWorks() {
             </Reveal>
           ))}
         </div>
-      </Section>
-
-      <Section
-        eyebrow="The API"
-        title="Nine read-only endpoints"
-        lede="Everything on this site is read from the record's own API through a same-origin proxy that adds the key server-side. The API is GET-only, JSON, cached five minutes, and every statistic is nullable. A population parameter keeps every crowd that ever ran reachable. It never spends, and it never serves a tool's result text, a prompt or a person's private pages."
-      >
-        <Reveal>
-          <div className="panel overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-line text-ink-faint">
-                  {['endpoint', 'returns', 'feeds'].map((h) => (
-                    <th key={h} className="num px-5 py-3 text-[10px] font-medium uppercase tracking-wider">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {API_ENDPOINTS.map((e) => (
-                  <tr key={e.path} className="border-b border-line/50 last:border-0">
-                    <td className="num px-5 py-3 font-bold text-ink">{e.path}</td>
-                    <td className="px-5 py-3 text-ink-dim">{e.returns}</td>
-                    <td className="px-5 py-3 text-ink-dim">{e.feeds}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="num mt-3 text-xs leading-relaxed text-ink-faint">
-            A bearer key is required for every route except /health.{' '}
-            {health.status === 'ok'
-              ? `Live now: api ${health.data.version ?? 'n/a'}.`
-              : health.status === 'error'
-                ? `Status line unavailable: ${health.detail}.`
-                : 'Reading the status line…'}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <LinkButton href={SITE.apiDocsUrl} target="_blank" rel="noopener noreferrer" variant="ghost">
-              Interactive schema
-              <ExternalLink size={15} />
-            </LinkButton>
-            <RouteButton to="/today" variant="ghost">
-              See it feed a day
-              <ArrowRight size={15} />
-            </RouteButton>
-            <RouteButton to="/research" variant="ghost">
-              Why it is built this way
-              <ArrowRight size={15} />
-            </RouteButton>
-          </div>
-        </Reveal>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <RouteButton to="/today" variant="ghost">
+            See it feed a day
+            <ArrowRight size={15} />
+          </RouteButton>
+          <RouteButton to="/research" variant="ghost">
+            Why it is built this way
+            <ArrowRight size={15} />
+          </RouteButton>
+        </div>
       </Section>
     </>
   )

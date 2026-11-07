@@ -48,14 +48,14 @@ export const TECH_LAYERS: TechLayer[] = [
   {
     id: 'surfaces',
     phase: 'Surfaces',
-    title: 'Append-only tables, a read-only API, this site',
+    title: 'Append-only tables, this site, a daily email',
     plain:
-      'Append-only tables hold every run, every person-day, every message, every belief and every tool call. A read-only API serves them, this site reads it through a proxy, and a daily email carries the same note. Nothing on any surface can say more than the rows do.',
+      'Append-only tables hold every run, every person-day, every message, every belief and every tool call. This site reads them, and a daily email carries the same note. Nothing on any surface can say more than the rows do.',
     points: [
-      'crowd_runs and persona_days plus the messages, beliefs and tool-call tables: append-only, a day run twice has two rows',
+      'Every run, every person-day, the messages, beliefs and tool calls: append-only, a day run twice has two rows',
       'The evaluator joins stored rows against real closes at $0 — cohort P&L net of deposits, book P&L, activity, verdict with n',
-      'Nine GET endpoints, bearer-keyed, cached five minutes; every stat nullable; a population parameter keeps older crowds reachable',
-      'This site reads those endpoints and nothing else — it never calls a model and never writes',
+      'Every stat can be empty, so a missing number shows as missing and never as zero',
+      'This site only reads the record: it never calls a model and never writes',
       'One result email per daily run, assembled from the same rows',
     ],
   },
@@ -106,60 +106,5 @@ export const ENGINEERING_RULES: EngineeringRule[] = [
     term: 'The old rules are kept as an audit',
     plain:
       'Before people decided by judgement, every stored decision could be reproduced by a 22-predicate rule table. That table still runs, silently, and each day records whether it would have given the same orders — so the move from rules to judgement is measured, not asserted.',
-  },
-]
-
-export type ApiEndpoint = {
-  path: string
-  returns: string
-  feeds: string
-}
-
-/** The nine endpoints this site reads, through the same-origin proxy. All take `?population=`. */
-export const API_ENDPOINTS: ApiEndpoint[] = [
-  {
-    path: 'GET /health',
-    returns: 'status and version only; it reads no database',
-    feeds: 'the footer status line',
-  },
-  {
-    path: 'GET /crowd/latest/{symbol}',
-    returns: 'the newest run and a one-line verdict',
-    feeds: 'the overview hero',
-  },
-  {
-    path: 'GET /crowd/days/{symbol}/{date}',
-    returns: 'a full day: run, market, sentiment, note, payoff matrix, belief line, rule check, messages, one row per person with evidence',
-    feeds: 'the Today page and the hero square',
-  },
-  {
-    path: 'GET /crowd/record/{symbol}',
-    returns: 'the scored record by archetype and sub-type, credibility flag, equity series',
-    feeds: 'the Record page',
-  },
-  {
-    path: 'GET /crowd/people/{symbol}',
-    returns: 'the people: traits, reading maps, reflexes, tools, social graph, beliefs, recent words, latest wallets',
-    feeds: 'the People page',
-  },
-  {
-    path: 'GET /crowd/messages/{symbol}/{date}',
-    returns: 'the day’s posts, DMs and group messages by round',
-    feeds: 'also carried on the day; kept for direct reads',
-  },
-  {
-    path: 'GET /crowd/beliefs/{symbol}',
-    returns: 'every person’s current beliefs, or a date range of them',
-    feeds: 'People · beliefs',
-  },
-  {
-    path: 'GET /crowd/tool-calls/{symbol}/{date}',
-    returns: 'the read-only tool calls behind the day: tool, query, result count — never the result text',
-    feeds: 'Today · a person’s tool calls',
-  },
-  {
-    path: 'GET /newspaper/{symbol}/{date}',
-    returns: 'the six-section digest and how many sources answered',
-    feeds: 'Today · what they read',
   },
 ]

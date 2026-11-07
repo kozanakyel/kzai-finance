@@ -1,11 +1,9 @@
-import { ArrowRight, ExternalLink } from 'lucide-react'
 import { Container } from '../components/layout/Container'
 import { Section } from '../components/layout/Section'
 import { Family } from '../components/sections/Family'
 import { LinkButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { SITE } from '../data/site'
-import { API_ENDPOINTS } from '../data/technology'
 import { usePageMeta } from '../hooks/usePageMeta'
 
 const WAYS = [
@@ -13,7 +11,7 @@ const WAYS = [
     status: 'Live',
     pill: 'bg-sea text-paper',
     title: 'Read-only API',
-    body: 'Every run, person-day, message and score as JSON. Nothing can be written. Add ?population= to read an archived voyage.',
+    body: 'Every run, person-day, message and score. Nothing can be written.',
   },
   {
     status: 'Next',
@@ -49,11 +47,7 @@ export function Kirke() {
                 open to agents through a read-only API today and an MCP server next.
               </p>
               <div className="flex flex-wrap gap-3.5 pt-1">
-                <LinkButton href={SITE.apiDocsUrl} target="_blank" rel="noopener noreferrer">
-                  Read the API docs
-                  <ExternalLink size={16} />
-                </LinkButton>
-                <LinkButton href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" variant="ghostLight">
+                <LinkButton href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" variant="light">
                   Meet Kirke · kirkeai.org
                 </LinkButton>
               </div>
@@ -80,31 +74,6 @@ export function Kirke() {
               </article>
             </Reveal>
           ))}
-        </div>
-
-        <div className="mt-14 flex flex-wrap items-start gap-8">
-          <div className="flex flex-[1_1_340px] flex-col gap-3">
-            <h2 className="text-[32px] text-ink">The endpoints.</h2>
-            <p className="text-base leading-relaxed text-ink-dim">
-              Append-only tables behind a read-only API, GET-only and JSON. It never spends, and it never serves a
-              tool’s result text, a prompt or a person’s private pages.
-            </p>
-            <a href={SITE.apiDocsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold underline underline-offset-4 hover:text-terracotta">
-              Interactive schema <ArrowRight size={16} />
-            </a>
-          </div>
-          <ul className="flex-[2_1_560px] rounded-[18px] bg-ink px-6 py-4 text-paper">
-            {API_ENDPOINTS.map((e) => {
-              const [method, path] = e.path.split(' ')
-              return (
-                <li key={e.path} className="num flex flex-wrap gap-x-5 gap-y-1 border-b border-paper/15 py-3 text-sm last:border-0">
-                  <span className="w-11 text-saffron">{method}</span>
-                  <span className="min-w-60">{path}</span>
-                  <span className="flex-1 font-sans text-paper-dim">{e.returns}</span>
-                </li>
-              )
-            })}
-          </ul>
         </div>
       </Section>
 

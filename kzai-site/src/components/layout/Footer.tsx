@@ -3,21 +3,8 @@ import { Link } from 'react-router-dom'
 import { SITE } from '../../data/site'
 import { PAPERS } from '../../data/paper'
 import { POPULATIONS } from '../../data/trackRecord'
-import { useApi } from '../../hooks/useApi'
-import type { Health } from '../../lib/api'
 import { Container } from './Container'
 import { Wordmark } from './Wordmark'
-
-function StatusLine() {
-  const health = useApi<Health>('/health')
-  if (health.status === 'ok') {
-    return <p className="num text-xs text-paper-dim">api online · {health.data.version ?? 'n/a'}</p>
-  }
-  if (health.status === 'error') {
-    return <p className="num text-xs text-saffron">api unreachable: {health.detail}</p>
-  }
-  return <p className="num text-xs text-paper-dim">api: checking…</p>
-}
 
 const link = 'text-[15px] text-paper transition-colors hover:text-saffron'
 
@@ -39,7 +26,6 @@ export function Footer() {
           <div className="flex max-w-sm flex-col gap-5">
             <Wordmark onDark />
             <p className="font-display text-2xl">{SITE.slogan}</p>
-            <StatusLine />
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 lg:gap-14">
@@ -59,7 +45,6 @@ export function Footer() {
               ))}
             </Column>
             <Column title="Builders">
-              <a href={SITE.apiDocsUrl} target="_blank" rel="noopener noreferrer" className={link}>API docs</a>
               <Link to="/kirke#mcp" className={link}>MCP server</Link>
               {PAPERS.map((p) => (
                 <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
