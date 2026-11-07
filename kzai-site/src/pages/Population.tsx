@@ -13,7 +13,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { People as PeopleOut, Person, ReflexSpec, ToolSpec } from '../lib/api'
 import { NEWSPAPER_SECTIONS } from '../lib/api'
-import { btc, num, pct, pctSigned, titleCase, usd, usdSigned } from '../lib/format'
+import { coins, num, pct, pctSigned, titleCase, unitOf, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
   return (
@@ -138,9 +138,9 @@ function reflexLines(reflexes: Record<string, ReflexSpec>): string[] {
   }
   const reb = take('rebalance')
   if (reb && typeof reb === 'object') {
-    const w = asNum(reb.target_btc_weight)
+    const w = asNum(reb.target_asset_weight)
     const band = asNum(reb.band)
-    lines.push(`rebalance to ${w !== null ? `${num(w * 100, 0)}% BTC` : 'n/a'}${band !== null ? ` ± ${num(band * 100, 0)}%` : ''}`)
+    lines.push(`rebalance to ${w !== null ? `${num(w * 100, 0)}% in coins` : 'n/a'}${band !== null ? ` ± ${num(band * 100, 0)}%` : ''}`)
   }
   for (const [k, v] of Object.entries(r)) {
     const label = k.replace(/_/g, ' ')
@@ -181,7 +181,7 @@ function CodeLinks({ codes }: { codes: string[] }) {
   )
 }
 
-function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
+function PersonCard({ p, persona, symbol }: { p: Person; persona: boolean; symbol: string }) {
   const a = ARCHETYPE_BY_ID[p.archetype]
   const color = archetypeHex(p.archetype)
   const hasDay = p.as_of !== null && p.equity_usd !== null
@@ -294,12 +294,12 @@ function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
         </p>
         <div className="mt-1">
           <Row label="started with">
-            {usd(p.initial_cash_usd)} · {pct(p.initial_btc_fraction * 100, 0)} in BTC
+            {usd(p.initial_cash_usd)} · {pct(p.initial_asset_fraction * 100, 0)} in {unitOf(symbol)}
           </Row>
           {hasDay ? (
             <>
               <Row label="cash">{usd(p.cash_usd)}</Row>
-              <Row label="btc">{btc(p.btc_units, 4)}</Row>
+              <Row label={unitOf(symbol).toLowerCase()}>{coins(p.units, symbol, 4)}</Row>
               <Row label="equity">{usd(p.equity_usd)}</Row>
               <Row label="P&L">
                 {pctSigned(p.pnl_pct)} · realized {usdSigned(p.realized_pnl_usd)}
@@ -376,7 +376,7 @@ function PersonCard({ p, persona }: { p: Person; persona: boolean }) {
 }
 
 /** Cards grouped archetype → sub-type, with the sub-type heading only where the population has them. */
-function Groups({ people, persona }: { people: Person[]; persona: boolean }) {
+function Groups({ people, persona, symbol }: { people: Person[]; persona: boolean; symbol: string }) {
   const order: string[] = ARCHETYPES.map((a) => a.id)
   for (const p of people) if (!order.includes(p.archetype)) order.push(p.archetype)
   let i = 0
@@ -414,7 +414,7 @@ function Groups({ people, persona }: { people: Person[]; persona: boolean }) {
                         i += 1
                         return (
                           <Reveal key={p.code} delay={delay} className="h-full">
-                            <PersonCard p={p} persona={persona} />
+                            <PersonCard p={p} persona={persona} symbol={symbol} />
                           </Reveal>
                         )
                       })}
@@ -485,7 +485,7 @@ function PeopleView({ data }: { data: PeopleOut }) {
         </Caption>
       </Reveal>
 
-      <Groups people={shown} persona={persona} />
+      <Groups people={shown} persona={persona} symbol={data.symbol} />
 
     </div>
   )

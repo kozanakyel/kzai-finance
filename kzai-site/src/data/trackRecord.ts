@@ -19,8 +19,8 @@ export const TRACK_RECORD = {
  * with `?population=`.
  */
 export const POPULATIONS = [
-  { id: 'btc-v1', label: 'the checklist crowd', plan: 'plans 015–018', note: 'rule table, one order each, no talk' },
-  { id: 'btc-v2', label: 'the persona agents', plan: 'plan 019', note: 'reflexes, attention, two rounds, tools, talk' },
+  { id: 'crowd-v1', label: 'the checklist crowd', plan: 'plans 015–018', note: 'rule table, one order each, no talk' },
+  { id: 'crowd-v2', label: 'the persona agents', plan: 'plan 019', note: 'reflexes, attention, two rounds, tools, talk' },
 ] as const
 
 /**

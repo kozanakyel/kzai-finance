@@ -1,6 +1,6 @@
 import type { CrowdRun } from '../lib/api'
 import { TRAP_LABEL } from '../lib/api'
-import { btc, num, numSigned, ofN, ratioPctSigned, usd, usdSigned } from '../lib/format'
+import { coins, num, numSigned, ofN, ratioPctSigned, usd, usdSigned } from '../lib/format'
 
 /**
  * Plain-language explainers for the crowd's numbers. The sample value of
@@ -64,10 +64,10 @@ export const METRICS: MetricExplainer[] = [
   {
     id: 'market-maker',
     label: 'Market-maker book',
-    sample: (r) => `${btc(r.market_maker.inventory_btc)} · ${usd(r.market_maker.equity_usd)}`,
+    sample: (r) => `${coins(r.market_maker.inventory_units, r.symbol)} · ${usd(r.market_maker.equity_usd)}`,
     tone: 'bullish',
     plain:
-      'The computed liquidity provider that takes the other side of every net order. Inventory in BTC, cash, equity and the fees it collected — marked to the real close every day.',
+      'The computed liquidity provider that takes the other side of every net order. Inventory in coins, cash, equity and the fees it collected — marked to the real close every day.',
     why:
       'The book profits when the crowd is wrong. Its P&L is one of the primary scores, because a crowd that a market maker can farm is not behaving like a real one.',
   },

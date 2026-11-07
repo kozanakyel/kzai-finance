@@ -18,7 +18,7 @@ import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
 import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL } from '../lib/api'
 import {
-  btc,
+  coins,
   num,
   numSigned,
   ofN,
@@ -730,7 +730,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           <div className="panel p-5">
             <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">market-maker book</p>
             <div className="mt-2">
-              <Row label="inventory">{btc(r.market_maker.inventory_btc, 4)}</Row>
+              <Row label="inventory">{coins(r.market_maker.inventory_units, r.symbol, 4)}</Row>
               <Row label="cash">{usd(r.market_maker.cash_usd)}</Row>
               <Row label="equity">{usdSigned(r.market_maker.equity_usd)}</Row>
               <Row label="fees earned">{usd(r.market_maker.fee_income_usd)}</Row>

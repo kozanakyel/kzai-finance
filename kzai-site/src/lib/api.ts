@@ -3,9 +3,9 @@
  * OpenAPI schema (https://api.kzai.org/docs). Nullable there is nullable
  * here; the formatters render null as `n/a`.
  *
- * Two populations share these shapes. `btc-v1` (plan 015–018) is the
+ * Two populations share these shapes. `crowd-v1` is the
  * checklist crowd: its rows carry the plan 019 keys as null or empty, and
- * the pages render that as "no judgement", never as zero. `btc-v2` (plan
+ * the pages render that as "no judgement", never as zero. `crowd-v2` (plan
  * 019) is the persona-agent crowd: reflexes, attention, two rounds, tools,
  * messages, beliefs.
  */
@@ -103,7 +103,7 @@ export type Health = {
 }
 
 export type MarketMakerBook = {
-  inventory_btc: number
+  inventory_units: number
   cash_usd: number
   equity_usd: number
   fee_income_usd: number
@@ -345,7 +345,7 @@ export type ToolSpec = number | { per_day?: number; topic?: string; [key: string
 
 /** A reflex threshold: a plain number (`stop_loss_pct: 7.7`) or a small
  *  object for a schedule or a band (`dca: {weekday, pct_cash}`,
- *  `rebalance: {band, target_btc_weight}`). */
+ *  `rebalance: {band, target_asset_weight}`). */
 export type ReflexSpec = number | Record<string, number | string | null> | null
 
 /** A belief as it rides on a person: no code, since it is theirs. */
@@ -382,10 +382,10 @@ export type Person = {
   sees_whale_alert: boolean
   sees_retail_chatter: boolean
   initial_cash_usd: number
-  initial_btc_fraction: number
+  initial_asset_fraction: number
   as_of: string | null
   cash_usd: number | null
-  btc_units: number | null
+  units: number | null
   equity_usd: number | null
   pnl_pct: number | null
   realized_pnl_usd: number | null
@@ -451,7 +451,7 @@ export const SECTION_LABEL: Record<string, string> = Object.fromEntries(
 /** The five sentiment scores derived from the paper. */
 export const SENTIMENT_KEYS: { id: string; label: string }[] = [
   { id: 'overall', label: 'overall' },
-  { id: 'bitcoin', label: 'bitcoin' },
+  { id: 'asset', label: 'asset' },
   { id: 'trader', label: 'trader' },
   { id: 'fed', label: 'fed' },
   { id: 'politics', label: 'politics' },

@@ -64,10 +64,15 @@ export function numSigned(value: number | null | undefined, digits = 2): string 
   return `${value > 0 ? '+' : ''}${num(value, digits)}`
 }
 
-/** BTC units: −11.486292 → `−11.49 BTC`. */
-export function btc(value: number | null | undefined, digits = 2): string {
+/** The coin of a symbol: `BTCUSDT` → `BTC`. */
+export function unitOf(symbol: string | null | undefined): string {
+  return (symbol ?? '').replace(/(USDT|USDC|USD)$/, '') || 'units'
+}
+
+/** Coins of a symbol: (−11.486292, 'BTCUSDT') → `−11.49 BTC`. */
+export function coins(value: number | null | undefined, symbol: string | null | undefined, digits = 2): string {
   if (na(value)) return NA
-  return `${num(value, digits)} BTC`
+  return `${num(value, digits)} ${unitOf(symbol)}`
 }
 
 /**

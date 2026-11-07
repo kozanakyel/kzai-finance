@@ -36,7 +36,7 @@ const ALLOWED: RegExp[] = [
   /^\/newspaper\/\d{4}-\d{2}-\d{2}$/,
 ]
 
-// `population` selects btc-v1 / btc-v2 (the server picks the newest with
+// `population` selects crowd-v1 / crowd-v2 (the server picks the newest with
 // runs when it is absent); `start` / `end` bound /crowd/beliefs.
 const ALLOWED_QUERY = new Set(['symbol', 'population', 'start', 'end'])
 

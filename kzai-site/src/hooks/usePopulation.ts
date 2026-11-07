@@ -5,8 +5,8 @@ import { useSearchParams } from 'react-router-dom'
  * Which population a page reads. Without `?population=` in the URL every
  * request goes up bare and the API resolves it to the newest population
  * with stored runs — the site never names a default. With it, the value is
- * threaded onto every API path the page builds, so `/record?population=btc-v1`
- * is the archived record and `/today?population=btc-v1&date=…` one of its
+ * threaded onto every API path the page builds, so `/record?population=crowd-v1`
+ * is the archived record and `/today?population=crowd-v1&date=…` one of its
  * days. Every response says which population it came from; pages print that,
  * not the request.
  */

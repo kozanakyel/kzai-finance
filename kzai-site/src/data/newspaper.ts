@@ -37,7 +37,7 @@ export const NEWS_THEMES: NewsTheme[] = [
     from the editorial ink-and-terracotta palette. */
 export const SENTIMENT_SCORES = [
   { id: 'overall', label: 'overall', hex: '#4a4038' },
-  { id: 'bitcoin', label: 'bitcoin', hex: '#23465a' },
+  { id: 'asset', label: 'asset', hex: '#23465a' },
   { id: 'trader', label: 'trader', hex: '#d9a27e' },
   { id: 'fed', label: 'fed', hex: '#c2552b' },
   { id: 'politics', label: 'politics', hex: '#6b5f53' },

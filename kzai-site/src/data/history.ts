@@ -46,14 +46,14 @@ export const TIMELINE: HistoryEvent[] = [
     date: '2026-10-04',
     title: 'Plan 019: from a rule table to people who decide',
     body:
-      'A replay showed that 611 of 611 stored decisions of the ledgered crowd were reproduced by sixty lines of Python: the model had been executing a 22-predicate checklist, not judging. The crowd was rebuilt as written persona agents in 21 sub-types, each with a home folder: reflexes that run in code before any model call, an attention level that decides who looks, two rounds a day in which the early movers post and the rest read and reply, up to four read-only tools, a validator that checks every quote and number, weekly beliefs written on Sundays, and a checklist audit stored every day so the change stays measurable. The verdict is unchanged — pure dollar flow, no model votes — with the belief balance published beside it. Population btc-v2 starts 2026-10-05 from fresh wallets; btc-v1 stays on record.',
+      'A replay showed that 611 of 611 stored decisions of the ledgered crowd were reproduced by sixty lines of Python: the model had been executing a 22-predicate checklist, not judging. The crowd was rebuilt as written persona agents in 21 sub-types, each with a home folder: reflexes that run in code before any model call, an attention level that decides who looks, two rounds a day in which the early movers post and the rest read and reply, up to four read-only tools, a validator that checks every quote and number, weekly beliefs written on Sundays, and a checklist audit stored every day so the change stays measurable. The verdict is unchanged — pure dollar flow, no model votes — with the belief balance published beside it. Population crowd-v2 starts 2026-10-05 from fresh wallets; crowd-v1 stays on record.',
   },
   {
     id: 'v2-paper',
     date: '2026-10-07',
     title: 'The v2 post-mortem',
     body:
-      'The ledgered crowd’s live window (2026-09-17 → 10-03, population btc-v1) was written up as a second paper: 611 of 611 decisions reproduced by the prompts’ own rule table on four model families, 33 of 33 risk trims sized at exactly the worked example’s 15%, 6 of 17 days frozen with all 36 people holding, and 6 of 17 verdicts correct against 11 of 17 for always-neutral. Published beside the first, below.',
+      'The ledgered crowd’s live window (2026-09-17 → 10-03, population crowd-v1) was written up as a second paper: 611 of 611 decisions reproduced by the prompts’ own rule table on four model families, 33 of 33 risk trims sized at exactly the worked example’s 15%, 6 of 17 days frozen with all 36 people holding, and 6 of 17 verdicts correct against 11 of 17 for always-neutral. Published beside the first, below.',
   },
 ]
 
@@ -72,7 +72,7 @@ export const AUDIT_TO_CROWD: AuditMapping[] = [
     priority: 'Priority 1',
     pointedTo: 'Unfreeze the heavy agents — the Methodical Investor held 31 of 31 runs, the Whale moved once.',
     shipped:
-      'Wallets and caps. In btc-v1 the whale was one person with the largest wallet, a loss tolerance and a patience; btc-v2 splits the same capital across three. They accumulate and distribute on their own rules, and their action is public to everyone else the next morning.',
+      'Wallets and caps. In crowd-v1 the whale was one person with the largest wallet, a loss tolerance and a patience; crowd-v2 splits the same capital across three. They accumulate and distribute on their own rules, and their action is public to everyone else the next morning.',
     status: 'shipped',
   },
   {
@@ -80,7 +80,7 @@ export const AUDIT_TO_CROWD: AuditMapping[] = [
     priority: 'Priority 2',
     pointedTo: 'A real "no signal" branch — the vote had no structural way to say nothing is happening.',
     shipped:
-      'Verdict by flow with a margin. Unless net order flow clears a fixed share of crowd equity, the day is neutral. On the first live day of btc-v1 everyone held and the verdict was neutral.',
+      'Verdict by flow with a margin. Unless net order flow clears a fixed share of crowd equity, the day is neutral. On the first live day of crowd-v1 everyone held and the verdict was neutral.',
     status: 'shipped',
   },
   {

@@ -21,9 +21,9 @@ export const TECH_LAYERS: TechLayer[] = [
     plain:
       'Every day the system fetches the price window, writes itself a six-theme newspaper and derives five sentiment scores from it. The paper is the crowd’s information diet — and each person reads only their own pages of it.',
     points: [
-      'Prices through a key-free provider chain: yfinance, then Binance, then ccxt',
+      'Prices through a provider chain: Yahoo Finance, then Tiingo, then Twelve Data',
       'One query-generation call, six searches routed by theme, one distillation into six nullable sections',
-      'Five sentiment scores over the digest — overall, bitcoin, trader, fed, politics',
+      'Five sentiment scores over the digest — overall, asset, trader, fed, politics',
       'Forward-only and cache-first: a paper exists only for the day it was written',
       'Reading maps per person: full section, headline only, or nothing — plus a whale alert and, for social readers, retail chatter as counts',
     ],
