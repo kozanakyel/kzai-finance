@@ -463,10 +463,12 @@ export const TRAP_LABEL: Record<TrapSide, string> = {
   none: 'none',
 }
 
-/** The hour the daily pipeline runs, stated once and never converted. It
- *  runs for the day that just closed — the 00:00 UTC daily bar. */
-export const PIPELINE_TIME = '03:17 Istanbul'
-export const PIPELINE_NOTE = `The pipeline runs at ${PIPELINE_TIME}, for the day that just closed.`
+/** The coin this site shows. The API holds others; the public site is Bitcoin. */
+export const SYMBOL = 'BTCUSDT'
+
+/** When a day is published: after its daily bar closes. */
+export const PIPELINE_TIME = '00:00 UTC close'
+export const PIPELINE_NOTE = `Each run is published after the ${PIPELINE_TIME}, for the day that just ended.`
 
 export const ORDER_SOURCE_LABEL: Record<OrderSource, string> = {
   decision: 'judgement',

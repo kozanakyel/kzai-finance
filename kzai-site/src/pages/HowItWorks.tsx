@@ -1,4 +1,5 @@
 import { ArrowRight, ExternalLink } from 'lucide-react'
+import { SYMBOL } from '../lib/api'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
@@ -20,7 +21,7 @@ export function HowItWorks() {
     'One day in the KZAI simulation: the paper, two rounds of decisions, a ledger that fills at the real close, and a record that keeps every miss.',
   )
   const health = useApi<Health>('/health')
-  const people = useApi<People>('/crowd/people')
+  const people = useApi<People>(`/crowd/people/${SYMBOL}`)
 
   return (
     <>

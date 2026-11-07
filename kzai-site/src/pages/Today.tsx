@@ -16,7 +16,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL } from '../lib/api'
+import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL } from '../lib/api'
 import {
   coins,
   num,
@@ -184,7 +184,7 @@ function AnalystNote({ day }: { day: CrowdDay }) {
 
 function WhatTheyRead({ date, day }: { date: string; day: CrowdDay }) {
   const { withPop } = usePopulation()
-  const paper = useApi<Newspaper>(withPop(`/newspaper/${date}`))
+  const paper = useApi<Newspaper>(withPop(`/newspaper/${SYMBOL}/${date}`))
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
       <ApiBoundary state={paper} what="the day's newspaper" lines={6}>
@@ -551,21 +551,21 @@ export function Today() {
   usePageMeta("Today's run", 'One day of the KZAI population in the Bitcoin arena: what they read, what they said on their feed, what each one did and why.')
   const [params, setParams] = useSearchParams()
   const { requested, withPop } = usePopulation()
-  const record = useApi<CrowdRecord>(withPop('/crowd/record'))
+  const record = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
   const dates = useMemo(
     () => (record.status === 'ok' ? record.data.equity.dates : []),
     [record],
   )
   const requestedDate = params.get('date')
   const selected = requestedDate ?? (dates.length > 0 ? dates[dates.length - 1] : null)
-  const day = useApi<CrowdDay>(selected ? withPop(`/crowd/days/${selected}`) : null)
+  const day = useApi<CrowdDay>(selected ? withPop(`/crowd/days/${SYMBOL}/${selected}`) : null)
 
   const setDate = (d: string) => setParams(requested ? { date: d, population: requested } : { date: d })
 
   return (
     <>
       <PageHeader
-        eyebrow={`Today · BTC arena · run at ${PIPELINE_TIME} for the day that closed`}
+        eyebrow={`Today · BTC arena · published after the ${PIPELINE_TIME}`}
         title="One day of the crowd."
         lede="Who looked and who slept, what they read, what they said to each other on their feed, and what each of them did and why. Then what the ledger filled and the analyst note that explains those numbers without changing them. Every figure is the stored run."
       />
@@ -586,7 +586,7 @@ export function Today() {
             <Loading lines={1} className="w-72" />
           )}
           {record.status === 'ok' && (
-            <PopulationBadge population={record.data.record.population_id} requested={requested} resetTo="/today" />
+            <PopulationBadge requested={requested} resetTo="/today" />
           )}
         </div>
 
@@ -607,7 +607,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
   const archetypeOf = useMemo(() => new Map(day.people.map((p) => [p.code, p.archetype])), [day.people])
   const anyToolCalls = day.people.some((p) => p.n_tool_calls > 0)
   // One call for the whole day; a 404 means the population stores no tool calls.
-  const toolCalls = useApi<ToolCalls>(anyToolCalls ? withPop(`/crowd/tool-calls/${date}`) : null)
+  const toolCalls = useApi<ToolCalls>(anyToolCalls ? withPop(`/crowd/tool-calls/${SYMBOL}/${date}`) : null)
   const toolsByCode = useMemo(() => {
     const m = new Map<string, ToolCall[]>()
     if (toolCalls.status !== 'ok') return m
@@ -629,7 +629,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
             <VerdictBadge verdict={r.verdict} />
             <TrapBadge side={r.trap_side} />
             <span className="num text-xs text-ink-faint">
-              {r.symbol} · close {usd(r.close)} · population {r.population_id}
+              {r.symbol} · close {usd(r.close)}
             </span>
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

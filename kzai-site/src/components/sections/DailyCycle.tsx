@@ -12,7 +12,7 @@ const STEPS = [
 ] as const
 
 const BUILDERS = [
-  'Personas: temperaments and sub-types, from /crowd/people',
+  'Personas: temperaments and sub-types, from the record',
   'Memory: beliefs kept with the fact they came from',
   'Tools: per-day limits per persona',
   'Reflexes and standing orders, set by each person',

@@ -71,9 +71,9 @@ export function Family() {
           <Layer>
             <span className="num mr-1 text-xs uppercase tracking-[0.08em] text-ink-dim">Arenas</span>
             <span className="rounded-full bg-terracotta-deep px-4 py-1.5 text-sm font-semibold text-paper">Bitcoin · live</span>
-            <span className={chip}>Other markets · next</span>
-            <span className={chip}>A product launch · next</span>
-            <span className={chip}>A public question · next</span>
+            <span className={chip}>Ethereum · next</span>
+            <span className={chip}>Starknet · next</span>
+            <span className={chip}>TIA · next</span>
           </Layer>
           <Down />
           <div className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-[18px] bg-sea px-8 py-7 text-paper">

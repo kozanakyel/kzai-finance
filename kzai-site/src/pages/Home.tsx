@@ -1,4 +1,5 @@
 import { Hero } from '../components/home/Hero'
+import { SYMBOL } from '../lib/api'
 import { LiveStrip } from '../components/home/LiveStrip'
 import { Arenas, ResearchTeaser, StepCards } from '../components/home/Static'
 import { TodayBand } from '../components/home/TodayBand'
@@ -12,10 +13,10 @@ export function Home() {
   usePageMeta(null)
   // Fetched once here and handed down, so the hero, the strip and the band
   // never ask the API for the same day twice.
-  const latest = useApi<CrowdLatest>('/crowd/latest')
-  const people = useApi<People>('/crowd/people')
+  const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
+  const people = useApi<People>(`/crowd/people/${SYMBOL}`)
   const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
-  const day = useApi<CrowdDay>(date ? `/crowd/days/${date}` : null)
+  const day = useApi<CrowdDay>(date ? `/crowd/days/${SYMBOL}/${date}` : null)
 
   return (
     <>

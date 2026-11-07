@@ -105,7 +105,7 @@ export const ENGINEERING_RULES: EngineeringRule[] = [
     id: 'audit',
     term: 'The old rules are kept as an audit',
     plain:
-      'Before plan 019 every stored decision could be reproduced by a 22-predicate rule table. That table still runs, silently, and each day records whether it would have given the same orders — so the move from rules to judgement is measured, not asserted.',
+      'Before people decided by judgement, every stored decision could be reproduced by a 22-predicate rule table. That table still runs, silently, and each day records whether it would have given the same orders — so the move from rules to judgement is measured, not asserted.',
   },
 ]
 
@@ -123,42 +123,42 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     feeds: 'the footer status line',
   },
   {
-    path: 'GET /crowd/latest',
+    path: 'GET /crowd/latest/{symbol}',
     returns: 'the newest run and a one-line verdict',
     feeds: 'the overview hero',
   },
   {
-    path: 'GET /crowd/days/{date}',
+    path: 'GET /crowd/days/{symbol}/{date}',
     returns: 'a full day: run, market, sentiment, note, payoff matrix, belief line, rule check, messages, one row per person with evidence',
     feeds: 'the Today page and the hero square',
   },
   {
-    path: 'GET /crowd/record',
+    path: 'GET /crowd/record/{symbol}',
     returns: 'the scored record by archetype and sub-type, credibility flag, equity series',
     feeds: 'the Record page',
   },
   {
-    path: 'GET /crowd/people',
+    path: 'GET /crowd/people/{symbol}',
     returns: 'the people: traits, reading maps, reflexes, tools, social graph, beliefs, recent words, latest wallets',
     feeds: 'the People page',
   },
   {
-    path: 'GET /crowd/messages/{date}',
+    path: 'GET /crowd/messages/{symbol}/{date}',
     returns: 'the day’s posts, DMs and group messages by round',
     feeds: 'also carried on the day; kept for direct reads',
   },
   {
-    path: 'GET /crowd/beliefs',
+    path: 'GET /crowd/beliefs/{symbol}',
     returns: 'every person’s current beliefs, or a date range of them',
     feeds: 'People · beliefs',
   },
   {
-    path: 'GET /crowd/tool-calls/{date}',
+    path: 'GET /crowd/tool-calls/{symbol}/{date}',
     returns: 'the read-only tool calls behind the day: tool, query, result count — never the result text',
     feeds: 'Today · a person’s tool calls',
   },
   {
-    path: 'GET /newspaper/{date}',
+    path: 'GET /newspaper/{symbol}/{date}',
     returns: 'the six-section digest and how many sources answered',
     feeds: 'Today · what they read',
   },

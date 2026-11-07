@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { SYMBOL } from '../lib/api'
 import { LineChart } from '../components/diagrams/LineChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
@@ -78,18 +79,16 @@ function ArchiveLine({ shown }: { shown: string }) {
   if (others.length === 0) return null
   return (
     <p className="num text-xs leading-relaxed text-ink-dim">
-      Showing <strong className="text-ink">{shown}</strong>
-      {here ? `, ${here.label} (${here.plan})` : ''}. Also on record:{' '}
+      Showing <strong className="text-ink">{here?.label ?? 'this crowd'}</strong>. Also on record:{' '}
       {others.map((p, i) => (
         <span key={p.id}>
           {i > 0 ? ' · ' : ''}
           <Link to={`/record?population=${p.id}`} className="text-signature underline decoration-line underline-offset-4 hover:decoration-signature">
-            {p.id}
+            {p.label}
           </Link>
-          , {p.label}
         </span>
       ))}
-      . Each population starts from fresh wallets and is scored on its own days; nothing is pooled.
+      . Each crowd starts from fresh wallets and is scored on its own days; nothing is pooled.
     </p>
   )
 }
@@ -107,7 +106,7 @@ function RecordView({ data }: { data: CrowdRecord }) {
   return (
     <div className="space-y-16">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PopulationBadge population={r.population_id} nPeople={nPeople || undefined} requested={requested} resetTo="/record" />
+        <PopulationBadge nPeople={nPeople || undefined} requested={requested} resetTo="/record" />
         <div className="max-w-2xl">
           <ArchiveLine shown={r.population_id} />
         </div>
@@ -118,7 +117,7 @@ function RecordView({ data }: { data: CrowdRecord }) {
       <Reveal>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="days scored" value={r.n_days_scored} sub={`${r.n_runs} runs stored · ${Object.entries(r.mode_counts).map(([k, v]) => `${v} ${k}`).join(', ')}`} />
-          <Stat label="window" value={<span className="text-xl">{window}</span>} sub={`${r.symbol} · population ${r.population_id} · ${nPeople} people`} />
+          <Stat label="window" value={<span className="text-xl">{window}</span>} sub={r.symbol} />
           <Stat
             label="crowd P&L · net of deposits"
             value={pctSigned(r.crowd_pnl_pct)}
@@ -270,7 +269,7 @@ function RecordView({ data }: { data: CrowdRecord }) {
 export function Record() {
   usePageMeta('Record', 'Every KZAI run scored against the real closes that followed, with every rate shown as x of n and the misses kept.')
   const { requested, withPop } = usePopulation()
-  const rec = useApi<CrowdRecord>(withPop('/crowd/record'))
+  const rec = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
   return (
     <>
       <PageHeader
@@ -284,7 +283,7 @@ export function Record() {
             <ArchiveLine shown={requested} />
           </div>
         )}
-        <ApiBoundary state={rec} what={requested ? `the record of population ${requested}` : 'the scored record'} lines={8}>
+        <ApiBoundary state={rec} what={requested ? 'the archived record' : 'the scored record'} lines={8}>
           {(data) => <RecordView data={data} />}
         </ApiBoundary>
       </Section>

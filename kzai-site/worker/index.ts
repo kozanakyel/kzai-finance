@@ -24,21 +24,22 @@ type Env = {
 
 type Ctx = { waitUntil(promise: Promise<unknown>): void }
 
+// The public site shows Bitcoin only. Other coins exist behind the API key.
 const ALLOWED: RegExp[] = [
   /^\/health$/,
-  /^\/crowd\/latest$/,
-  /^\/crowd\/days\/\d{4}-\d{2}-\d{2}$/,
-  /^\/crowd\/record$/,
-  /^\/crowd\/people$/,
-  /^\/crowd\/messages\/\d{4}-\d{2}-\d{2}$/,
-  /^\/crowd\/beliefs$/,
-  /^\/crowd\/tool-calls\/\d{4}-\d{2}-\d{2}$/,
-  /^\/newspaper\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/latest\/BTCUSDT$/,
+  /^\/crowd\/days\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/record\/BTCUSDT$/,
+  /^\/crowd\/people\/BTCUSDT$/,
+  /^\/crowd\/messages\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/beliefs\/BTCUSDT$/,
+  /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
+  /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
 ]
 
 // `population` selects crowd-v1 / crowd-v2 (the server picks the newest with
 // runs when it is absent); `start` / `end` bound /crowd/beliefs.
-const ALLOWED_QUERY = new Set(['symbol', 'population', 'start', 'end'])
+const ALLOWED_QUERY = new Set(['population', 'start', 'end'])
 
 // The data changes once a day; one upstream call per five minutes per path
 // serves every visitor from Cloudflare's cache.

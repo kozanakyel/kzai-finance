@@ -16,7 +16,7 @@ export function PopulationTeaser({ people }: { people: ApiState<People> }) {
     <Section
       eyebrow="The population"
       title={title}
-      lede="Each one keeps a diary. Head counts come from /crowd/people, never from the copy."
+      lede="Each one keeps a diary. Head counts come from the record, never from the copy."
     >
       {people.status === 'error' && (
         <ErrorNote what="the head counts" detail={people.detail} httpStatus={people.httpStatus} className="mb-6" />

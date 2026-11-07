@@ -12,7 +12,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { People as PeopleOut, Person, ReflexSpec, ToolSpec } from '../lib/api'
-import { NEWSPAPER_SECTIONS } from '../lib/api'
+import { NEWSPAPER_SECTIONS, SYMBOL } from '../lib/api'
 import { coins, num, pct, pctSigned, titleCase, unitOf, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
@@ -473,13 +473,13 @@ function PeopleView({ data }: { data: PeopleOut }) {
             </button>
           ))}
         </div>
-        <PopulationBadge population={data.population} nPeople={data.people.length} requested={requested} resetTo="/people" />
+        <PopulationBadge nPeople={data.people.length} requested={requested} resetTo="/people" />
       </div>
 
       <Reveal>
         <Roster people={shown} persona={persona} />
         <Caption>
-          {shown.length} of {data.people.length} people · population {data.population}
+          {shown.length} of {data.people.length} people
           {persona ? ` · ${nSubtypes} sub-types` : ' · a checklist population: no sub-types, rounds, tools or talk'} · {data.symbol} ·
           wallets as of {data.as_of ?? 'no stored day yet'}
         </Caption>
@@ -494,7 +494,7 @@ function PeopleView({ data }: { data: PeopleOut }) {
 export function Population() {
   usePageMeta('Population', 'Every person in the KZAI population: temperament, wallet, reflexes, reading map, friends and the words they left this week.')
   const { withPop } = usePopulation()
-  const people = useApi<PeopleOut>(withPop('/crowd/people'))
+  const people = useApi<PeopleOut>(withPop(`/crowd/people/${SYMBOL}`))
   return (
     <>
       <PageHeader

@@ -41,25 +41,24 @@ export function StepCards() {
   )
 }
 
-const ARENAS = ['Other markets', 'A product launch', 'An election or public question', 'A sports match'] as const
+const NEXT_COINS = ['Ethereum', 'Starknet', 'TIA'] as const
 
 export function Arenas() {
   return (
     <Section id="arenas" eyebrow="Arenas" title="Bitcoin is where the crew sails first." className="pt-0 sm:pt-0">
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <li className="flex min-h-36 flex-col justify-between rounded-[18px] border-2 border-ink bg-terracotta-deep p-6 text-paper">
           <span className="font-display text-2xl">Bitcoin</span>
           <span className="num text-xs">Live · daily</span>
         </li>
-        {ARENAS.map((a) => (
+        {NEXT_COINS.map((a) => (
           <li key={a} className="panel flex min-h-36 flex-col justify-between p-6">
             <span className="font-display text-2xl leading-snug text-ink">{a}</span>
-            <span className="num text-xs text-ink-dim">Built for next</span>
+            <span className="num text-xs text-ink-dim">Coming next</span>
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-base text-ink-dim">The core is arena-agnostic. Each new arena opens when it is built and tested.</p>
-    </Section>
+          </Section>
   )
 }
 

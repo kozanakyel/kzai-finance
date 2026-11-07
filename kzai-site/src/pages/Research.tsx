@@ -117,7 +117,7 @@ export function Research() {
           <p className="num mt-3 text-xs text-ink-faint">
             Short-term bias at the 1-day horizon, all prompt versions pooled, ±1% band. At 7 days the simulation
             scored 16.7% (4/24) against a best baseline of 37.5%. History: the v1 window, {TRACK_RECORD.liveSince}{' '}
-            is when the live crowd record began with population crowd-v1.
+            is when the live crowd record began with the checklist crowd.
           </p>
         </Reveal>
 

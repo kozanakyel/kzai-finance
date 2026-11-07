@@ -54,7 +54,7 @@ export function Footer() {
               <Link to="/record" className={link}>Current · live</Link>
               {POPULATIONS.map((p) => (
                 <Link key={p.id} to={`/record?population=${p.id}`} className={link}>
-                  {p.id} · archived
+                  {p.label} · archived
                 </Link>
               ))}
             </Column>

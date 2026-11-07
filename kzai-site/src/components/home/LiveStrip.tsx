@@ -1,7 +1,7 @@
 import { Container } from '../layout/Container'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdDay, CrowdLatest } from '../../lib/api'
-import { PIPELINE_TIME } from '../../lib/api'
+import { PIPELINE_TIME, SYMBOL } from '../../lib/api'
 
 type Cell = { label: string; endpoint: string; value: string | null; error?: string }
 
@@ -14,21 +14,21 @@ function value<T>(state: ApiState<T>, pick: (d: T) => string): { value: string |
 /** Five live numbers on a black band: label, value, the endpoint it came from. */
 export function LiveStrip({ latest, day }: { latest: ApiState<CrowdLatest>; day: ApiState<CrowdDay> }) {
   const cells: Cell[] = [
-    { label: 'Today · BTC arena', endpoint: '/crowd/latest', ...value(latest, (d) => `${d.run.simulation_date} · ${PIPELINE_TIME}`) },
-    { label: 'Population', endpoint: '/crowd/latest', ...value(latest, (d) => `${d.run.population_id} · ${d.run.n_personas} people`) },
+    { label: 'Today · BTC arena', endpoint: `/crowd/latest/${SYMBOL}`, ...value(latest, (d) => `${d.run.simulation_date} · ${PIPELINE_TIME}`) },
+    { label: 'The crowd', endpoint: `/crowd/latest/${SYMBOL}`, ...value(latest, (d) => `${d.run.n_personas} people`) },
     {
       label: 'Awake today',
-      endpoint: '/crowd/latest',
+      endpoint: `/crowd/latest/${SYMBOL}`,
       ...value(latest, (d) => `${d.run.n_personas - d.run.heads_asleep} of ${d.run.n_personas}`),
     },
     {
       label: 'Spoke today',
-      endpoint: '/crowd/days/{date}',
+      endpoint: `/crowd/days/${SYMBOL}/{date}`,
       ...value(day, (d) => `${new Set(d.messages.map((m) => m.from)).size} of ${d.run.n_personas}`),
     },
     {
       label: 'Days on the record',
-      endpoint: '/crowd/latest',
+      endpoint: `/crowd/latest/${SYMBOL}`,
       ...value(latest, (d) => `${d.n_days_stored} ${d.n_days_stored === 1 ? 'day' : 'days'}, misses kept`),
     },
   ]
