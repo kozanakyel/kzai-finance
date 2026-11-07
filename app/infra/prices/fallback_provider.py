@@ -4,8 +4,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from app.shared.errors import ExternalAPIError
 from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
+from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
 
 logger = get_logger("infra.services.providers.fallback")

@@ -17,11 +17,18 @@ from typing import Iterable
 import yaml
 from pydantic import BaseModel, Field
 
-from app.people.homes import PERSONAS_ROOT, card_hash, list_codes, population_dir, read_text
-from app.people.models import Persona
 from app.crowd.config import JUDGEMENT_ARCHETYPES
 from app.crowd.spec import PersonaHome, PersonaSpec
-from app.people.homes import load_common, load_task
+from app.people.homes import (
+    PERSONAS_ROOT,
+    card_hash,
+    list_codes,
+    load_common,
+    load_task,
+    population_dir,
+    read_text,
+)
+from app.people.models import Persona
 from app.people.stack import assemble_system_prompt
 
 # Trait keys the optional blocks are stored under inside ``Persona.traits``.

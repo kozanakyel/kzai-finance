@@ -12,14 +12,14 @@ import pytest
 
 import app.crowd.chain as chain
 from app.crowd import audit
-from app.market import market_day
-from app.people.agent import PersonaCallResult
 from app.crowd.checklist_audit import checklist_outcome
-from app.people.checklist_prompts import build_persona_user_prompt
 from app.crowd.population_builder import build_population
 from app.finance.models import OrderSide
-from app.people.models import PersonaDecision
+from app.market import market_day
 from app.market.models import DailyPrice, DailySentiment
+from app.people.agent import PersonaCallResult
+from app.people.checklist_prompts import build_persona_user_prompt
+from app.people.models import PersonaDecision
 
 POP, SYM = "test-audit-pop", "BTCUSDT"
 DAY = date(2026, 9, 20)

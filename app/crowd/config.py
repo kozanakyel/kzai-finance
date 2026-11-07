@@ -13,9 +13,9 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.finance.models import TradingLimits
 from app.people.personality import FinancialPersonalityType
 from app.people.profiles import DEFAULT_PERSONALITY_PROFILES
-from app.finance.models import TradingLimits
 
 # Notional size of the whole simulated crowd. Every wallet is a share of this.
 TOTAL_CROWD_CAPITAL_USD = 10_000_000.0

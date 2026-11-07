@@ -74,12 +74,11 @@ import json
 from datetime import date, datetime
 from typing import Sequence
 
-from app.evaluation.track_record import DIRECTION_THRESHOLD_PCT
-from app.crowd.config import DEFAULT_POPULATION_ID
 from app.config.settings import settings
-from app.market.calendar import settled_day
+from app.crowd.config import DEFAULT_POPULATION_ID
+from app.evaluation.track_record import DIRECTION_THRESHOLD_PCT
 from app.infra.db.store import DataStore
-
+from app.market.calendar import settled_day
 
 DEFAULT_RECENT_WINDOW_DAYS = 90
 DEFAULT_FULL_WINDOW_DAYS = 365
@@ -335,7 +334,11 @@ def _fmt_metric(value: float | None, digits: int = 4) -> str:
 
 async def handle_metrics_command(args: argparse.Namespace) -> None:
     """Stylized-facts statistics for one symbol. Zero LLM calls, zero cost."""
-    from app.market.analytics import compute_stylized_facts, latest_rsi, stylized_facts_distance
+    from app.market.analytics import (
+        compute_stylized_facts,
+        latest_rsi,
+        stylized_facts_distance,
+    )
 
     provider_order = (
         [p.strip() for p in args.provider_order.split(",") if p.strip()]
@@ -425,8 +428,8 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
     """Track record of stored simulation runs. Reads the DB only — zero cost."""
     from datetime import timedelta
 
-    from app.evaluation.track_record import evaluate_track_record
     from app.evaluation.models import MIN_CREDIBLE_SAMPLE
+    from app.evaluation.track_record import evaluate_track_record
 
     store = DataStore()
     await store.initialize()
@@ -765,10 +768,15 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
 async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
     """Draft cards for homes without one. Writes the folder; a person reviews it."""
     from app.config.ai_settings import AI_SETTINGS
-    from app.people.stack import build_onboard_prompt
-    from app.crowd.population import load_archetype_base, load_home, load_subtype, write_home
+    from app.crowd.population import (
+        load_archetype_base,
+        load_home,
+        load_subtype,
+        write_home,
+    )
     from app.people.homes import PERSONAS_ROOT, list_codes
     from app.people.onboard_service import PersonaOnboardService
+    from app.people.stack import build_onboard_prompt
 
     codes = [args.code] if args.code else list_codes(args.population)
     service = PersonaOnboardService(AI_SETTINGS.PERSONA_ONBOARD_CONFIG)

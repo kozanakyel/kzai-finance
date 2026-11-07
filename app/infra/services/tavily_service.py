@@ -23,7 +23,6 @@ from tavily import AsyncTavilyClient
 from app.config.settings import settings
 from app.shared.logger import get_logger
 
-
 # ---------------------------------------------------------------------------
 # Result dataclasses
 # ---------------------------------------------------------------------------

@@ -6,13 +6,18 @@ Public surface for the stylized-facts validation layer. See
 from __future__ import annotations
 
 from app.market.analytics.indicators import DEFAULT_RSI_PERIOD, latest_rsi, rsi_series
+from app.market.analytics.market_stats import (
+    MarketStats,
+    build_market_stats,
+    classify_vol_regime,
+)
 from app.market.analytics.stylized_facts import (
     DEFAULT_ACF_LAGS,
     DEFAULT_FITNESS_WEIGHTS,
-    DistanceResult,
     FITNESS_METRIC_NAMES,
     MIN_OBS_MOMENTS,
     MIN_OBS_TAIL,
+    DistanceResult,
     MetricContribution,
     StylizedFactsReport,
     abs_return_acf,
@@ -28,8 +33,6 @@ from app.market.analytics.stylized_facts import (
     stylized_facts_distance,
     volatility_clustering_score,
 )
-
-from app.market.analytics.market_stats import MarketStats, build_market_stats, classify_vol_regime
 
 __all__ = [
     "MarketStats",

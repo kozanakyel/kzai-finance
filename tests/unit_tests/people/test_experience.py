@@ -6,9 +6,9 @@ from uuid import uuid4
 
 import pytest
 
+from app.finance.models import Order, OrderSide, WalletState
 from app.people.experience import experience_facts
 from app.people.memory import beliefs_grounded
-from app.finance.models import OrderSide, Order, WalletState
 from app.people.models import PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free

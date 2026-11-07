@@ -9,9 +9,9 @@ from typing import Any
 from anthropic import AsyncAnthropic
 
 from app.config.settings import settings
-from app.shared.errors import ExternalAPIError
 from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn, WebSearchResult
+from app.shared.errors import ExternalAPIError
 
 # The callers speak OpenAI's effort names; Claude's effort scale has no 'minimal'.
 _EFFORT = {"minimal": "low", "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"}

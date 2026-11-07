@@ -6,9 +6,9 @@ import json
 from pydantic import BaseModel, Field
 
 from app.config.ai_settings import LLMModelServiceConfig
+from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
-from app.infra.services.tracing import report_llm_usage, traceable
 
 CARD_MIN_WORDS, CARD_MAX_WORDS = 40, 220
 

@@ -12,9 +12,15 @@ import pytest
 
 from app.api import queries
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
-from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, Order, WalletState
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.finance.models import (
+    ForcedFlow,
+    MarketMakerBook,
+    Order,
+    OrderSide,
+    WalletState,
+)
 from app.market.models import DailyPrice
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
 

@@ -31,11 +31,15 @@ import os
 import time
 from dataclasses import dataclass, field
 
-
 import pytest
 
 from app.config.settings import settings
-from app.infra.llm.enums import ClaudeModelEnums, OpenAIModelEnums, PerplexityModelEnums, XAIModelEnums
+from app.infra.llm.enums import (
+    ClaudeModelEnums,
+    OpenAIModelEnums,
+    PerplexityModelEnums,
+    XAIModelEnums,
+)
 
 from ..conftest import _safe_close_service_clients
 

@@ -12,6 +12,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+
 def binance_to_yahoo(symbol: str) -> str:
     """Convert Binance symbol to Yahoo Finance format. E.g. BTCUSDT -> BTC-USD."""
     if symbol.endswith("USDT"):

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from app.finance.models import Order, OrderSide, WalletState
 
-
 DEFAULT_VERDICT_MARGIN = 0.01        # 1% of crowd equity moved net = a direction
 
 

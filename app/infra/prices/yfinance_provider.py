@@ -1,13 +1,16 @@
 """Yahoo Finance data provider — no API key, works in all sandbox environments."""
 from __future__ import annotations
 
-from app.market.assets import get_asset, is_registered
-
 import asyncio
 from datetime import datetime, timedelta
 from typing import Optional
 
-from app.market.prices.provider import IFinancialDataProvider, OHLCVBar, binance_to_yahoo
+from app.market.assets import get_asset, is_registered
+from app.market.prices.provider import (
+    IFinancialDataProvider,
+    OHLCVBar,
+    binance_to_yahoo,
+)
 
 # yfinance interval mapping from Binance format
 _YF_INTERVAL_MAP: dict[str, str] = {

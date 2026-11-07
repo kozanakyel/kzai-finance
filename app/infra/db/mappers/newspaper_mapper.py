@@ -1,8 +1,8 @@
 """Domain ↔ ORM mapping for DailyNewspaper / DailyNewspaperORM."""
 from __future__ import annotations
 
-from app.market.models import DailyNewspaper
 from app.infra.db.models import DailyNewspaperORM
+from app.market.models import DailyNewspaper
 
 
 def orm_to_domain(row: DailyNewspaperORM) -> DailyNewspaper:

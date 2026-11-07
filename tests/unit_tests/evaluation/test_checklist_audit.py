@@ -21,8 +21,8 @@ from app.crowd.checklist_audit import (
     checklist_outcome,
     rule_version_for,
 )
-from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
 from app.finance.models import OrderSide
+from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
 
 BUY, SELL, HOLD = OrderSide.BUY, OrderSide.SELL, OrderSide.HOLD
 

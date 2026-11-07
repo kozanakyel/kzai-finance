@@ -1,7 +1,6 @@
 """Text helpers shared by the newspaper and the person's search tool."""
 from __future__ import annotations
 
-
 _MONTHS = {"january", "february", "march", "april", "may", "june", "july", "august", "september",
            "october", "november", "december"}
 

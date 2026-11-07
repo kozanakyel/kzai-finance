@@ -19,10 +19,10 @@ from __future__ import annotations
 
 import argparse
 import random
-
-from app.society.seeds import seed_namespace
 import sys
 from pathlib import Path
+
+from app.society.seeds import seed_namespace
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -38,12 +38,20 @@ from app.crowd.config import (  # noqa: E402
     subtypes_of,
 )
 from app.crowd.population import write_home  # noqa: E402
-from app.people.homes import PERSONAS_ROOT, card_hash  # noqa: E402
 from app.crowd.population_builder import build_population, trigger_traits_for  # noqa: E402
-from app.people.models import Persona  # noqa: E402
 from app.crowd.spec import PersonaHome, PersonaSpec, Wallet  # noqa: E402
-from app.finance.rules import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes, Sizes  # noqa: E402
-from app.people.models import Tools  # noqa: E402
+from app.finance.rules import (  # noqa: E402
+    DcaSchedule,
+    IncomeSchedule,
+    RebalanceBand,
+    Reflexes,
+    Sizes,
+)
+from app.people.homes import PERSONAS_ROOT, card_hash  # noqa: E402
+from app.people.models import (
+    Persona,  # noqa: E402
+    Tools,  # noqa: E402
+)
 from app.society.models import Attention, Social  # noqa: E402
 
 WHALE = "whale_accumulator"

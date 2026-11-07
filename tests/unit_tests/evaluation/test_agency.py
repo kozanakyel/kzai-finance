@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.crowd.models import CrowdRunAudit, PersonaRuleAudit
 from app.evaluation.agency import (
     ablation_change_share,
     archetype_ordering,
@@ -16,10 +17,9 @@ from app.evaluation.agency import (
     rule_reproducibility,
 )
 from app.evaluation.agency import test_retest as retest_share
-from app.crowd.models import CrowdRunAudit, PersonaRuleAudit
-from app.finance.models import OrderSide, Order, WalletState
-from app.people.models import PersonaDayRecord, PersonaDecision
+from app.finance.models import Order, OrderSide, WalletState
 from app.market.models import DailyPrice
+from app.people.models import PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
 D1, D2, D3 = date(2026, 10, 1), date(2026, 10, 2), date(2026, 10, 3)

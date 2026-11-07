@@ -10,8 +10,8 @@ import json
 import pytest
 
 from app.config.settings import settings
-from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.anthropic_service import AnthropicService
+from app.infra.llm.enums import ClaudeModelEnums
 
 
 def _safe(text: str, n: int = 300) -> str:

@@ -11,7 +11,7 @@ import pytest
 
 from app.crowd.wallets import initial_state
 from app.finance.ledger import apply_order, mark_to_market, personal_limits
-from app.finance.models import TradingLimits, OrderSide
+from app.finance.models import OrderSide, TradingLimits
 from app.people.models import Persona, PersonaDecision
 
 SPEC = TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)

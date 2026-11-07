@@ -17,9 +17,9 @@ import pytest
 from sqlalchemy import delete
 
 from app.crowd.simulation_record import SimulationRunRecord
-from app.shared.errors import NotFoundError
 from app.infra.db.models import SimulationORM
 from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.shared.errors import NotFoundError
 
 
 def _symbol() -> str:

@@ -15,15 +15,20 @@ import httpx
 import pytest
 
 from app.config.settings import settings
-from app.shared.errors import ExternalAPIError
-from app.market.prices.provider import OHLCVBar
 from app.infra.prices.factory import create_price_provider
 from app.infra.prices.fallback_provider import FallbackDataProvider
-from app.infra.prices.treg_prices import clean_bars, split_symbol, spot_check_close, to_naive_utc
+from app.infra.prices.treg_prices import (
+    clean_bars,
+    split_symbol,
+    spot_check_close,
+    to_naive_utc,
+)
 from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
 from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
 from app.infra.services.treg_service import TregService
+from app.market.prices.provider import OHLCVBar
+from app.shared.errors import ExternalAPIError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "treg"
 START, END = datetime(2026, 11, 1), datetime(2026, 11, 7)

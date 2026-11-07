@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 
 def test_ai_settings_loads():
-    from app.config.ai_settings import AISettings, AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS, AISettings
     assert isinstance(AI_SETTINGS, AISettings)
 
 

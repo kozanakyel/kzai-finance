@@ -34,26 +34,30 @@ from typing import Awaitable, Callable, Optional
 
 from langsmith import traceable
 
+from app.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
+from app.infra.llm.enums import OpenAIModelEnums, XAIModelEnums
+from app.infra.llm.openai_service import OpenAIService
+from app.infra.llm.perplexity_service import PerplexityService
+from app.infra.llm.xai_service import XAIService
+from app.infra.services.tavily_service import TavilyService
+from app.infra.services.tracing import report_llm_usage
+from app.infra.services.treg_service import TregItem, TregSearch, TregService
 from app.market.assets import asset_for_base
 from app.market.newspaper.newspaper_query_prompt import build_newspaper_query_prompt
 from app.market.newspaper.newspaper_query_service import NewspaperQueryService
-from app.market.newspaper.newspaper_response import NewspaperQueries, NewspaperResult, SourceResult
-from app.shared.text import split_long_query
+from app.market.newspaper.newspaper_response import (
+    NewspaperQueries,
+    NewspaperResult,
+    SourceResult,
+)
 from app.market.newspaper.newspaper_search_prompt import (
     NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
     NEWSPAPER_X_SEARCH_SYSTEM_PROMPT,
     build_newspaper_x_search_prompt,
 )
-from app.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from app.infra.llm.enums import OpenAIModelEnums, XAIModelEnums
 from app.shared.logger import get_logger
-from app.infra.services.tracing import report_llm_usage
-from app.infra.llm.openai_service import OpenAIService
-from app.infra.llm.perplexity_service import PerplexityService
-from app.infra.llm.xai_service import XAIService
-from app.infra.services.tavily_service import TavilyService
-from app.infra.services.treg_service import TregItem, TregSearch, TregService
 from app.shared.symbols import symbol_to_asset
+from app.shared.text import split_long_query
 
 logger = get_logger("ai.market.news.newspaper")
 

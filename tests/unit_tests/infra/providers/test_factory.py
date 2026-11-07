@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from app.infra.prices.ccxt_provider import CCXTDataProvider
-from app.infra.prices.fallback_provider import FallbackDataProvider
 from app.infra.prices.factory import create_price_provider
+from app.infra.prices.fallback_provider import FallbackDataProvider
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
 
 

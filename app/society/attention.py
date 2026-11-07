@@ -12,12 +12,11 @@ A person without an attention block always looks.
 from __future__ import annotations
 
 import random
-
-from app.society.seeds import seed_namespace
 from datetime import date
 from typing import Optional
 
 from app.society.models import Attention
+from app.society.seeds import seed_namespace
 
 
 def attention_from_traits(traits: dict) -> Optional[Attention]:

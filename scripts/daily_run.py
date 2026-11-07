@@ -59,12 +59,12 @@ if str(REPO_ROOT) not in sys.path:
 # manual one behave identically.
 os.chdir(REPO_ROOT)
 
-from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
 from app.config.settings import settings  # noqa: E402
+from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
 from app.infra.db.store import DataStore  # noqa: E402
+from app.infra.services.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
 from app.market.assets import get_asset  # noqa: E402
 from app.shared.logger import get_logger  # noqa: E402
-from app.infra.services.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
 
 # Measured 2026-09-17 over 15 clean replay days: 36 persona calls on the mixed
 # pool (gpt-5-mini/nano at low effort, gpt-oss-120b/20b) cost $0.023-0.027/day.
@@ -225,8 +225,8 @@ async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) ->
     crowd-only runner silently stopped writing `sentiments` (2026-09-16 and
     09-17 had papers but no scores). Cache-first: a stored row is reused.
     """
-    from app.market.sentiment.sentiment_agent import SentimentAgent
     from app.market.models import NewsItem
+    from app.market.sentiment.sentiment_agent import SentimentAgent
 
     try:
         cached = await store.fetch_sentiments(symbol, target_date, target_date)
@@ -347,7 +347,11 @@ async def mail_results(
     Quiet when nothing new happened (the 04:17 retry finding the day stored):
     see ``app/infra/mail/daily_mail.py::should_send``.
     """
-    from app.infra.mail.daily_mail import compose_daily_mail, send_daily_mail, should_send
+    from app.infra.mail.daily_mail import (
+        compose_daily_mail,
+        send_daily_mail,
+        should_send,
+    )
 
     for symbol in symbols:
         mine = {k: v for k, v in results.items() if k.startswith(f"{symbol}:")}

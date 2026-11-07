@@ -22,10 +22,10 @@ from __future__ import annotations
 from datetime import date as _date
 from datetime import datetime
 
+from app.infra.services.tracing import drop_store, traceable
 from app.market.models import DailyNewspaper
 from app.market.ports import IMarketStore
 from app.shared.logger import get_logger
-from app.infra.services.tracing import drop_store, traceable
 from app.shared.symbols import symbol_to_asset
 
 logger = get_logger("ai.market.news.daily_newspaper")
@@ -145,7 +145,9 @@ async def get_or_create_daily_newspaper(
         if not sources:
             return existing
         if digest_service is None:
-            from app.market.newspaper.newspaper_digest_service import NewspaperDigestService
+            from app.market.newspaper.newspaper_digest_service import (
+                NewspaperDigestService,
+            )
 
             digest_service = NewspaperDigestService()
         asset = existing.payload.get("asset") or symbol_to_asset(symbol)

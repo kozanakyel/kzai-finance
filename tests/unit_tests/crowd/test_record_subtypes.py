@@ -5,11 +5,11 @@ from datetime import date, datetime
 
 import pytest
 
-from app.evaluation.crowd_record import evaluate_crowd
 from app.crowd.models import CrowdRunRecord
-from app.finance.models import MarketMakerBook, OrderSide, Order, WalletState
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.evaluation.crowd_record import evaluate_crowd
+from app.finance.models import MarketMakerBook, Order, OrderSide, WalletState
 from app.market.models import DailyPrice
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
 POP, SYM = "crowd-v2", "BTCUSDT"

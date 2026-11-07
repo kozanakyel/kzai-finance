@@ -6,10 +6,10 @@ import json
 from pydantic import BaseModel, Field
 
 from app.config.ai_settings import LLMModelServiceConfig
-from app.people.grounding import extract_json_object, ground_text, input_numbers
-from app.shared.errors import ExternalAPIError
-from app.people.memory import beliefs_grounded
 from app.infra.services.tracing import report_llm_usage, traceable
+from app.people.grounding import extract_json_object, ground_text, input_numbers
+from app.people.memory import beliefs_grounded
+from app.shared.errors import ExternalAPIError
 
 MAX_BELIEFS = 3
 

@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import json
 
-from app.crowd.narrative import CrowdNarrative, FIXED_DISCLAIMER
 from app.config.ai_settings import LLMModelServiceConfig
+from app.crowd.narrative import FIXED_DISCLAIMER, CrowdNarrative
+from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
-from app.infra.services.tracing import report_llm_usage, traceable
 
 logger = get_logger("ai.crowd.analyst")
 

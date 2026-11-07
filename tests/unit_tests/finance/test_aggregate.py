@@ -6,8 +6,14 @@ import pytest
 from app.crowd.wallets import forced_flows
 from app.finance.flows import aggregate_flows, crowd_implied_move_pct, verdict_from_flow
 from app.finance.market_maker import update_market_maker
+from app.finance.models import (
+    MarketMakerBook,
+    Order,
+    OrderSide,
+    TradingLimits,
+    WalletState,
+)
 from app.finance.payoff import trap_side
-from app.finance.models import TradingLimits, MarketMakerBook, OrderSide, Order, WalletState
 from app.people.models import Persona
 
 

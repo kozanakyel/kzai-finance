@@ -7,10 +7,14 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from app.market.market_day import digest_or_none
-from app.market.ports import IMarketStore
 from app.market.assets import get_asset
-from app.market.market_day import MarketDay, market_block, sentiment_block
+from app.market.market_day import (
+    MarketDay,
+    digest_or_none,
+    market_block,
+    sentiment_block,
+)
+from app.market.ports import IMarketStore
 from app.shared.logger import get_logger
 
 logger = get_logger(__name__)

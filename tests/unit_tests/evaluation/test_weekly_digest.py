@@ -11,9 +11,9 @@ from uuid import uuid4
 
 import pytest
 
+from app.crowd.simulation_record import SimulationRunRecord
 from app.evaluation.weekly_digest import build_weekly_digest
 from app.market.models import DailyPrice
-from app.crowd.simulation_record import SimulationRunRecord
 
 START = date(2026, 6, 1)
 ENGINE = "phase3b-horizons"

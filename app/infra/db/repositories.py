@@ -10,14 +10,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
-from app.people.models import Persona, PersonaDayRecord, PersonaToolCall
-from app.people.models import PersonaBelief
-from app.society.models import PersonaMessage
-from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
-from app.crowd.ports import ICrowdRunRepository, IPersonaRepository, ISimulationRepository
-from app.market.ports import INewspaperRepository, IPriceRepository, ISentimentRepository
+from app.crowd.ports import (
+    ICrowdRunRepository,
+    IPersonaRepository,
+    ISimulationRepository,
+)
 from app.crowd.simulation_record import SimulationRunRecord
-from app.shared.errors import NotFoundError
 from app.infra.db.mappers import (
     crowd_mapper,
     newspaper_mapper,
@@ -38,6 +36,15 @@ from app.infra.db.models import (
     SentimentORM,
     SimulationORM,
 )
+from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
+from app.market.ports import (
+    INewspaperRepository,
+    IPriceRepository,
+    ISentimentRepository,
+)
+from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.shared.errors import NotFoundError
+from app.society.models import PersonaMessage
 
 
 class PriceRepository(IPriceRepository):

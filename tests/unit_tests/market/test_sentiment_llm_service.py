@@ -5,8 +5,8 @@ import json
 import pytest
 import pytest_asyncio
 
-from app.market.sentiment.sentiment_llm_service import SentimentLLMService
 from app.config.settings import settings
+from app.market.sentiment.sentiment_llm_service import SentimentLLMService
 
 
 def _require_anthropic():
@@ -30,8 +30,9 @@ async def live_sentiment_llm_service():
 async def test_sentiment_llm_service_returns_sentiment_response(
     live_sentiment_llm_service: SentimentLLMService,
 ):
-    from app.market.sentiment.sentiment_response import SentimentResponse
     from pydantic import BaseModel
+
+    from app.market.sentiment.sentiment_response import SentimentResponse
 
     svc = live_sentiment_llm_service
     news_text = (
@@ -49,6 +50,8 @@ async def test_sentiment_llm_service_returns_sentiment_response(
 @pytest.mark.asyncio
 async def test_sentiment_llm_service_uses_prompt_constants():
     from app.config.ai_settings import AI_SETTINGS
-    from app.market.sentiment.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
+    from app.market.sentiment.newspaper_sentiment_prompt import (
+        NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
+    )
 
     assert AI_SETTINGS.SENTIMENT_SERVICE_CONFIG.system_prompt == NEWSPAPER_SENTIMENT_SYSTEM_PROMPT

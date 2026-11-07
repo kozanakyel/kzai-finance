@@ -1,7 +1,6 @@
 """What a model call costs, to stamp an estimate on each stored call."""
 from __future__ import annotations
 
-
 # USD per million tokens (input, output), measured 2026-09-17 from the vendors'
 # pricing pages. Used only to stamp an estimated cost on each stored call (the groq
 # rows are history since 2026-10-08).

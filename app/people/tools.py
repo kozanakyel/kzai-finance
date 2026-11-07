@@ -36,11 +36,6 @@ from typing import Any, Awaitable, Callable, Optional
 
 from pydantic import BaseModel, Field
 
-from app.shared.text import split_long_query
-from app.market.analytics import latest_rsi
-from app.people.models import PersonaDayRecord, PersonaToolCall
-from app.people.models import Tools
-from app.market.models import DailyPrice
 from app.infra.services.treg_service import (
     TregCall,
     TregItem,
@@ -49,6 +44,10 @@ from app.infra.services.treg_service import (
     normalize_tavily,
     parse_published,
 )
+from app.market.analytics import latest_rsi
+from app.market.models import DailyPrice
+from app.people.models import PersonaDayRecord, PersonaToolCall, Tools
+from app.shared.text import split_long_query
 
 MAX_TOOL_CALLS = 4
 CROWD_SEARCH_CAP_PER_DAY = 25

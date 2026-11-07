@@ -7,13 +7,15 @@ from functools import partial
 
 from langsmith import traceable
 
-from app.market.sentiment.newspaper_sentiment_prompt import build_newspaper_sentiment_prompt
-from app.market.sentiment.sentiment_llm_service import SentimentLLMService
 from app.config.ai_settings import AI_SETTINGS
 from app.market.models import DailySentiment, NewsItem
 from app.market.ports import IMarketStore
-from app.shared.logger import get_logger
+from app.market.sentiment.newspaper_sentiment_prompt import (
+    build_newspaper_sentiment_prompt,
+)
+from app.market.sentiment.sentiment_llm_service import SentimentLLMService
 from app.shared.concurrency import gather_bounded
+from app.shared.logger import get_logger
 from app.shared.symbols import symbol_to_asset
 
 logger = get_logger("ai.market.news.sentiment")

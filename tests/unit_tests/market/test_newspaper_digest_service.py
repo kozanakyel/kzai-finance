@@ -7,10 +7,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.config.ai_settings import LLMModelServiceConfig
+from app.infra.llm.interfaces import IChatCompletionModel
 from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
 from app.market.newspaper.newspaper_digest_service import NewspaperDigestService
 from app.shared.errors import ExternalAPIError
-from app.infra.llm.interfaces import IChatCompletionModel
 
 
 def _config(raw_response: str | Exception) -> LLMModelServiceConfig:

@@ -6,11 +6,10 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from app.market.models import DailyPrice, DailySentiment
-from app.shared.errors import NotFoundError
 from app.infra.db.models import PriceORM, SentimentORM
 from app.infra.db.uow import SqlAlchemyUnitOfWork
-
+from app.market.models import DailyPrice, DailySentiment
+from app.shared.errors import NotFoundError
 
 # ---------------------------------------------------------------------------
 # UoW round trips on synthetic rows (no network, no model; the `news` table

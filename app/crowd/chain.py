@@ -18,7 +18,12 @@ from app.crowd.analyst import narrate_day
 from app.crowd.attention import is_bored, looks_today
 from app.crowd.audit import audit_day
 from app.crowd.config import ARCHETYPE_LIMITS, DEFAULT_POPULATION_ID
-from app.crowd.inputs import build_judgement_payload, build_persona_payload, social_for, tools_of
+from app.crowd.inputs import (
+    build_judgement_payload,
+    build_persona_payload,
+    social_for,
+    tools_of,
+)
 from app.crowd.models import CrowdRunRecord
 from app.crowd.population import load_judgement_stack, sync_population
 from app.crowd.population_builder import build_population
@@ -33,7 +38,13 @@ from app.finance.flows import (
     verdict_from_flow,
 )
 from app.finance.income import apply_deposit, deposit_for, income_from_traits
-from app.finance.ledger import MIN_ORDER_USD, apply_order, mark_to_market, order_capacity, personal_limits
+from app.finance.ledger import (
+    MIN_ORDER_USD,
+    apply_order,
+    mark_to_market,
+    order_capacity,
+    personal_limits,
+)
 from app.finance.market_maker import update_market_maker
 from app.finance.models import MarketMakerBook, OrderSide, WalletState
 from app.finance.payoff import trap_side
@@ -51,10 +62,21 @@ from app.people.agent import PersonaAgent, PersonaCallResult
 from app.people.experience import experience_facts
 from app.people.homes import list_codes
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaDecision
-from app.people.tools import SearchBudget, ToolRunner, ToolSnapshot, make_searcher, tool_schemas
+from app.people.tools import (
+    SearchBudget,
+    ToolRunner,
+    ToolSnapshot,
+    make_searcher,
+    tool_schemas,
+)
 from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
-from app.society.messages import build_feed, messages_from_decision, social_from_traits, top_posts
+from app.society.messages import (
+    build_feed,
+    messages_from_decision,
+    social_from_traits,
+    top_posts,
+)
 from app.society.models import PersonaMessage
 from app.society.rounds import evening_round, reflect_round
 

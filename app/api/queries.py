@@ -16,15 +16,18 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from app.crowd.config import DEFAULT_POPULATION_ID
-from app.evaluation.crowd_record import CrowdTrackRecord, evaluate_crowd, latest_run_per_day
 from app.config.settings import settings
+from app.crowd.config import DEFAULT_POPULATION_ID
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
-from app.people.models import Persona, PersonaDayRecord, PersonaToolCall
-from app.people.models import PersonaBelief
-from app.society.models import PersonaMessage
-from app.market.models import DailyNewspaper, DailyPrice
+from app.evaluation.crowd_record import (
+    CrowdTrackRecord,
+    evaluate_crowd,
+    latest_run_per_day,
+)
 from app.evaluation.models import MIN_CREDIBLE_SAMPLE
+from app.market.models import DailyNewspaper, DailyPrice
+from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.society.models import PersonaMessage
 
 DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
@@ -181,7 +184,7 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
     answered for that person and whether the model said the same; without one both
     keys are None, never guessed.
 
-    The judgement keys (plan 019 stage 3/4: read, conviction, evidence, grounding,
+    The judgement keys (read, conviction, evidence, grounding,
     tool-call count, standing orders) are None or empty for a checklist, reflex or
     asleep row: nobody judged, so there is nothing to show.
     """

@@ -4,10 +4,10 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
+from app.infra.services.tracing import get_current_run_tree
 from app.market.models import DailyPrice
 from app.market.ports import IMarketStore
 from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
-from app.infra.services.tracing import get_current_run_tree
 from app.shared.logger import get_logger
 from app.shared.symbols import normalize_symbol
 
@@ -91,7 +91,10 @@ class PriceAgent:
         Warns above 1% (``treg_prices.SPOT_CHECK_WARN_PCT``); never raises, never changes the bars.
         """
         try:
-            from app.infra.prices.treg_prices import TREG_PRICE_TIMEOUT_S, spot_check_close
+            from app.infra.prices.treg_prices import (
+                TREG_PRICE_TIMEOUT_S,
+                spot_check_close,
+            )
             from app.infra.services.treg_service import TregService
 
             await spot_check_close(TregService(timeout_s=TREG_PRICE_TIMEOUT_S), symbol, close)

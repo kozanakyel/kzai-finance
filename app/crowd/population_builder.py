@@ -10,21 +10,20 @@ models; the whale is pinned to the first model in the pool.
 from __future__ import annotations
 
 import random
-
-from app.society.seeds import seed_namespace
 from datetime import datetime
 
 from app.crowd.config import (
     ARCHETYPE_TEMPLATES,
-    ArchetypeTemplate,
     DEFAULT_POPULATION_SIZE,
     MODEL_POOL_ORDER,
     TOTAL_CROWD_CAPITAL_USD,
+    ArchetypeTemplate,
     cohort_capital,
     head_counts,
 )
-from app.people.personality import FinancialPersonalityType
 from app.people.models import Persona, ReadDepth
+from app.people.personality import FinancialPersonalityType
+from app.society.seeds import seed_namespace
 
 
 def _split_model_key(key: str) -> tuple[str, str, str | None]:

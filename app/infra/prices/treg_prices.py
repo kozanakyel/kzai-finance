@@ -16,10 +16,10 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from app.shared.errors import ExternalAPIError
+from app.infra.services.treg_service import TregCall, TregService
 from app.market.assets import get_asset, is_registered
 from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
-from app.infra.services.treg_service import TregCall, TregService
+from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
 
 logger = get_logger(__name__)

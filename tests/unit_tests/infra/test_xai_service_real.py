@@ -6,7 +6,13 @@ import os
 
 import pytest
 import pytest_asyncio
-from openai import APIConnectionError, APIError, BadRequestError, NotFoundError, PermissionDeniedError
+from openai import (
+    APIConnectionError,
+    APIError,
+    BadRequestError,
+    NotFoundError,
+    PermissionDeniedError,
+)
 
 from app.config.settings import settings
 from app.infra.llm.enums import XAIModelEnums

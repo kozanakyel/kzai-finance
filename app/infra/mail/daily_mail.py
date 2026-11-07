@@ -18,11 +18,11 @@ from datetime import date
 
 from app.config.settings import settings
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
+from app.infra.mail.resend_service import ResendService
+from app.market.assets import get_asset
 from app.people.models import PersonaDayRecord
 from app.shared.errors import UnknownAssetError
-from app.market.assets import get_asset
 from app.shared.logger import get_logger
-from app.infra.mail.resend_service import ResendService
 
 logger = get_logger("infra.daily_mail")
 

@@ -15,10 +15,10 @@ from app.crowd.config import (
     cohort_capital,
     head_counts,
 )
-from app.people.profiles import DEFAULT_PERSONALITY_PROFILES
-from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
 from app.crowd.population_builder import build_population, trigger_traits_for
 from app.crowd.wallets import initial_state
+from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
+from app.people.profiles import DEFAULT_PERSONALITY_PROFILES
 
 
 def test_head_counts_follow_population_share_and_sum_exactly() -> None:

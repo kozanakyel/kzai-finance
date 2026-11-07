@@ -9,16 +9,16 @@ import pytest
 from app.crowd.wallets import forced_flows, initial_state
 from app.finance.income import apply_deposit, deposit_for, income_from_traits
 from app.finance.ledger import apply_order, mark_to_market
+from app.finance.models import OrderSide, StandingOrder, TradingLimits, WalletState
 from app.finance.reflexes import (
     apply_standing_orders,
+    asset_weight,
     effective_reflexes,
     evaluate_reflexes,
     standing_orders_block,
 )
-from app.finance.reflexes import asset_weight
-from app.finance.models import TradingLimits, OrderSide, WalletState, StandingOrder
-from app.people.models import Persona
 from app.finance.rules import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
+from app.people.models import Persona
 
 pytestmark = pytest.mark.free
 

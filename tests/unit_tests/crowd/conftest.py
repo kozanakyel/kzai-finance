@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 
 import app.crowd.chain as chain
-from app.society import rounds
 from app.people.reflect_service import BeliefDraft, ReflectReply
 from app.people.talk_service import TalkReply
+from app.society import rounds
 
 
 class CannedTalk:

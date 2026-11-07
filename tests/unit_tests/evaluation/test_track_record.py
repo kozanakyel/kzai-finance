@@ -10,10 +10,10 @@ from uuid import uuid4
 
 import pytest
 
+from app.crowd.simulation_record import SimulationRunRecord
+from app.evaluation.models import MIN_CREDIBLE_SAMPLE
 from app.evaluation.track_record import band_direction, evaluate_track_record
 from app.market.models import DailyPrice
-from app.evaluation.models import MIN_CREDIBLE_SAMPLE
-from app.crowd.simulation_record import SimulationRunRecord
 
 START = date(2026, 6, 1)
 ENGINE = "phase3a-ws4"

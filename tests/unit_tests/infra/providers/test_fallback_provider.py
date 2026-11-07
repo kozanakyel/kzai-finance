@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.shared.errors import ExternalAPIError
-from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
 from app.infra.prices.fallback_provider import FallbackDataProvider
+from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
+from app.shared.errors import ExternalAPIError
 
 
 def _make_provider(name: str, bars: list[OHLCVBar] | None = None, raises: Exception | None = None):

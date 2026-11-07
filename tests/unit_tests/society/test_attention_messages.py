@@ -6,10 +6,14 @@ from datetime import date
 import pytest
 
 from app.crowd.attention import is_bored, look_probability, looks_today
-from app.society.messages import build_feed, group_members, messages_from_decision, top_posts
 from app.finance.models import OrderSide, WalletState
-from app.people.models import PersonaDecision
-from app.people.models import DirectMessage
+from app.people.models import DirectMessage, PersonaDecision
+from app.society.messages import (
+    build_feed,
+    group_members,
+    messages_from_decision,
+    top_posts,
+)
 from app.society.models import Attention, PersonaMessage, Social
 
 pytestmark = pytest.mark.free

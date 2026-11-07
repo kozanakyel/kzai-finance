@@ -22,10 +22,10 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from app.crowd.audit import audit_day, rebuild_payloads  # noqa: E402
-from app.market.market_day import digest_or_none  # noqa: E402
 from app.crowd.checklist_audit import rule_version_for  # noqa: E402
-from app.people.checklist_prompts import build_persona_user_prompt  # noqa: E402
 from app.infra.db.store import DataStore  # noqa: E402
+from app.market.market_day import digest_or_none  # noqa: E402
+from app.people.checklist_prompts import build_persona_user_prompt  # noqa: E402
 
 
 async def main(population_id: str, symbol: str, apply: bool) -> int:

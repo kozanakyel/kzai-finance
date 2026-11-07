@@ -23,11 +23,14 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from app.market.models import DailyPrice
-from app.evaluation.models import WeeklyDayRow, WeeklyDigest
 from app.crowd.simulation_record import SimulationRunRecord
-from app.evaluation.track_record import DIRECTION_THRESHOLD_PCT
-from app.evaluation.track_record import band_direction, evaluate_track_record
+from app.evaluation.models import WeeklyDayRow, WeeklyDigest
+from app.evaluation.track_record import (
+    DIRECTION_THRESHOLD_PCT,
+    band_direction,
+    evaluate_track_record,
+)
+from app.market.models import DailyPrice
 
 WEEK_DAYS = 7
 

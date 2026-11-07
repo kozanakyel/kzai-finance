@@ -3,9 +3,6 @@ from __future__ import annotations
 
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
 from app.finance.models import ForcedFlow, MarketMakerBook, Order, WalletState
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision, PersonaToolCall
-from app.people.models import PersonaBelief
-from app.society.models import PersonaMessage
 from app.infra.db.models import (
     CrowdRunAuditORM,
     CrowdRunORM,
@@ -15,7 +12,14 @@ from app.infra.db.models import (
     PersonaORM,
     PersonaToolCallORM,
 )
-
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonaToolCall,
+)
+from app.society.models import PersonaMessage
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
 

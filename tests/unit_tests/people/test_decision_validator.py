@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from app.people.validator import check_evidence, ungrounded_hold, validate_decision
-from app.people.grounding import input_numbers
 from app.crowd.wallets import belief_balance
 from app.finance.models import OrderSide, WalletState
+from app.people.grounding import input_numbers
+from app.people.validator import check_evidence, ungrounded_hold, validate_decision
 
 pytestmark = pytest.mark.free
 

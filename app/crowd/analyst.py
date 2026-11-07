@@ -10,12 +10,12 @@ from app.config.pricing import estimate_cost_usd
 from app.crowd.analyst_prompt import build_crowd_analyst_prompt
 from app.crowd.analyst_service import CrowdAnalystService
 from app.crowd.inputs import headline_of
-from app.finance.flows import cohort_flows
 from app.crowd.models import CrowdRunRecord
 from app.crowd.narrative import CrowdNarrative
+from app.finance.flows import cohort_flows
 from app.finance.models import OrderSide
-from app.market.assets import get_asset
 from app.infra.services.tracing import provider_of, traceable
+from app.market.assets import get_asset
 from app.people.models import PersonaDayRecord
 from app.shared.logger import get_logger
 

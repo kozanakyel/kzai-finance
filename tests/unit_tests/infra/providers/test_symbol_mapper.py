@@ -5,7 +5,6 @@ import pytest
 
 from app.market.prices.provider import binance_to_ccxt, binance_to_yahoo
 
-
 # ── Yahoo Finance mapping ─────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("binance, expected", [

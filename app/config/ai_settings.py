@@ -12,13 +12,17 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.market.newspaper.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
-from app.market.newspaper.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from app.market.newspaper.newspaper_search_prompt import NEWSPAPER_RESEARCH_SYSTEM_PROMPT
-from app.market.sentiment.newspaper_sentiment_prompt import NEWSPAPER_SENTIMENT_SYSTEM_PROMPT
 from app.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel
+from app.market.newspaper.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
+from app.market.newspaper.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
+from app.market.newspaper.newspaper_search_prompt import (
+    NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+)
+from app.market.sentiment.newspaper_sentiment_prompt import (
+    NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
+)
 
 
 class LLMModelServiceConfig(BaseModel):

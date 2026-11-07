@@ -2,7 +2,7 @@
 
 Pins the contract the Monza site will build on: the bearer key, the shapes,
 404s that say what is missing, the cache header, CORS for the site's origin,
-and that the API package never imports Streamlit or a model client.
+and that the API package never imports a model client.
 """
 from __future__ import annotations
 
@@ -13,13 +13,25 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import deps as api_deps, main as api_main
+from app.api import deps as api_deps
+from app.api import main as api_main
 from app.api.main import create_app
 from app.config import settings as settings_module
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
-from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, Order, WalletState
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision, PersonaToolCall
+from app.finance.models import (
+    ForcedFlow,
+    MarketMakerBook,
+    Order,
+    OrderSide,
+    WalletState,
+)
 from app.market.models import DailyNewspaper, DailyPrice
+from app.people.models import (
+    Persona,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonaToolCall,
+)
 
 pytestmark = pytest.mark.free
 
@@ -281,12 +293,13 @@ def test_cors_allows_the_site_origin_only(client):
     assert "access-control-allow-origin" not in other.headers
 
 
-def test_api_imports_no_streamlit_or_model_clients():
-    import app.api.deps, app.api.schemas  # noqa: F401
+def test_api_imports_no_model_clients():
+    import app.api.deps  # noqa: F401
+    import app.api.schemas
 
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
-        assert not [l for l in lines if any(f in l for f in ("streamlit", "app.crowd.chain", "app.people.agent", "ai.market.news", "_service", "app.infra.llm", "openai", "groq"))], lines
+        assert not [l for l in lines if any(f in l for f in ("app.crowd.chain", "app.people.agent", "ai.market.news", "_service", "app.infra.llm", "openai", "groq"))], lines
 
 
 def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):

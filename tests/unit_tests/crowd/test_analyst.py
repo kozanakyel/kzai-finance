@@ -6,17 +6,17 @@ from typing import Any
 
 import pytest
 
-from app.crowd.analyst import build_analyst_payload, narrate_day
 from app.config.ai_settings import LLMModelServiceConfig
+from app.crowd.analyst import build_analyst_payload, narrate_day
 from app.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
-from app.crowd.narrative import FIXED_DISCLAIMER
 from app.crowd.analyst_service import CrowdAnalystService
+from app.crowd.models import CrowdRunRecord
+from app.crowd.narrative import FIXED_DISCLAIMER
 from app.crowd.wallets import initial_state
 from app.finance.ledger import apply_order
-from app.crowd.models import CrowdRunRecord
-from app.finance.models import TradingLimits, ForcedFlow, MarketMakerBook, OrderSide
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, TradingLimits
 from app.infra.llm.interfaces import IChatCompletionModel
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 
 # narrate_day prices the call by provider_of(service), which reads the class name.

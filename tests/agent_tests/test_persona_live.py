@@ -5,16 +5,17 @@ trigger, an action the ledger can execute. Run with `pytest --run-cost`.
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
-from app.people.agent import PersonaAgent
+from app.config.ai_settings import AI_SETTINGS
 from app.crowd.config import ARCHETYPE_LIMITS, MODEL_POOL_ORDER
 from app.crowd.population_builder import build_population
-from app.config.ai_settings import AI_SETTINGS
 from app.crowd.wallets import initial_state
 from app.finance.ledger import apply_order
 from app.finance.models import OrderSide
-from datetime import date
+from app.people.agent import PersonaAgent
 
 pytestmark = pytest.mark.cost
 

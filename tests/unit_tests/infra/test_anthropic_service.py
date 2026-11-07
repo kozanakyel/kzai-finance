@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
+from app.infra.llm.anthropic_service import RAW_CONTENT_KEY, AnthropicService
 from app.shared.errors import ExternalAPIError
-from app.infra.llm.anthropic_service import AnthropicService, RAW_CONTENT_KEY
 
 
 def _block(type_: str, **fields: Any) -> SimpleNamespace:

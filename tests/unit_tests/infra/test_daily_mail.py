@@ -157,7 +157,7 @@ def test_rule_check_sits_beside_the_heads_and_is_never_guessed():
 def _day(code: str, archetype: str, side: str, source: str = "decision", asleep: bool = False):
     from uuid import uuid4
 
-    from app.finance.models import OrderSide, Order, WalletState
+    from app.finance.models import Order, OrderSide, WalletState
     from app.people.models import PersonaDayRecord, PersonaDecision
 
     state = WalletState(cash_usd=100.0, units=0.0)

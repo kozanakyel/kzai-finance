@@ -12,13 +12,17 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.market.market_day import digest_or_none
+from app.market.models import DailyNewspaper
 from app.market.newspaper.daily_newspaper_chain import (
     DISTILLATION_FAILED_WARNING,
     get_or_create_daily_newspaper,
 )
 from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from app.market.newspaper.newspaper_response import NewspaperQueries, NewspaperResult, SourceResult
-from app.market.models import DailyNewspaper
+from app.market.newspaper.newspaper_response import (
+    NewspaperQueries,
+    NewspaperResult,
+    SourceResult,
+)
 
 DAY = date(2026, 8, 1)
 SYMBOL = "BTCUSDT"

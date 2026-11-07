@@ -12,7 +12,10 @@ from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
 from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
 from app.infra.services.coingecko_service import search_coin
-from app.market.newspaper.newspaper_digest_prompt import build_newspaper_digest_prompt, fit_sources
+from app.market.newspaper.newspaper_digest_prompt import (
+    build_newspaper_digest_prompt,
+    fit_sources,
+)
 from app.market.newspaper.newspaper_query_prompt import build_newspaper_query_prompt
 from app.shared.errors import UnknownAssetError
 

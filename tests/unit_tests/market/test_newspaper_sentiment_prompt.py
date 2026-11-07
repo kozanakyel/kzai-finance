@@ -2,14 +2,14 @@
 import json
 from datetime import date
 
-from app.market.sentiment.sentiment_agent import SentimentAgent
 from app.config.ai_settings import AI_SETTINGS
+from app.market.models import NewsItem
 from app.market.sentiment.newspaper_sentiment_prompt import (
     NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
     build_newspaper_sentiment_prompt,
 )
+from app.market.sentiment.sentiment_agent import SentimentAgent
 from app.market.sentiment.sentiment_response import SentimentResponse
-from app.market.models import NewsItem
 
 
 def test_the_user_prompt_carries_asset_symbol_and_text() -> None:

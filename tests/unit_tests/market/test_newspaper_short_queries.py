@@ -5,7 +5,10 @@ import json
 import re
 
 from app.market.newspaper.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from app.market.newspaper.newspaper_response import NewspaperQueries, SHORT_QUERY_SECTIONS
+from app.market.newspaper.newspaper_response import (
+    SHORT_QUERY_SECTIONS,
+    NewspaperQueries,
+)
 from app.shared.text import split_long_query
 
 LONG = ("Bitcoin BTC technical analysis October 17 2026 key support resistance levels options put/call ratio "

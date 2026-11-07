@@ -11,13 +11,11 @@ import hashlib
 import json
 from datetime import date, timedelta
 
-
 import app.crowd.chain as chain
+from app.finance.models import OrderSide, StandingOrder
 from app.people.agent import PersonaCallResult
 from app.people.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
-from app.finance.models import OrderSide, StandingOrder
-from app.people.models import PersonaDecision
-from app.people.models import Evidence
+from app.people.models import Evidence, PersonaDecision
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

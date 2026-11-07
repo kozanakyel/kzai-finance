@@ -1,10 +1,9 @@
 from __future__ import annotations
+
 import inspect
 import logging
-import sys
-
-
 import os
+import sys
 from datetime import date, timedelta
 
 import pytest
@@ -12,12 +11,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.market.newspaper.newspaper_agent import NewspaperAgent
-from app.market.prices.price_agent import PriceAgent
-from app.market.sentiment.sentiment_agent import SentimentAgent
 from app.config.ai_settings import AI_SETTINGS
-from app.market.newspaper.newspaper_response import NewspaperQueries, NewspaperResult, SourceResult
-from app.market.newspaper.newspaper_query_service import NewspaperQueryService
 from app.config.settings import settings
 from app.infra.db.store import DataStore
 from app.infra.llm.anthropic_service import AnthropicService
@@ -25,6 +19,15 @@ from app.infra.llm.perplexity_service import PerplexityService
 from app.infra.llm.xai_service import XAIService
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
 from app.infra.services.tavily_service import TavilyService
+from app.market.newspaper.newspaper_agent import NewspaperAgent
+from app.market.newspaper.newspaper_query_service import NewspaperQueryService
+from app.market.newspaper.newspaper_response import (
+    NewspaperQueries,
+    NewspaperResult,
+    SourceResult,
+)
+from app.market.prices.price_agent import PriceAgent
+from app.market.sentiment.sentiment_agent import SentimentAgent
 
 
 def _require_secret(env_name: str, settings_value: str) -> None:

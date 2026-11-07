@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from app.crowd import population as homes
 from app.crowd.config import (
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_ID,
@@ -22,13 +23,16 @@ from app.crowd.config import (
     SUBTYPE_TEMPLATES,
     subtypes_of,
 )
-from app.people.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
-from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES
-from app.crowd import population as homes
-from app.people import homes as society_homes
 from app.crowd.population_builder import build_population
 from app.crowd.spec import PersonaSpec
 from app.finance.rules import Sizes
+from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES
+from app.people import homes as society_homes
+from app.people.stack import (
+    LAYER_SEPARATOR,
+    assemble_system_prompt,
+    build_onboard_prompt,
+)
 
 pytestmark = pytest.mark.free
 
@@ -264,9 +268,9 @@ def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
 
 async def test_onboard_service_parses_and_refuses_a_card_outside_the_word_range() -> None:
     from app.config.ai_settings import LLMModelServiceConfig
+    from app.infra.llm.interfaces import IChatCompletionModel
     from app.people.onboard_service import PersonaOnboardService
     from app.shared.errors import ExternalAPIError
-    from app.infra.llm.interfaces import IChatCompletionModel
 
     class _LLM(IChatCompletionModel):
         def __init__(self, reply):

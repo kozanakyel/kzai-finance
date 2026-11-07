@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import pytest
 
-from app.market.analytics.stylized_facts import abs_return_acf, acf, volatility_clustering_score
+from app.market.analytics.stylized_facts import (
+    abs_return_acf,
+    acf,
+    volatility_clustering_score,
+)
 
 
 def test_alternating_series_has_lag1_near_minus_one() -> None:

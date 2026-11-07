@@ -1,8 +1,8 @@
 """Domain ↔ ORM mapping functions for DailyPrice / PriceORM."""
 from __future__ import annotations
 
-from app.market.models import DailyPrice
 from app.infra.db.models import PriceORM
+from app.market.models import DailyPrice
 
 
 def orm_to_domain(row: PriceORM) -> DailyPrice:

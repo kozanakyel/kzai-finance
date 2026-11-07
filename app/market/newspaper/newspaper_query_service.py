@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from app.market.newspaper.newspaper_response import NewspaperQueries
 from app.config.ai_settings import AI_SETTINGS, LLMModelServiceConfig
-from app.shared.errors import ExternalAPIError
 from app.infra.llm.json_text import parse_json_object
-from app.shared.logger import get_logger
 from app.infra.services.tracing import report_llm_usage, traceable
+from app.market.newspaper.newspaper_response import NewspaperQueries
+from app.shared.errors import ExternalAPIError
+from app.shared.logger import get_logger
 
 logger = get_logger("ai.market.news.newspaper_query")
 

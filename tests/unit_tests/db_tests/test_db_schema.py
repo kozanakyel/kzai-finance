@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from app.infra.db.base import Base
 from app.infra.db import models  # noqa: F401  (registers the ORM tables on Base.metadata)
+from app.infra.db.base import Base
 from app.shared.logger import get_logger  # noqa: F401
 
 logger = get_logger("test.db_schema")

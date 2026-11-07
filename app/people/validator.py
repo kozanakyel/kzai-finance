@@ -20,11 +20,21 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.people.grounding import ground_text, input_numbers, leaf_numbers, number_in_input
 from app.finance.models import OrderSide, StandingOrder
 from app.finance.rules import CONVICTIONS
-from app.people.models import JUDGEMENT_TRIGGER, PersonaDecision, READS
-from app.people.models import DirectMessage, Evidence
+from app.people.grounding import (
+    ground_text,
+    input_numbers,
+    leaf_numbers,
+    number_in_input,
+)
+from app.people.models import (
+    JUDGEMENT_TRIGGER,
+    READS,
+    DirectMessage,
+    Evidence,
+    PersonaDecision,
+)
 
 MIN_QUOTE_CHARS = 6
 MAX_EVIDENCE = 6

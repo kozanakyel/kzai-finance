@@ -7,6 +7,9 @@ from uuid import uuid4
 
 import pytest
 
+from app.finance.models import Order, OrderSide, WalletState
+from app.market.models import DailyPrice
+from app.people.models import PersonaDayRecord, PersonaDecision, Tools
 from app.people.tools import (
     CROWD_SEARCH_CAP_PER_DAY,
     MAX_TOOL_CALLS,
@@ -17,10 +20,6 @@ from app.people.tools import (
     filter_search_results,
     tool_schemas,
 )
-from app.finance.models import OrderSide, Order, WalletState
-from app.people.models import PersonaDayRecord, PersonaDecision
-from app.market.models import DailyPrice
-from app.people.models import Tools
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 2)

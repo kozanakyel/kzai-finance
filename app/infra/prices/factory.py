@@ -59,10 +59,14 @@ def create_price_provider(
                 from app.infra.services.treg_service import TregService
                 treg_client = TregService(timeout_s=TREG_PRICE_TIMEOUT_S)
             if name_lower == "treg_tiingo":
-                from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
+                from app.infra.prices.treg_tiingo_provider import (
+                    TregTiingoCryptoProvider,
+                )
                 providers.append(TregTiingoCryptoProvider(treg_client))
             else:
-                from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
+                from app.infra.prices.treg_twelvedata_provider import (
+                    TregTwelveDataProvider,
+                )
                 providers.append(TregTwelveDataProvider(treg_client))
         else:
             raise ValueError(f"Unknown price provider: {name!r}")

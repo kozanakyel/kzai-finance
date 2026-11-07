@@ -10,9 +10,9 @@ from datetime import date, timedelta
 import pytest
 
 import app.crowd.chain as chain
-from app.society import rounds
-from app.people.reflect_service import BeliefDraft, ReflectReply
 from app.finance.models import OrderSide
+from app.people.reflect_service import BeliefDraft, ReflectReply
+from app.society import rounds
 from tests.unit_tests.crowd.test_chain_judgement import _JudgeAgent
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

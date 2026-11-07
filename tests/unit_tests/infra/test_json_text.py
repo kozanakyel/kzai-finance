@@ -8,9 +8,9 @@ import json
 
 import pytest
 
+from app.infra.llm.json_text import parse_json_object
 from app.market.sentiment.sentiment_llm_service import SentimentLLMService
 from app.people.grounding import extract_json_object
-from app.infra.llm.json_text import parse_json_object
 
 OBJ = {"overall_score": 0.32, "explanation": "Fed {pause} priced", "nested": {"a": [1, 2]}}
 BARE = json.dumps(OBJ, ensure_ascii=False)

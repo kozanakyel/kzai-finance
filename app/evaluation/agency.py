@@ -28,8 +28,8 @@ from pydantic import BaseModel, Field
 
 from app.crowd.models import CrowdRunAudit
 from app.finance.models import OrderSide
-from app.people.models import JUDGEMENT_TRIGGER, PersonaDayRecord
 from app.market.models import DailyPrice
+from app.people.models import JUDGEMENT_TRIGGER, PersonaDayRecord
 
 GATES = {
     "rule_reproducibility_max": 0.70,

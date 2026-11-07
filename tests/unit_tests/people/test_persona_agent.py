@@ -5,8 +5,10 @@ from typing import Any
 
 import pytest
 
-from app.people.agent import PersonaAgent
 from app.config.ai_settings import LLMModelServiceConfig
+from app.finance.models import OrderSide
+from app.infra.llm.interfaces import IChatCompletionModel
+from app.people.agent import PersonaAgent
 from app.people.checklist_prompts import (
     PERSONA_INPUT_BLOCKS,
     PERSONA_SYSTEM_PROMPTS,
@@ -14,10 +16,8 @@ from app.people.checklist_prompts import (
 )
 from app.people.checklist_service import PersonaDecisionService
 from app.people.grounding import extract_json_object
-from app.finance.models import OrderSide
 from app.people.models import Persona
 from app.shared.errors import ExternalAPIError
-from app.infra.llm.interfaces import IChatCompletionModel
 
 
 class _FakeLLM(IChatCompletionModel):

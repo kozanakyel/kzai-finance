@@ -1,8 +1,8 @@
 """Domain ↔ ORM mapping functions for DailySentiment / SentimentORM."""
 from __future__ import annotations
 
-from app.market.models import DailySentiment
 from app.infra.db.models import SentimentORM
+from app.market.models import DailySentiment
 
 
 def orm_to_domain(row: SentimentORM) -> DailySentiment:

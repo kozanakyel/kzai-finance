@@ -13,10 +13,10 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from app.market.models import DailyNewspaper
-from app.shared.errors import NotFoundError
 from app.infra.db.models import DailyNewspaperORM
 from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.market.models import DailyNewspaper
+from app.shared.errors import NotFoundError
 
 
 def _symbol() -> str:

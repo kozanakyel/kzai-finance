@@ -11,7 +11,12 @@ import pytest
 from langsmith import utils as ls_utils
 from langsmith.run_helpers import get_current_run_tree
 
-from app.infra.services.tracing import _usage_of, drop_store, provider_of, report_llm_usage
+from app.infra.services.tracing import (
+    _usage_of,
+    drop_store,
+    provider_of,
+    report_llm_usage,
+)
 
 pytestmark = pytest.mark.free
 

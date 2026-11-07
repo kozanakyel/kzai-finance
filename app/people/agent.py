@@ -17,18 +17,21 @@ from __future__ import annotations
 import hashlib
 import time
 
-from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS, build_persona_user_prompt
-from app.people.checklist_service import PersonaDecisionService
+from app.config.ai_settings import AI_SETTINGS
 from app.config.pricing import estimate_cost_usd
+from app.finance.models import OrderSide
+from app.infra.services.tracing import trace
+from app.people.checklist_prompts import (
+    PERSONA_SYSTEM_PROMPTS,
+    build_persona_user_prompt,
+)
+from app.people.checklist_service import PersonaDecisionService
 from app.people.decide_prompt import build_decide_user_prompt
 from app.people.decide_service import PersonaDecideService, UngroundedAnswer
-from app.people.validator import ungrounded_hold
-from app.config.ai_settings import AI_SETTINGS
-from app.people.stack import build_repair_prompt
-from app.finance.models import OrderSide
 from app.people.models import Persona, PersonaDecision
+from app.people.stack import build_repair_prompt
+from app.people.validator import ungrounded_hold
 from app.shared.logger import get_logger
-from app.infra.services.tracing import trace
 
 logger = get_logger("app.people.agent")
 

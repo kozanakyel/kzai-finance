@@ -11,10 +11,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional
 
-from app.shared.errors import ExternalAPIError
+from app.infra.prices.treg_prices import (
+    TregPriceProvider,
+    clean_bars,
+    split_symbol,
+    to_naive_utc,
+)
 from app.market.assets import get_asset, is_registered
 from app.market.prices.provider import OHLCVBar
-from app.infra.prices.treg_prices import TregPriceProvider, clean_bars, split_symbol, to_naive_utc
+from app.shared.errors import ExternalAPIError
 
 ENDPOINT = "tiingo.crypto.prices"
 _RESAMPLE = {"1h": "1hour", "1d": "1day"}

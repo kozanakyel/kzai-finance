@@ -4,7 +4,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from app.crowd.ports import ISimulationRepository
-from app.market.ports import INewspaperRepository, IPriceRepository, ISentimentRepository
+from app.market.ports import (
+    INewspaperRepository,
+    IPriceRepository,
+    ISentimentRepository,
+)
 
 
 class IUnitOfWork(ABC):

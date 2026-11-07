@@ -11,13 +11,13 @@ import json
 import pytest
 
 from app.config.ai_settings import LLMModelServiceConfig
+from app.people.reflect_service import PersonaReflectService
 from app.people.stack import (
     REFLECT_INPUT_BLOCKS,
     TALK_INPUT_BLOCKS,
     build_reflect_user_prompt,
     build_talk_user_prompt,
 )
-from app.people.reflect_service import PersonaReflectService
 from app.people.talk_service import PersonaTalkService
 from app.shared.errors import ExternalAPIError
 from tests.unit_tests.people.test_decide_agent import _FakeLLM

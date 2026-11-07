@@ -17,19 +17,19 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from datetime import timedelta
 
-from app.market.models import DailyPrice
+from app.crowd.simulation_record import SimulationRunRecord
 from app.evaluation.models import (
-    ArchetypeVariance,
-    BiasBreakdown,
     CONFIDENCE_BUCKET_EDGES,
-    ConfidenceBucket,
-    EvaluatedDay,
     MIN_MINORITY_SHARE,
     MIN_VARIANCE_SAMPLE,
+    ArchetypeVariance,
+    BiasBreakdown,
+    ConfidenceBucket,
+    EvaluatedDay,
     SignalVariance,
     TrackRecordReport,
 )
-from app.crowd.simulation_record import SimulationRunRecord
+from app.market.models import DailyPrice
 
 # UP/DOWN band edge in percent: a move inside +/-1.0% is NEUTRAL.
 DIRECTION_THRESHOLD_PCT = 1.0

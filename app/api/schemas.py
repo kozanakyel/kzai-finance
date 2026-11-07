@@ -11,8 +11,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from app.evaluation.crowd_record import CrowdTrackRecord
 from app.crowd.models import CrowdRunRecord
+from app.evaluation.crowd_record import CrowdTrackRecord
 
 
 class Health(BaseModel):
@@ -39,7 +39,7 @@ class CrowdDayOut(BaseModel):
     payoff_matrix: list[dict[str, Any]]
     people: list[dict[str, Any]]         # one row per person, journals, read, conviction and evidence included
     rule_check: dict[str, Any] | None = None   # None when not computed
-    belief_line: Optional[str] = None    # plan 019 stage 3/7; None for a checklist population
+    belief_line: Optional[str] = None    # None for a checklist population
     messages: list[dict[str, Any]] = Field(default_factory=list)   # The day's words
 
 

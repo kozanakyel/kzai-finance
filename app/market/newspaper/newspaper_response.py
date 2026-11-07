@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Optional
 
-from app.shared.text import split_long_query
 from pydantic import BaseModel, Field, field_validator
 
 from app.market.models import NewsItem
+from app.shared.text import split_long_query
 
 SHORT_QUERY_SECTIONS: tuple[str, ...] = (
     "macro_economic", "regulatory_political", "market_analysis", "geopolitical_global", "technical_trading",

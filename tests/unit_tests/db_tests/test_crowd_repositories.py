@@ -6,12 +6,12 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
+from app.crowd.models import CrowdRunRecord
 from app.crowd.wallets import initial_state
 from app.finance.ledger import apply_order
-from app.crowd.models import CrowdRunRecord
-from app.finance.models import TradingLimits, ForcedFlow, MarketMakerBook, OrderSide
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, TradingLimits
 from app.infra.db.repositories import CrowdRunRepository, PersonaRepository
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 POP = "test-pop-rollback"
 SYM = "BTCUSDT"

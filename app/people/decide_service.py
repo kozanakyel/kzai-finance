@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.config.ai_settings import LLMModelServiceConfig
+from app.infra.services.tracing import report_llm_usage, traceable
+from app.people.grounding import extract_json_object
 from app.people.tools import MAX_TOOL_CALLS, ToolRunner
 from app.people.validator import ValidationResult, validate_decision
-from app.config.ai_settings import LLMModelServiceConfig
-from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
-from app.infra.services.tracing import report_llm_usage, traceable
 
 
 class UngroundedAnswer(ExternalAPIError):

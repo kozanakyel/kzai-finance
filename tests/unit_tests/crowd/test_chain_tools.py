@@ -12,14 +12,13 @@ from typing import Any
 import pytest
 
 import app.crowd.chain as chain
-from app.people.agent import PersonaAgent
-from app.people.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from app.config.ai_settings import LLMModelServiceConfig
-from app.people.decide_service import PersonaDecideService
 from app.finance.models import OrderSide
-from app.people.models import Persona
-from app.people.models import Tools
 from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn
+from app.people.agent import PersonaAgent
+from app.people.decide_service import PersonaDecideService
+from app.people.models import Persona, Tools
+from app.people.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 from tests.unit_tests.people.test_decision_validator import PAYLOAD
 

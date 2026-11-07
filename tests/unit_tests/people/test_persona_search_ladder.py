@@ -8,6 +8,16 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.crowd import population as homes
+from app.crowd.spec import PersonaSpec
+from app.infra.services.treg_service import (
+    TregCall,
+    TregItem,
+    TregSearch,
+    news_request,
+    normalize_perplexity,
+)
+from app.people.models import SEARCH_PROVIDERS, Tools, WebSearchBudget
 from app.people.tools import (
     SEARCH_RESULTS,
     SearchAnswer,
@@ -18,10 +28,6 @@ from app.people.tools import (
     tinyfish_query,
     treg_item_result,
 )
-from app.crowd import population as homes
-from app.crowd.spec import PersonaSpec
-from app.people.models import SEARCH_PROVIDERS, Tools, WebSearchBudget
-from app.infra.services.treg_service import TregCall, TregItem, TregSearch, news_request, normalize_perplexity
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 16)

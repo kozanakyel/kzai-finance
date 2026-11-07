@@ -25,11 +25,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import app.crowd.chain as chain  # noqa: E402
-from app.crowd.population import JudgementStack  # noqa: E402
-from app.market import load_day  # noqa: E402
 from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
+from app.crowd.population import JudgementStack  # noqa: E402
 from app.evaluation.agency import build_report  # noqa: E402
 from app.infra.db.store import DataStore  # noqa: E402
+from app.market import load_day  # noqa: E402
 
 
 class CapturingStore:

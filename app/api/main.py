@@ -33,19 +33,8 @@ from typing import Any, Awaitable, Callable
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.api.deps import TTLCache, get_cache, get_store, require_key
-from app.api.schemas import (
-    BeliefsOut,
-    CrowdDayOut,
-    CrowdLatest,
-    CrowdRecordOut,
-    EquitySeriesOut,
-    Health,
-    MessagesOut,
-    NewspaperOut,
-    PeopleOut,
-    ToolCallsOut,
-)
 from app.api.queries import (
     DEFAULT_POPULATION,
     DEFAULT_SYMBOL,
@@ -65,6 +54,18 @@ from app.api.queries import (
     resolve_population,
     rule_check_view,
     verdict_line,
+)
+from app.api.schemas import (
+    BeliefsOut,
+    CrowdDayOut,
+    CrowdLatest,
+    CrowdRecordOut,
+    EquitySeriesOut,
+    Health,
+    MessagesOut,
+    NewspaperOut,
+    PeopleOut,
+    ToolCallsOut,
 )
 from app.config.settings import settings
 from app.evaluation.models import MIN_CREDIBLE_SAMPLE

@@ -5,7 +5,6 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.infra.db.unit_of_work import IUnitOfWork
 from app.infra.db.repositories import (
     CrowdRunRepository,
     NewspaperRepository,
@@ -15,6 +14,7 @@ from app.infra.db.repositories import (
     SimulationRepository,
 )
 from app.infra.db.session import AsyncSessionLocal
+from app.infra.db.unit_of_work import IUnitOfWork
 
 
 class SqlAlchemyUnitOfWork(IUnitOfWork):

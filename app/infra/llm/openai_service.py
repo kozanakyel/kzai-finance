@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 import json
-
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
-from openai import AsyncOpenAI, NOT_GIVEN
+from openai import NOT_GIVEN, AsyncOpenAI
 
 from app.config.settings import settings
-from app.shared.errors import ExternalAPIError
 from app.infra.llm.enums import OpenAIModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn
+from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
 
 logger = get_logger("app.infra.llm.openai")

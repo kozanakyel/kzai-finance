@@ -12,7 +12,12 @@ import pytest
 import pytest_asyncio
 
 from app.config.settings import settings
-from app.infra.services.tavily_service import TAVILY_SERVICE, TavilyExtractResult, TavilySearchResult, TavilyService
+from app.infra.services.tavily_service import (
+    TAVILY_SERVICE,
+    TavilyExtractResult,
+    TavilySearchResult,
+    TavilyService,
+)
 
 
 def _safe(text: str, n: int = 300) -> str:

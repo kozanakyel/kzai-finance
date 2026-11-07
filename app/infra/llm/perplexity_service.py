@@ -6,12 +6,12 @@ import re
 from collections.abc import AsyncIterator
 from typing import Any
 
-from openai import AsyncOpenAI, NOT_GIVEN
+from openai import NOT_GIVEN, AsyncOpenAI
 
 from app.config.settings import settings
-from app.shared.errors import ExternalAPIError
 from app.infra.llm.enums import PerplexityModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel
+from app.shared.errors import ExternalAPIError
 
 
 class PerplexityAgentResult:

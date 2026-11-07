@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
-from app.market.newspaper.newspaper_agent import NewspaperAgent
 from app.config.ai_settings import AI_SETTINGS
 from app.infra.llm.interfaces import WebSearchResult
 from app.infra.services.treg_service import TregCall, TregItem, TregSearch
+from app.market.newspaper.newspaper_agent import NewspaperAgent
 
 ARTICLE = "The SEC closed its comment window on the GENIUS Act rules; the CFTC opened a new docket. " * 5
 

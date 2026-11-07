@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
 
-from openai import AsyncOpenAI, NOT_GIVEN
+from openai import NOT_GIVEN, AsyncOpenAI
 from pydantic import BaseModel, Field
 
 from app.config.settings import settings

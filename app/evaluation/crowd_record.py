@@ -16,10 +16,14 @@ from datetime import date, timedelta
 
 from pydantic import BaseModel, Field
 
-from app.evaluation.track_record import BIAS_TO_DIRECTION, DIRECTION_THRESHOLD_PCT, band_direction
 from app.crowd.models import CrowdRunRecord
-from app.people.models import Persona, PersonaDayRecord
+from app.evaluation.track_record import (
+    BIAS_TO_DIRECTION,
+    DIRECTION_THRESHOLD_PCT,
+    band_direction,
+)
 from app.market.models import DailyPrice
+from app.people.models import Persona, PersonaDayRecord
 
 
 class CohortPnL(BaseModel):
