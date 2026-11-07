@@ -1,4 +1,4 @@
-"""core.llm.json_text.parse_json_object: the JSON object out of a model's text answer.
+"""app.infra.llm.json_text.parse_json_object: the JSON object out of a model's text answer.
 
 Shapes taken from real answers: OpenAI JSON mode (bare), Claude with a ```json fence
 (the 2026-10-18 digest trial, Haiku 5.5 at medium effort), and Claude with a sentence
@@ -8,9 +8,9 @@ import json
 
 import pytest
 
-from ai.market.news.sentiment_llm_service import SentimentLLMService
-from ai.society.grounding import extract_json_object
-from core.llm.json_text import parse_json_object
+from app.market.sentiment.sentiment_llm_service import SentimentLLMService
+from app.people.grounding import extract_json_object
+from app.infra.llm.json_text import parse_json_object
 
 OBJ = {"overall_score": 0.32, "explanation": "Fed {pause} priced", "nested": {"a": [1, 2]}}
 BARE = json.dumps(OBJ, ensure_ascii=False)
@@ -64,7 +64,7 @@ class _Reply:
 
 
 async def test_sentiment_service_accepts_a_fenced_claude_answer() -> None:
-    from ai.config.ai_settings import AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS
 
     scores = {"politics_score": 0.1, "fed_score": -0.2, "trader_score": 0.3, "asset_score": 0.4,
               "overall_score": 0.2, "explanation": "test"}

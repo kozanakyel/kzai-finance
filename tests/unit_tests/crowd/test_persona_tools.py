@@ -1,4 +1,4 @@
-"""Read-only tools, budgets and the replay rule for search (plan 019 stage 4) — free tier."""
+"""Read-only tools, budgets and the replay rule for search — free tier."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.crowd.tools import (
+from app.people.tools import (
     CROWD_SEARCH_CAP_PER_DAY,
     MAX_TOOL_CALLS,
     SearchAnswer,
@@ -17,9 +17,10 @@ from ai.crowd.tools import (
     filter_search_results,
     tool_schemas,
 )
-from core.crowd.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
-from core.domain.entities import DailyPrice
-from core.crowd.spec import Tools
+from app.finance.models import OrderSide, Order, WalletState
+from app.people.models import PersonaDayRecord, PersonaDecision
+from app.market.models import DailyPrice
+from app.people.models import Tools
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 2)
@@ -36,10 +37,10 @@ def _prices(n: int = 40) -> list[DailyPrice]:
 
 
 def _trade(day: date, side: OrderSide, usd: float, price: float) -> PersonaDayRecord:
-    st = PersonaState(cash_usd=1.0, units=0.0, equity_usd=1.0)
+    st = WalletState(cash_usd=1.0, units=0.0, equity_usd=1.0)
     return PersonaDayRecord(run_id=uuid4(), population_id="p", persona_code="X", symbol="BTCUSDT", simulation_date=day,
                             archetype="x", model="m", state_before=st, decision=PersonaDecision(action=side),
-                            order=PersonaOrder(side=side, usd=usd, price=price), state_after=st)
+                            order=Order(side=side, usd=usd, price=price), state_after=st)
 
 
 def _snapshot(**over) -> ToolSnapshot:

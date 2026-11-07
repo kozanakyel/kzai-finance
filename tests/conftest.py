@@ -1,7 +1,6 @@
 from __future__ import annotations
 import inspect
 import logging
-from pathlib import Path
 import sys
 
 
@@ -13,23 +12,19 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from ai.market.news.newspaper_agent import NewspaperAgent
-from ai.market.news.price_agent import PriceAgent
-from ai.market.news.sentiment_agent import SentimentAgent
-from ai.config.ai_settings import AI_SETTINGS
-from ai.market.news.newspaper_response import (
-    NewspaperQueries,
-    NewspaperResult,
-    SourceResult,
-)
-from ai.market.news.newspaper_query_service import NewspaperQueryService
-from core.config.settings import settings
-from infra.db.store import DataStore
-from infra.llm.anthropic_service import AnthropicService
-from infra.llm.perplexity_service import PerplexityService
-from infra.llm.xai_service import XAIService
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
-from infra.services.tavily_service import TavilyService
+from app.market.newspaper.newspaper_agent import NewspaperAgent
+from app.market.prices.price_agent import PriceAgent
+from app.market.sentiment.sentiment_agent import SentimentAgent
+from app.config.ai_settings import AI_SETTINGS
+from app.market.newspaper.newspaper_response import NewspaperQueries, NewspaperResult, SourceResult
+from app.market.newspaper.newspaper_query_service import NewspaperQueryService
+from app.config.settings import settings
+from app.infra.db.store import DataStore
+from app.infra.llm.anthropic_service import AnthropicService
+from app.infra.llm.perplexity_service import PerplexityService
+from app.infra.llm.xai_service import XAIService
+from app.infra.prices.yfinance_provider import YFinanceDataProvider
+from app.infra.services.tavily_service import TavilyService
 
 
 def _require_secret(env_name: str, settings_value: str) -> None:
@@ -194,7 +189,7 @@ async def db_session():
 
 @pytest_asyncio.fixture
 async def price_repo(db_session: AsyncSession):
-    from infra.db.repositories import PriceRepository
+    from app.infra.db.repositories import PriceRepository
 
     return PriceRepository(db_session)
 
@@ -208,16 +203,9 @@ async def news_repo(db_session: AsyncSession):
 
 @pytest_asyncio.fixture
 async def sentiment_repo(db_session: AsyncSession):
-    from infra.db.repositories import SentimentRepository
+    from app.infra.db.repositories import SentimentRepository
 
     return SentimentRepository(db_session)
-
-
-@pytest_asyncio.fixture
-async def vector_repo(db_session: AsyncSession):
-    from infra.db.vector_repository import VectorStoreRepository
-
-    return VectorStoreRepository(db_session)
 
 
 # ---------------------------------------------------------------------------
@@ -346,7 +334,7 @@ async def _dispose_global_engine():
     """Dispose the global asyncpg connection pool after each test,
     while the function-scoped event loop is still alive."""
     yield
-    from infra.db.session import engine as global_engine
+    from app.infra.db.session import engine as global_engine
 
     await global_engine.dispose()
 
@@ -374,7 +362,7 @@ async def _close_ai_settings_clients():
     """Close any AsyncOpenAI httpx clients held by AI_SETTINGS,
     preventing segfault on Windows process exit."""
     yield
-    from ai.config.ai_settings import AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS
 
     for config_attr in (
         "NEWS_SERVICE_CONFIG",
@@ -409,7 +397,6 @@ _DEFAULT_ON = {"free"}
 
 # Filenames that cost real money despite not ending in `_real.py`.
 _COST_BASENAMES = {
-    "test_vector_repository.py",       # pgvector round-trip needs real embeddings (paid)
 }
 # Non-cost DB tests that live outside db_tests/.
 _DB_BASENAMES = {"test_db_logging_output.py"}

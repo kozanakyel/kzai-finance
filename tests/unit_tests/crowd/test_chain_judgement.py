@@ -1,4 +1,4 @@
-"""The chain runs folder-minted people through the judgement stack (plan 019 stage 3) — free tier.
+"""The chain runs folder-minted people through the judgement stack — free tier.
 
 A fake judgement agent returns evidence, a read and a conviction; nothing is billed. Pins
 that crowd-v2 people get the ten-block input and the stack, that crowd-v1 people keep the
@@ -12,11 +12,12 @@ import json
 from datetime import date, timedelta
 
 
-import ai.crowd.chain as chain
-from ai.crowd.agent import PersonaCallResult
-from ai.crowd.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
-from core.crowd.models import OrderSide, PersonaDecision, StandingOrder
-from core.society.models import Evidence
+import app.crowd.chain as chain
+from app.people.agent import PersonaCallResult
+from app.people.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
+from app.finance.models import OrderSide, StandingOrder
+from app.people.models import PersonaDecision
+from app.people.models import Evidence
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

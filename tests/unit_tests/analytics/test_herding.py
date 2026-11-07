@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.analytics.stylized_facts import herding_direction, herding_intensity
+from app.market.analytics.stylized_facts import herding_direction, herding_intensity
 
 
 def test_balanced_crowd_has_zero_intensity() -> None:

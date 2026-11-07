@@ -3,27 +3,20 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Any
-from uuid import uuid4
 
 import pytest
 
-from ai.crowd.chain import build_analyst_payload, narrate_day
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
-from ai.crowd.narrative import FIXED_DISCLAIMER
-from ai.crowd.analyst_service import CrowdAnalystService
-from core.crowd import apply_order, initial_state
-from core.crowd.models import (
-    ArchetypeSpec,
-    CrowdRunRecord,
-    ForcedFlow,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-)
-from core.llm.interfaces import IChatCompletionModel
+from app.crowd.analyst import build_analyst_payload, narrate_day
+from app.config.ai_settings import LLMModelServiceConfig
+from app.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
+from app.crowd.narrative import FIXED_DISCLAIMER
+from app.crowd.analyst_service import CrowdAnalystService
+from app.crowd.wallets import initial_state
+from app.finance.ledger import apply_order
+from app.crowd.models import CrowdRunRecord
+from app.finance.models import TradingLimits, ForcedFlow, MarketMakerBook, OrderSide
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.infra.llm.interfaces import IChatCompletionModel
 
 
 # narrate_day prices the call by provider_of(service), which reads the class name.
@@ -55,7 +48,7 @@ def _service(reply) -> CrowdAnalystService:
 def _day(run_id, code, arch, action, journal, price=50_000.0):
     persona = Persona(population_id="t", persona_code=code, symbol="BTCUSDT", archetype=arch,
                       model_provider="openai", model="gpt-5-nano", initial_cash_usd=10_000, initial_asset_fraction=0.5)
-    spec = ArchetypeSpec(archetype=arch, max_buy_pct_cash=90, max_sell_pct_holdings=100)
+    spec = TradingLimits(archetype=arch, max_buy_pct_cash=90, max_sell_pct_holdings=100)
     before = initial_state(persona, price)
     dec = PersonaDecision(trigger="x" if action != "HOLD" else "none", action=OrderSide(action), size_pct=20 if action != "HOLD" else 0, journal=journal)
     after, order = apply_order(before, dec, price, spec, date(2026, 9, 17))

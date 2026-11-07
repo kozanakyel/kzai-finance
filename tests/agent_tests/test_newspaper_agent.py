@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from ai.market.news.newspaper_response import NewspaperResult, SourceResult
+from app.market.newspaper.newspaper_response import NewspaperResult
 
 logger = logging.getLogger(__name__)
 

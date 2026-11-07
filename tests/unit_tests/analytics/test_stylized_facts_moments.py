@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from core.analytics.stylized_facts import (
+from app.market.analytics.stylized_facts import (
     MIN_OBS_MOMENTS,
     excess_kurtosis,
     log_returns,

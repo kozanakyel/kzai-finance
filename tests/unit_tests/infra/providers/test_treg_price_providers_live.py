@@ -9,11 +9,11 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from core.config.settings import settings
-from infra.services.providers.treg_prices import spot_check_close
-from infra.services.providers.treg_tiingo_provider import TregTiingoCryptoProvider
-from infra.services.providers.treg_twelvedata_provider import TregTwelveDataProvider
-from infra.services.treg_service import TregService
+from app.config.settings import settings
+from app.infra.prices.treg_prices import spot_check_close
+from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
+from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
+from app.infra.services.treg_service import TregService
 
 pytestmark = pytest.mark.network
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.analytics.stylized_facts import MIN_OBS_TAIL, hill_tail_index
+from app.market.analytics.stylized_facts import MIN_OBS_TAIL, hill_tail_index
 
 
 def _pareto_grid(alpha: float, n: int) -> list[float]:

@@ -1,30 +1,23 @@
-"""Attention, boredom and message routing (plan 019 stage 5) — free tier, pure."""
+"""Attention, boredom and message routing — free tier, pure."""
 from __future__ import annotations
 
 from datetime import date
 
 import pytest
 
-from core.crowd import (
-    is_bored,
-    look_probability,
-    looks_today,
-)
-from core.society import (
-    build_feed,
-    group_members,
-    messages_from_decision,
-    top_posts,
-)
-from core.crowd.models import OrderSide, PersonaDecision, PersonaState
-from core.society.models import DirectMessage, PersonaMessage, Attention, Social
+from app.crowd.attention import is_bored, look_probability, looks_today
+from app.society.messages import build_feed, group_members, messages_from_decision, top_posts
+from app.finance.models import OrderSide, WalletState
+from app.people.models import PersonaDecision
+from app.people.models import DirectMessage
+from app.society.models import Attention, PersonaMessage, Social
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 6)
 
 
 def _state(pnl=None, streak=0, quiet=0):
-    return PersonaState(cash_usd=100.0, units=0.1, equity_usd=100.0, unrealized_pnl_pct=pnl,
+    return WalletState(cash_usd=100.0, units=0.1, equity_usd=100.0, unrealized_pnl_pct=pnl,
                         losing_streak=streak, days_since_trade=quiet)
 
 

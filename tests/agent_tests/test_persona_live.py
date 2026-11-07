@@ -1,4 +1,4 @@
-"""One live persona call per pool model (plan 015) — COST tier, real money (~$0.003 total).
+"""One live persona call per pool model — COST tier, real money (~$0.003 total).
 
 Proves the pool still answers the contract end to end: valid JSON, a named
 trigger, an action the ledger can execute. Run with `pytest --run-cost`.
@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import pytest
 
-from ai.crowd.agent import PersonaAgent
-from ai.crowd.config import MODEL_POOL_ORDER, ARCHETYPE_SPECS
-from ai.crowd.population_builder import build_population
-from ai.config.ai_settings import AI_SETTINGS
-from core.crowd import apply_order, initial_state
-from core.crowd.models import OrderSide
+from app.people.agent import PersonaAgent
+from app.crowd.config import ARCHETYPE_LIMITS, MODEL_POOL_ORDER
+from app.crowd.population_builder import build_population
+from app.config.ai_settings import AI_SETTINGS
+from app.crowd.wallets import initial_state
+from app.finance.ledger import apply_order
+from app.finance.models import OrderSide
 from datetime import date
 
 pytestmark = pytest.mark.cost
@@ -38,7 +39,7 @@ def _live_pool() -> list[str]:
 
 @pytest.mark.parametrize("model_key", _live_pool())
 async def test_each_pool_model_answers_the_persona_contract(model_key: str) -> None:
-    pop = build_population("live-test", "BTCUSDT")
+    pop = build_population("live-test")
     persona = next(p for p in pop if p.model_key == model_key)
     state = initial_state(persona, 75_000.0)
     agent = PersonaAgent(persona)
@@ -65,5 +66,5 @@ async def test_each_pool_model_answers_the_persona_contract(model_key: str) -> N
     assert result.decision.action in (OrderSide.BUY, OrderSide.SELL, OrderSide.HOLD)
     assert result.decision.trigger
     assert result.tokens_in > 0 and result.cost_usd >= 0
-    after, order = apply_order(state, result.decision, 75_584.18, ARCHETYPE_SPECS[persona.archetype], date(2026, 9, 15))
+    after, order = apply_order(state, result.decision, 75_584.18, ARCHETYPE_LIMITS[persona.archetype], date(2026, 9, 15))
     assert after.equity_usd > 0

@@ -1,4 +1,4 @@
-"""Treg stage 3: one fixed search source per person, a ladder behind it, the close filter
+"""One fixed search source per person, a ladder behind it, the close filter
 on Treg items, the replay rule and the recorded cost. Free tier: fakes only, no network."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ai.crowd.tools import (
+from app.people.tools import (
     SEARCH_RESULTS,
     SearchAnswer,
     ToolRunner,
@@ -18,9 +18,10 @@ from ai.crowd.tools import (
     tinyfish_query,
     treg_item_result,
 )
-from ai.crowd import population as homes
-from core.crowd.spec import SEARCH_PROVIDERS, PersonaSpec, Tools, WebSearchBudget
-from infra.services.treg_service import TregCall, TregItem, TregSearch, news_request, normalize_perplexity
+from app.crowd import population as homes
+from app.crowd.spec import PersonaSpec
+from app.people.models import SEARCH_PROVIDERS, Tools, WebSearchBudget
+from app.infra.services.treg_service import TregCall, TregItem, TregSearch, news_request, normalize_perplexity
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 10, 16)
@@ -87,7 +88,7 @@ def test_a_yaml_without_provider_still_parses_to_tavily() -> None:
     assert spec.tools.web_search.provider == "tavily"
 
 
-def test_the_btc_v2_searchers_carry_the_owners_assignment() -> None:
+def test_the_crowd_v2_searchers_carry_the_owners_assignment() -> None:
     found = {h.spec.code: h.spec.tools.web_search.provider for h in homes.load_population_homes("crowd-v2")
              if h.spec.tools and h.spec.tools.web_search}
     assert found == OWNER_CHOICE

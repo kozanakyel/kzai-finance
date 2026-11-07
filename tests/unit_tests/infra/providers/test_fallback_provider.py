@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from core.exceptions.errors import ExternalAPIError
-from core.interfaces.financial_data_provider import IFinancialDataProvider, OHLCVBar
-from infra.services.providers.fallback_provider import FallbackDataProvider
+from app.shared.errors import ExternalAPIError
+from app.market.prices.provider import IFinancialDataProvider, OHLCVBar
+from app.infra.prices.fallback_provider import FallbackDataProvider
 
 
 def _make_provider(name: str, bars: list[OHLCVBar] | None = None, raises: Exception | None = None):

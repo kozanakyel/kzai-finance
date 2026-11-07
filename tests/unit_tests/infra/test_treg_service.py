@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import httpx
 
-from infra.services.treg_service import (
+from app.infra.services.treg_service import (
     TregService,
     news_request,
     normalize_anyapi_x,
@@ -191,7 +191,7 @@ async def test_balance_reads_the_mcp_tool():
 
 # --- limits and the ladder ------------------------------------------------------
 
-from infra.services.treg_service import (  # noqa: E402
+from app.infra.services.treg_service import (  # noqa: E402
     LOCAL_RATE_LIMIT,
     SlidingLimiter,
     TregCall,
@@ -234,7 +234,7 @@ async def test_call_returns_local_429_without_sending(monkeypatch):
         async def acquire(self, max_wait_s):
             return False
 
-    monkeypatch.setattr("infra.services.treg_service.limiter_for", lambda endpoint_id: Full())
+    monkeypatch.setattr("app.infra.services.treg_service.limiter_for", lambda endpoint_id: Full())
     result = await service.call("tinyfish.web.search.news", method="GET")
     assert result.status_code == 429 and result.error == LOCAL_RATE_LIMIT and sent == []
 

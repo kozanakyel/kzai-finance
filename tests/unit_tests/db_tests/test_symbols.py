@@ -1,4 +1,4 @@
-from utils.symbols import normalize_symbol, symbol_to_asset
+from app.shared.symbols import normalize_symbol, symbol_to_asset
 
 
 def test_normalize_symbol_adds_quote():

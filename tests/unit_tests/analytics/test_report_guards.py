@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from core.analytics.stylized_facts import (
+from app.market.analytics.stylized_facts import (
     FITNESS_METRIC_NAMES,
     MIN_OBS_TAIL,
     StylizedFactsReport,
@@ -35,7 +35,7 @@ def test_requires_exactly_one_input() -> None:
 
 
 def test_prices_and_returns_paths_agree() -> None:
-    from core.analytics.stylized_facts import log_returns
+    from app.market.analytics.stylized_facts import log_returns
 
     prices = _walk(300)
     from_prices = compute_stylized_facts(prices=prices, label="p")

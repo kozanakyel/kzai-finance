@@ -1,4 +1,4 @@
-"""The two word-only services (plan 019 stages 5–6): talk and reflect — free tier, fake model.
+"""The two word-only services: talk and reflect — free tier, fake model.
 
 Both parse, ground every number against the input, and never place an order. A group
 message with an invented number is an error (nothing stored); a belief without a fact
@@ -10,11 +10,16 @@ import json
 
 import pytest
 
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.society.stack import REFLECT_INPUT_BLOCKS, TALK_INPUT_BLOCKS, build_reflect_user_prompt, build_talk_user_prompt
-from ai.society.reflect_service import PersonaReflectService
-from ai.society.talk_service import PersonaTalkService
-from core.exceptions.errors import ExternalAPIError
+from app.config.ai_settings import LLMModelServiceConfig
+from app.people.stack import (
+    REFLECT_INPUT_BLOCKS,
+    TALK_INPUT_BLOCKS,
+    build_reflect_user_prompt,
+    build_talk_user_prompt,
+)
+from app.people.reflect_service import PersonaReflectService
+from app.people.talk_service import PersonaTalkService
+from app.shared.errors import ExternalAPIError
 from tests.unit_tests.crowd.test_decide_agent import _FakeLLM
 
 pytestmark = pytest.mark.free

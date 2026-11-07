@@ -4,8 +4,9 @@ from __future__ import annotations
 import json
 import re
 
-from ai.market.news.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from ai.market.news.newspaper_response import SHORT_QUERY_SECTIONS, NewspaperQueries, split_long_query
+from app.market.newspaper.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
+from app.market.newspaper.newspaper_response import NewspaperQueries, SHORT_QUERY_SECTIONS
+from app.shared.text import split_long_query
 
 LONG = ("Bitcoin BTC technical analysis October 17 2026 key support resistance levels options put/call ratio "
         "CME futures basis perpetual funding rate liquidation clusters")

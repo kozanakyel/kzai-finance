@@ -1,4 +1,4 @@
-"""The chain runs reflexes and deposits before anyone is asked (plan 019 stage 2) — free tier.
+"""The chain runs reflexes and deposits before anyone is asked — free tier.
 
 Same in-memory store and rule-following fake agents as ``test_chain_audit.py``; nothing
 is billed. The population is ``crowd-v2`` from the home folders, so the two DCA savers,
@@ -10,11 +10,11 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.crowd.chain as chain
-from ai.crowd.config import DEFAULT_POPULATION_ID
-from core.crowd import deposit_for, income_from_traits
-from core.crowd.models import OrderSide
-from core.domain.entities import DailyPrice, DailySentiment
+import app.crowd.chain as chain
+from app.crowd.config import DEFAULT_POPULATION_ID
+from app.finance.income import deposit_for, income_from_traits
+from app.finance.models import OrderSide
+from app.market.models import DailyPrice, DailySentiment
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 
 SYM = "BTCUSDT"
@@ -71,7 +71,7 @@ class _Store:
     async def upsert_crowd_run_audit(self, audit):
         self.audits.append(audit)
 
-    # Plan 019 stage 4: the tool snapshot reads a person's history and stored searches.
+    # The tool snapshot reads a person's history and stored searches.
     async def fetch_population_days(self, population_id, symbol):
         return [d for _, days in self.runs for d in days]
 
@@ -81,14 +81,14 @@ class _Store:
     async def fetch_persona_tool_calls(self, population_id, symbol, day):
         return [c for c in getattr(self, "tool_calls", []) if c.simulation_date == day]
 
-    # Plan 019 stage 5: the words of the day, read back as tomorrow's feed.
+    # The words of the day, read back as tomorrow's feed.
     async def append_persona_messages(self, messages):
         self.messages = getattr(self, "messages", []) + list(messages)
 
     async def fetch_persona_messages(self, population_id, symbol, start, end):
         return [m for m in getattr(self, "messages", []) if start <= m.simulation_date <= end]
 
-    # Plan 019 stage 6: Sunday beliefs, the newest reflection date per person is current.
+    # Sunday beliefs, the newest reflection date per person is current.
     async def append_persona_beliefs(self, beliefs):
         self.beliefs = getattr(self, "beliefs", []) + list(beliefs)
 

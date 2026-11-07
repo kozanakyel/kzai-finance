@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from core.interfaces.financial_data_provider import OHLCVBar
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
+from app.market.prices.provider import OHLCVBar
+from app.infra.prices.yfinance_provider import YFinanceDataProvider
 
 # Errors that mean "our code is wrong", not "the network is down". A bare
 # `except Exception: pytest.skip(...)` once hid a TypeError here for months and

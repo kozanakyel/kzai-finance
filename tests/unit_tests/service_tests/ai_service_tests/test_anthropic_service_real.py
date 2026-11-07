@@ -9,9 +9,9 @@ import json
 
 import pytest
 
-from core.config.settings import settings
-from core.llm.enums import ClaudeModelEnums
-from infra.llm.anthropic_service import AnthropicService
+from app.config.settings import settings
+from app.infra.llm.enums import ClaudeModelEnums
+from app.infra.llm.anthropic_service import AnthropicService
 
 
 def _safe(text: str, n: int = 300) -> str:

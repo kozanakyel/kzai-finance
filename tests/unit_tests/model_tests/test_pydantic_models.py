@@ -1,35 +1,28 @@
 """Verify all domain and result models are proper Pydantic BaseModels."""
 
-import pytest
 from pydantic import BaseModel
 
 
 def test_daily_price_is_pydantic():
-    from core.domain.entities import DailyPrice
+    from app.market.models import DailyPrice
 
     assert issubclass(DailyPrice, BaseModel)
 
 
 def test_daily_sentiment_is_pydantic():
-    from core.domain.entities import DailySentiment
+    from app.market.models import DailySentiment
 
     assert issubclass(DailySentiment, BaseModel)
 
 
 def test_news_item_is_pydantic():
-    from core.domain.entities import NewsItem
+    from app.market.models import NewsItem
 
     assert issubclass(NewsItem, BaseModel)
 
 
-def test_prediction_result_is_pydantic():
-    from core.domain.entities import PredictionResult
-
-    assert issubclass(PredictionResult, BaseModel)
-
-
 def test_sentiment_response_is_pydantic():
-    from ai.market.news.sentiment_response import SentimentResponse
+    from app.market.sentiment.sentiment_response import SentimentResponse
 
     assert issubclass(SentimentResponse, BaseModel)
     s = SentimentResponse(
@@ -43,7 +36,3 @@ def test_sentiment_response_is_pydantic():
     assert s.explanation == ""
 
 
-def test_vector_record_is_pydantic():
-    from core.domain.vector_record import VectorRecord
-
-    assert issubclass(VectorRecord, BaseModel)

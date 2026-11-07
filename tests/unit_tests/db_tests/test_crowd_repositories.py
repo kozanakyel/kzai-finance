@@ -1,4 +1,4 @@
-"""Crowd tables round-trip against the real database (plan 015) — db tier, rolled back.
+"""Crowd tables round-trip against the real database — db tier, rolled back.
 
 Uses the NullPool ``db_session`` fixture; nothing persists past the test.
 """
@@ -6,22 +6,16 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from core.crowd import apply_order, initial_state
-from core.crowd.models import (
-    ArchetypeSpec,
-    CrowdRunRecord,
-    ForcedFlow,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-)
-from infra.db.repositories import CrowdRunRepository, PersonaRepository
+from app.crowd.wallets import initial_state
+from app.finance.ledger import apply_order
+from app.crowd.models import CrowdRunRecord
+from app.finance.models import TradingLimits, ForcedFlow, MarketMakerBook, OrderSide
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.infra.db.repositories import CrowdRunRepository, PersonaRepository
 
 POP = "test-pop-rollback"
 SYM = "BTCUSDT"
-SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
+SPEC = TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
 
 
 def _persona(code="FOMO-01") -> Persona:
@@ -75,7 +69,7 @@ async def test_personas_upsert_and_fetch(db_session) -> None:
     rows = await repo.fetch_population(POP)
     assert len(rows) == 2 and rows[0].model == "gpt-5-mini"
     assert POP in await repo.list_populations(SYM)
-    # Plan 019 stage 1: a person minted before folders has NULL home columns; a synced
+    # A person minted before folders has NULL home columns; a synced
     # one carries subtype, home_path and card_hash, and they round-trip.
     assert rows[0].subtype is None and rows[0].home_path is None and rows[0].card_hash is None
     homed = _persona("FOMO-02").model_copy(update={"subtype": "feed_leader", "home_path": f"{POP}/FOMO-02", "card_hash": "c" * 64})
@@ -116,8 +110,8 @@ async def test_crowd_run_is_append_only_and_latest_state_wins(db_session) -> Non
 
 
 async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> None:
-    """Plan 019 stage 4: a replay re-reads the live day's searches; a duplicate id is ignored."""
-    from core.crowd.models import PersonaToolCall
+    """A replay re-reads the live day's searches; a duplicate id is ignored."""
+    from app.people.models import PersonaToolCall
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -137,9 +131,9 @@ async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> N
 
 
 async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -> None:
-    """Plan 019 stage 5: the words of a day are tomorrow's feed; a duplicate id is ignored;
+    """The words of a day are tomorrow's feed; a duplicate id is ignored;
     ``heads_asleep`` and ``persona_days.round`` round-trip."""
-    from core.society.models import PersonaMessage
+    from app.society.models import PersonaMessage
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -164,8 +158,8 @@ async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -
 
 
 async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_session) -> None:
-    """Plan 019 stage 6: two Sundays of beliefs both survive; the latest date per person is current."""
-    from core.society.models import PersonaBelief
+    """Two Sundays of beliefs both survive; the latest date per person is current."""
+    from app.people.models import PersonaBelief
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])
@@ -189,9 +183,9 @@ async def test_beliefs_are_append_only_and_the_newest_reflection_is_current(db_s
 
 
 async def test_audit_upserts_per_run_and_version_and_round_trips(db_session) -> None:
-    """Plan 019 stage 0: the audit is derived, so a recompute replaces the row
+    """The audit is derived, so a recompute replaces the row
     instead of adding a second one, while a second rule version sits beside it."""
-    from core.crowd.models import CrowdRunAudit, PersonaRuleAudit
+    from app.crowd.models import CrowdRunAudit, PersonaRuleAudit
 
     persona = _persona()
     await PersonaRepository(db_session).upsert_many([persona])

@@ -22,19 +22,16 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import date, timedelta
 
 import pytest
 
-from ai.market.news.sentiment_agent import SentimentAgent
-from ai.market.news.sentiment_response import SentimentResponse
-from core.domain.entities import DailySentiment, NewsItem
+from app.market.sentiment.sentiment_response import SentimentResponse
 
 logger = logging.getLogger(__name__)
 
 
 def _require_openai():
-    from core.config.settings import settings
+    from app.config.settings import settings
 
     if not (os.getenv("OPENAI_API_KEY", "").strip() or settings.openai_api_key.strip()):
         pytest.skip("OPENAI_API_KEY required for real SentimentLLMService test.")

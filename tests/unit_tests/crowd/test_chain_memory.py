@@ -1,4 +1,4 @@
-"""Experience in the input, beliefs in the stack, the Sunday reflection (plan 019 stage 6) — free tier.
+"""Experience in the input, beliefs in the stack, the Sunday reflection — free tier.
 
 A week of judging runs with a fake agent; Sunday writes beliefs from the ledger's facts;
 Monday reads them. Beliefs are words: the caps and sizes do not move.
@@ -9,9 +9,10 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.crowd.chain as chain
-from ai.society.reflect_service import BeliefDraft, ReflectReply
-from core.crowd.models import OrderSide
+import app.crowd.chain as chain
+from app.society import rounds
+from app.people.reflect_service import BeliefDraft, ReflectReply
+from app.finance.models import OrderSide
 from tests.unit_tests.crowd.test_chain_judgement import _JudgeAgent
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 
@@ -74,7 +75,7 @@ async def test_an_ungrounded_or_failed_reflection_keeps_last_weeks_beliefs(monke
 
     store = _Store(MONDAY, last_change=0.1)
     await _run_week(store, SUNDAY - timedelta(days=1))
-    monkeypatch.setattr(chain, "reflect_service_factory", _Lying)
+    monkeypatch.setattr(rounds, "reflect_service_factory", _Lying)
     store.last = SUNDAY
     # The chain stores whatever the service returns; grounding is the service's job (pinned
     # in test_experience.py). A failed call stores nothing and sinks nothing.

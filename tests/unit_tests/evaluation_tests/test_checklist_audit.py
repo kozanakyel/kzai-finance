@@ -1,4 +1,4 @@
-"""Checklist audit (plan 019 stage 0) — free tier, pure.
+"""Checklist audit — free tier, pure.
 
 The rule table must say exactly what the persona prompts say, or the
 "rule-reproducibility" number measures our own transcription error.
@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.evaluation.checklist_audit import (
+from app.crowd.checklist_audit import (
     CURRENT_RULE_VERSION,
     RULE_018_FROM,
     TRIGGER_NAMES,
@@ -21,8 +21,8 @@ from ai.evaluation.checklist_audit import (
     checklist_outcome,
     rule_version_for,
 )
-from ai.crowd.checklist_prompts import PERSONA_SYSTEM_PROMPTS
-from core.crowd.models import OrderSide
+from app.people.checklist_prompts import PERSONA_SYSTEM_PROMPTS
+from app.finance.models import OrderSide
 
 BUY, SELL, HOLD = OrderSide.BUY, OrderSide.SELL, OrderSide.HOLD
 

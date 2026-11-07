@@ -1,4 +1,4 @@
-"""Experience facts from a known ledger and the belief filter (plan 019 stage 6) — free tier, pure."""
+"""Experience facts from a known ledger and the belief filter — free tier, pure."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -6,9 +6,10 @@ from uuid import uuid4
 
 import pytest
 
-from core.crowd import experience_facts
-from core.society import beliefs_grounded
-from core.crowd.models import OrderSide, PersonaDayRecord, PersonaDecision, PersonaOrder, PersonaState
+from app.people.experience import experience_facts
+from app.people.memory import beliefs_grounded
+from app.finance.models import OrderSide, Order, WalletState
+from app.people.models import PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
 TODAY = date(2026, 10, 11)
@@ -16,13 +17,13 @@ TODAY = date(2026, 10, 11)
 
 def _day(offset: int, side: OrderSide, price: float, *, source="decision", trigger="judgement", asleep=False,
          realized=0.0, drawdown=0.0, deposits=0.0) -> PersonaDayRecord:
-    state = PersonaState(cash_usd=100.0, units=1.0, equity_usd=100.0 + price, realized_pnl_usd=realized,
+    state = WalletState(cash_usd=100.0, units=1.0, equity_usd=100.0 + price, realized_pnl_usd=realized,
                          drawdown_pct=drawdown, deposits_total_usd=deposits)
     return PersonaDayRecord(
         run_id=uuid4(), population_id="crowd-v2", persona_code="FOMO-03", symbol="BTCUSDT",
         simulation_date=TODAY - timedelta(days=offset), archetype="fomo_trader", model="m", state_before=state,
         decision=PersonaDecision(trigger=trigger, action=side, order_source=source, asleep=asleep),
-        order=PersonaOrder(side=side, usd=100.0 if side == OrderSide.BUY else -100.0 if side == OrderSide.SELL else 0.0, price=price),
+        order=Order(side=side, usd=100.0 if side == OrderSide.BUY else -100.0 if side == OrderSide.SELL else 0.0, price=price),
         state_after=state,
     )
 

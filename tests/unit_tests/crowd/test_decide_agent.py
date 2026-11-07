@@ -1,4 +1,4 @@
-"""The decide service, the agent's repair turn and the judgement audit (plan 019 stage 3) — free tier."""
+"""The decide service, the agent's repair turn and the judgement audit — free tier."""
 from __future__ import annotations
 
 import json
@@ -6,15 +6,16 @@ from typing import Any
 
 import pytest
 
-from ai.crowd.agent import PersonaAgent
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.evaluation.checklist_audit import audit_decision
-from ai.crowd.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
-from ai.society.stack import build_repair_prompt
-from ai.crowd.decide_service import PersonaDecideService, UngroundedAnswer
-from core.crowd.models import OrderSide, Persona
-from core.exceptions.errors import ExternalAPIError
-from core.llm.interfaces import IChatCompletionModel
+from app.people.agent import PersonaAgent
+from app.config.ai_settings import LLMModelServiceConfig
+from app.crowd.checklist_audit import audit_decision
+from app.people.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
+from app.people.stack import build_repair_prompt
+from app.people.decide_service import PersonaDecideService, UngroundedAnswer
+from app.finance.models import OrderSide
+from app.people.models import Persona
+from app.shared.errors import ExternalAPIError
+from app.infra.llm.interfaces import IChatCompletionModel
 from tests.unit_tests.crowd.test_decision_validator import PAYLOAD, _answer
 
 pytestmark = pytest.mark.free

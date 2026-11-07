@@ -11,13 +11,8 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from core.config.settings import settings
-from infra.services.tavily_service import (
-    TAVILY_SERVICE,
-    TavilyExtractResult,
-    TavilySearchResult,
-    TavilyService,
-)
+from app.config.settings import settings
+from app.infra.services.tavily_service import TAVILY_SERVICE, TavilyExtractResult, TavilySearchResult, TavilyService
 
 
 def _safe(text: str, n: int = 300) -> str:

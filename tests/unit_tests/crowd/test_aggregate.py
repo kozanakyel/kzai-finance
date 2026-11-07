@@ -1,28 +1,18 @@
-"""Crowd aggregation, market-maker book and payoff matrix (plan 015) — free tier."""
+"""Crowd aggregation, market-maker book and payoff matrix — free tier."""
 from __future__ import annotations
 
 import pytest
 
-from core.crowd import (
-    aggregate_flows,
-    crowd_implied_move_pct,
-    forced_flows,
-    trap_side,
-    update_market_maker,
-    verdict_from_flow,
-)
-from core.crowd.models import (
-    ArchetypeSpec,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaOrder,
-    PersonaState,
-)
+from app.crowd.wallets import forced_flows
+from app.finance.flows import aggregate_flows, crowd_implied_move_pct, verdict_from_flow
+from app.finance.market_maker import update_market_maker
+from app.finance.payoff import trap_side
+from app.finance.models import TradingLimits, MarketMakerBook, OrderSide, Order, WalletState
+from app.people.models import Persona
 
 
 def _state(cash, btc, entry=None):
-    return PersonaState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * 50_000)
+    return WalletState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * 50_000)
 
 
 def _persona(code, arch, tol=5.0):
@@ -35,10 +25,10 @@ def _persona(code, arch, tol=5.0):
 
 def test_flows_and_herding_by_heads_and_capital() -> None:
     orders = [
-        PersonaOrder(side=OrderSide.BUY, usd=1_000, units=0.02, price=50_000),
-        PersonaOrder(side=OrderSide.BUY, usd=500, units=0.01, price=50_000),
-        PersonaOrder(side=OrderSide.SELL, usd=-3_000, units=-0.06, price=50_000),
-        PersonaOrder(side=OrderSide.HOLD, price=50_000),
+        Order(side=OrderSide.BUY, usd=1_000, units=0.02, price=50_000),
+        Order(side=OrderSide.BUY, usd=500, units=0.01, price=50_000),
+        Order(side=OrderSide.SELL, usd=-3_000, units=-0.06, price=50_000),
+        Order(side=OrderSide.HOLD, price=50_000),
     ]
     states = [_state(10_000, 0)] * 4
     f = aggregate_flows(orders, states)
@@ -52,7 +42,7 @@ def test_flows_and_herding_by_heads_and_capital() -> None:
 
 
 def test_capital_herding_is_null_when_nobody_trades() -> None:
-    f = aggregate_flows([PersonaOrder(side=OrderSide.HOLD, price=1)], [_state(1, 0)])
+    f = aggregate_flows([Order(side=OrderSide.HOLD, price=1)], [_state(1, 0)])
     assert f["capital_herding"] is None
     assert f["headcount_herding"] == 0.0
 
@@ -72,8 +62,8 @@ def test_implied_move_is_linear_and_disclosed() -> None:
 def test_market_maker_takes_the_other_side_and_keeps_fees() -> None:
     book = MarketMakerBook()
     orders = [
-        PersonaOrder(side=OrderSide.BUY, usd=10_000, units=0.2, price=50_000, fee_usd=10),
-        PersonaOrder(side=OrderSide.SELL, usd=-2_500, units=-0.05, price=50_000, fee_usd=2.5),
+        Order(side=OrderSide.BUY, usd=10_000, units=0.2, price=50_000, fee_usd=10),
+        Order(side=OrderSide.SELL, usd=-2_500, units=-0.05, price=50_000, fee_usd=2.5),
     ]
     book = update_market_maker(book, orders, 50_000)
     assert book.inventory_units == pytest.approx(-0.15)      # crowd net bought 0.15
@@ -87,8 +77,8 @@ def test_market_maker_takes_the_other_side_and_keeps_fees() -> None:
 
 def test_forced_flows_use_real_positions_and_traits() -> None:
     specs = {
-        "fomo_trader": ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100, forced_sell_pct=80, chase_pct=40),
-        "methodical_investor": ArchetypeSpec(archetype="methodical_investor", max_buy_pct_cash=15, max_sell_pct_holdings=40),
+        "fomo_trader": TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100, forced_sell_pct=80, chase_pct=40),
+        "methodical_investor": TradingLimits(archetype="methodical_investor", max_buy_pct_cash=15, max_sell_pct_holdings=40),
     }
     personas = [_persona("FOMO-01", "fomo_trader", tol=4.0), _persona("METH-01", "methodical_investor", tol=20.0)]
     states = [_state(1_000, 0.1, entry=51_000), _state(50_000, 1.0, entry=40_000)]

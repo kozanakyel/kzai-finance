@@ -1,0 +1,81 @@
+"""Application settings shared across layers."""
+from __future__ import annotations
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # API keys
+    openai_api_key: str = ""
+    perplexity_api_key: str = ""
+    xai_api_key: str = ""
+    tavily_api_key: str = ""
+    coingecko_api_key: str = ""     # optional free demo key, only for `assets-register`
+    # Treg (treg.to): one gateway token for search, news, X and page-fetch providers.
+    # Keys registered as Treg connections (Tavily, Perplexity, BrightData) are used first
+    # and never metered; the rest bill the team's prepaid Treg balance.
+    treg_api_key: str = ""
+    # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not pass that
+    # name through to the container, so there the same key goes in as KZAI_ANTHROPIC_API_KEY.
+    anthropic_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "KZAI_ANTHROPIC_API_KEY"),
+    )
+    resend_api_key: str = ""
+
+    # Daily result email: the runner mails the
+    # day's crowd result once per flow. Empty recipient = no mail. The sender must
+    # be on a domain verified in Resend (kzai.org since 2026-09-18).
+    daily_mail_to: str = ""
+    daily_mail_from: str = "KZAI Finance <daily@kzai.org>"
+
+    # Read-only API. One bearer key; empty = the API is closed.
+    kzai_api_key: str = ""
+    api_cors_origins: list[str] = ["https://kzai.org", "https://www.kzai.org", "http://localhost:5173"]
+    api_cache_seconds: int = 300
+
+    # Model defaults
+    perplexity_model: str = "sonar"
+    openai_model: str = "gpt-5-mini"
+    xai_model: str = "grok-4.20-reasoning"
+
+    # Pipeline defaults
+    fetch_days: int = 7
+    default_symbol: str = "BTCUSDT"
+    # The coins the daily run simulates, each isolated from the others (CROWD_SYMBOLS overrides).
+    crowd_symbols: list[str] = ["BTCUSDT"]
+
+    # Price data provider order (first that succeeds wins; PRICE_PROVIDER_ORDER overrides).
+    # Supported values: "yfinance", "treg_tiingo", "treg_twelvedata", "ccxt", "ccxt_kraken".
+    # yfinance leads: it needs no API key, and the stylized facts it yields match
+    # Binance to ~1.7%. The Treg rungs (PR 43) run on the one Treg token: Tiingo
+    # (OHLCV with volume), then Twelve Data (OHLC only). An empty treg_api_key drops
+    # them with one warning and Yahoo runs alone.
+    price_provider_order: list[str] = ["yfinance", "treg_tiingo", "treg_twelvedata"]
+
+    # Database
+    supabase_connection_string: str = Field(
+        default="postgresql://postgres:postgres@localhost:5432/postgres",
+        validation_alias=AliasChoices("SUPABASE_CONNECTION_STRING", "DATABASE_URL"),
+    )
+
+    @property
+    def database_url(self) -> str:
+        if self.supabase_connection_string.startswith("postgresql+asyncpg://"):
+            return self.supabase_connection_string
+        return self.supabase_connection_string.replace(
+            "postgresql://",
+            "postgresql+asyncpg://",
+            1,
+        )
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+
+settings = Settings()

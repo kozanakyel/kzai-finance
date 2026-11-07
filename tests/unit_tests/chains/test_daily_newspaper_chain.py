@@ -1,7 +1,7 @@
-"""Unit tests for the daily newspaper chain (plan 014) — mocked agent/service/store.
+"""Unit tests for the daily newspaper chain — mocked agent/service/store.
 
 The chain's contract is containment: every test here asserts a rung of the
-degradation ladder (``ai/market/news/daily_newspaper_chain.py`` docstring), and none of them may
+degradation ladder (``app/market/newspaper/daily_newspaper_chain.py`` docstring), and none of them may
 see an exception escape `get_or_create_daily_newspaper`.
 """
 from __future__ import annotations
@@ -11,18 +11,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.market.news.daily_newspaper_chain import (
+from app.market.market_day import digest_or_none
+from app.market.newspaper.daily_newspaper_chain import (
     DISTILLATION_FAILED_WARNING,
-    digest_or_none,
     get_or_create_daily_newspaper,
 )
-from ai.market.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from ai.market.news.newspaper_response import (
-    NewspaperQueries,
-    NewspaperResult,
-    SourceResult,
-)
-from core.domain.entities import DailyNewspaper
+from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
+from app.market.newspaper.newspaper_response import NewspaperQueries, NewspaperResult, SourceResult
+from app.market.models import DailyNewspaper
 
 DAY = date(2026, 8, 1)
 SYMBOL = "BTCUSDT"

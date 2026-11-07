@@ -6,11 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.market.news.price_agent import PriceAgent
-from core.domain.entities import DailyPrice
-from core.interfaces.financial_data_provider import IFinancialDataProvider, OHLCVBar
-from infra.services.providers.factory import create_price_provider
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
+from app.market.prices.price_agent import PriceAgent
+from app.market.models import DailyPrice
+from app.market.prices.provider import IFinancialDataProvider
+from app.infra.prices.factory import create_price_provider
 
 
 @pytest.mark.asyncio
@@ -34,7 +33,7 @@ async def test_price_agent_uses_yfinance_provider(real_store):
 async def test_price_agent_yfinance_buy_sell_ratio_neutral():
     """When yfinance provider is used, buy_sell_ratio should be 1.0 (neutral)."""
     from datetime import datetime
-    from core.interfaces.financial_data_provider import OHLCVBar
+    from app.market.prices.provider import OHLCVBar
 
     # Build mock yfinance bars with no buy/sell data
     bars = [
@@ -71,8 +70,8 @@ async def test_price_agent_yfinance_buy_sell_ratio_neutral():
 async def test_price_agent_fallback_from_failed_primary():
     """If primary provider fails, fallback returns data from secondary."""
     from datetime import datetime
-    from core.interfaces.financial_data_provider import OHLCVBar
-    from infra.services.providers.fallback_provider import FallbackDataProvider
+    from app.market.prices.provider import OHLCVBar
+    from app.infra.prices.fallback_provider import FallbackDataProvider
 
     good_bars = [
         OHLCVBar(

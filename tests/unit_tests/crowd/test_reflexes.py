@@ -1,4 +1,4 @@
-"""Reflexes, deposits and the per-person payoff matrix (plan 019 stage 2) — free tier, pure."""
+"""Reflexes, deposits and the per-person payoff matrix — free tier, pure."""
 from __future__ import annotations
 
 import random
@@ -6,31 +6,28 @@ from datetime import date
 
 import pytest
 
-from core.crowd import (
-    apply_deposit,
-    apply_order,
+from app.crowd.wallets import forced_flows, initial_state
+from app.finance.income import apply_deposit, deposit_for, income_from_traits
+from app.finance.ledger import apply_order, mark_to_market
+from app.finance.reflexes import (
     apply_standing_orders,
-    deposit_for,
     effective_reflexes,
     evaluate_reflexes,
-    forced_flows,
-    income_from_traits,
-    initial_state,
-    mark_to_market,
     standing_orders_block,
 )
-from core.crowd.reflexes import asset_weight
-from core.crowd.models import ArchetypeSpec, OrderSide, Persona, PersonaState, StandingOrder
-from core.crowd.spec import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
+from app.finance.reflexes import asset_weight
+from app.finance.models import TradingLimits, OrderSide, WalletState, StandingOrder
+from app.people.models import Persona
+from app.finance.rules import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
 
 pytestmark = pytest.mark.free
 
 MON, TUE, FRI = date(2026, 10, 5), date(2026, 10, 6), date(2026, 10, 9)
-SPEC = ArchetypeSpec(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100)
+SPEC = TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100)
 
 
-def _state(cash: float, btc: float, entry: float | None, price: float) -> PersonaState:
-    s = PersonaState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * price,
+def _state(cash: float, btc: float, entry: float | None, price: float) -> WalletState:
+    s = WalletState(cash_usd=cash, units=btc, avg_entry=entry, equity_usd=cash + btc * price,
                      peak_equity_usd=cash + btc * price)
     return mark_to_market(s, price, TUE)
 
@@ -55,7 +52,7 @@ def test_target_needs_no_red_day_and_a_stop_outranks_it() -> None:
 
 
 def test_an_exit_fires_once_per_crossing_and_rearms_when_pnl_crosses_back() -> None:
-    from core.crowd import disarm_reflex, rearm_reflexes
+    from app.finance.reflexes import disarm_reflex, rearm_reflexes
 
     r = Reflexes(take_profit_pct=4.0, take_profit_sell_pct=40.0)
     up = _state(100, 1.0, 100_000, 105_000)                      # +5%: fires
@@ -148,7 +145,7 @@ def test_deposits_arrive_on_schedule_and_never_read_as_a_recovery() -> None:
     monthly = IncomeSchedule(usd=1000, every="monthly", day_of_month=5)
     assert deposit_for(monthly, MON) == 1000.0 and deposit_for(None, MON) == 0.0
     assert income_from_traits({"income": {"usd": 400, "every": "weekly", "weekday": 4}}) == weekly
-    s = PersonaState(cash_usd=100, units=0.0, equity_usd=100, peak_equity_usd=200, drawdown_pct=-50.0)
+    s = WalletState(cash_usd=100, units=0.0, equity_usd=100, peak_equity_usd=200, drawdown_pct=-50.0)
     after = apply_deposit(s, 50, 1.0)
     assert after.cash_usd == 150 and after.equity_usd == 150 and after.deposits_total_usd == 50
     assert after.peak_equity_usd == 250 and after.drawdown_pct == pytest.approx(-40.0), "the peak rises with the deposit"
@@ -219,7 +216,7 @@ def test_each_fill_conserves_money_at_the_fill_price() -> None:
 # ── the payoff matrix reads each person's own book ───────────────────────────
 
 def test_payoff_matrix_uses_the_persons_own_stops_and_bands_and_falls_back_otherwise() -> None:
-    specs = {"x": ArchetypeSpec(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100,
+    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100,
                                 forced_sell_pct=80, chase_pct=40)}
     own = Persona(population_id="t", persona_code="OWN", symbol="BTCUSDT", archetype="x", model_provider="openai",
                   model="m", initial_cash_usd=1, traits={"loss_tolerance_pct": 4.0,

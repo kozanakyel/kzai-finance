@@ -1,9 +1,9 @@
-"""stylized_facts_distance — the M3 GA fitness function and M2 realism score."""
+"""stylized_facts_distance: the drift score of ``main.py metrics``."""
 from __future__ import annotations
 
 import pytest
 
-from core.analytics.stylized_facts import (
+from app.market.analytics.stylized_facts import (
     DEFAULT_FITNESS_WEIGHTS,
     StylizedFactsReport,
     compute_stylized_facts,

@@ -1,20 +1,19 @@
 """Verify AI_SETTINGS loads correctly and exposes expected configs."""
-import pytest
 from pydantic import BaseModel
 
 
 def test_ai_settings_loads():
-    from ai.config.ai_settings import AI_SETTINGS, AISettings, LLMModelServiceConfig
+    from app.config.ai_settings import AISettings, AI_SETTINGS
     assert isinstance(AI_SETTINGS, AISettings)
 
 
 def test_llm_model_service_config_is_pydantic():
-    from ai.config.ai_settings import LLMModelServiceConfig
+    from app.config.ai_settings import LLMModelServiceConfig
     assert issubclass(LLMModelServiceConfig, BaseModel)
 
 
 def test_sentiment_service_config_has_json_format():
-    from ai.config.ai_settings import AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS
     cfg = AI_SETTINGS.SENTIMENT_SERVICE_CONFIG
     assert cfg.response_format == {"type": "json_object"}
     assert cfg.system_prompt
@@ -22,7 +21,7 @@ def test_sentiment_service_config_has_json_format():
 
 
 def test_crowd_analyst_config_has_json_format():
-    from ai.config.ai_settings import AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS
 
     cfg = AI_SETTINGS.CROWD_ANALYST_CONFIG
     assert cfg.response_format == {"type": "json_object"}
@@ -32,8 +31,8 @@ def test_crowd_analyst_config_has_json_format():
 
 
 def test_legacy_chain_configs_are_gone():
-    """Plan 016 stage 2: the six-archetype configs must not quietly come back."""
-    from ai.config.ai_settings import AI_SETTINGS
+    """The six-archetype configs must not quietly come back."""
+    from app.config.ai_settings import AI_SETTINGS
 
     for name in ("REPORT_WRITER_CONFIG", "PERSONALITY_AGENT_CONFIG", "SCENARIO_GENERATOR_CONFIG",
                  "MARKET_MAKER_CONFIG", "GAME_THEORY_CONFIG", "CUSTOMER_NARRATIVE_CONFIG",
@@ -42,15 +41,15 @@ def test_legacy_chain_configs_are_gone():
 
 
 def test_concurrency_limit_default():
-    from ai.config.ai_settings import AI_SETTINGS
+    from app.config.ai_settings import AI_SETTINGS
     assert AI_SETTINGS.LLM_CONCURRENCY_LIMIT == 7
 
 
 def test_every_daily_llm_call_is_on_claude() -> None:
     """2026-10-18: the newspaper, sentiment and onboarding calls moved off OpenAI
     after a 10-day replay scored twice. The OpenAI adapter stays in the repo."""
-    from ai.config.ai_settings import AI_SETTINGS
-    from infra.llm.anthropic_service import AnthropicService
+    from app.config.ai_settings import AI_SETTINGS
+    from app.infra.llm.anthropic_service import AnthropicService
 
     expected = {
         "NEWSPAPER_QUERY_CONFIG": ("claude-haiku-5-5", "low"),

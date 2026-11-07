@@ -1,4 +1,4 @@
-"""Ledger arithmetic (plan 015) — free tier, no I/O.
+"""Ledger arithmetic — free tier, no I/O.
 
 The property everything rests on: money is conserved. cash + btc*price before an
 order equals cash + btc*price after it plus the fee, for every path.
@@ -9,10 +9,12 @@ from datetime import date, timedelta
 
 import pytest
 
-from core.crowd import apply_order, initial_state, mark_to_market, personal_spec
-from core.crowd.models import ArchetypeSpec, OrderSide, Persona, PersonaDecision
+from app.crowd.wallets import initial_state
+from app.finance.ledger import apply_order, mark_to_market, personal_limits
+from app.finance.models import TradingLimits, OrderSide
+from app.people.models import Persona, PersonaDecision
 
-SPEC = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
+SPEC = TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100)
 D0 = date(2026, 9, 1)
 
 
@@ -57,7 +59,7 @@ def test_buy_conserves_money_and_sets_entry() -> None:
 
 
 def test_buy_is_capped_by_spec() -> None:
-    spec = ArchetypeSpec(archetype="cautious_investor", max_buy_pct_cash=10, max_sell_pct_holdings=25)
+    spec = TradingLimits(archetype="cautious_investor", max_buy_pct_cash=10, max_sell_pct_holdings=25)
     s0 = initial_state(_persona(10_000), 50_000)
     d = PersonaDecision(action=OrderSide.BUY, size_pct=80, journal="x")
     s1, order = apply_order(s0, d, 50_000, spec, D0)
@@ -145,10 +147,10 @@ def test_price_must_be_positive() -> None:
 
 
 def test_personal_spec_only_tightens_the_buy_cap() -> None:
-    spec = ArchetypeSpec(archetype="fomo_trader", max_buy_pct_cash=90.0, max_sell_pct_holdings=100.0)
-    assert personal_spec(spec, {}) is spec
-    assert personal_spec(spec, {"max_buy_pct": 95.0}).max_buy_pct_cash == 90.0
-    tight = personal_spec(spec, {"max_buy_pct": 55.0})
+    spec = TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90.0, max_sell_pct_holdings=100.0)
+    assert personal_limits(spec, {}) is spec
+    assert personal_limits(spec, {"max_buy_pct": 95.0}).max_buy_pct_cash == 90.0
+    tight = personal_limits(spec, {"max_buy_pct": 55.0})
     assert tight.max_buy_pct_cash == 55.0 and tight.max_sell_pct_holdings == 100.0
 
     state = initial_state(_persona(cash=10_000.0), 80_000.0)
@@ -159,9 +161,9 @@ def test_personal_spec_only_tightens_the_buy_cap() -> None:
 
 
 def test_order_capacity_says_who_can_place_an_order_at_all() -> None:
-    """Plan 019 stage 0: eight FOMO traders held under $6 on 2026-09-30 and could
+    """Eight FOMO traders held under $6 on 2026-09-30 and could
     decide BUY every day without being able to buy."""
-    from core.crowd import order_capacity
+    from app.finance.ledger import order_capacity
 
     broke = initial_state(_persona(5.0, 0.0), 50_000)
     assert order_capacity(broke, SPEC, 50_000) == (False, False)
@@ -172,6 +174,6 @@ def test_order_capacity_says_who_can_place_an_order_at_all() -> None:
     # The person's own cap counts: 90% of $6 clears $5, 40% does not.
     six = initial_state(_persona(6.0, 0.0), 50_000)
     assert order_capacity(six, SPEC, 50_000) == (True, False)
-    assert order_capacity(six, personal_spec(SPEC, {"max_buy_pct": 40}), 50_000) == (False, False)
+    assert order_capacity(six, personal_limits(SPEC, {"max_buy_pct": 40}), 50_000) == (False, False)
     with pytest.raises(ValueError):
         order_capacity(mixed, SPEC, 0)

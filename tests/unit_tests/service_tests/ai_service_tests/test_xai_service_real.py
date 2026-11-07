@@ -8,9 +8,9 @@ import pytest
 import pytest_asyncio
 from openai import APIConnectionError, APIError, BadRequestError, NotFoundError, PermissionDeniedError
 
-from core.config.settings import settings
-from core.llm.enums import XAIModelEnums
-from infra.llm.xai_service import XAIService
+from app.config.settings import settings
+from app.infra.llm.enums import XAIModelEnums
+from app.infra.llm.xai_service import XAIService
 
 
 def _require_env(name: str, settings_value: str | None = None) -> str:

@@ -1,4 +1,4 @@
-"""Tools inside the decide loop and the chain (plan 019 stage 4) — free tier, no network.
+"""Tools inside the decide loop and the chain — free tier, no network.
 
 A fake model asks for a tool, reads the result, then answers quoting it; the chain stores
 the calls, a replay re-reads the stored search and never calls the searcher.
@@ -11,14 +11,15 @@ from typing import Any
 
 import pytest
 
-import ai.crowd.chain as chain
-from ai.crowd.agent import PersonaAgent
-from ai.crowd.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.crowd.decide_service import PersonaDecideService
-from core.crowd.models import OrderSide, Persona
-from core.crowd.spec import Tools
-from core.llm.interfaces import IChatCompletionModel, ToolTurn
+import app.crowd.chain as chain
+from app.people.agent import PersonaAgent
+from app.people.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
+from app.config.ai_settings import LLMModelServiceConfig
+from app.people.decide_service import PersonaDecideService
+from app.finance.models import OrderSide
+from app.people.models import Persona
+from app.people.models import Tools
+from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 from tests.unit_tests.crowd.test_decision_validator import PAYLOAD
 
@@ -89,8 +90,8 @@ class _ToolAgent:
         self.judgement = kwargs.get("judgement", False)
 
     async def run(self, payload):
-        from ai.crowd.agent import PersonaCallResult
-        from core.crowd.models import PersonaDecision
+        from app.people.agent import PersonaCallResult
+        from app.people.models import PersonaDecision
         from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 
         if not self.judgement:
@@ -144,7 +145,7 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     _, days = store.runs[0]
     assert sum(d.n_tool_calls for d in days) == record.payload["n_tool_calls"]
     assert record.cost_usd >= len(calls) * 0.008, "searches cost money and the run says so"
-    # Treg stage 3: each person's own source comes first in their ladder and is stored.
+    # Each person's own source comes first in their ladder and is stored.
     own = {p.persona_code: chain.tools_of(p).web_search.provider for p in store.personas if p.persona_code in searchers}
     assert all(c.provider == own[c.persona_code] for c in stored if c.ok)
     assert len(set(own.values())) > 1, "the crowd-v2 searchers do not all share one source"

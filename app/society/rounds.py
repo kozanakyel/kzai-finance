@@ -1,0 +1,146 @@
+"""The two rounds where people only talk: the evening group round and the Sunday reflection.
+
+Words only. They produce ``persona_messages`` and ``persona_beliefs`` rows, never an order.
+"""
+from __future__ import annotations
+
+import random
+from datetime import date
+
+from app.config.ai_settings import AI_SETTINGS
+from app.config.pricing import estimate_cost_usd
+from app.people.agent import PersonaCallResult
+from app.people.models import Persona, PersonaBelief, PersonaDayRecord
+from app.people.reflect_service import PersonaReflectService
+from app.people.stack import build_reflect_user_prompt, build_talk_user_prompt
+from app.people.talk_service import PersonaTalkService
+from app.shared.logger import get_logger
+from app.society.messages import group_members
+from app.society.models import PersonaMessage
+from app.society.seeds import seed_namespace
+
+logger = get_logger("app.society.rounds")
+
+
+EVENING_SPEAKERS_PER_GROUP = 3
+
+
+def talk_service_factory(persona: Persona, stack) -> PersonaTalkService:
+    """The ``talk`` service for one person: their decide model, the stack with the talk task.
+    Module-level so hermetic tests replace it; the evening round is otherwise a paid call."""
+    config = AI_SETTINGS.persona_config(persona.model_key)
+    if persona.reasoning_effort:
+        config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+    return PersonaTalkService(config, stack.system_prompt(persona, task="talk"))
+
+
+async def evening_round(
+    population_id: str,
+    day: date,
+    personas: list[Persona],
+    judging: set[str],
+    results: dict[str, PersonaCallResult],
+    asleep: dict[str, PersonaCallResult],
+    socials: dict,
+    stack,
+    messages: list[PersonaMessage],
+    market: dict,
+    warnings: list[str],
+    service_factory=None,
+    asset: dict | None = None,
+) -> float:
+    """After the close, up to ``EVENING_SPEAKERS_PER_GROUP`` awake members of each group
+    (seeded choice) write one message each with the ``talk`` task. Words only; appended to
+    ``messages`` as ``kind="group"`` for tomorrow's feed. Returns the estimated cost."""
+    if not judging or stack is None:
+        return 0.0
+    by_code = {p.persona_code: p for p in personas}
+    groups = group_members({c: socials.get(c) for c in judging})
+    todays_posts = [m for m in messages if m.kind == "post"]
+    cost = 0.0
+    for group, members in groups.items():
+        awake = [c for c in members if c in results and c not in asleep and not results[c].decision.is_fallback]
+        rng = random.Random(f"{seed_namespace(population_id)}:{day.isoformat()}:{group}")
+        speakers = sorted(rng.sample(awake, min(EVENING_SPEAKERS_PER_GROUP, len(awake))))
+        thread = [{"from": m.sender, "text": m.text, "when": "today" if m.kind == "post" else "yesterday"}
+                  for m in todays_posts if m.sender in members]
+        for code in speakers:
+            p = by_code[code]
+            decision = results[code].decision
+            payload = {
+                "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+                "asset": asset,
+                "group": {"name": group, "members": members},
+                "thread": thread,
+                "my_decision_today": {"action": decision.action.value, "read": decision.read,
+                                      "read_note": decision.read_note, "journal": decision.journal},
+                "market": market,
+            }
+            try:
+                service = (service_factory or (lambda person: talk_service_factory(person, stack)))(p)
+                reply = await service.execute(build_talk_user_prompt(payload))
+                usage = service.last_usage() if hasattr(service, "last_usage") else {}
+                cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+                messages.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
+                                               recipient=group, text=reply.text))
+                thread.append({"from": code, "text": reply.text, "when": "tonight"})
+            except Exception as exc:  # noqa: BLE001 - a silent member is not a lost day
+                logger.info({"message": "persona_talk_skipped", "persona": code, "group": group, "error": str(exc)[:160]})
+    return round(cost, 6)
+
+
+def reflect_service_factory(persona: Persona, stack) -> PersonaReflectService:
+    """The ``reflect`` service for one person. Module-level so hermetic tests replace it."""
+    config = AI_SETTINGS.persona_config(persona.model_key)
+    if persona.reasoning_effort:
+        config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+    return PersonaReflectService(config, stack.system_prompt(persona, task="reflect"))
+
+
+async def reflect_round(
+    population_id: str,
+    day: date,
+    personas: list[Persona],
+    judging: set[str],
+    results: dict[str, PersonaCallResult],
+    asleep: dict[str, PersonaCallResult],
+    day_records: list[PersonaDayRecord],
+    experience: dict[str, list[str]],
+    beliefs_now: dict[str, list[PersonaBelief]],
+    stack,
+    market: dict,
+    asset: dict | None = None,
+) -> tuple[list[PersonaBelief], float]:
+    """Every awake judging person with at least one fact rewrites their beliefs for the
+    week. A belief not written from one of their facts is dropped by the service; an
+    empty or failed reflection keeps last week's rows. Returns the rows and the cost."""
+    after = {d.persona_code: d for d in day_records}
+    out: list[PersonaBelief] = []
+    cost = 0.0
+    for p in personas:
+        code = p.persona_code
+        facts = experience.get(code) or []
+        if code not in judging or code in asleep or not facts:
+            continue
+        if code in results and results[code].decision.is_fallback:
+            continue
+        payload = {
+            "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+            "asset": asset,
+            "my_experience": facts,
+            "my_beliefs": [b.text for b in beliefs_now.get(code, [])] or None,
+            "my_journal": list(after[code].state_after.journal) if code in after else [],
+            "week": {"date": day.isoformat(), "close": market.get("close"),
+                     "price_change_7d_pct": market.get("price_change_7d_pct")},
+        }
+        try:
+            service = reflect_service_factory(p, stack)
+            reply = await service.execute(build_reflect_user_prompt(payload))
+            usage = service.last_usage() if hasattr(service, "last_usage") else {}
+            cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            for b in reply.beliefs:
+                out.append(PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
+                                         note=reply.note or None))
+        except Exception as exc:  # noqa: BLE001 - last week's beliefs stand
+            logger.info({"message": "persona_reflect_skipped", "persona": code, "error": str(exc)[:160]})
+    return out, round(cost, 6)

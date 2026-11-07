@@ -1,6 +1,6 @@
-"""Persona home folders (plan 019 stage 1) — free tier, no DB, no model.
+"""Persona home folders — free tier, no DB, no model.
 
-The folders under ``ai/prompts/simulation/personas/`` are the source of a person.
+The folders under ``app/people/personas/`` are the source of a person.
 These tests pin: the yaml contract, that every committed folder loads, the 38-person
 matrix, that ``crowd-v1`` folders say exactly what the RNG-stream builder says (so a
 sync changes no stored audit), per-person seeding, idempotent sync, and the stack.
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ai.crowd.config import (
+from app.crowd.config import (
     ARCHETYPE_TEMPLATES,
     DEFAULT_POPULATION_ID,
     HEAD_COUNTS_V2,
@@ -22,12 +22,13 @@ from ai.crowd.config import (
     SUBTYPE_TEMPLATES,
     subtypes_of,
 )
-from ai.society.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
-from ai.market.news.newspaper_digest import NEWSPAPER_THEMES
-from ai.crowd import population as homes
-from ai.society import population as society_homes
-from ai.crowd.population_builder import build_population
-from core.crowd.spec import PersonaSpec, Sizes
+from app.people.stack import LAYER_SEPARATOR, assemble_system_prompt, build_onboard_prompt
+from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES
+from app.crowd import population as homes
+from app.people import homes as society_homes
+from app.crowd.population_builder import build_population
+from app.crowd.spec import PersonaSpec
+from app.finance.rules import Sizes
 
 pytestmark = pytest.mark.free
 
@@ -108,7 +109,7 @@ def test_head_counts_are_explicit_and_the_subtype_matrix_sums_to_them() -> None:
             assert set(t.reads) <= set(NEWSPAPER_THEMES), t.name
 
 
-def test_btc_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
+def test_crowd_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
     loaded = homes.load_population_homes("crowd-v2")
     assert len(loaded) == POPULATION_SIZE_V2
     by_arch = Counter(h.spec.archetype for h in loaded)
@@ -120,7 +121,7 @@ def test_btc_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
     assert v1_codes < v2_codes and v2_codes - v1_codes == {"WHALE-02", "WHALE-03"}
     # Same total capital, and the whale cohort's total is unchanged by the split.
     whales = [h.spec.wallet.initial_cash_usd for h in loaded if h.spec.archetype == "whale_accumulator"]
-    v1_whale = sum(p.initial_cash_usd for p in build_population("crowd-v1", SYM) if p.archetype == "whale_accumulator")
+    v1_whale = sum(p.initial_cash_usd for p in build_population("crowd-v1") if p.archetype == "whale_accumulator")
     assert sum(whales) == pytest.approx(v1_whale, rel=1e-6)
     assert sum(h.spec.wallet.initial_cash_usd for h in loaded) == pytest.approx(10_000_000.0, rel=1e-6)
     # The social graph only names people who exist, and friendships are mutual.
@@ -138,7 +139,7 @@ def test_btc_v2_folders_follow_the_matrix_and_keep_the_codes() -> None:
     assert sum(1 for h in loaded if h.spec.round == "A") == 6, "the plan's six early movers"
 
 
-def test_btc_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
+def test_crowd_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
     """Minting from folders means WHALE-02 appearing cannot shift METH-04's wallet:
     every draw is seeded by population and code, not by position in one stream."""
     import importlib
@@ -164,21 +165,21 @@ def test_btc_v2_draws_are_per_person_and_a_rename_moves_nobody_else() -> None:
 
 # ── crowd-v1: folders say what the table says ──────────────────────────────────
 
-def test_btc_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
-    """The stage 1 gate: syncing the folders changes nothing the audit reads —
+def test_crowd_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
+    """Syncing the folders changes nothing the audit reads —
     traits, reads, wallets and models equal what ``build_population`` minted."""
-    built = {p.persona_code: p for p in build_population("crowd-v1", SYM, seed=42)}
+    built = {p.persona_code: p for p in build_population("crowd-v1", seed=42)}
     loaded = homes.load_population_homes("crowd-v1")
     assert len(loaded) == len(built) == 36
     for h in loaded:
-        p = homes.home_to_persona(h, SYM, built[h.spec.code].created_at)
+        p = homes.home_to_persona(h, built[h.spec.code].created_at)
         b = built[h.spec.code]
         assert p.traits == b.traits, h.spec.code
         assert p.reads == b.reads and p.model_key == b.model_key and p.reasoning_effort == b.reasoning_effort
         assert p.initial_cash_usd == b.initial_cash_usd and p.initial_asset_fraction == b.initial_asset_fraction
         assert (p.sees_whale_alert, p.sees_retail_chatter) == (b.sees_whale_alert, b.sees_retail_chatter)
         assert p.subtype and p.home_path == f"crowd-v1/{h.spec.code}" and p.card_hash
-        assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no stage 2+ blocks on crowd-v1"
+        assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no optional blocks on crowd-v1"
 
 
 def test_default_population_is_the_folder_minted_one_since_stage_two() -> None:
@@ -189,15 +190,15 @@ def test_default_population_is_the_folder_minted_one_since_stage_two() -> None:
 
 async def test_sync_is_idempotent_and_never_deletes() -> None:
     store = _Store()
-    first = await homes.sync_population(store, "crowd-v2", SYM, apply=True)
+    first = await homes.sync_population(store, "crowd-v2", apply=True)
     assert first.n_homes == 38 and len(first.new) == 38 and store.upserts == 1
-    second = await homes.sync_population(store, "crowd-v2", SYM, apply=True)
+    second = await homes.sync_population(store, "crowd-v2", apply=True)
     assert second.new == [] and second.changed == [] and len(second.unchanged) == 38
     assert store.upserts == 1, "nothing to write the second time"
     # A row the folders no longer carry is reported, never removed.
     ghost = store.personas["FOMO-01"].model_copy(update={"persona_code": "FOMO-99"})
     store.personas["FOMO-99"] = ghost
-    third = await homes.sync_population(store, "crowd-v2", SYM, apply=False)
+    third = await homes.sync_population(store, "crowd-v2", apply=False)
     assert third.only_in_table == ["FOMO-99"] and "FOMO-99" in store.personas
     assert "dry run" in third.summary()
 
@@ -205,18 +206,18 @@ async def test_sync_is_idempotent_and_never_deletes() -> None:
 async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) -> None:
     created = datetime(2026, 9, 17, 12, 0)
     v1 = homes.load_home("crowd-v1", "CAUT-04")
-    store = _Store([homes.home_to_persona(v1, SYM, created)])
+    store = _Store([homes.home_to_persona(v1, created)])
     # Copy the folder, change only the card, sync from the copy.
     folder = tmp_path / "crowd-v1" / "CAUT-04"
     folder.mkdir(parents=True)
     (folder / "persona.yaml").write_text(homes.spec_to_yaml(v1.spec), encoding="utf-8")
     (folder / "card.md").write_text("I teach chemistry and I read the regulatory page first.\n", encoding="utf-8")
-    report = await homes.sync_population(store, "crowd-v1", SYM, apply=True, root=tmp_path)
+    report = await homes.sync_population(store, "crowd-v1", apply=True, root=tmp_path)
     assert report.changed == ["CAUT-04"]
     stored = store.personas["CAUT-04"]
     assert stored.created_at == created, "sync never rewrites when a person was minted"
     assert stored.card_hash == society_homes.card_hash("I teach chemistry and I read the regulatory page first.\n")
-    assert stored.traits == homes.home_to_persona(v1, SYM).traits, "a card change touches no number"
+    assert stored.traits == homes.home_to_persona(v1).traits, "a card change touches no number"
 
 
 # ── the prompt stack and the onboard prompt ──────────────────────────────────
@@ -240,10 +241,10 @@ def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> Non
 
 
 def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None:
-    from ai.crowd.config import ARCHETYPE_SPECS
+    from app.crowd.config import ARCHETYPE_LIMITS
 
     on_disk = homes.list_subtypes()
-    for archetype, spec in ARCHETYPE_SPECS.items():
+    for archetype, spec in ARCHETYPE_LIMITS.items():
         base = homes.load_archetype_base(archetype)
         assert base.startswith("# Archetype"), archetype
         assert "Hard caps" in base and "TRIGGERS" not in base, "tendencies in prose, no predicates"
@@ -262,10 +263,10 @@ def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
 
 
 async def test_onboard_service_parses_and_refuses_a_card_outside_the_word_range() -> None:
-    from ai.config.ai_settings import LLMModelServiceConfig
-    from ai.society.onboard_service import PersonaOnboardService
-    from core.exceptions.errors import ExternalAPIError
-    from core.llm.interfaces import IChatCompletionModel
+    from app.config.ai_settings import LLMModelServiceConfig
+    from app.people.onboard_service import PersonaOnboardService
+    from app.shared.errors import ExternalAPIError
+    from app.infra.llm.interfaces import IChatCompletionModel
 
     class _LLM(IChatCompletionModel):
         def __init__(self, reply):

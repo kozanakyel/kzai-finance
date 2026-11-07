@@ -1,4 +1,4 @@
-"""The agency table (plan 019 stage 3) — free tier, pure counting over rows."""
+"""The agency table — free tier, pure counting over rows."""
 from __future__ import annotations
 
 from datetime import date
@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai.evaluation.agency import (
+from app.evaluation.agency import (
     ablation_change_share,
     archetype_ordering,
     build_report,
@@ -15,17 +15,11 @@ from ai.evaluation.agency import (
     person_icc,
     rule_reproducibility,
 )
-from ai.evaluation.agency import test_retest as retest_share  # not a test: pytest must not collect it
-from core.crowd.models import (
-    CrowdRunAudit,
-    OrderSide,
-    PersonaDayRecord,
-    PersonaDecision,
-    PersonaOrder,
-    PersonaRuleAudit,
-    PersonaState,
-)
-from core.domain.entities import DailyPrice
+from app.evaluation.agency import test_retest as retest_share
+from app.crowd.models import CrowdRunAudit, PersonaRuleAudit
+from app.finance.models import OrderSide, Order, WalletState
+from app.people.models import PersonaDayRecord, PersonaDecision
+from app.market.models import DailyPrice
 
 pytestmark = pytest.mark.free
 D1, D2, D3 = date(2026, 10, 1), date(2026, 10, 2), date(2026, 10, 3)
@@ -33,12 +27,12 @@ RUN = uuid4()
 
 
 def _row(code, arch, side, day=D1, trigger="judgement", grounded=True, source="decision", version="019"):
-    st = PersonaState(cash_usd=100.0, units=0.0, equity_usd=100.0)
+    st = WalletState(cash_usd=100.0, units=0.0, equity_usd=100.0)
     return PersonaDayRecord(
         run_id=RUN, population_id="p", persona_code=code, symbol="BTCUSDT", simulation_date=day, archetype=arch, model="m",
         state_before=st, decision=PersonaDecision(trigger=trigger, action=side, grounding_ok=grounded, order_source=source,
                                                    prompt_version=version, read="bullish"),
-        order=PersonaOrder(side=side, price=1.0), state_after=st,
+        order=Order(side=side, price=1.0), state_after=st,
     )
 
 

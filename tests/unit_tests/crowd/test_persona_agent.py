@@ -1,23 +1,23 @@
-"""Persona service parsing and agent fallback (plan 015) — free tier, mocked LLM."""
+"""Persona service parsing and agent fallback — free tier, mocked LLM."""
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.crowd.agent import PersonaAgent
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.crowd.checklist_prompts import (
+from app.people.agent import PersonaAgent
+from app.config.ai_settings import LLMModelServiceConfig
+from app.people.checklist_prompts import (
     PERSONA_INPUT_BLOCKS,
     PERSONA_SYSTEM_PROMPTS,
     build_persona_user_prompt,
 )
-from ai.crowd.checklist_service import PersonaDecisionService
-from ai.society.grounding import extract_json_object
-from core.crowd.models import OrderSide, Persona
-from core.exceptions.errors import ExternalAPIError
-from core.llm.interfaces import IChatCompletionModel
+from app.people.checklist_service import PersonaDecisionService
+from app.people.grounding import extract_json_object
+from app.finance.models import OrderSide
+from app.people.models import Persona
+from app.shared.errors import ExternalAPIError
+from app.infra.llm.interfaces import IChatCompletionModel
 
 
 class _FakeLLM(IChatCompletionModel):
@@ -122,7 +122,7 @@ def test_every_prompt_names_its_triggers_output_fields_and_priority() -> None:
 
 
 def test_fomo_chase_needs_a_price_move_and_the_cohort_can_take_profit() -> None:
-    from ai.crowd.config import TRIGGER_TRAIT_KEYS
+    from app.crowd.config import TRIGGER_TRAIT_KEYS
 
     prompt = PERSONA_SYSTEM_PROMPTS["fomo_trader"]
     # 2026-09-18..27: trader mood alone fired a buy every day until the cash ran out

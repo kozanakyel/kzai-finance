@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
-from ai.market.news.newspaper_agent import NewspaperAgent
-from ai.config.ai_settings import AI_SETTINGS
-from core.llm.interfaces import WebSearchResult
-from infra.services.treg_service import TregCall, TregItem, TregSearch
+from app.market.newspaper.newspaper_agent import NewspaperAgent
+from app.config.ai_settings import AI_SETTINGS
+from app.infra.llm.interfaces import WebSearchResult
+from app.infra.services.treg_service import TregCall, TregItem, TregSearch
 
 ARTICLE = "The SEC closed its comment window on the GENIUS Act rules; the CFTC opened a new docket. " * 5
 
@@ -235,7 +235,7 @@ async def test_perplexity_social_runs_only_when_both_pages_are_unusable():
 
 
 async def test_a_paper_has_seven_sources_with_two_for_social(monkeypatch):
-    from ai.market.news.newspaper_response import NewspaperQueries, SourceResult
+    from app.market.newspaper.newspaper_response import NewspaperQueries, SourceResult
 
     agent = _agent()
 

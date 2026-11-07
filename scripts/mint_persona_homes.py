@@ -1,10 +1,10 @@
-"""Mint persona home folders (plan 019 stage 1).
+"""Mint persona home folders.
 
     python scripts/mint_persona_homes.py --population crowd-v1        # 36 folders from the RNG-stream roster
     python scripts/mint_persona_homes.py --population crowd-v2        # 38 folders from the sub-type matrix
 
 ``crowd-v1`` is written from ``build_population`` so the folders say exactly what the
-``personas`` table says (the stage 1 gate: syncing them changes no stored audit).
+``personas`` table says (syncing them changes no stored audit).
 Sub-types are assigned by code order; cards are the one-line backstories.
 
 ``crowd-v2`` is minted from the folders, not from the RNG stream: every draw is seeded
@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import random
 
-from core.society.seeds import seed_namespace
+from app.society.seeds import seed_namespace
 import sys
 from pathlib import Path
 
@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai.crowd.config import (  # noqa: E402
+from app.crowd.config import (  # noqa: E402
     ARCHETYPE_TEMPLATES,
     HEAD_COUNTS_V2,
     MODEL_POOL_ORDER,
@@ -37,22 +37,14 @@ from ai.crowd.config import (  # noqa: E402
     cohort_capital,
     subtypes_of,
 )
-from ai.crowd.population import write_home  # noqa: E402
-from ai.society.population import PERSONAS_ROOT, card_hash  # noqa: E402
-from ai.crowd.population_builder import build_population, trigger_traits_for  # noqa: E402
-from core.crowd.models import Persona  # noqa: E402
-from core.crowd.spec import (  # noqa: E402
-    DcaSchedule,
-    IncomeSchedule,
-    PersonaHome,
-    PersonaSpec,
-    RebalanceBand,
-    Reflexes,
-    Sizes,
-    Tools,
-    Wallet,
-)
-from core.society.models import Attention, Social  # noqa: E402
+from app.crowd.population import write_home  # noqa: E402
+from app.people.homes import PERSONAS_ROOT, card_hash  # noqa: E402
+from app.crowd.population_builder import build_population, trigger_traits_for  # noqa: E402
+from app.people.models import Persona  # noqa: E402
+from app.crowd.spec import PersonaHome, PersonaSpec, Wallet  # noqa: E402
+from app.finance.rules import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes, Sizes  # noqa: E402
+from app.people.models import Tools  # noqa: E402
+from app.society.models import Attention, Social  # noqa: E402
 
 WHALE = "whale_accumulator"
 # Whale capital split (owner decision 2026-10-04: three people, same total).
@@ -250,7 +242,7 @@ V2_ROSTER: dict[str, dict] = {
 }
 
 
-# Treg stage 3 (2026-10-18): each searcher's own source, the owner's fixed choice per
+# Each searcher's own source, the owner's fixed choice per
 # person (never a per-call draw), so a source's effect stays measurable. Unlisted = Tavily.
 V2_SEARCH_PROVIDERS: dict[str, str] = {
     "CAUT-04": "tavily", "CAUT-05": "perplexity", "CAUT-06": "keenable", "METH-03": "exa",
@@ -278,7 +270,7 @@ def _draw(rng: random.Random, rng_range: tuple[float, float] | None, digits: int
     return round(rng.uniform(lo, hi), digits)
 
 
-def mint_v2(population_id: str = "crowd-v2", symbol: str = "BTCUSDT") -> list[PersonaHome]:
+def mint_v2(population_id: str = "crowd-v2") -> list[PersonaHome]:
     counts = HEAD_COUNTS_V2
     money = cohort_capital(TOTAL_CROWD_CAPITAL_USD)
     homes: list[PersonaHome] = []
@@ -349,17 +341,16 @@ def mint_v2(population_id: str = "crowd-v2", symbol: str = "BTCUSDT") -> list[Pe
     return homes
 
 
-def mint_v1(population_id: str = "crowd-v1", symbol: str = "BTCUSDT", seed: int = 42) -> list[PersonaHome]:
-    return [persona_to_home(p, population_id) for p in build_population(population_id, symbol, seed=seed)]
+def mint_v1(population_id: str = "crowd-v1", seed: int = 42) -> list[PersonaHome]:
+    return [persona_to_home(p, population_id) for p in build_population(population_id, seed=seed)]
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--population", default="crowd-v2", choices=("crowd-v1", "crowd-v2"))
-    parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--overwrite-prose", action="store_true", help="rewrite card.md / voice.md too")
     args = parser.parse_args(argv)
-    homes = mint_v1(args.population, args.symbol) if args.population == "crowd-v1" else mint_v2(args.population, args.symbol)
+    homes = mint_v1(args.population) if args.population == "crowd-v1" else mint_v2(args.population)
     for home in homes:
         write_home(home, PERSONAS_ROOT, overwrite_prose=args.overwrite_prose)
     total = sum(h.spec.wallet.initial_cash_usd for h in homes)

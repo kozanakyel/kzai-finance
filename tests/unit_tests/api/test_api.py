@@ -13,24 +13,13 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from api import deps as api_deps, main as api_main
-from api.main import create_app
-from core.config import settings as settings_module
-from core.crowd.models import (
-    CrowdRunAudit,
-    CrowdRunRecord,
-    ForcedFlow,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-    PersonaOrder,
-    PersonaRuleAudit,
-    PersonaState,
-    PersonaToolCall,
-)
-from core.domain.entities import DailyNewspaper, DailyPrice
+from app.api import deps as api_deps, main as api_main
+from app.api.main import create_app
+from app.config import settings as settings_module
+from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
+from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, Order, WalletState
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision, PersonaToolCall
+from app.market.models import DailyNewspaper, DailyPrice
 
 pytestmark = pytest.mark.free
 
@@ -54,16 +43,16 @@ def _run(day, generated_at, **over) -> CrowdRunRecord:
 
 
 def _pd(run, code, arch, equity, side=OrderSide.HOLD) -> PersonaDayRecord:
-    st = PersonaState(cash_usd=equity, units=0.0, equity_usd=equity, journal=["hi <there>"])
+    st = WalletState(cash_usd=equity, units=0.0, equity_usd=equity, journal=["hi <there>"])
     return PersonaDayRecord(
         run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM, simulation_date=run.simulation_date,
         archetype=arch, model="openai:gpt-5-mini", state_before=st, decision=PersonaDecision(action=side, journal="j"),
-        order=PersonaOrder(side=side, price=run.close), state_after=st,
+        order=Order(side=side, price=run.close), state_after=st,
     )
 
 
 class FakeStore:
-    """Just enough of DataStore for api/queries.py, all awaitable."""
+    """Just enough of DataStore for app/api/queries.py, all awaitable."""
 
     def __init__(self):
         self.r1 = _run(D1, T0, verdict="neutral", heads_buy=0, heads_sell=0, heads_hold=2)
@@ -74,7 +63,7 @@ class FakeStore:
                                  model_provider="openai", model="gpt-5-mini", initial_cash_usd=100),
                          Persona(population_id=POP, persona_code="B-01", symbol=SYM, archetype="b",
                                  model_provider="groq", model="gpt-oss-20b", initial_cash_usd=100)]
-        # Plan 019 stage 3/4: A-01 judged on D2 with evidence and one tool call.
+        # A-01 judged on D2 with evidence and one tool call.
         self.days[2] = self.days[2].model_copy(update={
             "n_tool_calls": 1, "round": "A",
             "decision": PersonaDecision.model_validate({**self.days[2].decision.model_dump(),
@@ -133,9 +122,9 @@ class FakeStore:
             raise RuntimeError("relation crowd_run_audits does not exist")
         return [a for a in self.audits if start <= a.simulation_date <= end]
 
-    # Plan 019 stage 5–7: words and beliefs; a store without them is tolerated by the loaders.
+    # Words and beliefs; a store without them is tolerated by the loaders.
     async def fetch_persona_messages(self, population_id, symbol, start, end):
-        from core.society.models import PersonaMessage
+        from app.society.models import PersonaMessage
         if population_id == POP and start <= D2 <= end:
             return [PersonaMessage(run_id=self.r2.run_id, population_id=POP, symbol=SYM, simulation_date=D2, round="A",
                                    sender="A-01", kind="post", text="Adding <here>."),
@@ -147,7 +136,7 @@ class FakeStore:
         return [c for c in self.tool_calls if population_id == POP and c.simulation_date == day]
 
     async def fetch_latest_persona_beliefs(self, population_id, symbol):
-        from core.society.models import PersonaBelief
+        from app.people.models import PersonaBelief
         if population_id != POP:
             return {}
         return {"A-01": [PersonaBelief(run_id=self.r2.run_id, population_id=POP, persona_code="A-01", symbol=SYM,
@@ -293,11 +282,11 @@ def test_cors_allows_the_site_origin_only(client):
 
 
 def test_api_imports_no_streamlit_or_model_clients():
-    import api.deps, api.schemas  # noqa: F401
+    import app.api.deps, app.api.schemas  # noqa: F401
 
     for mod in (api_main, api_deps):
         lines = [l for l in inspect.getsource(mod).splitlines() if l.lstrip().startswith(("import ", "from "))]
-        assert not [l for l in lines if any(f in l for f in ("streamlit", "ai.crowd.chain", "ai.crowd.agent", "ai.market.news", "_service", "infra.llm", "openai", "groq"))], lines
+        assert not [l for l in lines if any(f in l for f in ("streamlit", "app.crowd.chain", "app.people.agent", "ai.market.news", "_service", "app.infra.llm", "openai", "groq"))], lines
 
 
 def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
@@ -314,7 +303,7 @@ def test_day_carries_the_rule_check_and_survives_a_database_without_it(client):
 
 
 def test_messages_beliefs_and_people_keys_are_only_added(client):
-    """Plan 019 stage 7: the day's words and the beliefs travel; a day without them is an empty list."""
+    """The day's words and the beliefs travel; a day without them is an empty list."""
     msgs = client.get("/crowd/messages/2026-09-18", headers=AUTH).json()
     assert [(m["from"], m["kind"], m["to"]) for m in msgs["messages"]] == [("A-01", "post", None), ("A-01", "dm", "B-01")]
     assert msgs["messages"][0]["text"] == "Adding <here>." and msgs["date"] == "2026-09-18"
@@ -332,7 +321,7 @@ def test_messages_beliefs_and_people_keys_are_only_added(client):
 
 
 def test_day_rows_carry_the_judgement_and_old_rows_stay_empty(client):
-    """After stage 7: read, conviction and evidence travel, so the site never has to guess them."""
+    """Read, conviction and evidence travel, so the site never has to guess them."""
     people = {p["code"]: p for p in client.get("/crowd/days/2026-09-18", headers=AUTH).json()["people"]}
     a = people["A-01"]
     assert (a["prompt_version"], a["read"], a["conviction"], a["grounding_ok"], a["n_tool_calls"]) == ("019", "bullish", "normal", True, 1)

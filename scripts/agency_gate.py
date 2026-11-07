@@ -1,4 +1,4 @@
-"""The agency gate (plan 019 stage 3): replay stored days and measure whether people decide.
+"""The agency gate: replay stored days and measure whether people decide.
 
     python scripts/agency_gate.py --population crowd-v2 --from 2026-09-29 --to 2026-10-02 \
         --retest 2 --ablation --swap --cohort cautious_investor
@@ -8,7 +8,7 @@ with the paper removed (``--ablation``), one with same-cohort cards swapped (``-
 Every replay calls the models (about $0.03–0.09 each); NOTHING IS STORED — the runs are
 captured in memory through a store wrapper, so the record keeps only real days. The base
 replays are chained day to day (wallets carry forward) so reflexes and deposits behave as
-they would in the record. Prints ``ai/evaluation/agency.py::AgencyReport.table()`` for the
+they would in the record. Prints ``app/evaluation/agency.py::AgencyReport.table()`` for the
 cohort asked for and for everyone, and writes the rows as JSON with ``--json-out``.
 """
 from __future__ import annotations
@@ -24,10 +24,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import ai.crowd.chain as chain  # noqa: E402
-from ai.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
-from ai.evaluation.agency import build_report  # noqa: E402
-from infra.db.store import DataStore  # noqa: E402
+import app.crowd.chain as chain  # noqa: E402
+from app.crowd.population import JudgementStack  # noqa: E402
+from app.market import load_day  # noqa: E402
+from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
+from app.evaluation.agency import build_report  # noqa: E402
+from app.infra.db.store import DataStore  # noqa: E402
 
 
 class CapturingStore:
@@ -67,7 +69,7 @@ def _parse_date(value: str) -> date:
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
-def _pairs(stack: chain.JudgementStack, cohort: str | None) -> list[tuple[str, str]]:
+def _pairs(stack: JudgementStack, cohort: str | None) -> list[tuple[str, str]]:
     """Same-cohort pairs, adjacent by code, whose cards are swapped."""
     by_arch: dict[str, list[str]] = {}
     for code, home in sorted(stack.homes.items()):
@@ -121,12 +123,12 @@ async def main(argv: list[str]) -> int:
             retest.setdefault(day, []).append(store.scratch[-1][1])
             print(f"{day} retest {i + 1} B/S/H {r.heads_buy}/{r.heads_sell}/{r.heads_hold} cost ${r.cost_usd:.4f}")
         if args.ablation:
-            original = chain.digest_or_none
-            chain.digest_or_none = lambda paper: None
+            original = load_day.digest_or_none
+            load_day.digest_or_none = lambda paper: None
             try:
                 r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population, narrate=False)
             finally:
-                chain.digest_or_none = original
+                load_day.digest_or_none = original
             costs.append(r.cost_usd)
             ablations[day] = store.scratch[-1][1]
             print(f"{day} no-paper B/S/H {r.heads_buy}/{r.heads_sell}/{r.heads_hold} cost ${r.cost_usd:.4f}")

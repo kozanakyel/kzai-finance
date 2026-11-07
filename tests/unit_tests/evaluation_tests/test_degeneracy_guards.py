@@ -25,10 +25,10 @@ from uuid import uuid4
 
 import pytest
 
-from ai.evaluation.track_record import evaluate_track_record
-from core.domain.entities import DailyPrice
-from core.domain.evaluation import MIN_VARIANCE_SAMPLE
-from core.domain.simulation_record import SimulationRunRecord
+from app.evaluation.track_record import evaluate_track_record
+from app.market.models import DailyPrice
+from app.evaluation.models import MIN_VARIANCE_SAMPLE
+from app.crowd.simulation_record import SimulationRunRecord
 
 START = date(2026, 8, 15)
 

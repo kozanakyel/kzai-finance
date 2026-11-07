@@ -11,7 +11,7 @@ Management API (one HTTPS request = one transaction):
     python scripts/crowd_mirror_via_https.py push-audits --apply  # local crowd_run_audits -> production
 
 ``pull`` copies ``prices``, ``sentiments``, ``personas``, ``daily_newspapers``, ``crowd_runs`` and
-``persona_days`` for one population and symbol, plus the plan 019 tables a judging
+``persona_days`` for one population and symbol, plus the tables a judging
 population's replay reads (``persona_messages``, ``persona_beliefs``, ``persona_tool_calls``),
 so a replay can run locally (``scripts/model_trial.py``). It is lossless: json/jsonb columns travel as text and are cast back
 locally, so numeric spelling (``1.10``) and key order match production byte for byte — the
@@ -40,7 +40,7 @@ import httpx
 
 MGMT_API = "https://api.supabase.com/v1/projects/{ref}/database/query"
 PULL_TABLES = ("prices", "sentiments", "personas", "daily_newspapers", "crowd_runs", "persona_days")
-# Plan 019: what a judging person reads on a replay (yesterday's posts, last beliefs, stored
+# What a judging person reads on a replay (yesterday's posts, last beliefs, stored
 # searches). Each references crowd_runs, so they load after it.
 RUN_TABLES = ("persona_messages", "persona_beliefs", "persona_tool_calls")
 AUDIT_TABLE = "crowd_run_audits"

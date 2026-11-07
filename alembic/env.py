@@ -7,9 +7,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from core.config.settings import settings
-from infra.db.base import Base
-from infra.db import models  # noqa: F401
+from app.config.settings import settings
+from app.infra.db.base import Base
+from app.infra.db import models  # noqa: F401
 
 
 config = context.config

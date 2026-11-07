@@ -1,4 +1,4 @@
-"""Unit tests for NewspaperDigestService — mocked LLM (plan 014)."""
+"""Unit tests for NewspaperDigestService — mocked LLM."""
 from __future__ import annotations
 
 import json
@@ -6,11 +6,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.market.news.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
-from ai.market.news.newspaper_digest_service import NewspaperDigestService
-from core.exceptions.errors import ExternalAPIError
-from core.llm import IChatCompletionModel
+from app.config.ai_settings import LLMModelServiceConfig
+from app.market.newspaper.newspaper_digest import NEWSPAPER_THEMES, NewspaperDigest
+from app.market.newspaper.newspaper_digest_service import NewspaperDigestService
+from app.shared.errors import ExternalAPIError
+from app.infra.llm.interfaces import IChatCompletionModel
 
 
 def _config(raw_response: str | Exception) -> LLMModelServiceConfig:

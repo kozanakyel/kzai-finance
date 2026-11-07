@@ -1,15 +1,16 @@
-"""Two rounds, asleep rows and the evening round in the chain (plan 019 stage 5) — free tier."""
+"""Two rounds, asleep rows and the evening round in the chain — free tier."""
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 import pytest
 
-import ai.crowd.chain as chain
-from ai.crowd.agent import PersonaCallResult
-from core.crowd.attention import looks_today as real_looks_today
-from core.crowd.models import OrderSide, PersonaDecision
-from core.society.models import DirectMessage
+import app.crowd.chain as chain
+from app.people.agent import PersonaCallResult
+from app.crowd.attention import looks_today as real_looks_today
+from app.finance.models import OrderSide
+from app.people.models import PersonaDecision
+from app.people.models import DirectMessage
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 

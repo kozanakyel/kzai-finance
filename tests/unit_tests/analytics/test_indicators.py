@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.analytics.indicators import latest_rsi, rsi_series
+from app.market.analytics.indicators import latest_rsi, rsi_series
 
 
 def test_short_series_returns_all_none() -> None:

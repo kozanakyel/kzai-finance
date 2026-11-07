@@ -19,8 +19,8 @@ import pandas as pd
 import pytest
 import yfinance as yf
 
-from core.interfaces.financial_data_provider import OHLCVBar
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
+from app.market.prices.provider import OHLCVBar
+from app.infra.prices.yfinance_provider import YFinanceDataProvider
 
 # Captured at import time, before any monkeypatch can replace yf.download.
 _REAL_DOWNLOAD_PARAMS: set[str] = set(inspect.signature(yf.download).parameters)

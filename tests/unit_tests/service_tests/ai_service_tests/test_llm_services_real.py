@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 import os
-import uuid
 
 import pytest
 import pytest_asyncio
 from openai import APIError, BadRequestError, NotFoundError, PermissionDeniedError
 
-from core.config.settings import settings
-from core.llm.enums import OpenAIModelEnums
-from infra.llm.openai_service import OpenAIService
-from infra.llm.openai_vector_store_service import OpenAIVectorStoreService
-from infra.llm.perplexity_service import PerplexityService
+from app.config.settings import settings
+from app.infra.llm.enums import OpenAIModelEnums
+from app.infra.llm.openai_service import OpenAIService
+from app.infra.llm.perplexity_service import PerplexityService
 
 
 def _require_env(name: str, settings_value: str | None = None) -> str:
@@ -141,97 +139,6 @@ async def test_openai_stream_response_real(openai_service: OpenAIService):
     assert isinstance(usage, dict)
     print(f"Streamed Result: {streamed_text}")
     print(f"Usage: {usage}")
-
-
-@pytest.mark.asyncio
-async def test_openai_vector_store_and_file_search_real(
-    openai_service: OpenAIService,
-    tmp_path,
-):
-    vector_store_service = OpenAIVectorStoreService()
-    unique_token = f"ORBITAL-ALPHA-{uuid.uuid4().hex[:8].upper()}"
-    test_file = tmp_path / "openai_file_search_context.txt"
-    test_file.write_text(
-        (
-            f"Integration token: {unique_token}\n"
-            "This file is used to validate OpenAI Responses file_search + vector store flow."
-        ),
-        encoding="utf-8",
-    )
-
-    vector_store = await vector_store_service.create_vector_store(
-        name=f"juve-test-vs-{uuid.uuid4().hex[:8]}",
-        description="Real-data integration test for file_search",
-        expires_days=1,
-    )
-
-    uploaded_file = None
-    try:
-        uploaded_file, _ = await vector_store_service.upload_and_attach_file(
-            vector_store_id=vector_store.id,
-            file_path=str(test_file),
-        )
-        await vector_store_service.wait_until_vector_store_file_ready(
-            vector_store_id=vector_store.id,
-            file_id=uploaded_file.id,
-            timeout_seconds=300.0,
-            poll_interval_seconds=2.0,
-        )
-
-        file_search_result = await _run_or_skip_model_access(
-            openai_service.create_file_search_response(
-                system_prompt="Answer only using file_search context.",
-                user_prompt="What is the integration token? Return token only.",
-                vector_store_ids=[vector_store.id],
-                model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value,
-                max_output_tokens=256,
-                reasoning_effort="low",
-            )
-        )
-        if unique_token not in file_search_result.text:
-            file_search_result = await _run_or_skip_model_access(
-                openai_service.create_file_search_response(
-                    system_prompt="Answer only using file_search context.",
-                    user_prompt="Return the exact integration token from the document.",
-                    vector_store_ids=[vector_store.id],
-                    model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value,
-                    max_output_tokens=512,
-                    reasoning_effort="low",
-                )
-            )
-        assert unique_token in file_search_result.text
-
-        vector_hits = await vector_store_service.search_vector_store(
-            vector_store_id=vector_store.id,
-            query="integration token",
-            max_num_results=3,
-            rewrite_query=True,
-        )
-        assert vector_hits
-    finally:
-        if uploaded_file is not None:
-            try:
-                await vector_store_service.delete_file(uploaded_file.id)
-            except APIError:
-                pass
-        try:
-            await vector_store_service.delete_vector_store(vector_store.id)
-        except APIError:
-            pass
-        await vector_store_service.client.close()
-
-
-@pytest.mark.asyncio
-async def test_openai_file_search_error_real(openai_service: OpenAIService):
-    with pytest.raises((BadRequestError, NotFoundError, APIError, PermissionDeniedError)):
-        await openai_service.create_file_search_response(
-            system_prompt="You are a test assistant.",
-            user_prompt="Read the file and answer with one sentence.",
-            vector_store_ids=["vs_invalid_for_real_test"],
-            model=OpenAIModelEnums.GPT_5_MINI_ALIAS.value,
-            max_output_tokens=64,
-            reasoning_effort="low",
-        )
 
 
 @pytest.mark.asyncio
