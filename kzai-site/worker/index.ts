@@ -71,8 +71,11 @@ async function withinLimit(req: Request, env: Env): Promise<boolean> {
   if (!env.API_LIMITER) return true
   try {
     const key = req.headers.get('cf-connecting-ip') ?? 'unknown'
-    return (await env.API_LIMITER.limit({ key })).success
-  } catch {
+    const { success } = await env.API_LIMITER.limit({ key })
+    if (!success) console.warn('api limiter refused a visitor')
+    return success
+  } catch (err) {
+    console.error('api limiter failed', err)
     return true
   }
 }
