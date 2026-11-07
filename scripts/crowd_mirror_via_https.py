@@ -22,7 +22,7 @@ otherwise rows are inserted with ``ON CONFLICT DO NOTHING``.
 ``push-audits`` mirrors ``CrowdRunRepository.upsert_audit`` — ``ON CONFLICT (run_id,
 rule_version) DO UPDATE`` on every other column — so production ends up with the same rows
 the backfill wrote locally. Only ``crowd_run_audits`` is ever written on production; the
-append-only tables are read, never touched. See AGENTS.md, Cloud Sessions.
+append-only tables are read, never touched.
 
 Needs SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_URL (Management API) and
 SUPABASE_CONNECTION_STRING pointing at the local Postgres.
@@ -58,7 +58,7 @@ def _project_ref() -> str:
 def _local_dsn() -> str:
     dsn = os.environ.get("SUPABASE_CONNECTION_STRING", "")
     if "127.0.0.1" not in dsn and "localhost" not in dsn:
-        sys.exit("SUPABASE_CONNECTION_STRING must point at the local Postgres (see AGENTS.md, Cloud Sessions)")
+        sys.exit("SUPABASE_CONNECTION_STRING must point at the local Postgres")
     return dsn.replace("postgresql+asyncpg://", "postgresql://")
 
 
