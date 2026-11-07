@@ -888,6 +888,7 @@ async def run_crowd_day(
                 feed=payloads[p.persona_code].get("feed"),
                 tools=tools, live=mode == "live", searcher=searcher,
                 stored_searches=stored_searches.get(p.persona_code, {}), search_budget=budget,
+                price_decimals=market_day.asset.price_decimals,
             )
             runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
             schemas[p.persona_code] = tool_schemas(tools, has_feed=True)

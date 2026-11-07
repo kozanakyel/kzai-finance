@@ -636,12 +636,6 @@ class NewspaperAgent:
     # digest was empty although the Tavily page existed; with the X page every day had one,
     # and 34 of its 38 numbers came from X). Top posts of the report's UTC day, one floor of
     # engagement, at most two posts per author (one account held 18 of 50 in the trial).
-    X_ASSET_TERMS = {
-        "BTC": "bitcoin OR btc OR #bitcoin",
-        "ETH": "ethereum OR eth OR #ethereum",
-        "SOL": "solana OR sol OR #solana",
-        "PAXG": "paxg OR #paxg OR \"tokenized gold\"",
-    }
     X_MIN_FAVES = 100
     X_MIN_POSTS = 3
     X_MAX_POSTS = 20
@@ -649,7 +643,8 @@ class NewspaperAgent:
     X_PROVIDERS = ("tikhub", "anyapi")
 
     def _x_query(self, asset: str) -> str:
-        terms = self.X_ASSET_TERMS.get(asset.upper(), f"{asset.lower()} OR ${asset.upper()}")
+        """The registry's X clause for the asset (``core/market/assets.py``), or a plain one."""
+        terms = next((a.x_terms for a in all_assets() if a.base == asset.upper()), f"{asset.lower()} OR ${asset.upper()}")
         return f"({terms}) lang:en min_faves:{self.X_MIN_FAVES} -giveaway"
 
     @traceable(run_type="tool", name="x_social", tags=["treg", "x", "social_pulse"], metadata={"version": "1.0"})

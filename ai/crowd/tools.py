@@ -109,6 +109,7 @@ class ToolSnapshot:
     searcher: Optional[Callable[[str, str, list[str], date], Awaitable["SearchAnswer"]]] = None  # (query, topic, ladder, day)
     stored_searches: dict[str, list[dict]] = field(default_factory=dict)       # replay: query -> results
     search_budget: Optional["SearchBudget"] = None
+    price_decimals: int = 2            # from the asset registry (2 for BTC, 4 for STRK)
 
 
 class SearchBudget:
@@ -293,7 +294,7 @@ class ToolRunner:
         closes = [p.close for p in window]
         rsi = latest_rsi([p.close for p in self.snap.prices if p.date <= self.snap.day])
         return json.dumps({
-            "days": [{"date": p.date.isoformat(), "close": round(p.close, 2), "change_pct": round(p.price_change_pct, 2)} for p in window],
+            "days": [{"date": p.date.isoformat(), "close": round(p.close, self.snap.price_decimals), "change_pct": round(p.price_change_pct, 2)} for p in window],
             "rsi_14": round(rsi, 1) if rsi is not None else None,
             "n": len(closes),
         }, ensure_ascii=False)

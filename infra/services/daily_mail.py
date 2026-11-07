@@ -673,7 +673,7 @@ def compose_daily_mail(
             f"Reflexes: {_reflex_line(record)}",
             f"Belief: {_belief_line(record)}",
             f"Said: {_posts_line(record)}",
-            f"Market maker: inventory {record.market_maker.inventory_units:+.4f} BTC · cash {_usd(record.market_maker.cash_usd)} · "
+            f"Market maker: inventory {_units(record, 4)} · cash {_usd(record.market_maker.cash_usd)} · "
             f"equity {_usd_signed(record.market_maker.equity_usd)} · fees {_usd(record.market_maker.fee_income_usd)}",
             f"Trap side: {record.trap_side.replace('_', ' ')}",
         ]
