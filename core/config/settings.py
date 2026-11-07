@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     # Price data provider order (first that succeeds wins; PRICE_PROVIDER_ORDER overrides).
     # Supported values: "yfinance", "treg_tiingo", "treg_twelvedata", "binance", "ccxt", "ccxt_kraken".
     # yfinance leads: it needs no API key, and the stylized facts it yields match
-    # Binance to ~1.7%. The Treg rungs (plan 021) run on the one Treg token: Tiingo
+    # Binance to ~1.7%. The Treg rungs (PR 43) run on the one Treg token: Tiingo
     # (OHLCV with volume), then Twelve Data (OHLC only). An empty treg_api_key drops
     # them with one warning and Yahoo runs alone.
     price_provider_order: list[str] = ["yfinance", "treg_tiingo", "treg_twelvedata"]

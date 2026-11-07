@@ -195,7 +195,7 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
 
     The retired analysis chain used to do this; without it the crowd finds no
     close for today and cannot run. yfinance leads (key-free), then the Treg
-    rungs (Tiingo, Twelve Data; plan 021). Rows are upserted, so yesterday's
+    rungs (Tiingo, Twelve Data; PR 43). Rows are upserted, so yesterday's
     partial bar is replaced by the final close on the next run. The serving
     provider is logged here and on the ``prices`` span (``price_provider``).
     """

@@ -1,4 +1,4 @@
-"""Shared pieces for the Treg-served price providers (plan 021, Phase 1).
+"""Shared pieces for the Treg-served price providers (PR 43).
 
 Price chain: Yahoo Finance first (no key), then the Treg catalog providers on the one
 Treg token: ``treg_tiingo`` (Tiingo crypto OHLCV, 1-hour and daily, with volume) and
