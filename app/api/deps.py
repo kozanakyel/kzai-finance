@@ -44,10 +44,12 @@ async def require_key(credentials: HTTPAuthorizationCredentials | None = Depends
 class TTLCache:
     """Tiny per-process cache: the record endpoint reads every persona row, and the
     stored data changes once a day, so a few minutes of memory beats a DB round-trip
-    per request. Cleared on its own by expiry; ``clear()`` exists for tests."""
+    per request. Keys carry request values, so it holds at most ``max_items`` and the
+    oldest goes first; ``clear()`` exists for tests."""
 
-    def __init__(self, ttl_seconds: float) -> None:
+    def __init__(self, ttl_seconds: float, max_items: int = 256) -> None:
         self.ttl = ttl_seconds
+        self.max_items = max_items
         self._items: dict[str, tuple[float, Any]] = {}
 
     async def get_or_compute(self, key: str, compute: Callable[[], Awaitable[Any]]) -> Any:
@@ -57,7 +59,10 @@ class TTLCache:
             return hit[1]
         value = await compute()
         if self.ttl > 0:
+            self._items.pop(key, None)  # a refreshed key becomes the newest
             self._items[key] = (now + self.ttl, value)
+            while len(self._items) > self.max_items:
+                del self._items[next(iter(self._items))]
         return value
 
     def clear(self) -> None:

@@ -23,6 +23,7 @@ GET /newspaper/{symbol}/{date}          digest sections, sources_ok, warnings (n
 
 ``symbol`` is a registered Binance-style pair (``BTCUSDT``); an unknown one is a 404.
 ``population`` is an optional query parameter on the crowd endpoints.
+The schema pages are off unless ``API_DOCS_ENABLED`` is set.
 """
 from __future__ import annotations
 
@@ -132,6 +133,9 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         version="0.1.0",
         description="Stored crowd days, the scored record, the people and the daily paper. Reads only; never spends.",
         lifespan=lifespan,
+        docs_url="/docs" if settings.api_docs_enabled else None,
+        redoc_url="/redoc" if settings.api_docs_enabled else None,
+        openapi_url="/openapi.json" if settings.api_docs_enabled else None,
     )
     app.add_middleware(
         CORSMiddleware,

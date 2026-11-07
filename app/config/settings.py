@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     kzai_api_key: str = ""
     api_cors_origins: list[str] = ["https://kzai.org", "https://www.kzai.org", "http://localhost:5173"]
     api_cache_seconds: int = 300
+    # /docs, /redoc and /openapi.json. Off in production; turn on locally when needed.
+    api_docs_enabled: bool = False
 
     # Model defaults
     perplexity_model: str = "sonar"
