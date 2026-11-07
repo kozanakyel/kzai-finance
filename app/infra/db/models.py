@@ -294,8 +294,8 @@ class CrowdRunAuditORM(Base):
 
 
 class PersonaToolCallORM(Base):
-    """Append-only log of the read-only tool calls a person made while deciding
-   . A replay reads ``result`` for ``web_search`` instead of searching again."""
+    """Append-only log of the read-only tool calls a person made while deciding.
+    A replay reads ``result`` for ``web_search`` instead of searching again."""
 
     __tablename__ = "persona_tool_calls"
 

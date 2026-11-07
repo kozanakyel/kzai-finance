@@ -21,7 +21,7 @@ from app.people.models import Persona
 from app.people.models import Tools
 from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
-from tests.unit_tests.crowd.test_decision_validator import PAYLOAD
+from tests.unit_tests.people.test_decision_validator import PAYLOAD
 
 pytestmark = pytest.mark.free
 TUESDAY = date(2026, 10, 6)

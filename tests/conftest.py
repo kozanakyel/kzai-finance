@@ -406,8 +406,8 @@ _NETWORK_BASENAMES = {
     "test_yfinance_provider.py",
     "test_price_agent_provider.py",
 }
-# Pure tests that happen to live under a heavier directory.
-_FORCE_FREE_BASENAMES = {"test_symbols.py"}
+# Pure tests that happen to live under a heavier directory (none today).
+_FORCE_FREE_BASENAMES: set[str] = set()
 
 
 def _resource_tier(item) -> str:

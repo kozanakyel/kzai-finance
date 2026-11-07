@@ -13,11 +13,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "api/**"
-      - "core/**"
-      - "infra/db/**"
-      - "infra/libs/**"
-      - "ai/evaluation/**"
+      - "app/**"
       - "requirements.txt"
       - "Dockerfile"
       - ".dockerignore"

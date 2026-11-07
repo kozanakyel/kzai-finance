@@ -1,10 +1,10 @@
 """Hermetic defaults for the crowd unit tests (free tier).
 
-The chain's only paid steps are the persona calls (tests replace ``PersonaAgent``) and,
-, the evening group round. This fixture replaces the talk service
-and the reflect service with canned replies so a bare ``pytest`` never reaches a model, and wakes everyone so the
-stage 1–4 pins do not depend on the attention draw. ``test_chain_talking.py`` overrides
-both where attention and the evening round are the subject.
+The chain's only paid steps are the persona calls (tests replace ``PersonaAgent``) and the
+evening group round. This fixture replaces the talk and reflect services with canned replies
+so a bare ``pytest`` never reaches a model, and wakes everyone so the money tests do not
+depend on the attention draw. ``test_chain_talking.py`` and the stored-day replay put the
+real draw back.
 """
 from __future__ import annotations
 

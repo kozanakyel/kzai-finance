@@ -20,7 +20,7 @@ from app.people.stack import (
 from app.people.reflect_service import PersonaReflectService
 from app.people.talk_service import PersonaTalkService
 from app.shared.errors import ExternalAPIError
-from tests.unit_tests.crowd.test_decide_agent import _FakeLLM
+from tests.unit_tests.people.test_decide_agent import _FakeLLM
 
 pytestmark = pytest.mark.free
 

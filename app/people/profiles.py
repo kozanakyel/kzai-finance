@@ -1,8 +1,6 @@
 """Default financial personality profiles — the archetype cohorts.
 
-The six-archetype chain that consumed these directly was removed on 2026-09-18
-; today ``app/crowd/config.py`` reads them to size and
-name the ledgered crowd's cohorts.
+``app/crowd/config.py`` reads them to size and name the crowd's cohorts.
 
 population_share values sum to 1.0.
 capital_share values sum to 1.0.

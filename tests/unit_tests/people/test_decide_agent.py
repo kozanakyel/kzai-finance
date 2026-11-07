@@ -16,7 +16,7 @@ from app.finance.models import OrderSide
 from app.people.models import Persona
 from app.shared.errors import ExternalAPIError
 from app.infra.llm.interfaces import IChatCompletionModel
-from tests.unit_tests.crowd.test_decision_validator import PAYLOAD, _answer
+from tests.unit_tests.people.test_decision_validator import PAYLOAD, _answer
 
 pytestmark = pytest.mark.free
 
