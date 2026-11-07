@@ -146,7 +146,25 @@ pie showData title Capital share by archetype (btc-v2)
 | Methodical | full | hl* | full | | full | |
 | Whale | full | full | hl | hl* | hl* | |
 
-Words travel along edges (post → followers, DM → friend, group → group); money never does.
+Words travel along edges; money never does.
+
+```mermaid
+flowchart LR
+    subgraph DAY["the day — one judgement call each"]
+        A["Round A<br/>feed leaders · news traders · whales"] -- "posts · DMs, same day" --> B["Round B<br/>everyone else"]
+    end
+    subgraph EVE["the evening — words only"]
+        G["group round (talk)<br/>group messages, no orders"]
+    end
+    subgraph SUN["Sunday — words only"]
+        R["reflect<br/>1–3 beliefs, each naming a fact from my own ledger"]
+    end
+    DAY --> EVE --> PM[("persona_messages")]
+    SUN --> PB[("persona_beliefs")]
+    PM -. "tomorrow's feed<br/>post → followers · DM → friend · group → group" .-> A
+    PB -. "the beliefs layer of the prompt" .-> A
+    PM --> T["/crowd/messages/{date}<br/>the timeline on kzai.org"]
+```
 
 ---
 
