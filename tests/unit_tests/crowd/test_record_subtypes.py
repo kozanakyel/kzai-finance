@@ -1,25 +1,18 @@
-"""The scored record by sub-type, net of deposits, with asleep rows (plan 019 stage 7) — free tier, pure."""
+"""The scored record by sub-type, net of deposits, with asleep rows — free tier, pure."""
 from __future__ import annotations
 
 from datetime import date, datetime
 
 import pytest
 
-from ai.evaluation.crowd_record import evaluate_crowd
-from core.btc.models import (
-    CrowdRunRecord,
-    MarketMakerBook,
-    OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-    PersonaOrder,
-    PersonaState,
-)
-from core.domain.entities import DailyPrice
+from app.crowd.models import CrowdRunRecord
+from app.evaluation.crowd_record import evaluate_crowd
+from app.finance.models import MarketMakerBook, Order, OrderSide, WalletState
+from app.market.models import DailyPrice
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
-POP, SYM = "btc-v2", "BTCUSDT"
+POP, SYM = "crowd-v2", "BTCUSDT"
 D1, D2 = date(2026, 10, 5), date(2026, 10, 6)
 
 
@@ -30,12 +23,12 @@ def _run(day: date, close: float) -> CrowdRunRecord:
 
 def _day(run, code, arch, before, after, *, side=OrderSide.HOLD, deposit=0.0, source="decision", asleep=False):
     def mk(eq, dep):
-        return PersonaState(cash_usd=eq, btc_units=0.0, equity_usd=eq, deposits_total_usd=dep)
+        return WalletState(cash_usd=eq, units=0.0, equity_usd=eq, deposits_total_usd=dep)
 
     return PersonaDayRecord(run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM, simulation_date=run.simulation_date,
                             archetype=arch, model="m", state_before=mk(before + deposit, deposit),
                             decision=PersonaDecision(trigger="x", action=side, order_source=source, asleep=asleep),
-                            order=PersonaOrder(side=side, usd=0.0, price=run.close), state_after=mk(after, deposit), deposit_usd=deposit)
+                            order=Order(side=side, usd=0.0, price=run.close), state_after=mk(after, deposit), deposit_usd=deposit)
 
 
 def _persona(code, arch, subtype=None):

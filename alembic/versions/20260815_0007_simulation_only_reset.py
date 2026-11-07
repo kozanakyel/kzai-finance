@@ -1,6 +1,6 @@
 """The 2026-08-15 simulation-only reset.
 
-Everything the measured audit (docs/notes/2026-08-14-reality-audit.md) showed
+Everything the measured audit of 2026-08-14 (v1 post-mortem, docs/paper/) showed
 to be dead weight leaves the schema:
 
 * ``calibration_runs`` — dropped. The GA was removed; its two historical rows

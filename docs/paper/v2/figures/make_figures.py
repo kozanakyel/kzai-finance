@@ -35,8 +35,8 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO))
 OUT = Path(__file__).resolve().parent
 
-V2 = "btc-v1"            # the population KZAI v2 ran (named before the product was renumbered)
-V3 = "btc-v2"
+V2 = "crowd-v1"            # the population KZAI v2 ran (named before the product was renumbered)
+V3 = "crowd-v2"
 WINDOW = ("2026-09-17", "2026-10-03")
 BRIDGE = ("2026-08-15", "2026-09-15")
 THRESHOLD = 1.0          # the repo's DIRECTION_THRESHOLD_PCT
@@ -237,13 +237,13 @@ def compute(rows: dict) -> dict:
     agg = defaultdict(lambda: {"start": 0.0, "hold": 0.0, "end": 0.0, "btc0": 0.0, "n": 0})
     for code, p in first.items():
         sb = p["state_before"]
-        start = sb["cash_usd"] + sb["btc_units"] * c0
+        start = sb["cash_usd"] + sb["units"] * c0
         for k in (p["archetype"], "crowd"):
             a = agg[k]
             a["start"] += start
-            a["hold"] += sb["cash_usd"] + sb["btc_units"] * c1
+            a["hold"] += sb["cash_usd"] + sb["units"] * c1
             a["end"] += last[code]["equity_after"]
-            a["btc0"] += sb["btc_units"] * c0
+            a["btc0"] += sb["units"] * c0
             a["n"] += 1
     acts = defaultdict(Counter)
     for p in PD:
@@ -260,7 +260,7 @@ def compute(rows: dict) -> dict:
                     for k, a in agg.items()},
         "mm_equity_end_usd": round(L[-1]["mm_equity_usd"]),
         "mm_fees_usd": round(L[-1]["mm_fee_income_usd"]),
-        "mm_inventory_min_btc": _r(min(r["mm_inventory_btc"] for r in L)),
+        "mm_inventory_min_btc": _r(min(r["mm_inventory_units"] for r in L)),
         "trap_side": dict(Counter(r["trap_side"] for r in L)),
     }
 

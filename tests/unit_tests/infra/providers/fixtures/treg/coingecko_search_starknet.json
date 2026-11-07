@@ -1,0 +1,19 @@
+{
+ "request": {
+  "name": "coingecko_search_starknet",
+  "endpoint": "coingecko.search",
+  "method": "GET",
+  "params": {
+   "query": "starknet"
+  },
+  "body": null,
+  "status": 404,
+  "cost_usd": 0.0,
+  "served_by": null,
+  "latency_s": 0.94,
+  "error": "\"no coingecko credential in this org — coingecko.search is a marketplace endpoint\\n  connect one:  treg connections connect --provider coingecko\\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …\\nanother provider serves crypto.search:\\n  valyu.crypto.search  ~$0.06/call  (callable now on treg's key)\""
+ },
+ "data": {
+  "detail": "no coingecko credential in this org — coingecko.search is a marketplace endpoint\n  connect one:  treg connections connect --provider coingecko\n  or add a key: treg secret add coingecko --env-var COINGECKO_API_KEY\n  or register the tool yourself: treg tool add coingecko --base-url https://pro-api.coingecko.com/api/v3 …\nanother provider serves crypto.search:\n  valyu.crypto.search  ~$0.06/call  (callable now on treg's key)"
+ }
+}

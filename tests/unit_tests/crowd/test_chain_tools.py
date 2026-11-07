@@ -1,4 +1,4 @@
-"""Tools inside the decide loop and the chain (plan 019 stage 4) — free tier, no network.
+"""Tools inside the decide loop and the chain — free tier, no network.
 
 A fake model asks for a tool, reads the result, then answers quoting it; the chain stores
 the calls, a replay re-reads the stored search and never calls the searcher.
@@ -11,16 +11,16 @@ from typing import Any
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.agent import PersonaAgent
-from ai.btc.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
-from ai.config.ai_settings import LLMModelServiceConfig
-from ai.btc.decide_service import PersonaDecideService
-from core.btc.models import OrderSide, Persona
-from core.btc.spec import Tools
-from core.llm.interfaces import IChatCompletionModel, ToolTurn
+import app.crowd.chain as chain
+from app.config.ai_settings import LLMModelServiceConfig
+from app.finance.models import OrderSide
+from app.infra.llm.interfaces import IChatCompletionModel, ToolTurn
+from app.people.agent import PersonaAgent
+from app.people.decide_service import PersonaDecideService
+from app.people.models import Persona, Tools
+from app.people.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
-from tests.unit_tests.crowd.test_decision_validator import PAYLOAD
+from tests.unit_tests.people.test_decision_validator import PAYLOAD
 
 pytestmark = pytest.mark.free
 TUESDAY = date(2026, 10, 6)
@@ -56,9 +56,9 @@ class _ToolLLM(IChatCompletionModel):
 
 
 def _persona() -> Persona:
-    return Persona(population_id="btc-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
+    return Persona(population_id="crowd-v2", persona_code="CAUT-04", symbol="BTCUSDT", archetype="cautious_investor",
                    model_provider="openai", model="gpt-5-mini", initial_cash_usd=1000, subtype="regulatory_worrier",
-                   home_path="btc-v2/CAUT-04")
+                   home_path="crowd-v2/CAUT-04")
 
 
 async def test_the_decide_loop_calls_a_tool_then_answers_and_quotes_the_result() -> None:
@@ -89,8 +89,8 @@ class _ToolAgent:
         self.judgement = kwargs.get("judgement", False)
 
     async def run(self, payload):
-        from ai.btc.agent import PersonaCallResult
-        from core.btc.models import PersonaDecision
+        from app.people.agent import PersonaCallResult
+        from app.people.models import PersonaDecision
         from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 
         if not self.judgement:
@@ -134,7 +134,7 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     monkeypatch.setattr(chain, "_live_searcher", lambda: fake_search)
     monkeypatch.setattr(chain, "run_mode", lambda day: "live")
     store = _ToolStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
     searchers = {p.persona_code for p in store.personas if (p.traits.get("tools") or {}).get("web_search")}
     assert searchers and calls, "the people with a search budget searched"
     stored = [c for c in store.tool_calls if c.tool == "web_search"]
@@ -144,16 +144,16 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     _, days = store.runs[0]
     assert sum(d.n_tool_calls for d in days) == record.payload["n_tool_calls"]
     assert record.cost_usd >= len(calls) * 0.008, "searches cost money and the run says so"
-    # Treg stage 3: each person's own source comes first in their ladder and is stored.
+    # Each person's own source comes first in their ladder and is stored.
     own = {p.persona_code: chain.tools_of(p).web_search.provider for p in store.personas if p.persona_code in searchers}
     assert all(c.provider == own[c.persona_code] for c in stored if c.ok)
-    assert len(set(own.values())) > 1, "the btc-v2 searchers do not all share one source"
+    assert len(set(own.values())) > 1, "the crowd-v2 searchers do not all share one source"
 
     # Replay of the same day: stored results come back, the searcher is never called.
     calls.clear()
     monkeypatch.setattr(chain, "run_mode", lambda day: "replay")
     monkeypatch.setattr(chain, "_live_searcher", lambda: (_ for _ in ()).throw(AssertionError("a replay must not build a searcher")))
-    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="btc-v2", narrate=False)
+    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
     assert calls == [] and replay.mode == "replay"
     replayed = [c for c in store.tool_calls if c.run_id == replay.run_id and c.tool == "web_search"]
     assert replayed and all(c.ok for c in replayed) and all(json.loads(c.result)[0]["title"] == "T" for c in replayed)

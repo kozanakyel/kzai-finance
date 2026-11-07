@@ -1,15 +1,15 @@
-"""Two rounds, asleep rows and the evening round in the chain (plan 019 stage 5) — free tier."""
+"""Two rounds, asleep rows and the evening round in the chain — free tier."""
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.agent import PersonaCallResult
-from core.btc.attention import looks_today as real_looks_today
-from core.btc.models import OrderSide, PersonaDecision
-from core.society.models import DirectMessage
+import app.crowd.chain as chain
+from app.crowd.attention import looks_today as real_looks_today
+from app.finance.models import OrderSide
+from app.people.agent import PersonaCallResult
+from app.people.models import DirectMessage, PersonaDecision
 from tests.unit_tests.crowd.test_chain_audit import _agent_factory
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
 
@@ -57,7 +57,7 @@ def talking(monkeypatch):
 
 async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomorrow(talking) -> None:
     store = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     by_code = {d.persona_code: d for d in days}
     early = {d.persona_code for d in days if d.round == "A"}
@@ -74,7 +74,7 @@ async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomo
         assert not any(f["kind"] == "dm" for f in (_TalkingAgent.seen.get("CAUT-05", {}).get("feed") or [])), "a DM reaches only its recipient"
     stored = store.messages
     assert record.heads_asleep > 0, "with the real draw some people do not look"
-    assert stored and all(m.run_id == record.run_id and m.population_id == "btc-v2" for m in stored)
+    assert stored and all(m.run_id == record.run_id and m.population_id == "crowd-v2" for m in stored)
     kinds = {m.kind for m in stored}
     assert kinds >= {"post", "group"} and ("dm" in kinds) == ("FOMO-03" in early)
     assert record.payload["n_messages"] == len(stored) and record.payload["top_posts"]
@@ -83,7 +83,7 @@ async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomo
     assert record.cost_usd > sum(d.cost_usd for d in days), "the evening round is paid for and disclosed"
     # Next day: yesterday's Round B posts, DMs and group messages are in the feed.
     store.last = TUESDAY + timedelta(days=1)
-    await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="btc-v2", narrate=False)
+    await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="crowd-v2", narrate=False)
     group_readers = [c for c, p in _TalkingAgent.seen.items() if p.get("feed") and any(f["kind"] == "group" for f in p["feed"])]
     assert group_readers, "group messages are read the next day"
 
@@ -91,7 +91,7 @@ async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomo
 async def test_asleep_people_get_a_row_no_call_and_keep_the_sums(talking, monkeypatch) -> None:
     monkeypatch.setattr(chain, "looks_today", lambda pop, code, day, att, state, move, traits: not code.startswith("CAUT-0"))
     store = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     _, days = store.runs[0]
     asleep = [d for d in days if d.decision.asleep]
     assert {d.persona_code for d in asleep} == {f"CAUT-0{i}" for i in range(1, 10)} - {d.persona_code for d in days if d.decision.order_source in ("reflex", "schedule")}
@@ -108,9 +108,9 @@ async def test_asleep_people_get_a_row_no_call_and_keep_the_sums(talking, monkey
 
 async def test_bored_people_are_told_and_v1_has_no_rounds(talking) -> None:
     store = _TalkStore(TUESDAY, last_change=0.1)
-    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="btc-v2", narrate=False)
+    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
     assert all("bored" in p["me"] for c, p in _TalkingAgent.seen.items() if "feed" in p)
     v1 = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, v1, population_id="btc-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, v1, population_id="crowd-v1", narrate=False)
     _, days = v1.runs[0]
     assert record.heads_asleep == 0 and all(d.round is None for d in days) and not getattr(v1, "messages", [])

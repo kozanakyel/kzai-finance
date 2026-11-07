@@ -1,0 +1,108 @@
+{
+ "request": {
+  "name": "crawl4ai_rankings",
+  "endpoint": "crawl4ai.crypto.market.rankings",
+  "method": "POST",
+  "params": null,
+  "body": {
+   "coins": "bitcoin,ethereum,starknet",
+   "currency": "usd"
+  },
+  "status": 200,
+  "cost_usd": 0.00025,
+  "served_by": null,
+  "latency_s": 1.44,
+  "error": null
+ },
+ "data": {
+  "meta": {
+   "blocked": [],
+   "elapsed_ms": 252,
+   "from_cache": false,
+   "llm_calls": 0,
+   "pages_fetched": 1,
+   "partial": false,
+   "warnings": [
+    "module: coingecko-markets: 3 coins in usd"
+   ]
+  },
+  "recipe": "coingecko-markets",
+  "rows": [
+   {
+    "ath": 126080,
+    "change_24h": 0.11455,
+    "high_24h": 76150,
+    "low_24h": 74921,
+    "market_cap": 1526237545799,
+    "name": "Bitcoin",
+    "price": 75898,
+    "rank": 1,
+    "symbol": "BTC",
+    "updated": "2026-11-07T13:46:58.000Z",
+    "volume_24h": 20608768913
+   },
+   {
+    "ath": 4946.05,
+    "change_24h": 0.43384,
+    "high_24h": 2248.6,
+    "low_24h": 2211.84,
+    "market_cap": 274223548638,
+    "name": "Ethereum",
+    "price": 2244.12,
+    "rank": 2,
+    "symbol": "ETH",
+    "updated": "2026-11-07T13:46:58.000Z",
+    "volume_24h": 7095780650
+   },
+   {
+    "ath": 4.41,
+    "change_24h": 1.90381,
+    "high_24h": 0.0424224,
+    "low_24h": 0.04019277,
+    "market_cap": 315954741,
+    "name": "Starknet",
+    "price": 0.04121795,
+    "rank": 129,
+    "symbol": "STRK",
+    "updated": "2026-11-07T13:46:58.000Z",
+    "volume_24h": 30751403
+   }
+  ],
+  "usage": {
+   "boxes": [
+    "gate",
+    "recipe"
+   ],
+   "cache": "miss",
+   "engine": "recipe",
+   "lines": [
+    {
+     "about": "the call",
+     "boxes": [
+      "gate"
+     ],
+     "cache": "miss",
+     "call": "recipes",
+     "engine": "gate",
+     "units": 1
+    },
+    {
+     "attempts": 1,
+     "cache": "api",
+     "call": "scrape",
+     "engine": "api",
+     "proxy": "isp",
+     "units": 1,
+     "url": "https://api.coingecko.com/…"
+    }
+   ],
+   "remaining_before": {
+    "concurrent": 1469,
+    "requests": 1445,
+    "search": 2724
+   },
+   "units": 2
+  },
+  "version": 1
+ }
+}

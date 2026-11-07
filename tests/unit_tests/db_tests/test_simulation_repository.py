@@ -16,10 +16,10 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
-from core.domain.simulation_record import SimulationRunRecord
-from core.exceptions.errors import NotFoundError
-from infra.db.models import SimulationORM
-from infra.db.uow import SqlAlchemyUnitOfWork
+from app.crowd.simulation_record import SimulationRunRecord
+from app.infra.db.models import SimulationORM
+from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.shared.errors import NotFoundError
 
 
 def _symbol() -> str:

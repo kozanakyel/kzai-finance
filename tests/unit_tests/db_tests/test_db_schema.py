@@ -1,14 +1,14 @@
 from pathlib import Path
 
-from infra.db.base import Base
-from infra.db import models  # noqa: F401  (registers the ORM tables on Base.metadata)
-from infra.libs.logger import get_logger  # noqa: F401
+from app.infra.db import models  # noqa: F401  (registers the ORM tables on Base.metadata)
+from app.infra.db.base import Base
+from app.shared.logger import get_logger  # noqa: F401
 
 logger = get_logger("test.db_schema")
 
 
 def test_schema_has_expected_tables():
-    """The ORM after the 2026-08-15 reset (news, calibration_runs dropped) and plan 015.
+    """The ORM after the 2026-08-15 reset (news, calibration_runs dropped) and the ledgered crowd.
 
     `calibration_runs` still exists in Supabase as a retained append-only log, but no
     ORM model maps it any more — it is scored from its rows, never written.
@@ -19,14 +19,13 @@ def test_schema_has_expected_tables():
         "sentiments",
         "daily_newspapers",
         "simulation_runs",
-        "vector_databases",
         "personas",
         "crowd_runs",
         "persona_days",
         "crowd_run_audits",
-        "persona_tool_calls",   # plan 019 stage 4
-        "persona_messages",     # plan 019 stage 5
-        "persona_beliefs",      # plan 019 stage 6
+        "persona_tool_calls",
+        "persona_messages",
+        "persona_beliefs",
     }
 
 
@@ -75,7 +74,7 @@ def test_simulation_runs_keeps_nullable_statistics_nullable():
 def test_crowd_runs_is_an_append_only_log():
     """Per-run UUID PK and NON-UNIQUE (symbol, date) / (population, date) indexes.
 
-    Same guarantee as `simulation_runs` (plan 015): a composite key would let a
+    Same guarantee as `simulation_runs`: a composite key would let a
     re-run overwrite an earlier verdict, and a rewritable verdict history proves
     nothing. A replay of a day sits next to the live run, never on top of it.
     """
@@ -126,7 +125,7 @@ def test_crowd_migration_exists():
 
 
 def test_crowd_run_audits_are_derived_and_keyed_per_run_and_version():
-    """Plan 019 stage 0: recomputable from stored runs, so (run_id, rule_version) is
+    """Recomputable from stored runs, so (run_id, rule_version) is
     an upsert key. It sits beside the append-only logs instead of adding columns to
     them, so a backfill never rewrites a stored run."""
     audits = Base.metadata.tables["crowd_run_audits"]

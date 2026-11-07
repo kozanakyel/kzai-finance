@@ -1,0 +1,255 @@
+"""Read-only HTTP API over the stored record.
+
+    uvicorn app.api.main:app --host 0.0.0.0 --port 8000
+
+Every endpoint is ``async``, awaits one process-wide ``DataStore`` on the pooled
+asyncpg engine, and serves the shapes built in ``app/api/queries.py``. No endpoint
+calls a model or writes a row: the API is $0 to call and cannot spend. One bearer
+key (``KZAI_API_KEY``) guards everything but ``/health``; responses carry
+``Cache-Control: private, max-age=<seconds>`` and a per-process TTL cache absorbs
+repeated reads between daily runs.
+
+Endpoints
+---------
+GET /health                    liveness: the process answers, no DB read    (no key)
+GET /crowd/latest              newest crowd_run with narrative + verdict line
+GET /crowd/days/{date}         one run, its people, payoff matrix, note
+GET /crowd/record              CrowdTrackRecord + credibility + equity series
+GET /crowd/people              personas + latest wallets, beliefs, recent words, who they know
+GET /crowd/messages/{date}     the day's posts, DMs and group messages
+GET /crowd/beliefs             current beliefs per person, or a date range
+GET /crowd/tool-calls/{date}   who looked what up behind the day's run, without the result text
+GET /newspaper/{date}          digest sections, sources_ok, warnings (no raw payload)
+
+``symbol`` and ``population`` are optional query parameters everywhere they apply.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timezone
+from typing import Any, Awaitable, Callable
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.deps import TTLCache, get_cache, get_store, require_key
+from app.api.queries import (
+    DEFAULT_POPULATION,
+    DEFAULT_SYMBOL,
+    belief_line,
+    is_credible,
+    load_beliefs,
+    load_crowd_day,
+    load_latest,
+    load_messages,
+    load_newspaper,
+    load_people,
+    load_record,
+    load_tool_calls,
+    messages_view,
+    payoff_rows,
+    persona_rows,
+    resolve_population,
+    rule_check_view,
+    verdict_line,
+)
+from app.api.schemas import (
+    BeliefsOut,
+    CrowdDayOut,
+    CrowdLatest,
+    CrowdRecordOut,
+    EquitySeriesOut,
+    Health,
+    MessagesOut,
+    NewspaperOut,
+    PeopleOut,
+    ToolCallsOut,
+)
+from app.config.settings import settings
+from app.evaluation.models import MIN_CREDIBLE_SAMPLE
+from app.shared.logger import get_logger
+
+logger = get_logger("api")
+
+SymbolQ = Query(default=DEFAULT_SYMBOL, description="Binance-style symbol, e.g. BTCUSDT")
+PopulationQ = Query(default=None, description=f"Crowd population id (default: {DEFAULT_POPULATION}, or the newest "
+                    "population with stored runs while the default has none)")
+
+
+def _git_sha() -> str | None:
+    sha = os.getenv("GIT_SHA")
+    if sha:
+        return sha[:12]
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=3)
+        return out.stdout.strip() or None
+    except Exception:  # noqa: BLE001 - not a git checkout in the container
+        return None
+
+
+def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> FastAPI:
+    """Build the app. ``store_factory`` lets tests inject a fake store; the default
+    opens one ``DataStore`` on the pooled engine for the life of the process."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if store_factory is not None:
+            app.state.store = await store_factory()
+            engine = None
+        else:
+            from app.infra.db.session import engine as _engine
+            from app.infra.db.store import DataStore
+
+            store = DataStore(db_engine=_engine)
+            await store.initialize()
+            app.state.store = store
+            engine = _engine
+        app.state.cache = TTLCache(settings.api_cache_seconds)
+        app.state.version = _git_sha()
+        logger.info("api_start version=%s cors=%s cache=%ss key=%s",
+                    app.state.version, settings.api_cors_origins, settings.api_cache_seconds,
+                    "set" if settings.kzai_api_key else "MISSING")
+        try:
+            yield
+        finally:
+            if engine is not None:
+                await engine.dispose()
+
+    app = FastAPI(
+        title="KZAI Finance — read-only API",
+        version="0.1.0",
+        description="Stored crowd days, the scored record, the people and the daily paper. Reads only; never spends.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.api_cors_origins),
+        allow_methods=["GET"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+
+    @app.middleware("http")
+    async def cache_control(request: Request, call_next):
+        response: Response = await call_next(request)
+        if request.method == "GET" and response.status_code == 200 and request.url.path != "/health":
+            response.headers.setdefault("Cache-Control", f"private, max-age={settings.api_cache_seconds}")
+        return response
+
+    async def _population(store, cache: TTLCache, symbol: str, population: str | None) -> str:
+        """An explicit population is taken as given; none means the
+        default, or the newest population with runs while the default is still empty."""
+        if population:
+            return population
+        return await cache.get_or_compute(f"population:{symbol}", lambda: resolve_population(store, symbol))
+
+    # ── health (open) ─────────────────────────────────────────────────────────
+    @app.get("/health", response_model=Health, tags=["ops"])
+    async def health(request: Request) -> Health:
+        """Liveness only: the process answers. It never touches the database — the
+        Docker healthcheck calls it every minute, and the read it used to make (every
+        stored run, payload included) was most of the project's Supabase egress."""
+        return Health(status="ok", version=getattr(request.app.state, "version", None),
+                      server_time=datetime.now(timezone.utc))
+
+    # ── crowd ─────────────────────────────────────────────────────────────────
+    @app.get("/crowd/latest", response_model=CrowdLatest, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_latest(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                           store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdLatest:
+        population = await _population(store, cache, symbol, population)
+        run, n_days = await cache.get_or_compute(
+            f"latest:{population}:{symbol}", lambda: load_latest(store, population, symbol)
+        )
+        if run is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population}")
+        return CrowdLatest(run=run, verdict_line=verdict_line(run), n_days_stored=n_days)
+
+    @app.get("/crowd/days/{day}", response_model=CrowdDayOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_day(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                        store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdDayOut:
+        population = await _population(store, cache, symbol, population)
+        view = await cache.get_or_compute(
+            f"day:{population}:{symbol}:{day}", lambda: load_crowd_day(store, population, symbol, day)
+        )
+        if view is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
+        return CrowdDayOut(
+            run=view.run, n_runs_stored=view.n_runs_stored, market=view.market, sentiment=view.sentiment,
+            narrative=view.narrative, has_note=view.has_note, sections_present=view.sections_present,
+            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days, view.audit),
+            rule_check=rule_check_view(view.audit), belief_line=belief_line(view.run),
+            messages=messages_view(view.messages),
+        )
+
+    @app.get("/crowd/record", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_record(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                           store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> CrowdRecordOut:
+        population = await _population(store, cache, symbol, population)
+        loaded = await cache.get_or_compute(
+            f"record:{population}:{symbol}", lambda: load_record(store, population, symbol)
+        )
+        if loaded is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd runs stored for {symbol}/{population}")
+        report, series = loaded
+        return CrowdRecordOut(
+            record=report, is_credible=is_credible(report), min_credible_sample=MIN_CREDIBLE_SAMPLE,
+            equity=EquitySeriesOut(**{**series.as_dict(), "dates": series.dates}),
+        )
+
+    @app.get("/crowd/people", response_model=PeopleOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_people(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                           store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> PeopleOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"people:{population}:{symbol}", lambda: load_people(store, population, symbol)
+        )
+        if not rows:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no personas stored for {population}")
+        as_of = max((r["as_of"] for r in rows if r["as_of"]), default=None)
+        return PeopleOut(population=population, symbol=symbol, as_of=as_of, people=rows)
+
+    @app.get("/crowd/messages/{day}", response_model=MessagesOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_messages(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                             store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> MessagesOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"messages:{population}:{symbol}:{day}", lambda: load_messages(store, population, symbol, day)
+        )
+        return MessagesOut(population=population, symbol=symbol, date=day, messages=rows)
+
+    @app.get("/crowd/beliefs", response_model=BeliefsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_beliefs(symbol: str = SymbolQ, population: str | None = PopulationQ,
+                            start: date | None = Query(default=None), end: date | None = Query(default=None),
+                            store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> BeliefsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"beliefs:{population}:{symbol}:{start}:{end}", lambda: load_beliefs(store, population, symbol, start, end)
+        )
+        return BeliefsOut(population=population, symbol=symbol, start=start, end=end, beliefs=rows)
+
+    @app.get("/crowd/tool-calls/{day}", response_model=ToolCallsOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_tool_calls(day: date, symbol: str = SymbolQ, population: str | None = PopulationQ,
+                               store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> ToolCallsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"tool-calls:{population}:{symbol}:{day}", lambda: load_tool_calls(store, population, symbol, day)
+        )
+        if rows is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
+        return ToolCallsOut(population=population, symbol=symbol, date=day, tool_calls=rows)
+
+    # ── newspaper ─────────────────────────────────────────────────────────────
+    @app.get("/newspaper/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])
+    async def newspaper(day: date, symbol: str = SymbolQ,
+                        store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> NewspaperOut:
+        view = await cache.get_or_compute(f"paper:{symbol}:{day}", lambda: load_newspaper(store, symbol, day))
+        if view is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no newspaper stored for {symbol} on {day}")
+        return NewspaperOut(**view)
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,51 @@
+"""People together: who is connected to whom, who looks today and what they say to each other.
+
+No money here. Words never move money: a ``PersonaMessage`` reaches the people who follow
+its author, its named friend or its group, and nothing else.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Optional
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, Field
+
+
+class Social(BaseModel):
+    """Who this person reads, talks to and sits with."""
+
+    follows: list[str] = Field(default_factory=list)
+    friends: dict[str, str] = Field(default_factory=dict)   # code -> one-line relationship
+    groups: list[str] = Field(default_factory=list)
+
+
+class Attention(BaseModel):
+    """Probability this person looks at the market today."""
+
+    base: float = Field(ge=0.0, le=1.0)
+    big_move: float = Field(ge=0.0, le=1.0)
+    move_pct: float = Field(default=3.0, gt=0)
+
+
+class PersonaMessage(BaseModel):
+    """A public post, a friend DM or a group message written during a round; stored
+    append-only in ``persona_messages`` and read back as the recipients' feed (Round A
+    posts reach Round B the same day, everything else next day)."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    symbol: str = ""
+    simulation_date: Optional[date] = None
+    round: str = "A"                    # "A" | "B" | "evening"
+    sender: str
+    kind: str = Field(pattern="^(post|dm|group)$")
+    recipient: Optional[str] = None     # a code for a dm, a group name for a group message, None for a post
+    text: str
+    reply_to: Optional[UUID] = None
+    grounded: bool = True
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+__all__ = ["Attention", "PersonaMessage", "Social"]

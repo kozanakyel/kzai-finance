@@ -1,12 +1,12 @@
-"""Daily scheduled runner — paper, sentiment, then the ledgered crowd (plan 015).
+"""Daily scheduled runner — paper, sentiment, then the ledgered crowd.
 
     newspaper (cache-first, forward-only) -> sentiment (5 scores from the digest)
     -> crowd day (36 personas, ledger, append)
 
 Since 2026-09-17 this is the only daily pipeline. The six-archetype simulation
 (`main.py simulation`, `simulation_runs`) stopped being scheduled on that date:
-its verdict was a deterministic function of "did the crowd sell today?" (see
-docs/plans/015-ledgered-crowd.md and the 2026-09-17 audit). The command and its
+its verdict was a deterministic function of "did the crowd sell today?" (the
+2026-09-17 audit; see the v1 post-mortem under docs/paper/). The command and its
 record still exist for the historical evaluator; they are simply no longer run.
 
 Why a script instead of a scheduled ``main.py crowd`` call
@@ -20,7 +20,7 @@ Why a script instead of a scheduled ``main.py crowd`` call
   writing nothing is exactly the failure this script exists to catch.
 
 The day boundary is the daily bar's close, 00:00 UTC (03:00 Istanbul): the run
-targets the day that just closed (``core/btc/calendar.py::settled_day``) and
+targets the day that just closed (``app/market/calendar.py::settled_day``) and
 refuses a day that is still open. Since 2026-09-30 GitHub Actions runs it at 03:17
 and 04:17 Istanbul, so the crowd prices the settled close, not an intraday bar.
 
@@ -54,21 +54,22 @@ if str(REPO_ROOT) not in sys.path:
 
 # Task Scheduler starts processes in C:\Windows\System32, where every relative
 # path in the codebase (logs/) resolves somewhere unwritable —
-# infra.libs.logger silently swallows the resulting OSError, so a scheduled run
+# app.shared.logger silently swallows the resulting OSError, so a scheduled run
 # would lose its file log with no error. Anchor the CWD so a scheduled run and a
 # manual one behave identically.
 os.chdir(REPO_ROOT)
 
-from ai.btc.config import DEFAULT_POPULATION_ID  # noqa: E402
-from core.config.settings import settings  # noqa: E402
-from infra.db.store import DataStore  # noqa: E402
-from infra.libs.logger import get_logger  # noqa: E402
-from infra.libs.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
+from app.config.settings import settings  # noqa: E402
+from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
+from app.infra.db.store import DataStore  # noqa: E402
+from app.infra.services.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
+from app.market.assets import get_asset  # noqa: E402
+from app.shared.logger import get_logger  # noqa: E402
 
 # Measured 2026-09-17 over 15 clean replay days: 36 persona calls on the mixed
 # pool (gpt-5-mini/nano at low effort, gpt-oss-120b/20b) cost $0.023-0.027/day.
 ESTIMATED_USD_PER_CROWD_DAY = 0.026
-# Plan 014 newspaper: 1 query-gen + 6 searches + 1 distillation, plus the sentiment
+# Newspaper: 1 query-gen + 6 searches + 1 distillation, plus the sentiment
 # score. Cache-first, so a retry pays this only if the first attempt stored nothing.
 ESTIMATED_USD_PER_PAPER = 0.08
 # Closes refreshed each run: enough for RSI(14), the 30-day vol regime and 7-day change.
@@ -114,8 +115,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--symbols",
-        default=settings.default_symbol,
-        help="Comma-separated Binance-style symbols (default: settings.default_symbol)",
+        default=",".join(settings.crowd_symbols),
+        help="Comma-separated Binance-style symbols (default: settings.crowd_symbols)",
     )
     parser.add_argument(
         "--date", type=_parse_date, default=None,
@@ -163,7 +164,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     makes this idempotent. A failure here must never sink the crowd — the paper
     is enrichment, not a dependency.
     """
-    from ai.btc.news.daily_newspaper_chain import get_or_create_daily_newspaper
+    from app.market.newspaper.daily_newspaper_chain import get_or_create_daily_newspaper
 
     started = time.monotonic()
     try:
@@ -194,23 +195,25 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     """Refresh the price window through ``target_date``. Never raises.
 
     The retired analysis chain used to do this; without it the crowd finds no
-    close for today and cannot run. yfinance leads (key-free), then binance,
-    then ccxt. Rows are upserted, so yesterday's partial bar is replaced by the
-    final close on the next run.
+    close for today and cannot run. yfinance leads (key-free), then the Treg
+    rungs (Tiingo, Twelve Data; PR 43). Rows are upserted, so yesterday's
+    partial bar is replaced by the final close on the next run. The serving
+    provider is logged here and on the ``prices`` span (``price_provider``).
     """
-    from ai.btc.news.price_agent import PriceAgent
+    from app.market.prices.price_agent import PriceAgent
 
     started = time.monotonic()
+    agent = PriceAgent(store=store)
     try:
-        prices = await PriceAgent(store=store).fetch_and_process(
+        prices = await agent.fetch_and_process(
             days=PRICE_WINDOW_DAYS, symbol=symbol, end_date=target_date
         )
     except Exception as exc:  # noqa: BLE001
         logger.error("FAILED %s:prices %s: %r", symbol, target_date, exc)
         return "failed"
     have_today = any(p.date == target_date for p in prices)
-    logger.info("%s %s:prices %s in %.1fs - %d bars, today=%s", "ok" if have_today else "WARN",
-                symbol, target_date, time.monotonic() - started, len(prices), have_today)
+    logger.info("%s %s:prices %s in %.1fs - %d bars, today=%s, served_by=%s", "ok" if have_today else "WARN",
+                symbol, target_date, time.monotonic() - started, len(prices), have_today, agent.last_provider)
     return "ok" if have_today else "failed"
 
 
@@ -222,8 +225,8 @@ async def run_sentiment_one(symbol: str, target_date: date, store: DataStore) ->
     crowd-only runner silently stopped writing `sentiments` (2026-09-16 and
     09-17 had papers but no scores). Cache-first: a stored row is reused.
     """
-    from ai.btc.news.sentiment_agent import SentimentAgent
-    from core.domain.entities import NewsItem
+    from app.market.models import NewsItem
+    from app.market.sentiment.sentiment_agent import SentimentAgent
 
     try:
         cached = await store.fetch_sentiments(symbol, target_date, target_date)
@@ -262,7 +265,7 @@ async def run_crowd_one(
     skip_if_exists: bool,
 ) -> str:
     """Run and persist the crowd for one day. Returns a status string; never raises."""
-    from ai.btc.chain import run_crowd_day
+    from app.crowd.chain import run_crowd_day
 
     if skip_if_exists:
         existing = await store.fetch_crowd_runs(population_id, symbol, target_date, target_date)
@@ -342,9 +345,13 @@ async def mail_results(
     """One email per symbol at the end of the flow. Never raises, never changes the exit code.
 
     Quiet when nothing new happened (the 04:17 retry finding the day stored):
-    see ``infra/services/daily_mail.py::should_send``.
+    see ``app/infra/mail/daily_mail.py::should_send``.
     """
-    from infra.services.daily_mail import compose_daily_mail, send_daily_mail, should_send
+    from app.infra.mail.daily_mail import (
+        compose_daily_mail,
+        send_daily_mail,
+        should_send,
+    )
 
     for symbol in symbols:
         mine = {k: v for k, v in results.items() if k.startswith(f"{symbol}:")}
@@ -359,7 +366,7 @@ async def mail_results(
             record = None
         audit = None
         if record is not None:
-            try:   # plan 019 stage 0; a missing audit prints "not computed"
+            try:   # a missing audit prints "not computed"
                 audits = await store.fetch_crowd_run_audits(population_id, symbol, target_date, target_date)
                 mine_audits = [a for a in audits if a.run_id == record.run_id]
                 audit = max(mine_audits, key=lambda a: a.computed_at) if mine_audits else None
@@ -387,7 +394,7 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     load_dotenv(REPO_ROOT / ".env", override=True)
 
-    from core.btc import settled_day
+    from app.market.calendar import settled_day
 
     args = parse_args(argv)
     live_day = settled_day()
@@ -431,10 +438,18 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     results: dict[str, str] = {}
     for symbol in symbols:
-        per_step = await run_symbol_one(
-            symbol, args.date, store, args.population, args.seed, args.skip_if_exists, paper_enabled
-        )
+        # One coin failing never stops the next: every step already catches its own errors,
+        # and an unknown symbol or anything else unexpected is this symbol's failure only.
+        try:
+            get_asset(symbol)
+            per_step = await run_symbol_one(
+                symbol, args.date, store, args.population, args.seed, args.skip_if_exists, paper_enabled
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("FAILED %s %s: %r", symbol, args.date, exc)
+            per_step = {"symbol": "failed"}
         results.update({f"{symbol}:{step}": status for step, status in per_step.items()})
+        logger.info("symbol_done %s %s %s", symbol, args.date, ", ".join(f"{k}={v}" for k, v in per_step.items()))
 
     ran = sum(1 for k, v in results.items() if k.endswith(":crowd") and v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]

@@ -14,7 +14,7 @@ Usage (from the repo root, with SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_URL s
 Limits: offline mode renders DDL only. A migration that reads data through
 ``op.get_bind()`` cannot be rendered — run that one from a host with TCP access
 (your machine or a GitHub Actions job). Both paths update the same ``alembic_version``
-row, so they can be mixed freely, just never concurrently. See docs/CLOUD_SESSIONS.md.
+row, so they can be mixed freely, just never concurrently.
 """
 from __future__ import annotations
 

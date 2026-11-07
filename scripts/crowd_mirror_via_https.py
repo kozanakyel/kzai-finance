@@ -6,12 +6,12 @@ production database. This script closes the gap in two steps, both through the S
 Management API (one HTTPS request = one transaction):
 
     python scripts/crowd_mirror_via_https.py pull                 # production -> local (read-only on production)
-    python scripts/backfill_crowd_run_audits.py --population btc-v1 --apply   # computes on the local copy
+    python scripts/backfill_crowd_run_audits.py --population crowd-v1 --apply   # computes on the local copy
     python scripts/crowd_mirror_via_https.py push-audits          # dry run: counts the rows it would upsert
     python scripts/crowd_mirror_via_https.py push-audits --apply  # local crowd_run_audits -> production
 
 ``pull`` copies ``prices``, ``sentiments``, ``personas``, ``daily_newspapers``, ``crowd_runs`` and
-``persona_days`` for one population and symbol, plus the plan 019 tables a judging
+``persona_days`` for one population and symbol, plus the tables a judging
 population's replay reads (``persona_messages``, ``persona_beliefs``, ``persona_tool_calls``),
 so a replay can run locally (``scripts/model_trial.py``). It is lossless: json/jsonb columns travel as text and are cast back
 locally, so numeric spelling (``1.10``) and key order match production byte for byte — the
@@ -22,7 +22,7 @@ otherwise rows are inserted with ``ON CONFLICT DO NOTHING``.
 ``push-audits`` mirrors ``CrowdRunRepository.upsert_audit`` — ``ON CONFLICT (run_id,
 rule_version) DO UPDATE`` on every other column — so production ends up with the same rows
 the backfill wrote locally. Only ``crowd_run_audits`` is ever written on production; the
-append-only tables are read, never touched. See docs/CLOUD_SESSIONS.md.
+append-only tables are read, never touched.
 
 Needs SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_URL (Management API) and
 SUPABASE_CONNECTION_STRING pointing at the local Postgres.
@@ -40,7 +40,7 @@ import httpx
 
 MGMT_API = "https://api.supabase.com/v1/projects/{ref}/database/query"
 PULL_TABLES = ("prices", "sentiments", "personas", "daily_newspapers", "crowd_runs", "persona_days")
-# Plan 019: what a judging person reads on a replay (yesterday's posts, last beliefs, stored
+# What a judging person reads on a replay (yesterday's posts, last beliefs, stored
 # searches). Each references crowd_runs, so they load after it.
 RUN_TABLES = ("persona_messages", "persona_beliefs", "persona_tool_calls")
 AUDIT_TABLE = "crowd_run_audits"
@@ -58,7 +58,7 @@ def _project_ref() -> str:
 def _local_dsn() -> str:
     dsn = os.environ.get("SUPABASE_CONNECTION_STRING", "")
     if "127.0.0.1" not in dsn and "localhost" not in dsn:
-        sys.exit("SUPABASE_CONNECTION_STRING must point at the local Postgres (see docs/CLOUD_SESSIONS.md)")
+        sys.exit("SUPABASE_CONNECTION_STRING must point at the local Postgres")
     return dsn.replace("postgresql+asyncpg://", "postgresql://")
 
 
@@ -211,7 +211,7 @@ async def push_audits(population_id: str, symbol: str, apply: bool) -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("pull", "push-audits"))
-    parser.add_argument("--population", default="btc-v1")
+    parser.add_argument("--population", default="crowd-v1")
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--reset", action="store_true", help="pull: truncate the local crowd tables first")
     parser.add_argument("--apply", action="store_true", help="push-audits: write to production (default: dry run)")

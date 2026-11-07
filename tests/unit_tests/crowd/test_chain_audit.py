@@ -1,4 +1,4 @@
-"""The crowd chain writes a checklist audit for every run (plan 019 stage 0) — free tier.
+"""The crowd chain writes a checklist audit for every run — free tier.
 
 ``run_crowd_day`` runs end to end against an in-memory store with fake persona
 agents, so no model is called and nothing is billed.
@@ -10,13 +10,16 @@ from datetime import date, timedelta
 
 import pytest
 
-import ai.btc.chain as chain
-from ai.btc.agent import PersonaCallResult
-from ai.evaluation.checklist_audit import checklist_outcome
-from ai.btc.checklist_prompts import build_persona_user_prompt
-from ai.btc.population_builder import build_population
-from core.btc.models import OrderSide, PersonaDecision
-from core.domain.entities import DailyPrice, DailySentiment
+import app.crowd.chain as chain
+from app.crowd import audit
+from app.crowd.checklist_audit import checklist_outcome
+from app.crowd.population_builder import build_population
+from app.finance.models import OrderSide
+from app.market import market_day
+from app.market.models import DailyPrice, DailySentiment
+from app.people.agent import PersonaCallResult
+from app.people.checklist_prompts import build_persona_user_prompt
+from app.people.models import PersonaDecision
 
 POP, SYM = "test-audit-pop", "BTCUSDT"
 DAY = date(2026, 9, 20)
@@ -35,7 +38,7 @@ def _prices() -> list[DailyPrice]:
 
 class _Store:
     def __init__(self, fail_audit: bool = False) -> None:
-        self.personas = build_population(POP, SYM)
+        self.personas = build_population(POP)
         self.runs: list = []
         self.audits: list = []
         self.fail_audit = fail_audit
@@ -142,7 +145,7 @@ async def test_rebuilt_inputs_are_byte_identical_to_what_the_agents_saw(monkeypa
     _, day_one = store.runs[0]
     _, day_two = store.runs[1]
 
-    payloads = chain.rebuild_payloads(second, store.personas, day_two, {d.persona_code: d for d in day_one}, None)
+    payloads = audit.rebuild_payloads(second, store.personas, day_two, {d.persona_code: d for d in day_one}, None)
     assert any(p["social"] for p in payloads.values()), "day two carries yesterday's social signals"
     for d in day_two:
         rebuilt = hashlib.sha256(build_persona_user_prompt(payloads[d.persona_code]).encode("utf-8")).hexdigest()
@@ -155,9 +158,9 @@ async def test_rebuilt_inputs_are_byte_identical_to_what_the_agents_saw(monkeypa
 
 def test_rebuild_restores_the_key_order_jsonb_shuffles() -> None:
     """JSONB stores object keys in its own order; the prompt hash depends on ours."""
-    market, _ = chain.market_block(DAY, _prices())
-    assert tuple(market) == chain.MARKET_KEYS
-    assert tuple(chain.sentiment_block(None)) == chain.SENTIMENT_KEYS
+    market, _ = market_day.market_block(DAY, _prices())
+    assert tuple(market) == market_day.MARKET_KEYS
+    assert tuple(market_day.sentiment_block(None)) == market_day.SENTIMENT_KEYS
     shuffled = dict(reversed(list(market.items())))
-    assert list(chain._in_order(shuffled, chain.MARKET_KEYS).items()) == list(market.items())
-    assert list(chain._in_order({"extra": 1, "rsi": 50.0}, chain.MARKET_KEYS)) == ["rsi", "extra"]
+    assert list(market_day.in_order(shuffled, market_day.MARKET_KEYS).items()) == list(market.items())
+    assert list(market_day.in_order({"extra": 1, "rsi": 50.0}, market_day.MARKET_KEYS)) == ["rsi", "extra"]

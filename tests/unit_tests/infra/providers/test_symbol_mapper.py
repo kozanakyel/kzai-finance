@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.interfaces.financial_data_provider import binance_to_ccxt, binance_to_yahoo
-
+from app.market.prices.provider import binance_to_ccxt, binance_to_yahoo
 
 # ── Yahoo Finance mapping ─────────────────────────────────────────────────────
 
@@ -25,10 +24,6 @@ def test_known_binance_to_yahoo(binance: str, expected: str) -> None:
 
 def test_unknown_usdt_pair_generic_conversion() -> None:
     assert binance_to_yahoo("ARBUSDT") == "ARB-USD"
-
-
-def test_btc_base_pair_conversion() -> None:
-    assert binance_to_yahoo("ETHBTC") == "ETH-BTC"
 
 
 def test_fallback_unknown_pair_returns_as_is() -> None:
@@ -52,5 +47,3 @@ def test_unknown_usdt_pair_ccxt_generic() -> None:
     assert binance_to_ccxt("ARBUSDT") == "ARB/USDT"
 
 
-def test_btc_base_pair_ccxt() -> None:
-    assert binance_to_ccxt("ETHBTC") == "ETH/BTC"

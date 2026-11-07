@@ -1,0 +1,22 @@
+code: FOMO-04
+archetype: fomo_trader
+subtype: influencer_follower
+model: groq:openai/gpt-oss-20b
+backstory: 41, sales manager, got in after a colleague doubled his money.
+traits:
+  loss_tolerance_pct: 3.4
+  patience_days: 3
+  leverage: 1.3
+  wealth_rank_in_cohort: 4
+  chase_sentiment: 0.4
+  chase_min_move_pct: 0.64
+  take_profit_pct: 6.95
+  max_buy_pct: 55.78
+wallet:
+  initial_cash_usd: 107645.15
+  initial_asset_fraction: 0.103
+reads:
+  social_pulse: full
+  market_analysis: headlines
+sees_whale_alert: true
+sees_retail_chatter: true

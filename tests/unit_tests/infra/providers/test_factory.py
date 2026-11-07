@@ -1,17 +1,13 @@
 """Unit tests for the price provider factory.
-
-Binance is not exercised here: yfinance leads ``settings.price_provider_order``
-and Binance geo-blocks cloud/CI hosts, so nothing in the test suite builds a
-``BinanceDataProvider`` (python-binance pings the exchange on construction).
 """
 from __future__ import annotations
 
 import pytest
 
-from infra.services.providers.ccxt_provider import CCXTDataProvider
-from infra.services.providers.fallback_provider import FallbackDataProvider
-from infra.services.providers.factory import create_price_provider
-from infra.services.providers.yfinance_provider import YFinanceDataProvider
+from app.infra.prices.ccxt_provider import CCXTDataProvider
+from app.infra.prices.factory import create_price_provider
+from app.infra.prices.fallback_provider import FallbackDataProvider
+from app.infra.prices.yfinance_provider import YFinanceDataProvider
 
 
 def test_single_yfinance_returns_yfinance_provider() -> None:

@@ -1,4 +1,4 @@
-"""Pure shaping functions in ``api/queries.py`` (plan 016 stages 1 and 3). Free.
+"""Pure shaping functions in ``app/api/queries.py``. Free.
 
 The ``load_*`` use-cases hit the database; these tests only exercise the
 functions that turn stored rows into what the API serves. No network, no DB,
@@ -10,21 +10,17 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from api import queries
-from core.btc.models import (
-    CrowdRunAudit,
-    CrowdRunRecord,
+from app.api import queries
+from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
+from app.finance.models import (
     ForcedFlow,
     MarketMakerBook,
+    Order,
     OrderSide,
-    Persona,
-    PersonaDayRecord,
-    PersonaDecision,
-    PersonaOrder,
-    PersonaRuleAudit,
-    PersonaState,
+    WalletState,
 )
-from core.domain.entities import DailyPrice
+from app.market.models import DailyPrice
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision
 
 pytestmark = pytest.mark.free
 
@@ -42,8 +38,8 @@ def _run(day: date, generated_at: datetime, *, close: float = 100.0, equity: flo
     )
 
 
-def _state(equity: float, pnl: float | None = None, journal: list[str] | None = None) -> PersonaState:
-    return PersonaState(cash_usd=equity, btc_units=0.0, equity_usd=equity, unrealized_pnl_pct=pnl,
+def _state(equity: float, pnl: float | None = None, journal: list[str] | None = None) -> WalletState:
+    return WalletState(cash_usd=equity, units=0.0, equity_usd=equity, unrealized_pnl_pct=pnl,
                         mood="anxious" if pnl is not None and pnl < -5 else "neutral",
                         journal=journal or [])
 
@@ -54,7 +50,7 @@ def _day(run: CrowdRunRecord, code: str, arch: str, before: float, after: float,
         run_id=run.run_id, population_id=POP, persona_code=code, symbol=SYM,
         simulation_date=run.simulation_date, archetype=arch, model="m",
         state_before=_state(before), decision=PersonaDecision(trigger="t", action=side, journal="wrote"),
-        order=PersonaOrder(side=side, usd=-100.0 if side == OrderSide.SELL else 0.0, price=run.close),
+        order=Order(side=side, usd=-100.0 if side == OrderSide.SELL else 0.0, price=run.close),
         state_after=_state(after, pnl, journal=["old", "newest line"]),
     )
 
@@ -148,7 +144,7 @@ def test_people_rows_join_latest_state_and_tolerate_missing():
 
 
 def test_is_credible_uses_shared_floor():
-    from ai.evaluation.crowd_record import CrowdTrackRecord
+    from app.evaluation.crowd_record import CrowdTrackRecord
 
     small = CrowdTrackRecord(population_id=POP, symbol=SYM, n_runs=5, n_days_scored=5, first_day=D1, last_day=D2)
     big = small.model_copy(update={"n_days_scored": queries.MIN_CREDIBLE_SAMPLE})
@@ -160,13 +156,13 @@ def test_queries_imports_no_model_clients():
     import inspect
 
     source = inspect.getsource(queries)
-    forbidden = ("ai.btc.chain", "ai.btc.agent", "ai.btc.news", "_service", "infra.llm", "import openai", "import groq", "langchain")
+    forbidden = ("app.crowd.chain", "app.people.agent", "ai.market.news", "_service", "app.infra.llm", "import openai", "import groq", "langchain")
     imports = [line for line in source.splitlines() if line.lstrip().startswith(("import ", "from "))]
     assert not [line for line in imports if any(f in line for f in forbidden)], imports
 
 
 def test_persona_rows_join_the_rule_check_and_leave_it_none_without_one():
-    from api.queries import pick_run_audit, rule_check_view
+    from app.api.queries import pick_run_audit, rule_check_view
 
     run = _run(D1, T0)
     days = [_day(run, "PANIC-02", "panic_seller", 100, 90, OrderSide.SELL), _day(run, "CAUT-01", "cautious", 100, 100)]
@@ -192,8 +188,9 @@ def test_persona_rows_join_the_rule_check_and_leave_it_none_without_one():
 
 
 def test_people_rows_carry_beliefs_recent_words_and_the_social_graph():
-    """Plan 019 stage 7: the People page's new keys; everything is None or empty, never guessed."""
-    from core.society.models import PersonaBelief, PersonaMessage
+    """The People page's new keys; everything is None or empty, never guessed."""
+    from app.people.models import PersonaBelief
+    from app.society.models import PersonaMessage
 
     p_a = Persona(population_id=POP, persona_code="A-01", symbol=SYM, archetype="a", model_provider="openai", model="m",
                   initial_cash_usd=1000, subtype="feed_leader",
