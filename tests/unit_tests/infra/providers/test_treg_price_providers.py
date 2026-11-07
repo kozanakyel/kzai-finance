@@ -1,4 +1,4 @@
-"""Treg price fallbacks (plan 021): parsers on the recorded answers, the chain, the factory - free tier.
+"""Treg price fallbacks (PR 43): parsers on the recorded answers, the chain, the factory - free tier.
 
 Fixtures under ``fixtures/treg/`` are the real Treg answers of the 2026-11-07 probe
 (``request`` = what was sent and what came back; ``data`` = the provider's body).
