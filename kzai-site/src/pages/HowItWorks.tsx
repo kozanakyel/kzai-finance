@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge'
 import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { PipelineFlow } from '../components/diagrams/PipelineFlow'
+import { ThreeWorlds } from '../components/diagrams/SystemFigures'
 import { NewspaperFlow } from '../components/diagrams/NewspaperFlow'
 import { DIGEST_NOTE } from '../data/newspaper'
 import { ENGINEERING_RULES, TECH_LAYERS } from '../data/technology'
@@ -31,6 +32,14 @@ export function HowItWorks() {
       />
 
       <DailyCycle />
+
+      <Section eyebrow="What it is made of" title="People, the market, money.">
+        <Reveal>
+          <div className="panel p-5 sm:p-9">
+            <ThreeWorlds />
+          </div>
+        </Reveal>
+      </Section>
 
       <Section
         eyebrow="Architecture"
