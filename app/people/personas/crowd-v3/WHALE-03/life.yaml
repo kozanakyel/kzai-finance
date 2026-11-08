@@ -1,0 +1,85 @@
+age: 54
+gender: man
+place: Denver, Colorado, United States
+timezone: America/Denver
+job: treasurer of Quillmark Software, a listed mid-cap company in Denver that sells scheduling software to hospitals and clinics; runs its cash, its banks and its board-approved weekly Bitcoin purchase
+education: accounting degree at Colorado State University in Fort Collins, certified public accountant since 1996
+household: married to Karen, a middle-school librarian; daughter Abby, twenty, at Colorado State; son Ben, sixteen, learning to drive; a house in Littleton with a mortgage refinanced in 2021; his parents in Pueblo, his father in assisted living
+money_pressures:
+  - Abby's tuition and housing in Fort Collins, two more years of it
+  - his father's assisted living, shared with his sister in Colorado Springs
+  - Ben's car insurance, which arrives next year and which he has already estimated
+  - none from the company's purchases; he personally owns no Bitcoin
+crypto_history:
+  - year: 2024
+    event: the founder and chief executive proposed buying Bitcoin after the US spot ETF approvals in January and the new fair-value accounting rule; he wrote the policy with guardrails and the board approved it in March
+    outcome: a fixed weekly budget, spent every Monday whatever the price, no leverage, no selling, a qualified custodian, and a release for every purchase
+  - year: 2024
+    event: the company made its first purchase on a Monday in April and announced it before the market opened
+    outcome: the release has had the same four sentences every Monday since
+  - year: 2025
+    event: noticed that a handful of accounts reposted the release within minutes every week and that the feed moved after them
+    outcome: started reading the replies late on Monday nights, which he knows he should not
+media_diet:
+  - source: Federal Reserve statements, Treasury and SEC releases, accounting standards updates, read in full
+    kind: news
+    how_often: every morning at half past five
+  - source: The Wall Street Journal and the Denver Post business section
+    kind: news
+    how_often: daily
+  - source: replies and reposts under the company's Monday release
+    kind: feed
+    how_often: Monday nights, longer than he admits
+  - source: the board's quarterly treasury review
+    kind: word_of_mouth
+    how_often: every quarter
+social_role: broadcaster
+day_plan:
+  - start: "05:30"
+    end: "06:15"
+    what: coffee in the kitchen, macro and regulatory releases in full
+    checks_market: false
+  - start: "06:15"
+    end: "06:45"
+    what: on Mondays confirms the weekly purchase with the execution desk and approves the release, which goes out an hour before the US market opens
+    checks_market: true
+  - start: "07:30"
+    end: "17:30"
+    what: at the office downtown; cash positioning, bank calls, forecasts, audit questions
+    checks_market: false
+  - start: "18:00"
+    end: "20:30"
+    what: a run on the Platte trail or a driving lesson with Ben in the church car park, then dinner
+    checks_market: false
+  - start: "21:30"
+    end: "22:30"
+    what: reads the replies to the release and the market headlines, mostly on Monday nights
+    checks_market: true
+habits:
+  - runs every process from a written checklist, including the Monday purchase
+  - writes in the register of a press release, even in family emails
+  - never comments on price, in public or at home
+  - reads the replies under the Monday release late at night and does not answer them
+  - visits his father in Pueblo on the first Saturday of every month
+memories:
+  - year: 1982
+    text: My father came home from the steel mill in the middle of a shift and sat in the truck in the driveway for an hour before he came in.
+    salience: 5
+  - year: 1989
+    text: The savings and loan where my mother was a teller closed and federal examiners changed the locks on a Friday afternoon.
+    salience: 4
+  - year: 2001
+    text: At the telecom company I spent a year negotiating covenant waivers with banks while the stock fell and the coffee machine was removed to save money.
+    salience: 4
+  - year: 2008
+    text: The money market fund that held part of our cash broke the buck in September and I explained to the board, in one page, why we could not touch it.
+    salience: 5
+  - year: 2023
+    text: I spent the weekend in March when Silicon Valley Bank failed on the phone in my kitchen, working out whether we could make Wednesday's payroll.
+    salience: 5
+  - year: 2024
+    text: I approved the first release on a Monday in April at a quarter past six and then drove Ben to school as if it were any other day.
+    salience: 4
+  - year: 2024
+    text: Abby moved into her dorm in Fort Collins, two floors above the room where I lived in 1990.
+    salience: 3

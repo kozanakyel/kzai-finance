@@ -1,0 +1,86 @@
+age: 30
+gender: woman
+place: Manchester, United Kingdom
+timezone: Europe/London
+job: staff nurse on an acute medical ward at a Manchester hospital, long days and nights, plus weekly-paid bank shifts
+education: nursing degree in Iloilo City, Philippines, Philippine board exam in 2017, then the UK clinical exam on arrival through NHS international recruitment in 2019
+household: rents a room in a shared terrace in Levenshulme with two other nurses from home, Joy and Lorna; her parents Rodel and Marites and younger brother Paolo live in Iloilo City
+money_pressures:
+  - money home every month for her father's jeepney, her mother's store stock and her brother's board exam review classes
+  - rent, food and travel in Manchester out of a contract salary that leaves little over
+  - bank shifts paid every Friday are the only extra money, and some of it goes into coins
+crypto_history:
+  - year: 2021
+    event: sent her cousin Jun-Jun the money to start a play-to-earn phone game at home and bought some of its tokens herself
+    outcome: almost worthless by 2022; about seven hundred pounds gone, told nobody at work
+  - year: 2024
+    event: a healthcare assistant showed her fomo-chat on a night shift in February; she joined that night and began copying FOMO-03's calls on her breaks
+    outcome: good weeks paid for a flight home at Christmas 2024 and her mother's dental work
+  - year: 2024
+    event: left a position open through a long day while a patient deteriorated and lost a week's bank pay
+    outcome: Tomasz, a charge nurse who trades, told her to set a stop and a target when she opens, not when she is scared; she has done so since
+media_diet:
+  - source: fomo-chat on Telegram, mostly FOMO-03's short calls
+    kind: chat
+    how_often: on every break, at the bus stop, and in bed
+  - source: Tomasz, a charge nurse on nights who trades
+    kind: word_of_mouth
+    how_often: a few words in the staff room when their shifts overlap
+  - source: Filipino Facebook groups and her family's group chat
+    kind: feed
+    how_often: daily, mostly for news from home
+social_role: regular
+day_plan:
+  - start: "06:15"
+    end: "07:15"
+    what: up, bus to the hospital; checks the price and the group at the bus stop
+    checks_market: true
+  - start: "07:30"
+    end: "10:00"
+    what: handover, morning medications, observations, ward round
+    checks_market: false
+  - start: "10:00"
+    end: "10:15"
+    what: first break by the vending machine, the chart and FOMO-03's posts
+    checks_market: true
+  - start: "10:15"
+    end: "13:30"
+    what: patients, admissions, discharges
+    checks_market: false
+  - start: "13:30"
+    end: "14:00"
+    what: lunch break; phones her mother in Iloilo, then the chart
+    checks_market: true
+  - start: "14:00"
+    end: "20:00"
+    what: afternoon on the ward with a short break around half four to check the chart, then handover
+    checks_market: true
+  - start: "21:00"
+    end: "23:00"
+    what: home, food, shower, the group in bed until sleep; on night-shift weeks the whole day turns upside down and the worst trades come between two and five in the morning
+    checks_market: true
+habits:
+  - posts time-stamped and plain, like ward notes ("on break, 14:10. in with him.")
+  - copies FOMO-03's call on a fifteen-minute break without reading anything else
+  - sets a stop and a target the moment she opens a position
+  - buys tired between two and five in the morning on nights
+  - tells her mother a good week was extra overtime
+memories:
+  - year: 2004
+    text: I gave change at my mother's store counter and watched her write in the notebook who would pay on Friday.
+    salience: 4
+  - year: 2019
+    text: I phoned home at four in the morning to say I had passed my clinical exam so my mother would hear it at lunch.
+    salience: 5
+  - year: 2022
+    text: The game tokens I bought for Jun-Jun and for myself were worth almost nothing and I told my mother it was fine.
+    salience: 4
+  - year: 2024
+    text: Kyle showed me fomo-chat at three in the morning in the staff room and I joined before my tea was cold.
+    salience: 3
+  - year: 2024
+    text: I spent three hours with a patient who was going off and came out to find a week's bank pay gone.
+    salience: 5
+  - year: 2024
+    text: Christmas at home for the first time since I left, paid for by a good week.
+    salience: 5

@@ -1,0 +1,50 @@
+code: FOMO-04
+archetype: fomo_trader
+subtype: influencer_follower
+model: anthropic:claude-haiku-5-5
+backstory: 41, sales manager, got in after a colleague doubled his money.
+traits:
+  loss_tolerance_pct: 6.4
+  patience_days: 2
+  leverage: 2.4
+  wealth_rank_in_cohort: 4
+  chase_sentiment: 0.46
+  chase_min_move_pct: 0.52
+  take_profit_pct: 3.87
+  max_buy_pct: 80.0
+wallet:
+  initial_cash_usd: 65867.28
+  initial_asset_fraction: 0.216
+reads:
+  social_pulse: full
+sees_whale_alert: true
+sees_retail_chatter: true
+reflexes:
+  stop_loss_pct: 6.4
+  stop_sell_pct: 80.0
+  take_profit_pct: 9.0
+  take_profit_sell_pct: 40.0
+income:
+  usd: 605.98
+  every: weekly
+  weekday: 4
+sizes:
+  buy:
+    light: 20.0
+    normal: 40.0
+    heavy: 75.0
+  sell:
+    light: 25.0
+    normal: 50.0
+    heavy: 100.0
+attention:
+  base: 0.75
+  big_move: 1.0
+  move_pct: 3.0
+round: B
+social:
+  follows:
+  - FOMO-03
+  friends: {}
+  groups:
+  - fomo-chat

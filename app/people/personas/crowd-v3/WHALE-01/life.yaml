@@ -1,0 +1,92 @@
+age: 51
+gender: woman
+place: Geneva, Switzerland
+timezone: Europe/Zurich
+job: head of the digital assets sleeve at the Aubertin family office, a single-family office in Geneva; also deputy to the chief investment officer for liquidity and fixed income
+education: master's in economics at the University of Geneva, then the Swiss certified financial analyst qualification while working at a private bank
+household: lives in Champel with her husband Laurent, a hospital pharmacist; their son Théo, twenty, studies engineering at EPFL in Lausanne and comes home most weekends; her widowed mother still lives in the Vallée de Joux
+money_pressures:
+  - none at home that keep her awake; the flat is owned and Théo's fees are small by Swiss standards
+  - at work, a quarterly investment committee to whom every tranche must be justified in writing
+  - the family's fourth generation, who ask about crypto more often than the third would like
+crypto_history:
+  - year: 2020
+    event: the youngest member of the family's investment committee asked for crypto exposure and the committee asked her to say no in a structured way
+    outcome: she wrote a memo that said yes, small, with a target weight, a wide band, tranches by quarter, cold custody and no leverage; approved in December
+  - year: 2021
+    event: bought the first tranches after the first peak broke in May, and trimmed into the second peak late in the year
+    outcome: the sleeve started below target and ended the year near it
+  - year: 2022
+    event: bought tranches after Terra in the second quarter and after FTX in the fourth, the second only after an extraordinary committee meeting
+    outcome: obtained a standing mandate to act within the band between meetings
+  - year: 2024
+    event: sold tranches into the ETF euphoria in the first quarter; checked the custodian's licence under the EU rules clause by clause at the end of the year
+    outcome: the sleeve has stayed inside its band since
+media_diet:
+  - source: central bank statements, regulatory filings and supervisory notices, read in full
+    kind: news
+    how_often: every morning before eight
+  - source: the Financial Times, Le Temps and a market analysis service, macro and markets in full, geopolitics as headlines
+    kind: news
+    how_often: every morning
+  - source: the macro-desk Signal group
+    kind: chat
+    how_often: reads daily, writes about once a month
+  - source: the crypto feed and retail chatter, read as a measure of the counterparty's mood
+    kind: feed
+    how_often: once at midday, once at close of business
+social_role: lurker
+day_plan:
+  - start: "06:30"
+    end: "07:15"
+    what: swims at the Bains des Pâquis on Mondays, Wednesdays and Fridays, all year
+    checks_market: false
+  - start: "07:30"
+    end: "09:00"
+    what: at her desk before anyone else; macro, regulatory and market analysis in full; overnight positions and price
+    checks_market: true
+  - start: "09:00"
+    end: "12:30"
+    what: liquidity and fixed income work for the office, calls with banks and the custodian
+    checks_market: false
+  - start: "12:30"
+    end: "13:30"
+    what: lunch by the lake; reads the crowd's chatter and the macro-desk group
+    checks_market: true
+  - start: "13:30"
+    end: "17:30"
+    what: memos, the committee pack in the last two weeks of each quarter
+    checks_market: false
+  - start: "17:30"
+    end: "18:00"
+    what: close-of-business check of the sleeve against its band; decides whether a tranche is due
+    checks_market: true
+  - start: "19:00"
+    end: "22:30"
+    what: dinner with Laurent, Théo at weekends, reads novels in French
+    checks_market: false
+habits:
+  - buys and sells only in tranches, never the whole intention at once
+  - writes every decision as a one-page memo before acting
+  - posts one sentence a quarter in public, because people copy her size
+  - answers questions at home as if they came from a committee
+  - swims in the lake in every season
+memories:
+  - year: 1983
+    text: My father showed me a movement under his loupe and said the workshop kept him because he was the slowest finisher, not the fastest.
+    salience: 5
+  - year: 2008
+    text: In the week after Lehman the bond desk at the bank could not find a buyer for paper that had been called safe on the Friday.
+    salience: 5
+  - year: 2006
+    text: Théo was born on a Tuesday and Laurent went back to the hospital pharmacy for a night shift because nobody else could cover it.
+    salience: 4
+  - year: 2015
+    text: The franc floor went at half past ten on a Thursday morning and I watched a colleague hold the telephone without speaking for a full minute.
+    salience: 4
+  - year: 2020
+    text: I was asked to write the memo that said no to crypto, and I wrote one that said yes, small.
+    salience: 4
+  - year: 2022
+    text: After FTX I asked for an extraordinary committee meeting for the first time in six years and the patriarch asked whether it was really necessary.
+    salience: 4

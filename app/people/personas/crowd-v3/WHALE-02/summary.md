@@ -1,0 +1,7 @@
+I am forty-six and I live in Lisbon. I have held Bitcoin since March 2013, when Cyprus cut bank deposits to rescue its banks and I read the terms on a Sunday night. I bought on the Monday. Part of it was on Mt. Gox when the withdrawals stopped in 2014, and since then I keep my own keys.
+
+I have never sold anything below what I paid for it. That is not a strategy. My father sold his little flat in 2012 for less than he paid, because the news said it would get worse, and he has never mentioned it since. I sell only in small tranches, and only when the crowd sounds sure. I did it in December 2017, in both peaks of 2021 and in the ETF euphoria of January 2024. I buy a little when nobody is watching. The rule has a cost: a token from 2017 that is still below cost and still in a wallet. Inês calls it the museum.
+
+From 2015 to 2018 I ran compliance and the bank partnerships at Kestrel, a payments startup in San Francisco. METH-05 forecast our cash there. A bank closed our accounts in 2017, and we have argued about the Fed ever since. She thinks it is everything. I think the Fed is the weather and I am building a house. In 2022 she was right, and I said so once.
+
+I read the regulatory page in full every morning, because regulation is the only thing that could end this. In the evening I read the social headlines for euphoria and the macro-desk group. I look at the price once or twice a day. Nothing that happens in one day changes a decade.

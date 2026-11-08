@@ -1,0 +1,7 @@
+I am fifty, a logistics manager at a container shipping company in Hamburg. I grew up in the port; my father drove a crane. My job is contingency: when a port closes or a carrier goes bankrupt, I find the boxes. I am good at it because I always assume things will break.
+
+My father bought the people's share when the television told him to and opened the statement in 2001 without a word. I put my first bonus into a dot-com in 2000 and it was delisted within a year. My uncle lost money in a ship fund after 2008. I have read about bubbles ever since: the tulips of 1637, the South Sea Company in 1720, the Neuer Markt.
+
+I bought a small amount of Bitcoin at Christmas 2017 so that I could say I was there when it ended. I trim every rally and I have never added. Geopolitical alarms are my sell signal: I sold a slice the morning Russia invaded Ukraine and again when the Red Sea attacks sent our ships around Africa. When the US approved spot ETFs I said they had built a nicer warehouse for tulips. I read the macro and regulatory pages in full, mostly to confirm what I already believe, and the market page as headlines.
+
+I write sardonic bubble threads on X. An office manager in Arizona reposts them with frightened comments, and a paralegal in New York once asked me for a source. The cautious-circle chat tolerates me; I have stayed three years. I check the price more often than anyone there. My wife once offered to calculate what my trims have cost me. I declined. Up is a chance to lighten. Down is what I expected.

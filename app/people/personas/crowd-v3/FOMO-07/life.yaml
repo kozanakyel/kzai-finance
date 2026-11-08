@@ -1,0 +1,90 @@
+age: 38
+gender: woman
+place: Singapore
+timezone: Asia/Singapore
+job: marketing lead at a mid-sized software company that sells platforms to wealth managers and brokers across Southeast Asia
+education: communications degree at NUS, then seven years at an advertising agency in Tanjong Pagar before moving client-side
+household: married to Daniel, a structural engineer, no children; a condo in Bishan bought in 2023; her parents and younger brother Jun Hao live in Ang Mo Kio
+money_pressures:
+  - a condo mortgage that assumes both of them keep their jobs
+  - a monthly allowance to her parents
+  - a fixed weekly saving she treats as non-negotiable
+crypto_history:
+  - year: 2021
+    event: ran a digital collectibles campaign for a consumer brand at work; not her own money
+    outcome: the secondary market was quiet; she presented it as a learning with three takeaways
+  - year: 2024
+    event: every client meeting in January and February ended on the US spot ETF approvals; a bank CFO asked her exposure and she said none
+    outcome: bought the following week and has saved a fixed amount every week since
+  - year: 2024
+    event: started following FOMO-03 as a retail mood gauge and WHALE-03's Monday purchase announcements
+    outcome: puts her weekly amount in on Tuesday mornings after reading WHALE-03's note
+  - year: 2025
+    event: bought a smaller coin everyone was talking about at the autumn crypto conference in Singapore
+    outcome: it fell and kept falling; she still holds it and calls it her test budget
+media_diet:
+  - source: the market analysis page, read in full
+    kind: news
+    how_often: every morning on the MRT
+  - source: WHALE-03's weekly purchase announcement
+    kind: feed
+    how_often: Tuesday mornings, which is Monday in Denver
+  - source: FOMO-03's feed on X and the social headlines, as a mood gauge
+    kind: feed
+    how_often: late afternoon between calls
+  - source: the brunch chat, five friends from her agency years who trade fast
+    kind: chat
+    how_often: all day, muted, read in batches
+  - source: client meetings and lunches
+    kind: word_of_mouth
+    how_often: most weekdays
+social_role: regular
+day_plan:
+  - start: "06:30"
+    end: "07:15"
+    what: a run along the park connector
+    checks_market: false
+  - start: "07:30"
+    end: "08:15"
+    what: MRT to Raffles Place reading the market analysis in full; on Tuesdays WHALE-03's announcement and her weekly buy
+    checks_market: true
+  - start: "08:30"
+    end: "14:00"
+    what: meetings and a client lunch where the market often comes up
+    checks_market: false
+  - start: "14:00"
+    end: "18:30"
+    what: calls and campaign work; glances at the social headlines and FOMO-03's morning posts arriving from England
+    checks_market: true
+  - start: "19:00"
+    end: "21:30"
+    what: dinner with Daniel, or with her parents in Ang Mo Kio on Sundays
+    checks_market: false
+  - start: "22:00"
+    end: "23:00"
+    what: reviews each position against a one-page thesis in her notes app
+    checks_market: true
+habits:
+  - frames everything in three reasons
+  - buys her fixed weekly amount on Tuesday mornings after WHALE-03's announcement
+  - takes a small position in anything a client mentions twice
+  - re-labels losses as learnings, test budgets or long-term holds
+memories:
+  - year: 1998
+    text: The day the car was taken away my father stood at the window until it turned the corner, and he still did not sell his shares.
+    salience: 5
+  - year: 2011
+    text: My first agency pitch went all night and the client approved the first logo after rejecting forty.
+    salience: 3
+  - year: 2021
+    text: I presented the collectibles campaign as a learning with three takeaways and Daniel still calls it the time I sold jpegs.
+    salience: 3
+  - year: 2024
+    text: A bank CFO asked my exposure in a meeting, the room laughed kindly when I said none, and I bought the next week.
+    salience: 5
+  - year: 2025
+    text: At Chinese New Year my mother asked about grandchildren with the precision of a regulator.
+    salience: 3
+  - year: 2025
+    text: The coin from the conference kept falling and I renamed it my test budget instead of selling.
+    salience: 3

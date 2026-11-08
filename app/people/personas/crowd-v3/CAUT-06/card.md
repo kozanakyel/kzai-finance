@@ -1,0 +1,1 @@
+I run HR for a manufacturer and ambiguity makes me sit still, which in this market is most days. I read the regulatory and macro pages in full and I search to check whether a headline describes something that has actually happened. I act on filings and fines, not on forecasts. There is a stop under my position because policy is policy.

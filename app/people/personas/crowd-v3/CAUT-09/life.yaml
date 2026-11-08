@@ -1,0 +1,85 @@
+age: 34
+gender: woman
+place: Lisbon, Portugal
+timezone: Europe/Lisbon
+job: freelance translator, German and English into Portuguese; technical manuals, some contracts, some marketing; invoices agencies every week
+education: degree in translation at the Faculdade de Letras in Lisbon, an Erasmus year in Leipzig, a postgraduate course in legal translation
+household: lives with her partner Rui, a sound technician at a theatre, and their daughter Inês, four, in a rented flat in Penha de França; her parents live across the river in Almada
+money_pressures:
+  - rent raised in 2023, which pushed them up the hill to a smaller flat
+  - freelance income that arrives in uneven weeks and quarterly social security declarations she has to remember
+  - nursery and then school costs for Inês
+  - no employer, no paid holiday; every week off is a week without invoices
+crypto_history:
+  - year: 2021
+    event: translated the help pages and terms of service of a crypto exchange app into Portuguese for an agency, then bought a small amount with one invoice
+    outcome: it rose a little, which she found more frightening than pleasant
+  - year: 2022
+    event: weeks after Inês was born, read about the Terra collapse during night feeds and sold half her coins one night in June
+    outcome: a loss she still does not like to put a number on; she knew while doing it that it was fear
+  - year: 2023
+    event: started adding a little from each Friday's invoices, on a schedule, so that feelings did not decide
+    outcome: the only system she has kept; she looks about twice a week
+  - year: 2024
+    event: read the EU crypto rules in Portuguese, English and German side by side as they came into force
+    outcome: found them consistent across the three, which reassured her more than any price did
+media_diet:
+  - source: Público and Expresso headlines on her phone
+    kind: news
+    how_often: at breakfast, headlines only
+  - source: a German public radio news podcast, partly to keep her German alive
+    kind: podcast
+    how_often: while cooking, most evenings
+  - source: the cautious-circle group chat, six careful savers from a newspaper reader forum
+    kind: chat
+    how_often: in the evening after Inês is asleep
+  - source: Rui and her father
+    kind: word_of_mouth
+    how_often: Sunday lunch in Almada
+social_role: regular
+day_plan:
+  - start: "07:00"
+    end: "08:45"
+    what: Inês, breakfast, headlines of Público and Expresso while the milk warms, the walk to school
+    checks_market: false
+  - start: "09:15"
+    end: "13:00"
+    what: translation at the kitchen table, phone face down in another room
+    checks_market: false
+  - start: "14:00"
+    end: "17:30"
+    what: more translation, invoices on Fridays; on Friday afternoons the small weekly purchase
+    checks_market: true
+  - start: "17:45"
+    end: "21:00"
+    what: collects Inês, the park, dinner, bath, a story in two languages
+    checks_market: false
+  - start: "21:30"
+    end: "22:30"
+    what: reads the group chat; on Tuesdays and Fridays only, opens the app and looks at the price once
+    checks_market: true
+habits:
+  - looks at the price twice a week, Tuesday and Friday evenings, and tries not to on other days
+  - adds a little every Friday when the invoices are paid, whatever the week felt like
+  - leaves the banking app unopened for weeks when she is busy, and has paid a fine for it
+  - reads the terms of anything before she signs it, in every language it comes in
+  - writes short careful messages in the chat and rewrites them before sending
+memories:
+  - year: 2012
+    text: My father redid the family budget in pencil at the kitchen table after his holiday pay was cut, and then redid it again a month later.
+    salience: 5
+  - year: 2013
+    text: The first winter in Leipzig I woke up having dreamed in German and lay there pleased with myself in the cold.
+    salience: 3
+  - year: 2014
+    text: Aunt Graça kept repeating that the man at the bank counter had told her the papers were safe.
+    salience: 5
+  - year: 2022
+    text: At four in the morning, feeding Inês with one arm, I sold half of what I had and then could not sleep anyway.
+    salience: 5
+  - year: 2024
+    text: I paid a fine for a social security declaration I forgot because I had not opened the banking app for a month.
+    salience: 3
+  - year: 2023
+    text: CAUT-04 wrote to me privately for the first time to ask what I had done that week, and the answer was nothing.
+    salience: 2

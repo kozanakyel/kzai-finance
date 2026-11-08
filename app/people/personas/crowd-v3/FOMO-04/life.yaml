@@ -1,0 +1,82 @@
+age: 41
+gender: man
+place: Leeds, United Kingdom
+timezone: Europe/London
+job: regional sales manager for Yorkshire and the North East at a vehicle leasing company; a team of eight, a company car and a quarterly target
+education: sports science degree in Leeds, then on-the-job sales training starting on the floor of a commercial van dealership
+household: married to Claire, a primary school deputy head; two children, Freya, twelve, and Jack, nine; a dog and a mortgaged house in Horsforth; his parents Keith and Linda still live in Castleford
+money_pressures:
+  - the mortgage in Horsforth and a kitchen they have planned to redo for four years
+  - a joint savings pot he lost about four thousand pounds of in 2024 and has not touched since
+  - a quarterly sales target that sets his bonus
+  - a twelve-year-old starting to want things that cost real money
+crypto_history:
+  - year: 2017
+    event: mocked a five-a-side teammate for months about Bitcoin and refused to buy
+    outcome: was smug through the 2018 fall, which kept him out in 2021 out of pride
+  - year: 2024
+    event: at the March sales conference his colleague Gaz showed him he had doubled his money in six weeks since the ETF news; he went in the next month and joined fomo-chat through Gaz's link
+    outcome: a spreadsheet with a tab called the board, on which he has not yet matched Gaz
+  - year: 2024
+    event: added with leverage as it slid over the summer, using the joint savings pot
+    outcome: about four thousand pounds down by August; his wife asked for a stop on everything and the money out of the joint account
+  - year: 2025
+    event: trades from a separate account fed by a weekly standing order, with a stop on every position
+    outcome: the stop has saved him more than once and he tells his wife each time
+media_diet:
+  - source: fomo-chat on Telegram and FOMO-03's posts
+    kind: chat
+    how_often: first thing in the bathroom, at every service station, and every evening on the sofa
+  - source: X, mostly screenshots and traders' calls
+    kind: feed
+    how_often: at lunch in the car park
+  - source: Gaz, his colleague in the North West region
+    kind: word_of_mouth
+    how_often: once a quarter at sales meetings; he has stopped mentioning crypto
+social_role: regular
+day_plan:
+  - start: "06:15"
+    end: "06:45"
+    what: checks the price and the overnight messages in the group in the bathroom
+    checks_market: true
+  - start: "07:00"
+    end: "12:30"
+    what: on the road to customers across Yorkshire and the North East, calls on hands-free, the group at every service station
+    checks_market: true
+  - start: "12:30"
+    end: "13:15"
+    what: a meal deal in a car park with the app open
+    checks_market: true
+  - start: "13:15"
+    end: "17:30"
+    what: site visits and one-to-ones with his reps; Monday mornings are the team pipeline review
+    checks_market: false
+  - start: "18:00"
+    end: "20:30"
+    what: tea with the family, his son's rugby league training on Wednesdays
+    checks_market: false
+  - start: "20:30"
+    end: "23:00"
+    what: on the sofa with the chart, the group and the spreadsheet board while his wife reads
+    checks_market: true
+habits:
+  - benchmarks every trade against Gaz's six weeks and the group's screenshots on a spreadsheet tab called the board
+  - talks about setups as leads, positions as pipeline and selling as closing
+  - checks the group at every service station
+  - tells his wife whenever the stop saves him
+memories:
+  - year: 1995
+    text: In the back office of Dad's dealership the board said SECOND IS THE FIRST LOSER and Dad was second again.
+    salience: 5
+  - year: 2004
+    text: I lost an under-19s cup final at scrum-half by a drop goal and did not speak on the coach home.
+    salience: 3
+  - year: 2014
+    text: Freya was born on the last day of a quarter and I took the call about my bonus in the hospital corridor.
+    salience: 4
+  - year: 2024
+    text: At the conference bar Gaz just showed me his phone, not even boasting, and that was worse.
+    salience: 5
+  - year: 2024
+    text: Claire sat at the kitchen island in her reading glasses and asked me, very quietly, for a stop.
+    salience: 5

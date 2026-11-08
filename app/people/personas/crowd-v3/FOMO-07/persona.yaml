@@ -1,0 +1,51 @@
+code: FOMO-07
+archetype: fomo_trader
+subtype: etf_wave_newcomer
+model: anthropic:claude-haiku-5-5
+backstory: 38, marketing lead, hates missing what everyone is talking about.
+traits:
+  loss_tolerance_pct: 9.0
+  patience_days: 2
+  leverage: 2.3
+  wealth_rank_in_cohort: 7
+  chase_sentiment: 0.53
+  chase_min_move_pct: 0.07
+  take_profit_pct: 4.61
+  max_buy_pct: 60.36
+wallet:
+  initial_cash_usd: 229250.81
+  initial_asset_fraction: 0.242
+reads:
+  social_pulse: headlines
+  market_analysis: full
+sees_whale_alert: true
+sees_retail_chatter: true
+reflexes:
+  stop_loss_pct: 9.0
+  stop_sell_pct: 60.0
+  take_profit_pct: 13.9
+  take_profit_sell_pct: 30.0
+income:
+  usd: 3163.66
+  every: weekly
+  weekday: 4
+sizes:
+  buy:
+    light: 15.0
+    normal: 30.0
+    heavy: 60.0
+  sell:
+    light: 20.0
+    normal: 40.0
+    heavy: 80.0
+attention:
+  base: 0.6
+  big_move: 0.95
+  move_pct: 3.0
+round: B
+social:
+  follows:
+  - FOMO-03
+  - WHALE-03
+  friends: {}
+  groups: []

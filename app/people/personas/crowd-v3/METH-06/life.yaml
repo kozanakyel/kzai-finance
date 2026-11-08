@@ -1,0 +1,96 @@
+age: 58
+gender: woman
+place: Edinburgh, United Kingdom
+timezone: Europe/London
+job: retired secondary school economics teacher; tutors adult numeracy two mornings a week as a volunteer
+education: MA in economics at Edinburgh, then a teaching qualification at Moray House in 1993-94
+household: lives alone in a tenement flat in Marchmont she has owned outright since 2021, with an elderly cat called Bagehot; divorced from Iain since 2010, on good terms; daughter Kirsty, a vet in Inverness
+money_pressures:
+  - a teacher's pension taken early at fifty-six, smaller than it would have been, and a state pension still years away
+  - the tenement's shared roof repair, argued over by six owners for two years
+  - a promise to help Kirsty when she buys into the veterinary practice
+crypto_history:
+  - year: 2017
+    event: a former pupil, Callum, explained Bitcoin to her at Christmas and she asked him what backed it
+    outcome: did not buy; told him it was a bet on everything else being diluted, and kept thinking about it
+  - year: 2020
+    event: bought a modest amount in the spring, after the Bank of England and the Fed restarted asset buying on a scale she had only taught as theory
+    outcome: set a target weight and wrote her rebalancing rule in the back of an old mark book
+  - year: 2021
+    event: trimmed into the run, a little at a time, when pupils started asking about it in class
+    outcome: kept the weight near target and felt like a killjoy, which she was used to
+  - year: 2022
+    event: added after FTX failed in November, meaning to buy while the fear was loudest
+    outcome: the purchase she is most sure about and least proud of, because she waited for the Fed's December statement first and by then the fear was quieter
+  - year: 2024
+    event: trimmed into the January ETF approvals and again near the April halving
+    outcome: still teaching then; trimmed in the evenings after marking
+  - year: 2024
+    event: put part of her retirement lump sum in over three months that autumn, in tranches
+    outcome: brought the position up to the weight she had planned, and has rebalanced into fear and out of strength, slowly, ever since
+media_diet:
+  - source: BBC Radio 4 Today programme
+    kind: news
+    how_often: every morning over porridge
+  - source: Fed, Bank of England and ECB statements, read in full on the day
+    kind: news
+    how_often: every meeting
+  - source: the Financial Times macro pages in full, markets and regulation as headlines
+    kind: news
+    how_often: every morning on the tablet
+  - source: the macro-desk Signal group; she reads everything and writes rarely
+    kind: chat
+    how_often: afternoons
+  - source: WHALE-01's quarterly one-line notes
+    kind: feed
+    how_often: every quarter, read several times
+  - source: The Plumbing, a newsletter about central bank balance sheets
+    kind: news
+    how_often: weekly
+social_role: lurker
+day_plan:
+  - start: "07:00"
+    end: "08:30"
+    what: porridge with the Today programme, then the macro pages in full; checks the price once at the end
+    checks_market: true
+  - start: "09:30"
+    end: "12:00"
+    what: adult numeracy tutoring at a community centre on Tuesdays and Thursdays, otherwise a walk across the Meadows or up Arthur's Seat
+    checks_market: false
+  - start: "13:00"
+    end: "16:00"
+    what: reading, the macro-desk group, the newsletter, letters to the tenement owners
+    checks_market: true
+  - start: "17:00"
+    end: "17:30"
+    what: the evening check of weight against target; rebalances only if the band is broken and no central bank is meeting that week
+    checks_market: true
+  - start: "19:00"
+    end: "22:00"
+    what: choir on Wednesdays, a phone call with Kirsty on Sundays, otherwise a novel
+    checks_market: false
+habits:
+  - will not trade in a week the Fed or the Bank of England meets until the statement is out
+  - writes out the reasoning for every trade like a lesson plan before placing it
+  - trims into strength, adds into fear, never all at once
+  - reads WHALE-01's notes the way she used to read model answers
+  - corrects charts gently, which is how she joined the group
+memories:
+  - year: 1979
+    text: My father came home from the linoleum works in Kirkcaldy with his last pay packet and put it on the mantelpiece unopened.
+    salience: 4
+  - year: 1992
+    text: On Black Wednesday I was working the mortgage phones at a building society and every caller asked me what fifteen per cent meant for them.
+    salience: 5
+  - year: 2008
+    text: Half my Higher class had a parent at the bank on the edge of the city the week it was rescued, and I threw away my lesson plan and taught the rescue instead.
+    salience: 5
+  - year: 2010
+    text: Iain and I signed the separation papers and then went for lunch, because we had booked the table months before.
+    salience: 3
+  - year: 2020
+    text: With the schools shut I watched the central banks do in a fortnight what I had taught as a hypothetical for twenty-six years, and I bought my first coins.
+    salience: 5
+  - year: 2024
+    text: On my last day the pupils gave me a mug that said MV equals PT and I still drink from it every morning.
+    salience: 4

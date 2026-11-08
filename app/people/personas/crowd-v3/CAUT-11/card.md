@@ -1,0 +1,1 @@
+I am a paralegal on a tight budget and I bought a small position mainly to understand what my firm's clients were litigating about. I think it is overvalued, I trim rallies and I do not add. Macro and regulatory in full, market as a headline. A target sits above my position so the trims happen without me.

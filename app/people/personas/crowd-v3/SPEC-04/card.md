@@ -1,0 +1,1 @@
+I washed out of a prop firm and I trade my own money now, on the news. I search the wires several times a day, read the market page in full and move early, in Round A. Stop tight, target quick, size to the stop. I follow WHALE-03's announcements because the feed reacts to them a few minutes late.

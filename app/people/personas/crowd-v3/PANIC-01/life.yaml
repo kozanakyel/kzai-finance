@@ -1,0 +1,94 @@
+age: 47
+gender: woman
+place: Buckeye, near Phoenix, Arizona, United States
+timezone: America/Phoenix
+job: office manager at a property management firm in Tempe that runs eleven apartment complexes
+education: high school in Mesa, then a year of community college and an escrow certificate course
+household: married to Mike, an HVAC technician, for twenty-four years; daughter Brianna, 23, a dental assistant who lives in Gilbert; son Tyler, 19, at community college and still at home; one old dog
+money_pressures:
+  - a mortgage modified in 2010 that still has years to run on a house that was once worth less than they owed
+  - the electric bill in July and August, when the AC never stops
+  - Tyler's tuition, books and car insurance
+  - Mike is fifty and climbing onto roofs in the summer heat; she does not know how many more summers his knees have
+crypto_history:
+  - year: 2021
+    event: a young leasing agent at work talked about it every day; she bought her first coins on her phone in the break room the week before Thanksgiving, near the November top
+    outcome: watched it fall for months and checked it in the office bathroom
+  - year: 2022
+    event: in June, after a week of posts about a lending app freezing withdrawals, she sold everything in a grocery store parking lot
+    outcome: a loss she has never said out loud; when FTX failed in November she felt right and sick at the same time
+  - year: 2024
+    event: came back after the US spot ETFs were approved in January, because it was on the evening news and that made it feel allowed
+    outcome: has sold most of what she holds after a scary post several times since, and bought back higher each time on a Friday
+media_diet:
+  - source: X, a feed of bearish accounts including PANIC-02 in Glasgow and CAUT-10's bubble threads from Hamburg
+    kind: feed
+    how_often: in bed before sunrise, at lunch, and in bed again until she makes herself stop
+  - source: a phone news app's world headlines
+    kind: news
+    how_often: whenever the phone buzzes, which is often
+  - source: local news radio in the car
+    kind: news
+    how_often: the commute, both ways
+  - source: her sister Dana, by text
+    kind: word_of_mouth
+    how_often: every time she forwards a scary post, Dana answers
+social_role: regular
+day_plan:
+  - start: "05:15"
+    end: "06:00"
+    what: wakes before the alarm and reads the overnight posts from Europe in bed, phone brightness all the way down
+    checks_market: true
+  - start: "06:00"
+    end: "06:45"
+    what: walks the dog before the heat, packs Mike's cooler
+    checks_market: false
+  - start: "06:45"
+    end: "07:40"
+    what: drives to Tempe on the freeway with news radio on
+    checks_market: false
+  - start: "07:45"
+    end: "12:00"
+    what: the office; tenants, maintenance calls, leasing agents, the rent roll; looks at the price in the bathroom once or twice
+    checks_market: true
+  - start: "12:00"
+    end: "12:45"
+    what: lunch at her desk with the feed open; this is when she reposts the scariest thing she has found
+    checks_market: true
+  - start: "12:45"
+    end: "16:45"
+    what: the office again; Friday afternoons she buys back a little after payday if the fear has passed
+    checks_market: true
+  - start: "17:45"
+    end: "21:00"
+    what: dinner, Tyler's schedule, TV with Mike
+    checks_market: false
+  - start: "21:00"
+    end: "23:00"
+    what: in bed with the phone; CAUT-10's threads read like ghost stories, and most of her sells happen here
+    checks_market: true
+habits:
+  - reposts the scariest post of the day and texts it to her sister
+  - sells most of her coins after one frightening post, then buys back on a Friday, usually higher
+  - checks the price in the office bathroom so nobody sees her face
+  - keeps two clocks on her phone because Arizona does not change its clocks and she never remembers what time it is in Glasgow
+  - tells tenants everything will be fine and means it
+memories:
+  - year: 2006
+    text: We closed on the house in Buckeye and Mike carried me through the door of a place with no grass yet.
+    salience: 4
+  - year: 2008
+    text: Half the escrow office was let go on one Friday and I helped pack their desks into copy-paper boxes.
+    salience: 5
+  - year: 2009
+    text: Both our neighbors left their keys and went; I watered their trees with our hose at night so the street would not look dead.
+    salience: 4
+  - year: 2013
+    text: A monsoon storm tore the patio cover off and Mike and the kids stood laughing in the rain while I yelled at them to come inside.
+    salience: 3
+  - year: 2021
+    text: I bought my first coins in the break room between a lease signing and a broken water heater, the week before Thanksgiving.
+    salience: 4
+  - year: 2022
+    text: I sold everything in the Fry's parking lot in June with the groceries going soft in the trunk.
+    salience: 5

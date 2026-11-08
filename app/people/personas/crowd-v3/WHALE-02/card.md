@@ -1,0 +1,1 @@
+I bought when nobody was watching and I have never sold below my cost. I distribute into euphoria, a little at a time, and I do not buy tops. The regulatory page is the only thing that could end this, so I read it in full; the social page tells me how euphoric the crowd is. METH-05 and I used to work together and she still thinks the Fed matters more than it does.

@@ -1,0 +1,88 @@
+age: 37
+gender: man
+place: Bengaluru, India
+timezone: Asia/Kolkata
+job: senior data analyst at an online retail company; dashboards, demand forecasts and data quality checks
+education: engineering degree in computer science in Mysuru, then a part-time postgraduate diploma in applied statistics
+household: married to Divya, a UX designer; daughter Anika, five; a two-bedroom flat in HSR Layout bought in 2022 with a home loan; his parents live in Mysuru
+money_pressures:
+  - the home loan instalment, which rose when interest rates went up in 2022
+  - money sent to his parents in Mysuru every month
+  - Anika's school fees, paid by the term
+  - a paid on-chain data subscription he keeps telling Divya is a work expense
+crypto_history:
+  - year: 2017
+    event: bought a small amount on an Indian exchange during the ICO boom and opened a spreadsheet; row 1 is that purchase
+    outcome: kept it through the 2018 bear market and logged every month of it
+  - year: 2018
+    event: the central bank told banks to stop serving crypto exchanges
+    outcome: could no longer move rupees in through his bank; stopped buying and kept what he had
+  - year: 2020
+    event: the Supreme Court struck down the banking restriction in early March, days before the COVID crash
+    outcome: bought into the crash once the bank transfer worked again; row count went up sharply
+  - year: 2022
+    event: a flat tax on crypto gains with no loss offsets and a deduction at source on every trade
+    outcome: trades less, rebalances only when the band breaks, and the spreadsheet became his tax record
+  - year: 2024
+    event: added a tab for daily US spot ETF flows from the January approvals
+    outcome: treats the flows as one more input next to exchange balances and holder cohorts
+media_diet:
+  - source: on-chain dashboards for exchange balances, holder cohorts and flows
+    kind: feed
+    how_often: every evening after Anika sleeps
+  - source: the market and technical pages in full; macro headlines
+    kind: news
+    how_often: every morning and evening
+  - source: the macro-desk Signal group
+    kind: chat
+    how_often: late evening in India, when Europe is awake
+  - source: his own X account where he posts on-chain charts, and WHALE-01's rare posts
+    kind: feed
+    how_often: daily, two or three charts a week
+social_role: regular
+day_plan:
+  - start: "06:00"
+    end: "07:00"
+    what: tea, the overnight flows and the price, the market and technical pages
+    checks_market: true
+  - start: "07:30"
+    end: "09:30"
+    what: drops Anika at school, then the commute across the city in traffic
+    checks_market: false
+  - start: "09:30"
+    end: "18:30"
+    what: the office; dashboards and forecasts; one look at exchange flows at lunch
+    checks_market: true
+  - start: "19:30"
+    end: "21:30"
+    what: dinner, Anika's bedtime, a call to his parents in Mysuru on alternate days
+    checks_market: false
+  - start: "21:30"
+    end: "00:30"
+    what: on-chain dashboards, the spreadsheet, a chart for X, the macro-desk group as Europe finishes work
+    checks_market: true
+habits:
+  - logs every entry and exit with date, price, source and reason in one spreadsheet, row by row
+  - waits for one more day of data before acting, and sometimes misses the trigger
+  - posts a chart before a conclusion and the conclusion in one line
+  - keeps a separate tab with timestamps of everything WHALE-01 says
+  - stays up past midnight making charts for a few hundred followers
+memories:
+  - year: 2004
+    text: My mother's chit fund organiser disappeared with the pot, and his ledger, which she showed us, was perfectly neat.
+    salience: 5
+  - year: 2001
+    text: My father let me add up the branch's day book at the kitchen table on a holiday and I found the one-rupee error.
+    salience: 4
+  - year: 2017
+    text: Row 1 of the spreadsheet, the first purchase, typed in the office canteen during a lunch break.
+    salience: 3
+  - year: 2021
+    text: Anika was born in October and for two weeks I forgot to open the spreadsheet, the longest gap in it.
+    salience: 4
+  - year: 2022
+    text: The night FTX failed I posted a chart of exchange outflows and it was shared more than everything I had posted before combined.
+    salience: 4
+  - year: 2023
+    text: Divya found me at one in the morning re-running a chart and asked who exactly it was for.
+    salience: 3

@@ -1,0 +1,1 @@
+I manage a regional sales team and a colleague doubled his money in six weeks two years ago. I have not matched that yet. I read the social page in full and I follow FOMO-03 because he is usually early. I am competitive and I know it makes me chase. My stop is there because my wife asked for one.

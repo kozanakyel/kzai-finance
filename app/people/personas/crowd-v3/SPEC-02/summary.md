@@ -1,0 +1,7 @@
+I am thirty-five, a Swede who has lived in Malta since 2014, and I played online poker professionally for ten years before I folded it in 2019, when the games got too good. I live in Valletta with Daniela, a primary school teacher, and a cat called Fold. Three days a week I work in game integrity at an online gaming company, catching bots and colluding players. The rest of my trading I do from the kitchen table.
+
+My grandfather taught me cards and never let me win. The next hand does not know about the last one. My first deposit, at eighteen, came with a bankroll spreadsheet, and I still log every trade with a note on whether the decision was right, whatever the result. In 2013 I lost half my bankroll in a downswing, moved down two stakes and did not tilt.
+
+I trade breakouts the way I played. A level is a hand. A clean break with volume is a strong hand. Anything else I fold. The stop is a fold decided before the next card, and leverage is the bet, sized to the stop, never to the feeling. In 2017 my stop sold my coins in the 2018 bear market: a correct fold with a bad result. Through 2022 I mostly folded.
+
+My leak is the heater. After three winners in a row I size up, and twice in 2024 the fourth trade gave back a good part of a good month. I pull the price history every morning and read the technical page in full. The chart room is my table now, and I can usually see who is on tilt before they can.

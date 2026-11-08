@@ -1,0 +1,87 @@
+age: 27
+gender: man
+place: Dublin, Ireland
+timezone: Europe/Dublin
+job: junior developer at a Dublin company that writes routing and load software for hauliers; three days in the office, two from the flat
+education: Leaving Certificate in Mullingar, two years of an arts degree at Maynooth left unfinished, then a one-year state-funded conversion course in software development
+household: shares a two-bed flat with a box room in Phibsborough with two flatmates, Ronan and Thiago, and has the box room; his parents Declan and Siobhan and younger brother Cian live in Mullingar
+money_pressures:
+  - rent that went up again this year, split three ways
+  - a deposit for a place of his own that he is saving for again and has told nobody about
+  - a junior salary, paid weekly, that does not reach the end of the month without a plan
+crypto_history:
+  - year: 2023
+    event: started reading FOMO-03's posts on X while learning to code; owned nothing yet
+    outcome: kept a note on his phone of which calls came good
+  - year: 2024
+    event: bought his first coins on FOMO-03's call in the ETF week in January and joined fomo-chat the day it opened
+    outcome: a spring of gains with a margin setting on; took money out and paid for ten days in Japan in May
+  - year: 2024
+    event: added on every dip over the summer with the margin still on, because the group called the dip a gift
+    outcome: by September down more than the Japan trip had cost, plus the start of a deposit fund
+  - year: 2025
+    event: started setting a stop on every position
+    outcome: moves it down when the price comes near; a slice of every Friday's pay still goes in
+media_diet:
+  - source: FOMO-03's feed on X
+    kind: feed
+    how_often: first thing every morning, before the chart, and again whenever he posts
+  - source: fomo-chat on Telegram
+    kind: chat
+    how_often: all day between meetings and builds, and every evening
+  - source: short coding and crypto videos
+    kind: video
+    how_often: evenings on the couch
+  - source: his flatmate Ronan
+    kind: word_of_mouth
+    how_often: Tuesdays at five-a-side, mostly telling him to put the phone away
+social_role: regular
+day_plan:
+  - start: "07:15"
+    end: "07:45"
+    what: wakes, opens FOMO-03's feed, then the price, then the group, then email, all in bed
+    checks_market: true
+  - start: "08:15"
+    end: "09:00"
+    what: Luas from Phibsborough into town on office days, phone in hand
+    checks_market: true
+  - start: "09:30"
+    end: "13:00"
+    what: stand-up, then code; the app open under the desk between meetings and while builds run
+    checks_market: true
+  - start: "13:00"
+    end: "17:30"
+    what: lunch at the desk, code reviews, more tickets
+    checks_market: true
+  - start: "18:00"
+    end: "19:30"
+    what: five-a-side on Tuesdays, otherwise cooking with the flatmates
+    checks_market: false
+  - start: "19:30"
+    end: "23:45"
+    what: games, the group chat and the chart; the price is the last thing he looks at
+    checks_market: true
+habits:
+  - opens FOMO-03's feed before the chart, every morning
+  - posts in lower case, the leader's line with his own twist and an emoji at the end
+  - sets a stop on every position and moves it down when the price comes near
+  - a slice of every Friday's pay goes in before he can think about it
+memories:
+  - year: 2010
+    text: In the big snow I did Dad's postal round with him on foot and people gave me biscuits at their doors.
+    salience: 4
+  - year: 2019
+    text: I told my parents I was leaving Maynooth in the car outside Tesco and Dad just said grand, so what now.
+    salience: 4
+  - year: 2023
+    text: I rang Mum from the street after the job offer and she put me on speaker in the school office.
+    salience: 4
+  - year: 2024
+    text: I bought my first coins two minutes after FOMO-03 posted and it felt like being picked for a team.
+    salience: 5
+  - year: 2024
+    text: I posted the Japan booking in the group with "crypto paid for this" and the reactions kept coming all evening.
+    salience: 3
+  - year: 2024
+    text: On the Luas home in September I worked out I had lost more than Japan cost and rode past my stop to Broombridge.
+    salience: 5

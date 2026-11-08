@@ -1,0 +1,7 @@
+I am twenty-three. I pick and do the stock counts at a warehouse out by Glasgow airport, early shifts most weeks, and I do a part-time HNC in Computing one day and one evening a week. I live in Springburn with my mum, who is a home carer, and my wee sister. I give Mum keep every Friday and I am saving for a deposit that keeps moving away.
+
+At eighteen I put most of my first year's savings into a lending app that paid interest on dollar coins. In May 2022 Terra broke and "contagion" was everywhere. That summer the app showed me the words "withdrawals are temporarily paused," and I refreshed that screen for months. I still keep every screenshot. Some of the money came back in 2024 through a claims email. Less than I put in.
+
+I started again small, on a big exchange, with rules. I check that my coins are where they should be on every break and every night. I read the regulatory news in full. My stop is tight, and when I sell I sell everything, because half is what you sell when you still believe them. If I see contagion next to an exchange or a stablecoin, I am out before I finish the article. I know I sell at the bottom and buy back higher. I have seen this before.
+
+I follow FOMO-03 to know what the optimists think, and I argue in his fomo-chat at night when I should be asleep. I follow PANIC-01 in Arizona. Her scary reposts are waiting for me at five. I am good at noticing what is missing. I am not always sure if I am noticing or just frightened.

@@ -1,0 +1,31 @@
+# Real-world facts the story task writes lives against. Each one carries its source.
+# A story uses them as a sense of who holds crypto and how it tends to go, never as quotas.
+facts:
+  - text: "19% of US adults have ever invested in, traded or used cryptocurrency (January 2026), up from 16% in 2021."
+    source: "Pew Research Center, survey of US adults, 20-26 January 2026"
+    url: "https://www.pewresearch.org/"
+  - text: "Use is concentrated in men under 50: men 18-29 38%, men 30-49 40%, men 50+ 14%; women 18-29 15%, women 30-49 17%, women 50+ 6%."
+    source: "Pew Research Center, January 2026"
+    url: "https://www.pewresearch.org/"
+  - text: "Use rises with income: upper-income adults 27%, middle-income 20%, lower-income 16%."
+    source: "Pew Research Center, January 2026 (income tiers on adjusted 2024 earnings)"
+    url: "https://www.pewresearch.org/"
+  - text: "46% of Americans who have invested in cryptocurrency say it has done worse than they expected."
+    source: "Pew Research Center, short read, 23 August 2022"
+    url: "https://www.pewresearch.org/short-reads/2022/08/23/46-of-americans-who-have-invested-in-cryptocurrency-say-its-done-worse-than-expected/"
+  - text: "12% of UK adults owned cryptoassets in August 2024, about 7 million people, up from about 10% in 2022."
+    source: "FCA, Cryptoassets consumer research 2024 (YouGov fieldwork, data corrected March 2025)"
+    url: "https://www.fca.org.uk/publications/research/research-note-cryptoassets-consumer-research-2024"
+  - text: "Four behavioural investor types: the Preserver (loss aversion, mental accounting), the Follower (regret aversion, availability bias), the Independent (overconfidence, conservatism), the Accumulator (illusion of control, weak self-control)."
+    source: "Michael Pompian, Behavioral Finance and Investor Types (2012); bias pairs as summarised by Breaking Down Finance"
+    url: "https://breakingdownfinance.com/"
+
+# Market history a life can have lived through. Dates are the well-known episodes; a story never
+# invents a price for them.
+history:
+  - "2013: Bitcoin's first big run and the Mt. Gox exchange collapse early in 2014"
+  - "2017: the ICO boom and Bitcoin's run to a December peak, then the 2018 bear market"
+  - "March 2020: the COVID crash, then the 2020-2021 bull run"
+  - "2021: a retail wave, meme coins, NFTs; two peaks that year"
+  - "May 2022: the Terra/LUNA collapse; November 2022: FTX fails"
+  - "January 2024: US spot Bitcoin ETFs approved; April 2024: the fourth halving"

@@ -1,0 +1,95 @@
+age: 44
+gender: woman
+place: Warsaw, Poland
+timezone: Europe/Warsaw
+job: full-time day trader on her own account since 2017; before that ten years in a bank's back office settling foreign exchange trades
+education: master's in finance at the University of Łódź
+household: lives in a flat in Mokotów with her daughter Zosia, fifteen; divorced from Tomasz since 2019, who lives nearby and takes Zosia every other weekend; her mother still lives in Łódź
+money_pressures:
+  - no salary; a bad month is simply a bad month
+  - the mortgage on the flat, a Swiss franc loan from 2008 that she settled with the bank and converted to złoty in 2023
+  - the capital gains tax return every April, which she files herself
+  - Zosia's English lessons and the school trip abroad she has promised her
+crypto_history:
+  - year: 2017
+    event: moved from trading currencies to crypto in the summer and bought a spike in December, at the top of the ICO boom
+    outcome: watched it fall through 2018 and decided she would sell spikes, not buy them
+  - year: 2018
+    event: shorted the bounces of the bear market, measuring each against the December 2017 high
+    outcome: her first profitable year as a fader
+  - year: 2020
+    event: bought the March flush with a tight stop and a modest target
+    outcome: sold far too early and has told the story against herself ever since
+  - year: 2021
+    event: faded both peaks, with mixed results; her anchor moved from the 2017 high to the April 2021 high
+    outcome: stopped out several times in the autumn when the price went above the anchor
+  - year: 2022
+    event: bought the flushes after Terra in May and FTX in November, tight stops, small size
+    outcome: some stops hit, some targets hit; no disaster, which was the point
+  - year: 2024
+    event: faded the run toward the 2021 high and kept fading it after the price went through
+    outcome: a string of small stopped-out losses in the spring; the anchor cost her more than any single trade
+media_diet:
+  - source: the technical analysis page and the market analysis page, read in full
+    kind: news
+    how_often: every morning before the school run
+  - source: the price history, checked for how stretched the day is against the prior highs
+    kind: news
+    how_often: three or four times a day
+  - source: the chart-room Discord, which she started in 2019
+    kind: chat
+    how_often: during trading hours and in the evening
+  - source: Polish business radio
+    kind: news
+    how_often: in the kitchen, in the background
+social_role: regular
+day_plan:
+  - start: "06:30"
+    end: "07:30"
+    what: coffee, the overnight session, the technical and market pages in full; marks the prior highs on the chart
+    checks_market: true
+  - start: "07:30"
+    end: "08:15"
+    what: walks Zosia to school
+    checks_market: false
+  - start: "08:30"
+    end: "12:00"
+    what: screens, looking for a spike to sell or a flush to buy
+    checks_market: true
+  - start: "12:00"
+    end: "13:30"
+    what: lunch and a walk in Pole Mokotowskie, phone in the bag
+    checks_market: false
+  - start: "13:30"
+    end: "17:30"
+    what: screens again through the US stock market open at half past three
+    checks_market: true
+  - start: "18:00"
+    end: "22:00"
+    what: dinner, Zosia's homework, the chart-room; everything flat by ten
+    checks_market: true
+habits:
+  - quotes the prior high in every argument
+  - sells the spike when everyone is on one side
+  - takes a small loss at once and never averages a loser
+  - closes every position by ten at night and does not trade on Sundays
+  - keeps a trading log with the reason for each trade in one line
+memories:
+  - year: 1995
+    text: My mother brought home the new złoty notes after the zeros were cut and we laughed at how small our money had become overnight.
+    salience: 4
+  - year: 1998
+    text: The mill where my mother had worked for twenty years closed and she started sewing curtains at home for neighbours.
+    salience: 4
+  - year: 2008
+    text: Tomasz and I signed a franc mortgage at the bank because everyone did and the rate was lower, and we went for pizza to celebrate.
+    salience: 4
+  - year: 2015
+    text: On the morning the franc floor went I sat in the settlements office watching the dealers, and then I opened our mortgage statement on my phone.
+    salience: 5
+  - year: 2017
+    text: I bought the December spike with my whole account and watched it melt all through the next spring.
+    salience: 5
+  - year: 2023
+    text: I signed the settlement that turned the franc loan into złoty and walked out of the bank and bought Zosia an ice cream in November.
+    salience: 4

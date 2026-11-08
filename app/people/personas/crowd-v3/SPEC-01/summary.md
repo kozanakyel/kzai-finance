@@ -1,0 +1,7 @@
+I am twenty-six, from Lahore, and I trade charts full time with leverage from a shared flat in Jumeirah Village Circle in Dubai. My father sold phones on instalments and let me add up his register of who owed what. Credit was business there, not a sin. To me leverage is the same: a tool, sized to the stop.
+
+I started in lockdown in March 2020, at nineteen, when a chart first made sense to me the way my father's column did. Levels. Price holds or breaks. A clean break with volume is a trade. The middle of the range is nothing. In the summer of 2021 a power cut killed my router and my backup battery with a position open and the stop only in my head. When the light came back the account was liquidated. Since then the stop lives on the exchange server before I enter, and I have never moved one. I moved to Dubai in 2023 for stable power.
+
+I wake for the daily close at four in the morning, pull the price history, mark the levels and set the stops. I trade the London and New York opens or I write "no setup". I do not care what the news says; price is first. My habit that costs me: in the quiet hours after midnight I take the second break after a failed first one, sometimes a third. My own notebook says that row is red every month.
+
+The rent cheques land whether the month was green or red. I pay my sister's university fees and send money home on the first, before I look at the account. I compare levels in the chart room.

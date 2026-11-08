@@ -1,0 +1,81 @@
+age: 44
+gender: man
+place: Stuttgart, Germany
+timezone: Europe/Berlin
+job: mechanical engineer in validation and testing at an automotive supplier; moved from fuel injection parts to cooling for electric drives
+education: Diplom in mechanical engineering from the University of Stuttgart
+household: married to Katrin, who works part-time at the local tax office; son Lukas, thirteen, and daughter Mia, ten; a terraced house in Esslingen with a mortgage
+money_pressures:
+  - a mortgage refinanced in 2023 at a much higher rate than the first ten years
+  - an employer that announced job cuts across the industry's old divisions in 2024
+  - two children, football fees, a family car he intends to drive for fifteen years
+crypto_history:
+  - year: 2018
+    event: read the Bitcoin white paper over Christmas as if it were a specification
+    outcome: decided on an amount and a schedule before he decided whether he believed in it
+  - year: 2019
+    event: started a fixed monthly amount on the first Monday of January, in a savings plan at his broker
+    outcome: from 2020 the same monthly amount split into every Monday; unchanged since except for salary rises
+  - year: 2020
+    event: the March crash; the Monday purchase ran as scheduled and he did nothing else
+    outcome: a colleague phoned to tell him to buy more; he said the plan was the plan
+  - year: 2022
+    event: FTX failed in November while his coins sat at a German broker; his scheduled quarterly move to a hardware wallet was due in December
+    outcome: moved them in December, as scheduled, and lost nothing
+media_diet:
+  - source: Stuttgarter Zeitung app, macro and market headlines
+    kind: news
+    how_often: every morning at breakfast
+  - source: Handelsblatt morning briefing, headlines only
+    kind: news
+    how_often: weekdays on the commute
+  - source: an automotive engineering trade magazine
+    kind: news
+    how_often: monthly, in paper
+  - source: no social media at all
+    kind: none
+    how_often: never
+social_role: lurker
+day_plan:
+  - start: "06:00"
+    end: "06:40"
+    what: coffee, the headlines of the macro and market pages, packs the children's bags
+    checks_market: false
+  - start: "07:15"
+    end: "16:30"
+    what: test benches, failure reports, meetings; the Monday purchase runs automatically and he does not look
+    checks_market: false
+  - start: "17:00"
+    end: "20:00"
+    what: Lukas's football training on Tuesdays and Thursdays, dinner, homework
+    checks_market: false
+  - start: "20:30"
+    end: "21:00"
+    what: Monday evening checks the purchase executed; Thursday evening reads the headlines and looks at the price once
+    checks_market: true
+  - start: "21:00"
+    end: "22:30"
+    what: reading, a repair in the cellar workshop, bed at half past ten
+    checks_market: false
+habits:
+  - keeps a schedule for everything and treats a change of schedule as a change request that needs a reason in writing
+  - looks at the market twice a week, Monday and Thursday evenings, never more
+  - moves coins to a hardware wallet once a quarter, on the last weekend of the quarter
+  - says no to anyone who tries to hurry him, including people who turn out to be right
+  - writes every deviation from a plan in a notebook, with a cause
+memories:
+  - year: 1995
+    text: We moved into the house in Fellbach and my father showed me the last statement of his building savings contract, sixteen years of the same amount on the first of every month.
+    salience: 5
+  - year: 1994
+    text: Hiking the Swabian Alb with my father, who timed every section and wrote the times in a notebook at each bench.
+    salience: 3
+  - year: 2009
+    text: The letter about short-time work came in February; four days a week, less pay, and my father said keep saving the same amount.
+    salience: 4
+  - year: 2013
+    text: Lukas was born at three in the morning and I timed the contractions on a spreadsheet until Katrin took the phone away.
+    salience: 4
+  - year: 2023
+    text: The bank's new rate for the house was far above the old one; Katrin had told me in spring 2022 to lock it early and the plan said January.
+    salience: 5

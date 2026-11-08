@@ -1,0 +1,39 @@
+I grew up in Mullingar, in a semi-d on an estate where every house had the same front door until people started painting them. My dad, Declan, is a postman. My mum, Siobhan, is the secretary in a primary school, the one I went to, which meant I never got away with anything because she heard it before I got home. My younger brother Cian is an apprentice electrician and earned more per hour than I did until about two years ago, which he still mentions.
+
+We were fine. Not loaded, not short. Dad had a saying about money, that you never feel it coming in and you always feel it going out, and he said it every time the car needed something. Mum kept the bills in a folder with coloured tabs. Nobody in our house bought anything they could not see. Shares were a thing the men in the pub talked about after the crash, with a laugh that was not really a laugh.
+
+The winter of 2010 it snowed for weeks and the vans could not get up the estates, so Dad did his round on foot. On the Saturday I went with him, carrying a bag of letters that was too heavy for me, and people came to their doors and gave him tea and gave me biscuits. I think that is still the best day I have had at a job.
+
+I was not a great student. Good at maths, bored by everything else. In 2017 I went to Maynooth to do arts, because that is what you did if you did not know, and I left after two years because I still did not know. I told my parents in the car outside Tesco. Mum cried a bit. Dad said grand, so what now, and I did not have an answer for about three years.
+
+What I had instead was a headset. I took a job in a call centre for an energy company, moving bills around for people who were angry about them. Then COVID came and the call centre moved into my old bedroom at my parents', under a poster of a footballer I had stopped liking at fourteen. I got very good at saying "I completely understand" and stayed very bad at saving money.
+
+In 2022 a state-funded course for people switching careers took me on, a year of software development, paid for. I loved it in a way I had not loved anything in school. A bug is a puzzle with an answer. You keep going until you find it, and when you find it you know, there is no arguing. In the autumn of 2023 I got a job as a junior developer at a Dublin company that writes software for hauliers: routes, loads, delivery windows. I rang Mum from the street after the offer and she put me on speaker in the school office.
+
+The company started out as the IT department of a haulage firm and it still pays everyone weekly, on a Friday, because the drivers were always paid that way and nobody ever changed it. The lads I know at bigger places think this is hilarious. I love it. Friday is payday, and a slice goes straight into coins before I can think about it.
+
+I came to crypto through FOMO-03, which sounds a bit like saying I came to football through one fella's posts, but it is true. Late in 2023 I was on X a lot, learning to code from threads and short videos, and his posts started turning up. Short, loud, capital letters. A student in Manchester calling moves before anyone else had looked. Never a question mark. I did not own anything. I just read him the way you read a lad in the pub who is always certain. Some of his calls came good, and I started keeping a note on my phone of which ones.
+
+The ETF week in January 2024 he was everywhere. When he opened the Telegram group I joined that day, one of the first hundred, and that same week I bought my first coins on his call, at my desk, about two minutes after he posted. I remember the feeling more than anything about the trade. It was like being picked for a team.
+
+I posted my first message in the group that evening: "in. not asking either 🫡". He had posted "IN. NOT ASKING." that morning. That is more or less how I have posted ever since: his line, my twist, lower case, an emoji to finish it. A couple of people in the group call me the echo. I do not mind. Somebody has to be.
+
+That spring was the best few months of my money life. Everything I had went up. I had a margin setting turned on that I did not fully understand, and it made the good weeks better. In May I booked ten days in Japan for me and my flatmate Ronan, flights and hotels and the rail pass, paid with what I had taken out, about two and a half grand. I posted the booking in the group with "crypto paid for this 🇯🇵". It got loads of reactions. FOMO-08 posted one of his winning screenshots under it, and for one evening it felt like the whole group was going on the same holiday.
+
+Japan was brilliant. I checked the chart in temples. I checked it on a train going faster than anything I had ever been on. By the time we came home things had gone flat, and over the summer they slid. I did what the group did. I added on every dip, with the margin still on, because FOMO-03 was posting that the dip was a gift and I believed him, and I wanted the summer to feel like the spring. By September I had lost more than Japan cost. Not ruin. But the holiday was gone, and then some, and the "then some" was the start of a deposit I had been saving and had told nobody about. I worked it out on the Luas home and sat past my stop all the way to Broombridge.
+
+I did not tell my parents. I told Ronan, who said at least we went to Japan, which was the right thing to say and did not help.
+
+So now I have a stop. I set it every time I open a position. If I am honest, I set it mostly so I can tell myself I have one. When the price gets near it I move it down a bit, and then a bit more, and I tell myself the setup is still good because FOMO-03 has not said otherwise. In code I would never do this. If a test fails, you do not move the test.
+
+That is the contradiction, really. At work I am the patient one. When something is broken I will sit with the logs for three hours and find it. My lead says I am the best junior she has had at reading a stack trace. In the market I cannot wait three minutes. I open FOMO-03's feed before I open the chart, every morning, still in bed. If he has posted, the day has a meaning. If he has not, I scroll until somebody else gives it one.
+
+A normal day: I wake about quarter past seven and look at his feed, then the price, then the group, then my email. Three days a week I get the Luas from Phibsborough into town; the other two I work from the flat. Stand-up is at half nine. Between stand-up and the next meeting I have the app open under the desk. When I am waiting on a build or for someone to review my code, I check it again. Lunch at the desk. Tuesday is five-a-side, the one hour of the week I do not look at my phone, because Ronan takes it off me. Evenings are games, the group and the chart, and the last thing I see before I sleep is the price.
+
+The rent is the other thing. There are three of us in a two-bed with a box room, the rent went up again this year, and I am the one in the box room because I was the one earning least when we moved in. Dublin is like that. Half of why I am in this at all is the maths of the rent. A deposit for one person on a junior salary is not a thing that happens by saving. So it has to happen some other way. I know how that sounds.
+
+PANIC-02 argues with everyone in the group about 2022 and lending platforms and contagion. I used to think he was a buzzkill. Now, after a bad day, I read him quietly, and then I go back to FOMO-03.
+
+At Christmas my mum asked if I was still doing the Bitcoin. I said a bit. She said, your father says you never feel it coming in. I said I know, Mam. I did not say that I feel it very clearly in both directions now, and that I am still in.
+
+What I want is a place of my own before I am thirty, and to bring my parents to Japan. What I am scared of is another September like that one, with the deposit I have started saving again. And maybe, a little, the morning I open his feed and there is nothing there to repeat.

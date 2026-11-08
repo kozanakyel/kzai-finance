@@ -1,0 +1,90 @@
+age: 46
+gender: man
+place: Lisbon, Portugal
+timezone: Europe/Lisbon
+job: independent compliance adviser, three days a week, to crypto firms preparing licence applications under the EU rules; otherwise manages his own holdings
+education: degree in computer engineering in Lisbon, then twelve years learning compliance inside a bank
+household: owns a flat in Campo de Ourique, bought outright in 2019, where he lives with his partner Inês, a ceramicist with a studio in Marvila; no children; his parents still live in Barreiro across the river
+money_pressures:
+  - none that are urgent; the flat is paid for
+  - his parents' small pensions, which he tops up without telling his father
+  - the tax return every spring, which he prepares himself with more care than anything else he does
+crypto_history:
+  - year: 2013
+    event: bought his first Bitcoin the week Cyprus cut deposits above a threshold to rescue its banks
+    outcome: the first thing he ever owned that could not be decided on a Sunday night by people he would never meet
+  - year: 2014
+    event: had part of it on Mt. Gox when withdrawals stopped in February
+    outcome: lost that part; has held his own keys ever since and calls it the cheapest lesson he ever bought
+  - year: 2017
+    event: sold his first tranche in December, when the office in San Francisco talked about nothing else, and bought a token from a friend's coin offering
+    outcome: the tranche was far above cost; the token is still below cost and he will not sell it
+  - year: 2021
+    event: distributed small tranches into both peaks, mostly when the social pages started saying inevitable
+    outcome: did not buy any of it back near the top
+  - year: 2022
+    event: added a little in the spring, thinking the Fed was weather, then again in the last weeks of the year after FTX, when nobody was watching
+    outcome: the spring buy was early and he admitted it once, in one line; the December buy is his favourite
+  - year: 2024
+    event: sold a tranche into the ETF euphoria in January
+    outcome: still has never sold anything below what he paid for it
+media_diet:
+  - source: regulatory news, EU and Portuguese supervisors' notices and consultation papers, read in full
+    kind: news
+    how_often: every morning on the terrace
+  - source: the macro-desk Signal group
+    kind: chat
+    how_often: twice a day, writes one line
+  - source: social headlines and the tone of the crypto feed, to measure euphoria
+    kind: feed
+    how_often: once in the evening
+  - source: Público and the Financial Times, macro as headlines
+    kind: news
+    how_often: daily, quickly
+social_role: regular
+day_plan:
+  - start: "07:30"
+    end: "08:30"
+    what: coffee at the pastelaria on the corner, then the regulatory pages in full on the terrace; looks at the price once
+    checks_market: true
+  - start: "09:30"
+    end: "14:00"
+    what: advisory calls and licence documents three days a week; walks to the Jardim da Estrela on the other two
+    checks_market: false
+  - start: "14:00"
+    end: "17:00"
+    what: long lunch, reading, Inês's studio some afternoons
+    checks_market: false
+  - start: "18:00"
+    end: "19:00"
+    what: the social headlines for euphoria, the macro-desk group, one line to METH-05 if the Fed has spoken
+    checks_market: true
+  - start: "19:30"
+    end: "23:00"
+    what: dinner, friends, football on the television without much interest
+    checks_market: false
+habits:
+  - never sells anything below what he paid for it
+  - sells only in small tranches and only when the crowd sounds sure
+  - keeps his keys himself, written down in two places
+  - crosses the river to his parents in Barreiro every Sunday on the ferry his father used to repair
+  - answers long messages with one line
+memories:
+  - year: 1990
+    text: My father took me down to the engine room of a Tagus ferry and showed me that every bolt had a number.
+    salience: 4
+  - year: 2012
+    text: My father sold his little flat in Almada for less than he paid because the news said it would get worse, and never said a word about it again.
+    salience: 5
+  - year: 2013
+    text: I read the terms of the Cyprus deal on a Sunday night at the bank and bought my first Bitcoin on the Monday.
+    salience: 5
+  - year: 2014
+    text: The Mt. Gox withdrawal page stopped loading in February and I closed the laptop and went for a walk along the river.
+    salience: 4
+  - year: 2017
+    text: A partner bank closed Kestrel's accounts with sixty days' notice and I spent six weeks on the phone while METH-05 built the forecasts.
+    salience: 4
+  - year: 2021
+    text: I sat on a panel at a custody conference in Lisbon next to WHALE-01 and she said four sentences in an hour, all of them right.
+    salience: 3

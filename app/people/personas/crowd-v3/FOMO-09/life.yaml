@@ -1,0 +1,92 @@
+age: 45
+gender: man
+place: Johannesburg, South Africa
+timezone: Africa/Johannesburg
+job: chartered accountant, financial manager at a packaging manufacturer in Germiston since 2014
+education: accounting degree at Wits, three years of articles at a mid-sized audit firm, qualified as a chartered accountant at twenty-five
+household: married to Nirasha, a hospital pharmacist; two children, Kiran, fourteen, and Anjali, ten; a bonded house in Glenvista; his father Pravin, seventy-six, lives in the family house in Lenasia
+money_pressures:
+  - the bond on the house in Glenvista
+  - two school fee accounts
+  - medical aid that rises every year by more than his salary
+  - the inverter and batteries bought in 2023 for load-shedding
+crypto_history:
+  - year: 2017
+    event: bought on a local exchange in December after a colleague's tip at the year-end function
+    outcome: sold at a loss in the 2018 fall and opened a spreadsheet tab called Suspense
+  - year: 2020
+    event: sold what he had bought back in 2019 during the March crash, the week before the national lockdown
+    outcome: watched the rise through 2020 and 2021 from outside and started a memo column for opportunity costs
+  - year: 2022
+    event: sized up every day of a losing week during the Terra collapse in May, then lost again on the price after FTX failed in November
+    outcome: the worst year on his ledger; he knows the balance to the cent and will not say it
+  - year: 2023
+    event: lost three trades in a row in the dark during a load-shedding night
+    outcome: set a twenty-four-hour cooling-off lock on his exchange account, the only brake he respects
+  - year: 2024
+    event: began following FOMO-03 on X during the ETF run, as a signal of where the crowd will move
+    outcome: trades the momentum after his posts at night; still has not posted anything himself
+media_diet:
+  - source: FOMO-03's feed on X
+    kind: feed
+    how_often: at lunch at his desk and again at night
+  - source: the technical headline on his trading app
+    kind: news
+    how_often: at lunch and every night
+  - source: South African business radio in the car
+    kind: news
+    how_often: on the drive to and from Germiston
+social_role: lurker
+day_plan:
+  - start: "05:30"
+    end: "06:15"
+    what: wakes and checks what happened overnight before anything else
+    checks_market: true
+  - start: "06:30"
+    end: "07:30"
+    what: drives the children to school and goes on to Germiston
+    checks_market: false
+  - start: "07:30"
+    end: "12:30"
+    what: month-end, management accounts, the managing director's questions
+    checks_market: false
+  - start: "12:30"
+    end: "13:15"
+    what: lunch at his desk with FOMO-03's morning posts and the technical headline
+    checks_market: true
+  - start: "13:15"
+    end: "18:00"
+    what: the office until five, then home on the N12
+    checks_market: false
+  - start: "18:00"
+    end: "21:00"
+    what: dinner, homework with the children, a call to his father
+    checks_market: false
+  - start: "21:00"
+    end: "00:30"
+    what: the chart in the American hours, momentum trades, the Suspense tab
+    checks_market: true
+habits:
+  - sizes up after a losing day to clear the open item
+  - logs every trade in a spreadsheet with a Suspense tab and a memo column for opportunity costs
+  - presents the year to his wife every December on one page, like an annual report
+  - reads and never posts
+memories:
+  - year: 1993
+    text: My father sat at the kitchen table until two in the morning over forty cents and I sat with him until we found the transposition.
+    salience: 5
+  - year: 1994
+    text: I stood in the voting queue around the block in Lenasia while my father held his ID book in both hands.
+    salience: 5
+  - year: 2018
+    text: I sold at a loss and opened a tab called Suspense, which was supposed to be temporary.
+    salience: 4
+  - year: 2022
+    text: In the Terra week I lost on Monday, sized up on Tuesday and turned a bad day into the worst month on my ledger.
+    salience: 5
+  - year: 2023
+    text: Three losses in a row by the light of my phone during load-shedding, and at midnight I set the lock.
+    salience: 4
+  - year: 2024
+    text: Nirasha read my one-page year in forty seconds and asked if it was still money we could lose.
+    salience: 3

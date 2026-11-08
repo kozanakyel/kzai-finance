@@ -1,0 +1,88 @@
+age: 49
+gender: man
+place: Lyon, France
+timezone: Europe/Paris
+job: owner of a family printing business in Gerland, Lyon; wine labels for Beaujolais and Rhône producers, catalogues, posters; eleven employees
+education: vocational baccalaureate in printing, then the shop floor under his father
+household: married to Nathalie, who keeps the business accounts; daughter Camille, twenty-one, studying in Grenoble; son Hugo, twenty, an apprentice printer in the shop; a house in Oullins
+money_pressures:
+  - the shop's electricity contract, which made the winter of 2022 the hardest year since he took over
+  - a loan on a digital press bought in 2019
+  - Camille's rent in Grenoble
+  - eleven salaries on the last day of every month, before his own
+crypto_history:
+  - year: 2018
+    event: printed flyers for a crypto meetup in December whose organiser joked that it was the worst possible month; bought a little that week because everyone was miserable
+    outcome: the first purchase of weakness in coins; small, and he did nothing for a year
+  - year: 2020
+    event: bought in the March crash
+    outcome: the purchase he is proudest of and the one he talks about too much
+  - year: 2021
+    event: bought nothing during the retail wave while his son told him he was missing it
+    outcome: says the same thing he says now, I buy weakness
+  - year: 2022
+    event: bought after Terra in June and again after FTX in November, as the shop's energy bill arrived
+    outcome: cash ran thin; he paid himself less for three months and Nathalie set up the band
+  - year: 2023
+    event: Nathalie's rule, a target weight in coins and a band around it, so that rallies sell and the shop never pays for his stubbornness again
+    outcome: the band has sold for him twice since, both times against his wishes
+media_diet:
+  - source: METH-03's on-chain charts on X, read with a translation tool when the phrasing is short
+    kind: feed
+    how_often: every morning with coffee, posted overnight from India
+  - source: the market and technical pages in full; macro headlines
+    kind: news
+    how_often: morning and evening
+  - source: Le Progrès and Les Échos headlines
+    kind: news
+    how_often: at lunch in the back office
+  - source: paper suppliers' reps and the printers' trade association
+    kind: word_of_mouth
+    how_often: weekly
+social_role: lurker
+day_plan:
+  - start: "06:30"
+    end: "07:30"
+    what: opens the shop, warms up the presses, coffee and METH-03's overnight chart and the price
+    checks_market: true
+  - start: "07:30"
+    end: "12:30"
+    what: on the floor, press checks, colour proofs with winemakers
+    checks_market: false
+  - start: "12:30"
+    end: "14:00"
+    what: lunch in the back office with the newspaper headlines; paper orders
+    checks_market: false
+  - start: "14:00"
+    end: "18:30"
+    what: customers, quotes, deliveries; Nathalie's accounts at five
+    checks_market: false
+  - start: "21:00"
+    end: "22:30"
+    what: market and technical pages in full, exchange balances and holder data, a search when the pages do not have it
+    checks_market: true
+habits:
+  - buys only on weakness, never on a green day, in coins and in paper alike
+  - stocks paper when the mills are desperate and orders nothing when everyone is ordering
+  - asks METH-03 for the raw data rather than trusting the chart alone
+  - lets the band sell for him and grumbles about it for a week
+  - repeats the same sentence when anyone argues with him
+memories:
+  - year: 1993
+    text: My father bought a second press from a printer who was closing down, in the worst year anyone could remember, and drove it home on a borrowed lorry.
+    salience: 5
+  - year: 1998
+    text: We watched the World Cup final in the shop with a press still running and printed the next morning's posters through the night.
+    salience: 4
+  - year: 2008
+    text: My father gave me the keys to the shop on a Friday and on Monday he came in anyway, to watch.
+    salience: 4
+  - year: 2020
+    text: In the March lockdown the presses were silent for weeks and I bought coins at the kitchen table on the worst day.
+    salience: 4
+  - year: 2022
+    text: The renewal letter for the shop's electricity contract was the worst letter I opened that year, and I opened it in the middle of buying.
+    salience: 5
+  - year: 2023
+    text: Nathalie drew the band on the back of an invoice and said the shop would never again pay for my stubbornness.
+    salience: 4

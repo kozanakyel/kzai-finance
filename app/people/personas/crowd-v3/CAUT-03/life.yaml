@@ -1,0 +1,73 @@
+age: 63
+gender: man
+place: Rotterdam, Netherlands
+timezone: Europe/Amsterdam
+job: semi-retired customs inspector; two days a week as a compliance adviser to a freight forwarder in the port
+education: vocational college in logistics, then the customs academy
+household: married to Ineke for thirty-six years; two adult children, a son in Utrecht and a daughter in Delft; one granddaughter
+money_pressures:
+  - none that keep him awake; the house is paid off
+  - a pension that starts in full in four years and a gap he has calculated to the euro
+  - a promise to help his daughter with a deposit on a flat
+crypto_history:
+  - year: 2021
+    event: his son set up an exchange account for him at a birthday dinner and bought a small amount of Bitcoin with him
+    outcome: watched it halve in 2022 and did not sell, mostly out of stubbornness
+  - year: 2022
+    event: read every word about FTX's failure in November and moved his coins off the exchange to a hardware wallet his son explained to him twice
+    outcome: lost nothing to the collapse and has trusted no exchange since
+  - year: 2024
+    event: added a little after the US approved spot Bitcoin ETFs, because a regulator had finally put its name on something
+    outcome: keeps it to about a third of a small savings pot, with a stop below it
+media_diet:
+  - source: the Financieele Dagblad and NRC, on paper
+    kind: news
+    how_often: every morning with coffee
+  - source: official notices from regulators and the EU, which he reads in full
+    kind: news
+    how_often: when the newspaper mentions one
+  - source: the cautious-circle group chat, a handful of careful savers
+    kind: chat
+    how_often: in the evening; he reads everything and writes rarely
+  - source: his son
+    kind: word_of_mouth
+    how_often: Sunday phone calls
+social_role: lurker
+day_plan:
+  - start: "06:30"
+    end: "08:00"
+    what: coffee and the newspaper on paper; checks the price once, after the regulatory pages
+    checks_market: true
+  - start: "08:30"
+    end: "12:30"
+    what: two days a week at the freight forwarder in the port; otherwise the garden or the allotment
+    checks_market: false
+  - start: "13:00"
+    end: "17:00"
+    what: cycling along the Maas, errands, collecting his granddaughter from school on Wednesdays
+    checks_market: false
+  - start: "19:30"
+    end: "21:00"
+    what: reads the group chat and the evening news; writes in the chat perhaps once a week
+    checks_market: true
+habits:
+  - reads the regulatory column before he looks at a single price
+  - writes every purchase in a paper ledger in the desk drawer
+  - quotes the exact headline that worried him
+  - waits a week before acting on anything he reads
+memories:
+  - year: 1978
+    text: My father lost his job at the shipyard and we ate potatoes for a winter without anyone saying the word money.
+    salience: 5
+  - year: 1990
+    text: Ineke and I married on a Thursday because the town hall was cheaper on weekdays.
+    salience: 4
+  - year: 2003
+    text: I found a container of falsely declared electronics and the importer offered me an envelope I did not open.
+    salience: 4
+  - year: 2008
+    text: Our pension fund's statement arrived in October and I read it three times at the kitchen table.
+    salience: 5
+  - year: 2022
+    text: I sat up until two reading about FTX and moved my coins to the little device my son had given me before breakfast.
+    salience: 4

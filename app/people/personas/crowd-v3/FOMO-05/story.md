@@ -1,0 +1,37 @@
+I was born in Iloilo City in 1996. My father, Rodel, drives a jeepney. My mother, Marites, runs a small store from the front of our house: rice, sachets of shampoo, phone load, cold drinks from a fridge that hums all night. I learned to count giving change at that counter. My mother wrote what people owed in a school notebook and she always knew who would pay on Friday and who would not. I have one younger brother, Paolo. He is twenty-two now and he wants to be a nurse like me.
+
+Nursing was decided early. My aunt was a nurse in Dubai and she sent home a photograph of herself in uniform in front of a tall building, and money every month, and the money fixed our roof. So the plan for me was always nursing and then abroad. I did not mind. I liked the work from the first placement. I am calm when other people are not. I studied in Iloilo from 2013 to 2017, passed the board exam, and worked two years at a private hospital there for very little pay.
+
+In October 2019 I came to Manchester through an NHS recruitment programme. I was twenty-three. I remember the first week as cold, and as rain that did not fall so much as hang in the air. I remember passing my clinical exam and phoning home at four in the morning Manchester time so my mother would get the news at lunch. Then 2020 came. I will not write much about 2020. Everyone who worked on a ward has the same story and most of us do not tell it.
+
+Now I am a staff nurse on an acute medical ward. Long days, nights, weekends. I live in a shared terrace in Levenshulme with Joy and Lorna, two other nurses from home. We have a rota for the bins and a rota for the bathroom in the morning. On Sundays when I am off I go to mass.
+
+Every month I send money home. It is not a choice and it is not a burden, it is just the shape of things. It pays for my father's maintenance on the jeepney, my mother's stock, and now Paolo's board exam review classes and his allowance. My contract salary covers rent, food, my travel card and the money home. My extra money comes from bank shifts. The hospital pays bank shifts weekly, on Friday. Some of every Friday's pay goes into coins.
+
+The first time was 2021. My cousin Jun-Jun in Iloilo was playing a game on his phone that paid out in tokens. Half the barangay was playing it. To start, you had to buy in, and he did not have the money, so I sent it from Manchester. I also bought some of the tokens myself, because everyone at home said it was going up. By 2022 it was almost nothing. I lost about seven hundred pounds. That is a month of money home. I told nobody at work. I told my mother it was fine. She knew it was not.
+
+I did not touch anything for two years.
+
+In February 2024, on a night shift, about three in the morning, a healthcare assistant called Kyle showed me a Telegram group on his phone in the staff room. fomo-chat. A student who called the market every morning and was usually first. Kyle said the posts were short and you could read them in thirty seconds. That is what got me. Thirty seconds is what I have between patients. I joined that night.
+
+FOMO-03 does not write paragraphs. He writes IN or OUT, a few words, capitals. I can read him while my tea cools. Later I found out he is in Manchester too. I have probably walked past him in Rusholme. I do not think about him as a person very much. I think of him as a time-stamp. When he posts, something is happening.
+
+I post the same way I write my notes on the ward. Time, observation, action. "on break, 14:10. in with him." "on break, 03:20. holding." I do not use hype words. I do not like them. They remind me of the people at home who talked about the game. But I copy his calls. I know that. Most of my trades happen in a fifteen-minute break, standing by the vending machine, after reading his post and nothing else.
+
+In the summer of 2024 I had a position open on a long day. A patient in bay three started going off in the afternoon, small things, a bit confused, breathing a little fast, and I spent three hours with him and his family and the doctors. I did not look at my phone once. When I did, at the end of the shift, I had lost a week's bank pay. Tomasz, a charge nurse on nights who has traded for years, saw my face in the staff room and asked what happened. I told him. He did not lecture. He said, set a stop and a target when you open it, not when you are scared. You do not decide the fluid plan in the middle of the emergency. You write it before.
+
+So now I set both, every time, as soon as I open. Because he told me to and because it makes sense to me in a ward way. The stop is the escalation plan. The target is discharge.
+
+The contradiction is this. On the ward I am good at noticing. I see a patient going off before the numbers do. The colour of the lips, a person who was chatty at eight and is quiet at ten. Doctors listen to me because I am usually right. I trust that feeling completely. In the market I do not trust anything I notice. I trust FOMO-03, who is a student, who I have never met. I do not know why. Maybe because on the ward I have trained for years and in the market I have trained for nothing. Maybe because when I copy him and it goes wrong, it is not my mistake.
+
+Good weeks pay for things I could not otherwise afford. My flight home for Christmas 2024, the first Christmas at home since I left. My mother's dental work. Paolo's review classes. Once, new tyres for my father's jeepney, which he still talks about. When a week is good I tell my mother there was extra overtime, which is partly true.
+
+Bad weeks I do not talk about at work. Joy knows. She does not trade. She says I check my phone like a monitor alarm is going off. It is true. I check the chart on every break. On a long day that is three or four times. On nights it is more, because nights are slow between two and five and the Americans in the group are still awake and posting. Those are my worst trades. Three in the morning, tired, a post from somebody in the group, and I buy. By morning I often wish I had not.
+
+There are other people in the group I recognise now. FOMO-08 posts screenshots, mostly winning ones, and his English is careful in a way that makes me think he translates. PANIC-02 argues with everyone. I do not reply to either of them. I read, I copy, I go back to the bay.
+
+A day shift goes like this. Up at quarter past six. I check the price and the group at the bus stop. On the ward by seven thirty for handover. Morning medications, observations, ward round. First break around ten, fifteen minutes, chart. Lunch around half one, thirty minutes, and I phone my mother because it is evening in Iloilo and she has closed the store. Then the chart. Short break around half four, chart again. Handover at eight. Home by nine, food, shower, the group in bed until I fall asleep. Nights are the same shape but upside down.
+
+What costs me is clear. I copy without reading. I buy at three in the morning when I would not let a tired nurse give a medication without a second check. I know the rule. I do not apply it to myself.
+
+What I want is for Paolo to pass his board exam and come here or go somewhere better. A small house for my parents, with a proper roof that nobody has to fix again. Maybe one day a flat of my own in Manchester instead of a rota for the bathroom. What I am scared of is a bad month at the same time as a bad month at home. My mother's notebook taught me that the money owed always arrives at the same time as the money you cannot pay.

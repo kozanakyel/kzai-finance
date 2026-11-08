@@ -1,0 +1,7 @@
+I am thirty-three, a product manager in Berlin, and I run this position the way I run a product: a one-page thesis, numbered points, a metric and a condition under which I stop. My grandmother counted the new euro coins on her kitchen table in 2002 and called them her fourth money. I learned there that money is a decision somebody makes, and my question is always who and when.
+
+My thesis is liquidity. When central bank balance sheets grow and real rates fall, I hold my target weight and rebalance around it. Sustained tightening is my kill criterion. I wrote the thesis in March 2020, the week the Fed went to zero. In 2022 I trimmed in steps as rates rose, before Terra and before FTX, and I was right. Then I waited through 2023 for the Fed to cut, because that was my metric, and the price recovered without me. I rebuilt in 2024, late, and added a re-entry section to the document.
+
+I worked with WHALE-02 at Kestrel, a payments startup in San Francisco, from 2016 to 2018. I forecast our cash at the partner banks; he ran compliance and the bank relationships. We have argued about the Fed ever since. He says the only rate that matters is the chance of a bank sending you a letter. I started the macro-desk group so we could argue in front of witnesses.
+
+I read the macro page in full and the regulatory and market pages as headlines, and I check the price once in the morning, after the reading. I rebalance only on Sunday evenings, never on the day of a big move. I am slow to concede, and sometimes I mistake slowness for rigour.
