@@ -89,6 +89,12 @@ def build_talk_user_prompt(payload: dict) -> str:
 
 
 REFLECT_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "my_experience", "my_beliefs", "my_journal", "week")
+MONTH_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "month", "my_weeks", "my_experience", "my_journal")
+
+
+def build_month_user_prompt(payload: dict) -> str:
+    """The last day of the month: my weeks as I wrote them, the month's facts and journal."""
+    return json.dumps({block: payload.get(block) for block in MONTH_INPUT_BLOCKS}, ensure_ascii=False)
 
 
 def build_reflect_user_prompt(payload: dict) -> str:
@@ -124,6 +130,8 @@ def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: 
 
 
 __all__ = [
+    "MONTH_INPUT_BLOCKS",
+    "build_month_user_prompt",
     "LAYER_SEPARATOR",
     "REFLECT_INPUT_BLOCKS",
     "TALK_INPUT_BLOCKS",

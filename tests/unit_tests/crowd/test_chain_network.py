@@ -61,3 +61,26 @@ async def test_a_change_is_stored_and_read_back_the_next_day(monkeypatch):
     assert "FOMO-03" not in [f["code"] for f in seen["FOMO-01"][-1]["me"]["follows"]]
     assert all("track" in f for f in seen["FOMO-02"][-1]["me"]["follows"])
     assert seen["FOMO-01"][-1]["my_journal"] == ["2026-10-06: j"], "dated journal lines from my own days (the last 14)"
+
+
+class _MemoryStore(_RelStore):
+    async def append_person_memories(self, memories):
+        self.memories = getattr(self, "memories", []) + list(memories)
+
+    async def fetch_person_memories(self, population_id, symbol, end_date):
+        return [m for m in getattr(self, "memories", []) if m.period_end <= end_date]
+
+
+async def test_the_last_day_of_a_month_writes_each_persons_month(monkeypatch):
+    seen: dict = {}
+    monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(seen))
+    last = date(2026, 10, 31)
+    store = _MemoryStore(last)
+    await chain.run_crowd_day("BTCUSDT", last, store, population_id="crowd-v3", narrate=False)
+    months = [m for m in store.memories if m.kind == "month"]
+    assert months and all(m.period_start == date(2026, 10, 1) and m.period_end == last for m in months)
+    assert {m.persona_code for m in months} == {code for code in seen}, "everyone who decided that day wrote a month"
+    nov = date(2026, 11, 1)
+    store.last = nov
+    await chain.run_crowd_day("BTCUSDT", nov, store, population_id="crowd-v3", narrate=False)
+    assert not [m for m in store.memories if m.kind == "month" and m.period_end == nov], "only the last day writes a month"

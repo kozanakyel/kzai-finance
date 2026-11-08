@@ -216,7 +216,8 @@ class JudgementStack:
         self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
         self.common = load_common()
         self.task = load_task("decide")
-        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect")}
+        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect"),
+                      "month": load_task("month")}
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:

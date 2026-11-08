@@ -6,14 +6,20 @@ from __future__ import annotations
 
 import asyncio
 import random
-from datetime import date
+from datetime import date, timedelta
 
 from app.config.ai_settings import AI_SETTINGS
 from app.config.pricing import estimate_cost_usd
 from app.people.agent import PersonaCallResult
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord
+from app.people.experience import experience_facts
+from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonMemory
+from app.people.month_service import PersonaMonthService
 from app.people.reflect_service import PersonaReflectService
-from app.people.stack import build_reflect_user_prompt, build_talk_user_prompt
+from app.people.stack import (
+    build_month_user_prompt,
+    build_reflect_user_prompt,
+    build_talk_user_prompt,
+)
 from app.people.talk_service import PersonaTalkService
 from app.shared.logger import get_logger
 from app.society.messages import group_members
@@ -170,3 +176,57 @@ async def reflect_round(
     out = [b for beliefs, _ in done for b in beliefs]
     cost = sum(c for _, c in done)
     return out, round(cost, 6)
+
+
+def month_service_factory(persona: Persona, stack) -> PersonaMonthService:
+    """The ``month`` service for one person. Module-level so hermetic tests replace it."""
+    config = AI_SETTINGS.persona_config(persona.model_key)
+    if persona.reasoning_effort:
+        config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
+    return PersonaMonthService(config, stack.system_prompt(persona, task="month"), model_key=persona.model_key)
+
+
+def is_month_end(day: date) -> bool:
+    return (day + timedelta(days=1)).month != day.month
+
+
+async def month_round(
+    population_id: str,
+    day: date,
+    personas: list[Persona],
+    judging: set[str],
+    days_by_code: dict[str, list[PersonaDayRecord]],
+    weeks_by_code: dict[str, list[str]],
+    stack,
+    asset: dict | None = None,
+) -> tuple[list[PersonMemory], float]:
+    """On the last day of a month every judging person who lived some of it writes what they
+    will remember of it, at the same time. Words only. Returns the rows and the cost."""
+    first = day.replace(day=1)
+
+    async def one(p: Persona) -> tuple[PersonMemory | None, float]:
+        code = p.persona_code
+        mine = [d for d in days_by_code.get(code, []) if first <= d.simulation_date <= day]
+        if code not in judging or not mine:
+            return None, 0.0
+        payload = {
+            "me": _me(p, stack),
+            "asset": asset,
+            "month": {"from": first.isoformat(), "to": day.isoformat()},
+            "my_weeks": weeks_by_code.get(code) or None,
+            "my_experience": experience_facts(mine, day + timedelta(days=1)) or None,
+            "my_journal": [f"{d.simulation_date.isoformat()}: {d.decision.journal}" for d in mine if d.decision.journal],
+        }
+        try:
+            service = month_service_factory(p, stack)
+            text = await service.execute(build_month_user_prompt(payload))
+            usage = service.last_usage() if hasattr(service, "last_usage") else {}
+            cost = estimate_cost_usd(getattr(service, "answered_model", "") or p.model_key,
+                                     int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            return PersonMemory(persona_code=code, kind="month", period_start=first, period_end=day, text=text), cost
+        except Exception as exc:  # noqa: BLE001 - a month not written is a gap, never a lost day
+            logger.info({"message": "persona_month_skipped", "persona": code, "error": str(exc)[:160]})
+            return None, 0.0
+
+    done = await asyncio.gather(*(one(p) for p in personas))
+    return [m for m, _ in done if m is not None], round(sum(c for _, c in done), 6)

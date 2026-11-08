@@ -55,10 +55,10 @@ def _snapshot(**over) -> ToolSnapshot:
 
 def test_schemas_follow_the_persons_budget() -> None:
     names = [s["function"]["name"] for s in tool_schemas(Tools(read_section=2), has_feed=False)]
-    assert names == ["read_section", "my_history"]
+    assert names == ["read_section", "my_history", "open_notebook"]
     names = [s["function"]["name"] for s in tool_schemas(_snapshot().tools, has_feed=True)]
-    assert names == ["read_section", "price_history", "my_history", "read_feed", "web_search"]
-    assert tool_schemas(None, True) == []
+    assert names == ["read_section", "price_history", "my_history", "read_feed", "web_search", "open_notebook"]
+    assert [s["function"]["name"] for s in tool_schemas(None, True)] == ["open_notebook"], "everyone has their notebook"
 
 
 async def test_snapshot_tools_read_only_the_snapshot_with_no_daily_budget() -> None:
@@ -115,3 +115,19 @@ async def test_live_search_filters_by_publication_and_replay_never_searches() ->
     assert len(calls) == 3
     kept, dropped = filter_search_results([{"published_date": "2026-10-02"}, {"published_date": "bad"}], DAY)
     assert len(kept) == 1 and dropped == 1
+
+
+
+async def test_the_notebook_opens_my_own_past_days_whole_and_never_today() -> None:
+    from datetime import timedelta
+
+    snap = _snapshot()
+    runner = ToolRunner(snap, "X")
+    first = min(d.simulation_date for d in snap.my_days)
+    out = json.loads(await runner.call("open_notebook", {"from_date": first.isoformat(), "to_date": snap.day.isoformat()}))
+    assert [d["date"] for d in out] == sorted(d.simulation_date.isoformat() for d in snap.my_days if d.simulation_date < snap.day)
+    assert {"journal", "read", "read_note", "action", "usd", "price"} <= set(out[0])
+    assert "YYYY-MM-DD" in await runner.call("open_notebook", {"from_date": "last week", "to_date": "now"})
+    empty = await runner.call("open_notebook", {"from_date": (first - timedelta(days=30)).isoformat(),
+                                                 "to_date": (first - timedelta(days=20)).isoformat()})
+    assert "nothing in my notebook" in empty

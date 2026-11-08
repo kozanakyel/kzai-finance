@@ -46,8 +46,20 @@ class CannedReflect:
         return {"input_tokens": 300, "output_tokens": 60}
 
 
+class CannedMonth:
+    def __init__(self, persona, stack=None) -> None:
+        self.persona = persona
+
+    async def execute(self, prompt: str) -> str:
+        return f"{self.persona.persona_code}: a month."
+
+    def last_usage(self) -> dict:
+        return {"input_tokens": 400, "output_tokens": 80}
+
+
 @pytest.fixture(autouse=True)
 def _hermetic_crowd(monkeypatch):
+    monkeypatch.setattr(rounds, "month_service_factory", CannedMonth)
     monkeypatch.setattr(rounds, "talk_service_factory", CannedTalk)
     monkeypatch.setattr(rounds, "reflect_service_factory", CannedReflect)
     monkeypatch.setattr(chain, "looks_today", lambda *args, **kwargs: True)

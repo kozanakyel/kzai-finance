@@ -58,16 +58,24 @@ SEARCH_MIN_ITEMS = 1
 # and 09-18 in a live check, so a weeks-old page read as today's search.
 WINDOW_ONLY_PROVIDERS: frozenset[str] = frozenset({"perplexity"})
 TAVILY_BASIC_USD = 0.0          # one credit of our free 1,000-a-month plan, which has no overage
-TOOL_NAMES: tuple[str, ...] = ("read_section", "price_history", "my_history", "read_feed", "web_search")
+TOOL_NAMES: tuple[str, ...] = ("read_section", "price_history", "my_history", "read_feed", "web_search", "open_notebook")
+
+NOTEBOOK_SCHEMA = {"type": "function", "function": {
+    "name": "open_notebook",
+    "description": "Open your own notebook for past days: what you wrote, what you read the day as, and what you "
+                   "did with your money, day by day between two dates (YYYY-MM-DD, inclusive).",
+    "parameters": {"type": "object", "properties": {"from_date": {"type": "string"}, "to_date": {"type": "string"}},
+                   "required": ["from_date", "to_date"]}}}
 
 
 ToolCallRecord = PersonaToolCall   # the stored row; run / persona / day are filled in by the chain
 
 
 def tool_schemas(tools: Tools | None, has_feed: bool) -> list[dict]:
-    """OpenAI-style function schemas for the tools this person holds today."""
+    """OpenAI-style function schemas for the tools this person holds today. Everyone can open
+    their own notebook."""
     if tools is None:
-        return []
+        return [NOTEBOOK_SCHEMA]
     schemas = []
     if tools.read_section > 0:
         schemas.append({"type": "function", "function": {
@@ -88,6 +96,7 @@ def tool_schemas(tools: Tools | None, has_feed: bool) -> list[dict]:
         schemas.append({"type": "function", "function": {
             "name": "web_search", "description": "Search the news. Results published before today's close; nothing newer exists for you.",
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}})
+    schemas.append(NOTEBOOK_SCHEMA)
     return schemas
 
 
@@ -266,6 +275,9 @@ class ToolRunner:
                 return self._record(tool, arguments, self._my_history(int(arguments.get("n", 5) or 5)))
             if tool == "read_feed":
                 return self._record(tool, arguments, json.dumps(self.snap.feed or [], ensure_ascii=False))
+            if tool == "open_notebook":
+                return self._record(tool, arguments, self._notebook(str(arguments.get("from_date", "")),
+                                                                    str(arguments.get("to_date", ""))))
             return await self._web_search(str(arguments.get("query", "")), arguments)
         except Exception as exc:  # noqa: BLE001 - a tool failure is a string the model reads
             return self._record(tool, arguments, f"error: {str(exc)[:200]}", ok=False)
@@ -292,6 +304,23 @@ class ToolRunner:
             "rsi_14": round(rsi, 1) if rsi is not None else None,
             "n": len(closes),
         }, ensure_ascii=False)
+
+    def _notebook(self, from_date: str, to_date: str) -> str:
+        """My own days between two dates, whole: journal, read, what I did. Days before today only."""
+        try:
+            start, end = date.fromisoformat(from_date.strip()), date.fromisoformat(to_date.strip())
+        except ValueError:
+            return "give the dates as YYYY-MM-DD"
+        if start > end:
+            start, end = end, start
+        days = [d for d in sorted(self.snap.my_days, key=lambda d: d.simulation_date)
+                if start <= d.simulation_date <= end and d.simulation_date < self.snap.day]
+        out = [{
+            "date": d.simulation_date.isoformat(), "journal": d.decision.journal, "read": d.decision.read,
+            "read_note": d.decision.read_note, "action": d.order.side.value, "usd": round(d.order.usd, 2),
+            "price": round(d.order.price, 2), "source": d.decision.order_source, "asleep": d.decision.asleep,
+        } for d in days]
+        return json.dumps(out or f"nothing in my notebook between {start} and {end}", ensure_ascii=False)
 
     def _my_history(self, n: int) -> str:
         n = max(1, n)

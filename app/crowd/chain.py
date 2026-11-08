@@ -94,7 +94,7 @@ from app.society.network import (
     visible_codes,
 )
 from app.society.patterns import close_move_pct, day_story
-from app.society.rounds import evening_round, reflect_round
+from app.society.rounds import evening_round, is_month_end, month_round, reflect_round
 
 logger = get_logger("app.crowd.chain")
 
@@ -485,6 +485,22 @@ async def run_crowd_day(
         week = week_memory(code, day, [b.text for b in rows], rows[0].note)
         if week is not None:
             new_memories.append(week)
+    # The last day of a month: everyone who lived some of it writes what they will remember.
+    month_cost = 0.0
+    if judging and is_month_end(day):
+        weeks_by_code = {
+            code: [w for w in memory_layers([m for m in memories if m.persona_code == code]
+                                            + [m for m in new_memories if m.persona_code == code])[0]]
+            for code in judging
+        }
+        today_days = {d.persona_code: d for d in day_records}
+        days_by_code = {code: list(my_days.get(code, [])) + ([today_days[code]] if code in today_days else [])
+                        for code in judging}
+        months, month_cost = await month_round(
+            population_id, day, personas, judging, days_by_code, weeks_by_code, stack,
+            asset=market_day.asset.prompt_block(),
+        )
+        new_memories.extend(months)
 
     beliefs = belief_balance([
         (d.decision.read, d.state_after,
@@ -532,7 +548,7 @@ async def run_crowd_day(
             "market_maker": book,
             "forced_flows": matrix,
             "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
-            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost, 6),
+            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost + month_cost, 6),
             "warnings": warnings,
             "payload": {
                 "market": market,
