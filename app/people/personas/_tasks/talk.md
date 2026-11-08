@@ -12,6 +12,6 @@ Return ONE JSON object:
 }
 ```
 
-- `cites` lists what you are going on, if anything.
+- Every number in `text` must be in your input and listed in `cites`.
 - You are talking, not trading: nothing you say moves money, yours or theirs.
 - You may disagree with what you did today. People do.
