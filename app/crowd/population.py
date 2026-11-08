@@ -239,8 +239,9 @@ class JudgementStack:
         history. The type stays in the data, for analysis, and out of the prompt."""
         home = self.homes[persona.persona_code]
         if self.life_written(persona.persona_code):
+            task_text = life_task(self.tasks[task]) if task == "decide" else self.tasks[task]
             return assemble_system_prompt(
-                self.common, "", "", "", beliefs, home.voice, self.tasks[task],
+                self.common, "", "", "", beliefs, home.voice, task_text,
                 life=home.life_summary, memories=home.memories,
             )
         card = self.card_overrides.get(persona.persona_code, home.card)
@@ -248,6 +249,29 @@ class JudgementStack:
             self.common, load_archetype_base(persona.archetype),
             load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.tasks[task],
         )
+
+
+# The journal of a person with a written life is a line in their own notebook, not a report:
+# the type populations ask for a number in it, which turned every line into "BTC is down
+# X% and I ...". Numbers stay allowed and must still come from the input.
+TYPE_JOURNAL = '"journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"'
+LIFE_JOURNAL = (
+    '"journal": "<one or two sentences for your own notebook tonight, written the way your voice says you '
+    'write: what you did and how it sat with you. A number only if it matters to you, and only one from your input>"'
+)
+LIFE_JOURNAL_RULE = (
+    "- `my_journal` holds the last lines you wrote in your notebook. Tonight's line is new: do not reuse\n"
+    "  their openings or their phrases.\n"
+    "- Your life shapes how a day feels to you, but the notebook line is about the money. You do not\n"
+    "  write your private story into it.\n"
+)
+
+
+def life_task(task_text: str) -> str:
+    """The decide task as a person with a written life reads it."""
+    if TYPE_JOURNAL not in task_text:
+        raise ValueError("decide.md no longer holds the journal line life_task replaces")
+    return task_text.replace(TYPE_JOURNAL, LIFE_JOURNAL).rstrip("\n") + "\n" + LIFE_JOURNAL_RULE
 
 
 def load_judgement_stack(population_id: str) -> JudgementStack | None:

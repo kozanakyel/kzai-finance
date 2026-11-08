@@ -76,3 +76,21 @@ def test_memories_rank_by_strength_then_recency():
                      {"year": 2024, "text": "weak", "salience": 2}, {"year": 2015, "text": "middle", "salience": 4}],
     })
     assert prompt_memories(life) == ["2022: new strong", "2010: old strong", "2015: middle"]
+
+
+def test_a_written_life_writes_a_notebook_line_and_sees_two_past_lines():
+    from app.crowd.inputs import LIFE_JOURNAL_LINES, build_judgement_payload
+    from app.crowd.population import LIFE_JOURNAL, TYPE_JOURNAL
+    from app.finance.models import WalletState
+
+    v3 = JudgementStack("crowd-v3").system_prompt(_persona("crowd-v3", "FOMO-08"))
+    assert LIFE_JOURNAL in v3 and TYPE_JOURNAL not in v3 and "do not reuse" in v3
+    assert "My notebook" in v3                          # the voice says how they write for themselves
+    v2 = JudgementStack("crowd-v2").system_prompt(_persona("crowd-v2", "FOMO-08"))
+    assert TYPE_JOURNAL in v2 and LIFE_JOURNAL not in v2
+
+    lines = [f"line {i}" for i in range(5)]
+    state = WalletState(cash_usd=100.0, units=0.0, equity_usd=100.0, journal=lines)
+    persona = _persona("crowd-v3", "FOMO-08")
+    assert build_judgement_payload(persona, state, {}, {}, None)["my_journal"] == lines
+    assert build_judgement_payload(persona, state, {}, {}, None, life_written=True)["my_journal"] == lines[-LIFE_JOURNAL_LINES:]
