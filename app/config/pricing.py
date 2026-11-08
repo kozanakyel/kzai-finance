@@ -13,6 +13,9 @@ MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     # 100K-token prompt; a persona or analyst prompt is far below that.
     "anthropic:claude-haiku-5-5": (0.10, 0.50),
     "anthropic:claude-sonnet-5-5": (2.00, 10.00),
+    # The backup when Claude cannot answer. DeepSeek's first-party rate as most
+    # sources cited it on 2026-11-08; not read off the official page.
+    "deepseek:deepseek-flash": (0.30, 1.20),
 }
 
 

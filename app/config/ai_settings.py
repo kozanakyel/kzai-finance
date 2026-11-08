@@ -214,8 +214,10 @@ def _make_openai():
 
 
 def _make_anthropic():
-    from app.infra.llm.anthropic_service import AnthropicService
-    return AnthropicService()
+    # Every Claude config answers through DeepSeek Flash when Claude cannot (since
+    # 2026-11-08): one more Claude try after a pause, then the backup.
+    from app.infra.llm.fallback_service import ClaudeWithBackup
+    return ClaudeWithBackup()
 
 
 # Instantiate once — import this everywhere

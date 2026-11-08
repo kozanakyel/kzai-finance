@@ -94,6 +94,7 @@ class PersonaDecision(OrderIntent):
     dms: list[DirectMessage] = Field(default_factory=list)
     prompt_version: str = "018"       # "018" checklist · "019" judgement stack
     asleep: bool = False              # did not look today: HOLD, no call, empty input_hash
+    answered_by: str = ""             # "provider:model" when the backup answered, not their own model
 
 
 class PersonaDayRecord(BaseModel):

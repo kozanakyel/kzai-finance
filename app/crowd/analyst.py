@@ -164,8 +164,11 @@ async def narrate_day(
         return CrowdNarrative(is_fallback=True, fallback_reason=str(exc)[:200], model=svc.config.model), 0.0
     getter = getattr(svc.config.service, "get_last_usage", None)
     usage = (getter() if callable(getter) else None) or {}
+    if getattr(svc.config.service, "answered_by_backup", False):
+        # Claude could not write it; the note says which model did.
+        narrative = narrative.model_copy(update={"model": svc.config.service.answered_model.split(":", 1)[1]})
     cost = estimate_cost_usd(
-        f"{provider_of(svc.config.service)}:{svc.config.model}",
+        f"{provider_of(svc.config.service)}:{narrative.model or svc.config.model}",
         int(usage.get("input_tokens") or 0),
         int(usage.get("output_tokens") or 0),
     )

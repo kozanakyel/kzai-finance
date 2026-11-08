@@ -149,6 +149,11 @@ class PersonaAgent:
             )
             return result
 
+    def _backup_answer(self) -> str:
+        """The backup's "provider:model" when it answered the last call, else ""."""
+        llm = getattr(getattr(self._service, "config", None), "service", None)
+        return llm.answered_model if getattr(llm, "answered_by_backup", False) else ""
+
     def _usage(self) -> tuple[int, int]:
         usage = self._service.last_usage()
         return (
@@ -162,16 +167,20 @@ class PersonaAgent:
         started = time.monotonic()
         tokens_in = tokens_out = 0
         n_turns = 1
+        answered_by = ""
         try:
             decision = await self._service.execute(prompt)
+            answered_by = self._backup_answer()
             tokens_in, tokens_out = self._usage()
         except UngroundedAnswer as first:
+            answered_by = self._backup_answer()
             tokens_in, tokens_out = self._usage()
             n_turns = 2
             logger.info({"message": "persona_repair_turn", "persona": self.persona.persona_code,
                          "errors": first.result.errors[:3]})
             try:
                 decision = await self._service.execute(build_repair_prompt(prompt, first.raw, first.result.errors))
+                answered_by = answered_by or self._backup_answer()
                 t_in, t_out = self._usage()
                 tokens_in, tokens_out = tokens_in + t_in, tokens_out + t_out
             except UngroundedAnswer as second:
@@ -197,11 +206,14 @@ class PersonaAgent:
         latency = time.monotonic() - started
         if decision.is_fallback and not decision.fallback_reason.startswith("ungrounded"):
             tokens_in = tokens_out = 0
-        cost = estimate_cost_usd(self.persona.model_key, tokens_in, tokens_out)
+        if answered_by and not decision.is_fallback:
+            decision = decision.model_copy(update={"answered_by": answered_by})
+        cost = estimate_cost_usd(answered_by or self.persona.model_key, tokens_in, tokens_out)
         return PersonaCallResult(decision, input_hash, round(latency, 3), tokens_in, tokens_out, cost, n_turns)
 
     async def aclose(self) -> None:
-        client = getattr(getattr(self._service.config, "service", None), "client", None)
+        llm = getattr(self._service.config, "service", None)
+        client = getattr(llm, "client", None) or llm   # the Claude wrapper closes both its clients
         closer = getattr(client, "close", None) or getattr(client, "aclose", None)
         if callable(closer):
             try:

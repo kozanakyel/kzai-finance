@@ -424,6 +424,9 @@ async def run_crowd_day(
         warnings.append(f"{n_fallback - n_ungrounded} persona call(s) failed and were recorded as HOLD (is_fallback)")
     if n_ungrounded:
         warnings.append(f"{n_ungrounded} judgement answer(s) cited evidence that is not in the input and were recorded as HOLD")
+    by_backup = [code for code, r in results.items() if r.decision.answered_by]
+    if by_backup:
+        warnings.append(f"{len(by_backup)} person(s) answered through the DeepSeek backup, not Claude: {', '.join(sorted(by_backup))}")
     # A decision to trade that the ledger could not fill (below the minimum order, or
     # nothing to spend/sell) is stored as a HOLD order; say so, or the head count hides it.
     n_unfilled = sum(

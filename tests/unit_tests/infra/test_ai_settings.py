@@ -50,6 +50,7 @@ def test_every_daily_llm_call_is_on_claude() -> None:
     after a 10-day replay scored twice. The OpenAI adapter stays in the repo."""
     from app.config.ai_settings import AI_SETTINGS
     from app.infra.llm.anthropic_service import AnthropicService
+    from app.infra.llm.fallback_service import ClaudeWithBackup
 
     expected = {
         "NEWSPAPER_QUERY_CONFIG": ("claude-haiku-5-5", "low"),
@@ -61,7 +62,7 @@ def test_every_daily_llm_call_is_on_claude() -> None:
     }
     for name, (model, effort) in expected.items():
         cfg = getattr(AI_SETTINGS, name)
-        assert isinstance(cfg.service, AnthropicService), name
+        assert isinstance(cfg.service, ClaudeWithBackup) and isinstance(cfg.service.primary, AnthropicService), name
         assert (cfg.model, cfg.reasoning_effort) == (model, effort), name
         assert cfg.max_tokens <= 16_000, f"{name}: above the Anthropic SDK's non-streaming ceiling"
     # Haiku takes only the basic web search tool (the dynamic-filtering version errored).

@@ -38,7 +38,11 @@ def drop_store(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def provider_of(service: Any) -> str:
-    """'OpenAIService' → 'openai'; falls back to the lower-cased class name."""
+    """'OpenAIService' → 'openai'; falls back to the lower-cased class name. A service
+    with a backup says who answered its last call."""
+    current = getattr(service, "current_provider", None)
+    if isinstance(current, str) and current:
+        return current
     name = type(service).__name__.lower()
     for known in ("openai", "perplexity", "xai", "anthropic"):
         if known in name:
@@ -72,6 +76,9 @@ def report_llm_usage(service: Any, model: str) -> None:
     if run is None:
         return
     try:
+        answered = getattr(service, "answered_model", None)
+        if isinstance(answered, str) and answered:
+            model = answered.split(":", 1)[1]
         run.add_metadata({"ls_provider": provider_of(service), "ls_model_name": model})
         usage = _usage_of(service)
         if usage:
