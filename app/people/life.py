@@ -75,6 +75,15 @@ class StoryDraft(BaseModel):
     summary: str = Field(min_length=1)
 
 
+PROMPT_MEMORIES = 3
+
+
+def prompt_memories(life: LifeFacts, n: int = PROMPT_MEMORIES) -> list[str]:
+    """The memories that enter every prompt: the strongest first, the newer first among equals."""
+    ranked = sorted(life.memories, key=lambda m: (-m.salience, -m.year))
+    return [f"{m.year}: {m.text.strip()}" for m in ranked[:n]]
+
+
 def n_words(text: str) -> int:
     return len(text.split())
 
@@ -113,6 +122,7 @@ def check_story(
 
 
 __all__ = [
+    "PROMPT_MEMORIES",
     "SOCIAL_ROLES",
     "STORY_MAX_WORDS",
     "STORY_MIN_WORDS",
@@ -126,4 +136,5 @@ __all__ = [
     "StoryDraft",
     "check_story",
     "n_words",
+    "prompt_memories",
 ]

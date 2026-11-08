@@ -1,4 +1,7 @@
-"""The layered persona prompt stack: shared → archetype → sub-type → card → beliefs → voice.
+"""The layered persona prompt stack: shared → archetype → sub-type → life → card → memories → beliefs → voice.
+
+The life and memories layers exist only for a person whose life is written (``life.yaml``,
+``story.md``, ``summary.md``); everyone else gets the same six layers as before.
 
 Pure string assembly. The texts come from the home folders and are handed in by the
 caller (``app/people/homes.py`` reads the files; this module does no I/O). One system prompt is six layers; the task prompt says which
@@ -45,12 +48,19 @@ def assemble_system_prompt(
     beliefs: list[str] | None = None,
     voice: str | None = None,
     task: str = "",
+    life: str | None = None,
+    memories: list[str] | None = None,
 ) -> str:
-    """Six layers plus the task, shared first, personal last. Empty layers are skipped,
-    never padded: a person without beliefs yet has no beliefs layer."""
+    """The layers plus the task, shared first, personal last. Empty layers are skipped,
+    never padded: a person without beliefs yet has no beliefs layer, and a person whose
+    life is not written has neither a life nor a memories layer."""
     layers = [common.strip(), archetype_base.strip(), subtype.strip()]
+    if life and life.strip():
+        layers.append("# My life\n\n" + life.strip())
     if card.strip():
         layers.append("# My card\n\n" + card.strip())
+    if memories:
+        layers.append("# What stays with me\n\n" + "\n".join(f"- {m.strip()}" for m in memories if m.strip()))
     if beliefs:
         layers.append("# My beliefs (from my last reflection)\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
     if voice and voice.strip():

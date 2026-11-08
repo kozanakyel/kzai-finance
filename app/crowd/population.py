@@ -26,8 +26,10 @@ from app.people.homes import (
     load_common,
     load_task,
     population_dir,
+    read_story_files,
     read_text,
 )
+from app.people.life import LifeFacts, prompt_memories
 from app.people.models import Persona
 from app.people.stack import assemble_system_prompt
 
@@ -76,6 +78,8 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
     if spec.code != code:
         raise ValueError(f"{yaml_path}: code {spec.code!r} does not match folder {code!r}")
     card = read_text(folder / "card.md")
+    story = read_story_files(population_id, code, root)
+    life = LifeFacts.model_validate(yaml.safe_load(story["life.yaml"])) if story else None
     return PersonaHome(
         population_id=population_id,
         home_path=f"{population_id}/{code}",
@@ -83,6 +87,8 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
         card=card,
         voice=read_text(folder / "voice.md"),
         card_hash=card_hash(card) if card else "",
+        life_summary=story["summary.md"].strip() if story else "",
+        memories=prompt_memories(life) if life else [],
     )
 
 
@@ -228,6 +234,7 @@ class JudgementStack:
         return assemble_system_prompt(
             self.common, load_archetype_base(persona.archetype),
             load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.tasks[task],
+            life=home.life_summary, memories=home.memories,
         )
 
 
