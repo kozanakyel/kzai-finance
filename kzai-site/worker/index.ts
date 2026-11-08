@@ -34,6 +34,7 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/record\/BTCUSDT$/,
   /^\/crowd\/people\/BTCUSDT$/,
   /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/story\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
 ]
 

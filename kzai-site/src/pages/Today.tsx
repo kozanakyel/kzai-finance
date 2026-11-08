@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
+import { DayStory } from '../components/sections/DayStory'
 import { Badge } from '../components/ui/Badge'
 import { ApiBoundary, Caption, ErrorNote, Loading } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -697,6 +698,8 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           )}
         </div>
       </Reveal>
+
+      <DayStory date={date} />
 
       {/* flows, herding, book */}
       <Reveal>

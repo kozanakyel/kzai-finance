@@ -417,6 +417,36 @@ export type Beliefs = {
   beliefs: Belief[]
 }
 
+/** One person's pattern on one day, checked in code against the ledger. */
+export type PatternTag = {
+  code: string
+  archetype: string
+  pattern: 'chased_green' | 'dumped_red' | 'round_trip' | 'stopped_out' | 'followed_leader'
+  side: string
+  usd: number
+  price: number
+  leader: string | null
+  bought_price: number | null
+  bought_usd: number | null
+  loss_pct: number | null
+  by: string | null
+}
+
+export type DayStoryOut = {
+  population: string
+  symbol: string
+  date: string
+  story: {
+    date: string
+    move_pct: number | null
+    previous_date: string | null
+    candle_pct: number
+    tags: PatternTag[]
+    counts: Record<string, number>
+    copied: Record<string, string[]>
+  }
+}
+
 export type ToolCalls = {
   population: string
   symbol: string
