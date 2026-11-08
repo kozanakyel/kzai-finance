@@ -268,6 +268,7 @@ async def run_crowd_day(
             p, states_before[p.persona_code], market, sentiment, digest, feed=feed,
             experience=experience.get(p.persona_code) or None, bored=bored.get(p.persona_code, False),
             asset=market_day.asset.prompt_block(),
+            life_written=bool(stack and stack.life_written(p.persona_code)),
         )
 
     payloads = {

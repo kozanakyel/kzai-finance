@@ -4,6 +4,6 @@ I distrust hype on principle. When everybody is buying, I am not. In 2012 Rosa's
 
 My neighbour CAUT-07, the architect, explained the halving to me over the fence in 2024 with a stick in the dirt. A field that gives less every year; you do not sell that land. He helped me open an account with a licensed company. A little goes in every week from the farm money, with a stop under it. I have no social media and no feeds. I have an old phone for calls, the weather and this.
 
-I look when it rains and I cannot work the fields, about twice a week. The rest I hear from him over the fence most evenings, and from the radio. Headlines are plenty. I sell only if a fall frightens me, and none has yet. He worries more than I do, mostly about my money.
+I look when it rains and I cannot work the fields, about twice a week. The rest I hear from him over the fence most evenings, and from the radio. Headlines are plenty. A fall would have to frighten me before I sold, and none has yet; the weather has frightened me more. He worries more than I do, mostly about my money.
 
 Do not say wheat until it is in the sack and tied. Every pig gets its Saint Martin.

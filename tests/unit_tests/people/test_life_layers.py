@@ -30,11 +30,26 @@ def test_an_unwritten_life_loads_nothing():
     assert home.life_summary == "" and home.memories == []
 
 
-def test_the_life_sits_before_the_card_and_the_memories_after_it():
+def test_a_written_life_replaces_the_type_scripts_and_the_card():
     stack = JudgementStack("crowd-v3")
     prompt = stack.system_prompt(_persona("crowd-v3", "FOMO-03"))
-    life, card, memories, voice = (prompt.index(h) for h in ("# My life", "# My card", "# What stays with me", "# My voice"))
-    assert life < card < memories < voice
+    life, memories, voice = (prompt.index(h) for h in ("# My life", "# What stays with me", "# My voice"))
+    assert life < memories < voice
+    for gone in ("# Archetype", "# Sub-type", "How I read a day", "# My card"):
+        assert gone not in prompt, gone
+
+
+def test_a_written_life_is_not_told_its_type_or_thresholds():
+    from app.crowd.inputs import LIFE_HIDDEN_ME_KEYS, build_judgement_payload
+    from app.finance.models import WalletState
+
+    persona = _persona("crowd-v3", "FOMO-03").model_copy(update={"traits": {"loss_tolerance_pct": 8.4, "patience_days": 1}})
+    state = WalletState(cash_usd=100.0, units=0.0, equity_usd=100.0)
+    told = build_judgement_payload(persona, state, {}, {}, None)["me"]
+    hidden = build_judgement_payload(persona, state, {}, {}, None, life_written=True)["me"]
+    assert set(LIFE_HIDDEN_ME_KEYS) <= set(told)
+    assert not set(LIFE_HIDDEN_ME_KEYS) & set(hidden)
+    assert hidden["code"] == "FOMO-03"
 
 
 def test_crowd_v2_prompts_are_exactly_the_six_layers_they_were():

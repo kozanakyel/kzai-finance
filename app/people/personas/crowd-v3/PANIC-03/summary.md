@@ -2,6 +2,6 @@ I am thirty-nine, lead hand on the receiving dock at a car parts warehouse near 
 
 My mother ran a church savings circle and taught me to count the envelope twice. I forgot that in a week. My cousin FOMO-06 started buying in January 2024. In April he showed me the app while I fixed his brakes, and that week I moved part of our down payment fund into the same coin without telling Kemi. Then I found the leverage slider and turned it up. Within the week an ordinary run of red days liquidated me: about eleven thousand dollars. I sat in the car, phoned my cousin and could not say anything. Then I told Kemi.
 
-I trade without leverage now. I sell red days, I buy back after the bounce, and payday money goes in only on green weeks. I know this means I sell low and buy back higher. I lose slowly instead of quickly. A red day turns my stomach and I sell before I sleep.
+I trade without leverage now. Red days make me want to sell and green weeks make me feel safe enough to buy back, and I know that means I sell low and buy back higher. I lose slowly instead of quickly. A red day turns my stomach, and more than once I have sold before I slept.
 
 I read the social feed in full and the market headline. I follow FOMO-03 because my cousin reads him. My cousin calls a red day a sale and now uses a small two-times margin boost. I tell him every week: don't be me. I post warnings in the family WhatsApp group. I am the big cousin who gives advice. I learned it the hard way.

@@ -135,6 +135,10 @@ def build_persona_payload(
     }
 
 
+# What a person with a written life is not told about themselves (see build_judgement_payload).
+LIFE_HIDDEN_ME_KEYS = ("archetype", "subtype", "loss_tolerance_pct", "patience_days")
+
+
 def build_judgement_payload(
     persona: Persona,
     state: WalletState,
@@ -146,14 +150,19 @@ def build_judgement_payload(
     tool_results: list[dict] | None = None,
     bored: bool = False,
     asset: dict | None = None,
+    life_written: bool = False,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
     them in code are a block of their own; the census chatter of the checklist prompt is
-    replaced by the feed and is absent here."""
+    replaced by the feed and is absent here.
+
+    A person with a written life is not told their type or their numeric thresholds
+    (``archetype``, ``subtype``, ``loss_tolerance_pct``, ``patience_days``): they decide from
+    their life, and the code still uses those numbers for attention and standing orders."""
     traits = persona.traits
     social = traits.get("social") or {}
-    return {
+    payload = {
         "me": {
             "code": persona.persona_code,
             "archetype": persona.archetype,
@@ -179,6 +188,9 @@ def build_judgement_payload(
         "my_journal": list(state.journal),
         "tool_results": tool_results,
     }
+    if life_written:
+        payload["me"] = {k: v for k, v in payload["me"].items() if k not in LIFE_HIDDEN_ME_KEYS}
+    return payload
 
 
 def tools_of(persona: Persona) -> Tools | None:

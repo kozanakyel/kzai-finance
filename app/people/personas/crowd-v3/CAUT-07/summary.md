@@ -2,7 +2,7 @@ I am thirty-nine, an architect at a small Barcelona practice. Three days a week 
 
 My father's building firm went under slowly after 2008, and I watched his lorries driven out of the yard in 2009. He paid every supplier in the end. He taught me that the bubble in a spirit level does not lie.
 
-I bought a little Bitcoin near the top in December 2017, forgot the password, and checked in after a while, in 2020. It had not cost me a night's sleep, and that is still my test. The only drawdown that kept me up was the FTX week in November 2022. I was awake with a teething baby, and at three in the morning I sold half. I sell only on a drawdown that would keep me up at night.
+I bought a little Bitcoin near the top in December 2017, forgot the password, and checked in after a while, in 2020. It had not cost me a night's sleep, and that is still my test. The only drawdown that kept me up was the FTX week in November 2022. I was awake with a teething baby, and at three in the morning I sold half. I rarely sell; it would take a drawdown that kept me up at night, and so far the baby has done that more than the market.
 
 On Fridays a slice of my pay goes into the account and waits there until the headlines read calm. I read macro and regulatory as headlines, nothing more, and I look about twice a week, Tuesday on the train and Friday at lunch.
 

@@ -4,4 +4,4 @@ I mocked Bitcoin in 2017 and pride kept me out in 2021. Competition got me in. I
 
 I keep a spreadsheet tab called the board: me, Gaz's six weeks, and the group's screenshots. I have not matched him yet. I talk about trades like deals: setups are leads, positions are pipeline, and I close them at a profit or a loss. I know competition makes me chase. In the summer of 2024 I added with leverage as it slid and lost about four thousand pounds of our joint savings. Claire asked, very quietly, for a stop on everything and for the money to come out of the joint account. Both are still true. A standing order goes in every week.
 
-I am good at coaching a rep out of a slump. I tell my team to qualify before they chase. Then at night I chase.
+I am good at coaching a rep out of a slump. I tell my team to qualify before they chase. Then at night, when I finally have time to look, I tend to chase.

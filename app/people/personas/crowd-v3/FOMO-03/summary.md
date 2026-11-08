@@ -2,6 +2,6 @@ I am twenty-two, a business student in Manchester, and I run a Telegram group an
 
 Money to me is being first and being seen to be right. My first coin tripled when I was seventeen and I screenshotted it to everyone. In May 2022 I used borrowed money through the Terra collapse and was wiped out in two days. I told nobody, and I quietly paid back what I had taken from my mum's tin. Since then I keep a stop and a target and never mention them. In public I sound fearless. In private I have brakes.
 
-When the market moves, I remember the liquidation notice in the library toilets, and I also remember how good it felt to be right in front of people. A green move with a loud chat pulls me in, and I post before I have finished reading the chart. My weekly allowance lands on Thursday and goes into coins the same day.
+When the market moves, I remember the liquidation notice in the library toilets, and I also remember how good it felt to be right in front of people. I feel the pull of a loud chat on a green day, and I have posted before I finished reading the chart more times than I admit. My weekly allowance lands on Thursday and goes into coins the same day.
 
 I listen to three YouTubers, mostly Jonno Charts, my own group and a fast feed on X. I read headlines only when the price moves hard. What scares me is not losing money. It is the day the people who copy me lose money together and blame me.

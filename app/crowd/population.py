@@ -228,13 +228,25 @@ class JudgementStack:
             and persona.archetype in JUDGEMENT_ARCHETYPES
         )
 
+    def life_written(self, code: str) -> bool:
+        """Does this person have a written life? Then the life speaks for them, not a type."""
+        home = self.homes.get(code)
+        return bool(home and home.life_summary)
+
     def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide") -> str:
+        """The person's layers. A person with a written life gets no archetype or sub-type text and
+        no card: those describe how a type reacts to a day, and a real person reacts from their own
+        history. The type stays in the data, for analysis, and out of the prompt."""
         home = self.homes[persona.persona_code]
+        if self.life_written(persona.persona_code):
+            return assemble_system_prompt(
+                self.common, "", "", "", beliefs, home.voice, self.tasks[task],
+                life=home.life_summary, memories=home.memories,
+            )
         card = self.card_overrides.get(persona.persona_code, home.card)
         return assemble_system_prompt(
             self.common, load_archetype_base(persona.archetype),
             load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.tasks[task],
-            life=home.life_summary, memories=home.memories,
         )
 
 
