@@ -37,6 +37,22 @@ class PersonaRelation(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class SocietyMemory(BaseModel):
+    """What the society remembers: a day the crowd will talk about (``event``) or a month.
+    Append-only in ``society_memories``; nothing is deleted."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    symbol: str = ""
+    kind: str
+    period_start: date
+    period_end: date
+    text: str
+    facts: dict = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Attention(BaseModel):
     """Probability this person looks at the market today."""
 
@@ -65,4 +81,4 @@ class PersonaMessage(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "Social"]
+__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "Social", "SocietyMemory"]

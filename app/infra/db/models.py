@@ -386,6 +386,30 @@ class PersonaMessageORM(Base):
     )
 
 
+class SocietyMemoryORM(Base):
+    """Append-only memory of the society: the days it talks about and its months."""
+
+    __tablename__ = "society_memories"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    facts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_society_memories_run", "run_id"),
+        Index("ix_society_memories_period", "population_id", "symbol", "period_end"),
+    )
+
+
 class PersonMemoryORM(Base):
     """Append-only memories a person wrote of their own week or month. Nothing is deleted."""
 

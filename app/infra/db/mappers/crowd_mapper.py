@@ -13,6 +13,7 @@ from app.infra.db.models import (
     PersonaRelationORM,
     PersonaToolCallORM,
     PersonMemoryORM,
+    SocietyMemoryORM,
 )
 from app.people.models import (
     Persona,
@@ -22,7 +23,7 @@ from app.people.models import (
     PersonaToolCall,
     PersonMemory,
 )
-from app.society.models import PersonaMessage, PersonaRelation
+from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
 
@@ -352,6 +353,24 @@ def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
         "id": r.id, "run_id": r.run_id, "population_id": r.population_id, "symbol": r.symbol,
         "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
         "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
+    }
+
+
+# ── society_memories ─────────────────────────────────────
+
+def society_memory_orm_to_domain(row: SocietyMemoryORM) -> SocietyMemory:
+    return SocietyMemory(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol, kind=row.kind,
+        period_start=row.period_start, period_end=row.period_end, text=row.text, facts=row.facts or {},
+        created_at=row.created_at,
+    )
+
+
+def society_memory_domain_to_orm_dict(m: SocietyMemory) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol, "kind": m.kind,
+        "period_start": m.period_start, "period_end": m.period_end, "text": m.text, "facts": m.facts,
+        "created_at": m.created_at,
     }
 
 

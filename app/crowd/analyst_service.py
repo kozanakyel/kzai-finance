@@ -54,6 +54,7 @@ class CrowdAnalystService:
                 crowd_read=str(parsed.get("crowd_read", "") or "").strip(),
                 what_changed=str(parsed.get("what_changed", "") or "").strip(),
                 watch_tomorrow=[str(w).strip() for w in watch if str(w).strip()],
+                crowd_memory=str(parsed.get("crowd_memory", "") or "").strip(),
                 disclaimer=FIXED_DISCLAIMER,
                 model=self.config.model,
             )

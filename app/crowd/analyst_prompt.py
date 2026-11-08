@@ -87,7 +87,9 @@ HARD RULES
 4. Name cohorts by their archetype and people by their code. Quote a journal line only when it carries information. Dollars are attributed to a cohort only from that cohort's buy_usd / sell_usd / net_usd.
 5. British-neutral, measured, specific. No hype, no hedging boilerplate beyond the disclaimer.
 
-Return ONLY a JSON object with keys: market_maker_read, game_theory_read, crowd_read, what_changed, watch_tomorrow, disclaimer."""
+- crowd_memory: when notable_day is true, one or two plain sentences saying what the crowd did today the way people would retell it later, naming who and at what prices from day_story; when notable_day is false, an empty string.
+
+Return ONLY a JSON object with keys: market_maker_read, game_theory_read, crowd_read, what_changed, watch_tomorrow, crowd_memory, disclaimer."""
 
 
 def build_crowd_analyst_prompt(payload: dict) -> str:

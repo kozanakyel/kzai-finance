@@ -28,6 +28,7 @@ from app.crowd.models import CrowdRunRecord
 from app.crowd.population import load_judgement_stack, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
+from app.crowd.society_month import society_month
 from app.crowd.wallets import belief_balance, forced_flows, initial_state
 from app.finance.flows import (
     DEFAULT_IMPACT_COEFFICIENT,
@@ -78,6 +79,7 @@ from app.people.tools import (
 )
 from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
+from app.society.memory import day_event, talk_of_the_town
 from app.society.messages import (
     build_feed,
     group_members,
@@ -85,7 +87,7 @@ from app.society.messages import (
     social_from_traits,
     top_posts,
 )
-from app.society.models import PersonaMessage, PersonaRelation, Social
+from app.society.models import PersonaMessage, PersonaRelation, Social, SocietyMemory
 from app.society.network import (
     accept_changes,
     current_follows,
@@ -305,6 +307,13 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001 - a database without the table still runs
             warnings.append(f"Memories could not be read: {exc!r}")
     layers = {code: memory_layers([m for m in memories if m.persona_code == code]) for code in judging}
+    society: list[SocietyMemory] = []
+    if judging:
+        try:
+            society = await store.fetch_society_memories(population_id, symbol, day - timedelta(days=1))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Society memories could not be read: {exc!r}")
+    town = talk_of_the_town(society, day)
 
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
@@ -316,6 +325,7 @@ async def run_crowd_day(
             follows=follows_view(code, follows_now, my_days, close, day),
             seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
             journal=journals.get(code, []),
+            talk_of_the_town=town,
         )
 
     payloads = {
@@ -605,6 +615,22 @@ async def run_crowd_day(
             }
         )
 
+    # What the society will remember of today, and of the month on its last day.
+    new_society: list[SocietyMemory] = []
+    event = day_event(story, (record.payload.get("narrative") or {}).get("crowd_memory"))
+    if event is not None:
+        new_society.append(event)
+    if judging and is_month_end(day):
+        first = day.replace(day=1)
+        events = [m for m in society if m.kind == "event" and m.period_end >= first] + [e for e in new_society]
+        text, cost = await society_month(events, first, day)
+        if text:
+            new_society.append(SocietyMemory(kind="month", period_start=first, period_end=day, text=text))
+            record = record.model_copy(update={"cost_usd": round(record.cost_usd + cost, 6)})
+    if new_society:
+        record = record.model_copy(update={"payload": {**record.payload, "society_memory": [
+            {"kind": m.kind, "text": m.text} for m in new_society]}})
+
     try:
         await store.append_crowd_run(record, day_records)
     except Exception as exc:  # noqa: BLE001 - the calls are already paid for
@@ -644,6 +670,7 @@ async def run_crowd_day(
         write("relations", [r.model_copy(update=stamp) for r in new_relations], lambda rows: store.append_persona_relations(rows)),
         write("beliefs", [b.model_copy(update=stamp) for b in new_beliefs], lambda rows: store.append_persona_beliefs(rows)),
         write("memories", [m.model_copy(update=stamp) for m in new_memories], lambda rows: store.append_person_memories(rows)),
+        write("society", [m.model_copy(update=stamp) for m in new_society], lambda rows: store.append_society_memories(rows)),
         write_audit(),
     )
 

@@ -17,6 +17,7 @@ from app.infra.services.tracing import provider_of, traceable
 from app.market.assets import get_asset
 from app.people.models import PersonaDayRecord
 from app.shared.logger import get_logger
+from app.society.memory import is_notable
 from app.society.patterns import DayStory, story_facts
 
 logger = get_logger("app.crowd.analyst")
@@ -127,6 +128,9 @@ def build_analyst_payload(
             if previous else None
         ),
         # Patterns checked in code against the ledger (round trips, chased candles, who copied whom).
+        "notable_day": (
+            is_notable(DayStory.model_validate(record.payload["day_story"])) if record.payload.get("day_story") else False
+        ),
         "day_story": (
             story_facts(DayStory.model_validate(record.payload["day_story"]))
             if record.payload.get("day_story") else None

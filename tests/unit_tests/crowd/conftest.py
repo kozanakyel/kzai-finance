@@ -60,6 +60,11 @@ class CannedMonth:
 @pytest.fixture(autouse=True)
 def _hermetic_crowd(monkeypatch):
     monkeypatch.setattr(rounds, "month_service_factory", CannedMonth)
+
+    async def canned_society_month(events, first, last, model=None):
+        return (f"{len(events)} days the crowd talked about." if events else ""), 0.0
+
+    monkeypatch.setattr(chain, "society_month", canned_society_month)
     monkeypatch.setattr(rounds, "talk_service_factory", CannedTalk)
     monkeypatch.setattr(rounds, "reflect_service_factory", CannedReflect)
     monkeypatch.setattr(chain, "looks_today", lambda *args, **kwargs: True)

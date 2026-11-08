@@ -37,6 +37,7 @@ from app.infra.db.models import (
     PriceORM,
     SentimentORM,
     SimulationORM,
+    SocietyMemoryORM,
 )
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
 from app.market.ports import (
@@ -52,7 +53,7 @@ from app.people.models import (
     PersonMemory,
 )
 from app.shared.errors import NotFoundError
-from app.society.models import PersonaMessage, PersonaRelation
+from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
 
 
 class PriceRepository(IPriceRepository):
@@ -677,6 +678,31 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── society_memories ─────────────────────────────
+
+    async def append_society_memories(self, memories: Iterable[SocietyMemory]) -> None:
+        rows = [crowd_mapper.society_memory_domain_to_orm_dict(m) for m in memories]
+        if not rows:
+            return
+        stmt = insert(SocietyMemoryORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[SocietyMemoryORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_society_memories(self, population_id: str, symbol: str, end_date: date) -> list[SocietyMemory]:
+        stmt = (
+            select(SocietyMemoryORM)
+            .where(
+                and_(
+                    SocietyMemoryORM.population_id == population_id,
+                    SocietyMemoryORM.symbol == symbol,
+                    SocietyMemoryORM.period_end <= end_date,
+                )
+            )
+            .order_by(SocietyMemoryORM.period_end.asc(), SocietyMemoryORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.society_memory_orm_to_domain(r) for r in result.scalars().all()]
 
     # ── person_memories ──────────────────────────────
 
