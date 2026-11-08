@@ -23,8 +23,6 @@ from pydantic import BaseModel, Field
 from app.finance.models import OrderSide, StandingOrder
 from app.finance.rules import CONVICTIONS
 from app.people.grounding import (
-    ground_text,
-    input_numbers,
     leaf_numbers,
     number_in_input,
 )
@@ -241,7 +239,6 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     """
     errors: list[str] = []
     notes: list[str] = []
-    numbers = input_numbers(payload)
 
     action = str(parsed.get("action", "HOLD") or "HOLD").strip().upper()
     if action not in OrderSide.__members__:
@@ -258,8 +255,12 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     if action == "HOLD":
         conviction = "light"
 
-    evidence, ev_errors = check_evidence(parsed.get("evidence") or [], payload)
-    errors += ev_errors
+    # What the person says they went on is kept as written and not checked against the input:
+    # people misremember, and hallucination is measured later, in evaluation.
+    evidence = [
+        Evidence(source=str(raw.get("source", "") or ""), quote=raw.get("quote"), value=raw.get("value"))
+        for raw in (parsed.get("evidence") or []) if isinstance(raw, dict)
+    ]
 
     size = 0.0
     if action != "HOLD":
@@ -293,10 +294,10 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         if to not in friends:
             notes.append(f"dm to {to or '?'} dropped: not a friend")
             continue
-        text = ground_text(raw.get("text"), numbers, f"dm to {to}", notes)
+        text = str(raw.get("text") or "").strip()
         if text:
             dms.append(DirectMessage(to=to, text=text))
-    post = ground_text(parsed.get("post"), numbers, "post", notes)
+    post = str(parsed.get("post") or "").strip() or None
 
     def change(key: str) -> FollowChange | None:
         raw = parsed.get(key)
@@ -316,7 +317,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         read_note=read_note,
         conviction=conviction,
         evidence=evidence,
-        grounding_ok=not errors,
+        grounding_ok=None,
         standing_orders=standing,
         post=post,
         dms=dms,

@@ -28,9 +28,8 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
 
 Rules for this task:
 
-- `evidence` has at least one item and every item must be checkable: a quote is in the
-  page or post you name, a value is in the field you name. Evidence that cannot be
-  checked makes the whole answer invalid and you are recorded as HOLD with the reason.
+- `evidence` is what you went on: a quote from the page or post you name, or a value from
+  the field you name.
 - Evidence form, exactly:
   - a number from the input: `{"source": "market.price_change_24h_pct", "value": -0.4}` —
     `source` is `<block>.<field>` (`market.rsi`, `wallet.unrealized_pnl_pct`,
@@ -52,6 +51,6 @@ Rules for this task:
   shows a few people you do not read yet. Change someone only when you have a reason of your
   own, and say it in one sentence. Most days you change no one.
 - `post`, `dms` are optional and are words only. Write them the way your voice file
-  says you write. Any number in them must be in your input.
+  says you write.
 - You may call the tools you hold (see `me.tools`) before you answer, as often as you
   need. A tool result becomes part of your input and may be quoted.

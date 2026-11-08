@@ -7,8 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.config.ai_settings import LLMModelServiceConfig
 from app.infra.services.tracing import report_llm_usage, traceable
-from app.people.grounding import extract_json_object, ground_text, input_numbers
-from app.people.memory import beliefs_grounded
+from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
 
 
@@ -51,18 +50,11 @@ class PersonaReflectService:
             raw = await self.config.service.create_chat_completion(**kwargs)
             report_llm_usage(self.config.service, self.config.model)
             parsed = json.loads(extract_json_object(raw))
-            payload = json.loads(prompt)
-            facts = [str(f) for f in (payload.get("my_experience") or [])]
             beliefs = [str(b) for b in (parsed.get("beliefs") or []) if isinstance(b, (str, int, float))]
             from_facts = [str(f) for f in (parsed.get("from_facts") or [])]
-            pairs = beliefs_grounded(zip(beliefs, from_facts), facts)
-            numbers = input_numbers(payload)
-            notes: list[str] = []
-            kept: list[BeliefDraft] = []
-            for text, fact in pairs:
-                grounded = ground_text(text, numbers, "belief", notes)
-                if grounded:
-                    kept.append(BeliefDraft(text=grounded, from_fact=fact))
+            # Every line is kept as written, with the fact it names if it names one; nothing is checked.
+            kept = [BeliefDraft(text=b.strip(), from_fact=(from_facts[i].strip() if i < len(from_facts) else ""))
+                    for i, b in enumerate(beliefs) if b and b.strip()]
             return ReflectReply(beliefs=kept, note=str(parsed.get("note") or ""))
         except Exception as exc:
             raise ExternalAPIError(f"PersonaReflectService failed: {exc}") from exc

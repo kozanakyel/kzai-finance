@@ -72,7 +72,7 @@ async def test_the_decide_loop_calls_a_tool_then_answers_and_quotes_the_result()
     agent = PersonaAgent(_persona(), service=svc, judgement=True, tool_runner=runner)
     res = await agent.run(PAYLOAD)
     assert not res.decision.is_fallback and res.decision.action == OrderSide.HOLD
-    assert res.decision.evidence[0].source == "tool_results.0" and res.decision.grounding_ok
+    assert res.decision.evidence[0].source == "tool_results[0]", "kept as written"
     assert len(runner.calls) == 1 and runner.calls[0].tool == "read_section"
     assert len(llm.turns) == 2 and llm.turns[1][-1]["role"] == "tool"
     assert res.tokens_in == 1000 and res.tokens_out == 100, "usage summed over the loop"

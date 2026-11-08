@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.config.ai_settings import LLMModelServiceConfig
 from app.infra.services.tracing import report_llm_usage, traceable
-from app.people.grounding import extract_json_object, ground_text, input_numbers
+from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
 
 
@@ -43,10 +43,9 @@ class PersonaTalkService:
             raw = await self.config.service.create_chat_completion(**kwargs)
             report_llm_usage(self.config.service, self.config.model)
             parsed = json.loads(extract_json_object(raw))
-            notes: list[str] = []
-            text = ground_text(str(parsed.get("text", "") or ""), input_numbers(json.loads(prompt)), "group message", notes)
+            text = str(parsed.get("text", "") or "").strip()
             if not text:
-                raise ValueError("; ".join(notes) or "empty message")
+                raise ValueError("empty message")
             cites = parsed.get("cites") or []
             return TalkReply(text=text, cites=[c for c in cites if isinstance(c, dict)])
         except Exception as exc:

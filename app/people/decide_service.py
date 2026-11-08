@@ -136,8 +136,6 @@ class PersonaDecideService:
         except Exception as exc:
             raise ExternalAPIError(f"PersonaDecideService failed: {exc}") from exc
         self.last_notes = list(result.notes)
-        if not result.ok:
-            raise UngroundedAnswer(raw, result)
         return result.decision
 
     def last_usage(self) -> dict:

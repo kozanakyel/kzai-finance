@@ -48,13 +48,11 @@ async def test_talk_prompt_blocks_and_a_grounded_message_goes_through() -> None:
     assert svc.config.service.calls[0]["system_prompt"] == "STACK" and svc.last_usage()["input_tokens"] == 1000
 
 
-async def test_talk_drops_an_invented_number_and_a_dead_model_raises() -> None:
-    with pytest.raises(ExternalAPIError, match="number 70000 is not in the input"):
-        await PersonaTalkService(_cfg(json.dumps({"text": "70000 by Friday."})), "S").execute(build_talk_user_prompt(TALK))
+async def test_talk_keeps_what_was_said_and_a_dead_model_raises() -> None:
+    reply = await PersonaTalkService(_cfg(json.dumps({"text": "70000 by Friday."})), "S").execute(build_talk_user_prompt(TALK))
+    assert reply.text == "70000 by Friday.", "a number nobody gave them is kept: people say such things"
     with pytest.raises(ExternalAPIError, match="boom"):
         await PersonaTalkService(_cfg(RuntimeError("boom")), "S").execute(build_talk_user_prompt(TALK))
-
-
 REFLECT = {
     "me": {"code": "CAUT-04", "archetype": "cautious_investor", "subtype": "regulatory_worrier"},
     "my_experience": ["In the last 30 days I traded 2 times (0 buys, 2 sells) and sat still 18 days.",
@@ -65,21 +63,17 @@ REFLECT = {
 }
 
 
-async def test_reflect_keeps_only_beliefs_written_from_a_fact_and_pairs_them_in_order() -> None:
+async def test_reflect_keeps_every_line_as_written_with_the_fact_it_names() -> None:
     prompt = build_reflect_user_prompt(REFLECT)
     assert list(json.loads(prompt)) == list(REFLECT_INPUT_BLOCKS)
     answer = {
-        "beliefs": ["Both my sells were right; I trim when a filing lands.", "Bitcoin goes to 100000 next year.",
-                    "I traded 2 times and that is enough.", "fourth belief, no fact"],
-        "from_facts": ["2 of my 2 sells were below my sale price 7 days later.", "the vibes",
-                       "In the last 30 days I traded 2 times (0 buys, 2 sells) and sat still 18 days."],
+        "beliefs": ["Both my sells stung less than I feared.", "Bitcoin goes to 100000 next year.", "fourth line, no fact"],
+        "from_facts": ["2 of my 2 sells were below my sale price 7 days later.", "the vibes"],
         "note": "A quiet week; I did little and lost nothing.",
     }
     reply = await PersonaReflectService(_cfg(json.dumps(answer)), "STACK").execute(prompt)
-    assert [b.text for b in reply.beliefs] == ["Both my sells were right; I trim when a filing lands.", "I traded 2 times and that is enough."]
-    assert reply.beliefs[0].from_fact == REFLECT["my_experience"][1] and reply.note.startswith("A quiet week")
-    # An invented number inside an otherwise cited belief is dropped too.
-    bad = {"beliefs": ["I will take 45% off after any 10% rally."], "from_facts": [REFLECT["my_experience"][0]]}
-    assert (await PersonaReflectService(_cfg(json.dumps(bad)), "S").execute(prompt)).beliefs == []
+    assert [b.text for b in reply.beliefs] == answer["beliefs"], "nothing is dropped"
+    assert [b.from_fact for b in reply.beliefs] == [answer["from_facts"][0], "the vibes", ""]
+    assert reply.note.startswith("A quiet week")
     with pytest.raises(ExternalAPIError):
         await PersonaReflectService(_cfg("not json at all {"), "S").execute(prompt)
