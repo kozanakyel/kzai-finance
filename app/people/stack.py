@@ -1,7 +1,7 @@
-"""The layered persona prompt stack: shared → archetype → sub-type → life → card → memories → beliefs → voice.
+"""The layered persona prompt stack: shared → archetype → sub-type → life → facts → card → memories → beliefs → voice.
 
-The life and memories layers exist only for a person whose life is written (``life.yaml``,
-``story.md``, ``summary.md``); everyone else gets the same six layers as before.
+The life, facts and memories layers exist only for a person whose life is written (``story.md``
+in full, ``life.yaml``); everyone else gets the same six layers as before.
 
 Pure string assembly. The texts come from the home folders and are handed in by the
 caller (``app/people/homes.py`` reads the files; this module does no I/O). One system prompt is six layers; the task prompt says which
@@ -50,6 +50,7 @@ def assemble_system_prompt(
     task: str = "",
     life: str | None = None,
     memories: list[str] | None = None,
+    facts: str | None = None,
 ) -> str:
     """The layers plus the task, shared first, personal last. Empty layers are skipped,
     never padded: a person without beliefs yet has no beliefs layer, and a person whose
@@ -57,6 +58,8 @@ def assemble_system_prompt(
     layers = [common.strip(), archetype_base.strip(), subtype.strip()]
     if life and life.strip():
         layers.append("# My life\n\n" + life.strip())
+    if facts and facts.strip():
+        layers.append("# The facts of my life\n\n" + facts.strip())
     if card.strip():
         layers.append("# My card\n\n" + card.strip())
     if memories:

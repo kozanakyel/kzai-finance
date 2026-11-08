@@ -1,12 +1,13 @@
 """A person's life: the facts code can use and the story a reviewer reads. Pure.
 
-Three files sit beside ``persona.yaml`` once a story is written:
+Two files sit beside ``persona.yaml`` once a life is written, and both enter the person's
+prompt every day in full; there is no short version:
 
-* ``life.yaml``   facts code can use: age, work, household, money pressures, the crypto history
-                  with years, what they read and watch, their social role, a day plan, habits and
-                  the few memories that stay with them.
-* ``story.md``    the life in their own words, three to four pages, for a reviewer and for memory.
-* ``summary.md``  the short version that will enter their prompt every day.
+* ``story.md``    the life in their own words: where they come from, what money means to them,
+                  how they have actually traded, year by year, and how they break their own rules.
+* ``life.yaml``   the facts of that life: age, work, household, money pressures, the crypto history
+                  with years, what they read and watch, how they are online, a day plan, habits and
+                  the memories that stay with them.
 
 Nothing here moves money. ``check_story`` is the reviewer's first pass: it returns the problems
 it can see, and an empty list means the draft is ready for a person to read.
@@ -18,8 +19,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-STORY_MIN_WORDS, STORY_MAX_WORDS = 1300, 2600
-SUMMARY_MIN_WORDS, SUMMARY_MAX_WORDS = 150, 320
 FIRST_CRYPTO_YEAR, LAST_YEAR = 2009, 2026
 
 SocialRole = Literal["broadcaster", "coach", "regular", "lurker", "offline"]
@@ -66,22 +65,51 @@ class LifeFacts(BaseModel):
     social_role: SocialRole
     day_plan: list[DaySlot] = Field(min_length=2)
     habits: list[str] = Field(default_factory=list)
-    memories: list[Memory] = Field(min_length=3, max_length=8)
+    memories: list[Memory] = Field(min_length=3)
 
 
 class StoryDraft(BaseModel):
     life: LifeFacts
     story: str = Field(min_length=1)
-    summary: str = Field(min_length=1)
 
 
-PROMPT_MEMORIES = 3
+def prompt_memories(life: LifeFacts, n: int | None = None) -> list[str]:
+    """The memories that enter the prompt, oldest first: all of them unless ``n`` caps them
+    to the strongest (newer first among equals)."""
+    picked = sorted(life.memories, key=lambda m: (-m.salience, -m.year))[:n] if n else list(life.memories)
+    return [f"{m.year}: {m.text.strip()}" for m in sorted(picked, key=lambda m: m.year)]
 
 
-def prompt_memories(life: LifeFacts, n: int = PROMPT_MEMORIES) -> list[str]:
-    """The memories that enter every prompt: the strongest first, the newer first among equals."""
-    ranked = sorted(life.memories, key=lambda m: (-m.salience, -m.year))
-    return [f"{m.year}: {m.text.strip()}" for m in ranked[:n]]
+ROLE_WORDS = {
+    "broadcaster": "I post to a wide audience, and people copy what I post.",
+    "coach": "A few people follow me closely, and I advise them in private.",
+    "regular": "I read my feeds and post now and then.",
+    "lurker": "I read everything and almost never post.",
+    "offline": "I am not on social media; news reaches me late, through people I know.",
+}
+
+
+def life_facts_text(life: LifeFacts) -> str:
+    """Every fact in ``life.yaml`` except the memories, as plain lines for the prompt."""
+    lines = [
+        f"Age {life.age}, {life.gender}. {life.place} ({life.timezone}).",
+        f"Work: {life.job}. Education: {life.education}.",
+        f"Household: {life.household}.",
+    ]
+    if life.money_pressures:
+        lines.append("Money pressures: " + "; ".join(life.money_pressures) + ".")
+    lines.append("My crypto history:")
+    lines += [f"- {e.year}: {e.event.strip()} Outcome: {e.outcome.strip()}"
+              for e in sorted(life.crypto_history, key=lambda e: e.year)]
+    lines.append("What I read, watch and hear:")
+    lines += [f"- {m.source} ({m.kind}, {m.how_often})" for m in life.media_diet]
+    lines.append("Online: " + ROLE_WORDS[life.social_role])
+    lines.append("My day:")
+    lines += [f"- {s.start}-{s.end} {s.what}" + (" (I check the market)" if s.checks_market else "")
+              for s in life.day_plan]
+    if life.habits:
+        lines.append("Habits: " + "; ".join(life.habits) + ".")
+    return "\n".join(lines)
 
 
 def n_words(text: str) -> int:
@@ -98,36 +126,29 @@ def check_story(
     friends: dict[str, str] | None = None,
     population_codes: set[str] | None = None,
 ) -> list[str]:
-    """What a reviewer would bounce before reading: length, a contradicted age, an unknown
-    person, a friend the story forgot. Returns readable problems; empty means ready to read."""
+    """What a reviewer would bounce before reading: an empty story, a contradicted age, an unknown
+    person, a friend the story forgot. No length limit: the story is as long as the life needs. Returns readable problems; empty means ready to read."""
     problems: list[str] = []
-    w, s = n_words(draft.story), n_words(draft.summary)
-    if not STORY_MIN_WORDS <= w <= STORY_MAX_WORDS:
-        problems.append(f"story has {w} words; expected {STORY_MIN_WORDS}-{STORY_MAX_WORDS}")
-    if not SUMMARY_MIN_WORDS <= s <= SUMMARY_MAX_WORDS:
-        problems.append(f"summary has {s} words; expected {SUMMARY_MIN_WORDS}-{SUMMARY_MAX_WORDS}")
+    if not draft.story.strip():
+        problems.append("the story is empty")
     age = re.match(r"\s*(\d{2})\b", backstory or "")
     if age and int(age.group(1)) != draft.life.age:
         problems.append(f"age {draft.life.age} contradicts the backstory's {age.group(1)}")
     if population_codes is not None:
-        unknown = sorted({c for c in CODE.findall(draft.story + " " + draft.summary) if c not in population_codes})
+        unknown = sorted({c for c in CODE.findall(draft.story) if c not in population_codes})
         if unknown:
             problems.append(f"names people who are not in the crowd: {', '.join(unknown)}")
     for friend in sorted(friends or {}):
         if friend not in draft.story:
             problems.append(f"friend {friend} from persona.yaml is missing from the story")
-    if code in CODE.findall(draft.summary):
-        problems.append("the summary names its own code; write it in the first person")
+    if code in CODE.findall(draft.story):
+        problems.append("the story names its own code; write it in the first person")
     return problems
 
 
 __all__ = [
-    "PROMPT_MEMORIES",
+    "ROLE_WORDS",
     "SOCIAL_ROLES",
-    "STORY_MAX_WORDS",
-    "STORY_MIN_WORDS",
-    "SUMMARY_MAX_WORDS",
-    "SUMMARY_MIN_WORDS",
     "CryptoEvent",
     "DaySlot",
     "LifeFacts",
@@ -136,5 +157,6 @@ __all__ = [
     "StoryDraft",
     "check_story",
     "n_words",
+    "life_facts_text",
     "prompt_memories",
 ]

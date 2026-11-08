@@ -23,7 +23,7 @@ CODE = re.compile(r"\b[A-Z]{4,5}-\d{2}\b")
 
 def _draft(pop: str, code: str) -> StoryDraft:
     files = read_story_files(pop, code)
-    return StoryDraft(life=yaml.safe_load(files["life.yaml"]), story=files["story.md"], summary=files["summary.md"])
+    return StoryDraft(life=yaml.safe_load(files["life.yaml"]), story=files["story.md"])
 
 
 def _known(pop: str, code: str) -> set[str]:
@@ -42,7 +42,7 @@ def _known(pop: str, code: str) -> set[str]:
 
 
 def test_some_lives_are_written():
-    assert WRITTEN, "no person on disk has life.yaml, story.md and summary.md yet"
+    assert WRITTEN, "no person on disk has life.yaml and story.md yet"
 
 
 @pytest.mark.parametrize(("pop", "code"), WRITTEN)
@@ -62,7 +62,7 @@ def test_a_written_life_is_ready_for_a_reader(pop, code):
 @pytest.mark.parametrize(("pop", "code"), WRITTEN)
 def test_a_life_names_only_people_it_has_a_tie_to(pop, code):
     files = read_story_files(pop, code)
-    named = set(CODE.findall(files["story.md"] + files["summary.md"]))
+    named = set(CODE.findall(files["story.md"]))
     known = _known(pop, code)
     assert named <= known | {code}, f"names people it has no tie to: {sorted(named - known - {code})}"
 
@@ -76,9 +76,8 @@ def test_the_checker_catches_the_obvious():
         "day_plan": [{"start": "08:00", "end": "09:00", "what": "x"}, {"start": "10:00", "end": "11:00", "what": "y"}],
         "memories": [{"year": 2000, "text": "a", "salience": 1}] * 3,
     }
-    draft = StoryDraft(life=life, story="short story about ZZZZ-01", summary="I am ABCD-01.")
+    draft = StoryDraft(life=life, story="I am ABCD-01, a short story about ZZZZ-01")
     problems = check_story(draft, "ABCD-01", "22, student", friends={"FOMO-01": "friend"}, population_codes={"ABCD-01"})
     text = " ".join(problems)
-    assert "story has" in text and "summary has" in text
     assert "age 40 contradicts" in text
     assert "ZZZZ-01" in text and "FOMO-01" in text and "its own code" in text

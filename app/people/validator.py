@@ -156,7 +156,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
         return kept, errors
     for raw in items[:MAX_EVIDENCE]:
         if not isinstance(raw, dict):
-            errors.append(f"evidence item is not an object: {str(raw)[:60]}")
+            errors.append(f"evidence item is not an object: {str(raw)}")
             continue
         source = _clean_source(str(raw.get("source", "") or ""))
         quote = raw.get("quote")
@@ -178,7 +178,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 errors.append(f"quote names a source that is not in the input: {source}")
                 continue
             if not _quote_in_texts(quote, texts):
-                errors.append(f"quote is not in {source}: {quote[:80]!r}")
+                errors.append(f"quote is not in {source}: {quote!r}")
                 continue
             kept.append(Evidence(source=source, quote=quote))
         elif value is not None:
@@ -192,11 +192,11 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 cited = []
                 leaf_numbers(value, cited)
                 if not cited:
-                    errors.append(f"value for {source} carries no number: {str(value)[:60]!r}")
+                    errors.append(f"value for {source} carries no number: {str(value)!r}")
                     continue
                 missing = [c for c in cited if not number_in_input(c, block_numbers)]
                 if missing:
-                    errors.append(f"value for {source} cites {missing[:3]}, which is not in that block")
+                    errors.append(f"value for {source} cites {missing}, which is not in that block")
                     continue
                 kept.append(Evidence(source=source, value=cited[0] if len(cited) == 1 else str(value)))
                 continue
@@ -207,7 +207,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 leaf_numbers(actual, block_numbers)
                 missing = [c for c in cited if not number_in_input(c, block_numbers)]
                 if not cited or missing:
-                    errors.append(f"value for {source} cites {missing[:3] or value!r}, which is not in that block")
+                    errors.append(f"value for {source} cites {missing or value!r}, which is not in that block")
                     continue
                 kept.append(Evidence(source=source, value=cited[0] if len(cited) == 1 else str(value)))
                 continue
@@ -283,7 +283,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
                 raise ValueError(kind)
             standing.append(StandingOrder(kind=kind, pct=pct, sell_pct=min(100.0, max(1.0, sell_pct))))
         except Exception:  # noqa: BLE001 - a bad standing order is dropped, not fatal
-            notes.append(f"standing order dropped: {str(raw)[:60]}")
+            notes.append(f"standing order dropped: {str(raw)}")
 
     friends = set(((payload.get("me") or {}).get("friends") or {}).keys())
     dms: list[DirectMessage] = []

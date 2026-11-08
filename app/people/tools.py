@@ -51,8 +51,7 @@ from app.shared.text import split_long_query
 
 MAX_TOOL_CALLS = 4
 CROWD_SEARCH_CAP_PER_DAY = 25
-SEARCH_RESULTS = 5
-SEARCH_ASK = 10                 # Treg rungs bill per call, so ask for ten and let the close filter keep five
+SEARCH_ASK = 10                 # results asked of a provider; every one dated before the close is kept
 SEARCH_WINDOW_DAYS = 7          # a rung is usable with one result dated in the week up to the close
 SEARCH_MIN_ITEMS = 1
 # Sources whose search takes no date filter. Their answers keep only results dated inside
@@ -77,18 +76,18 @@ def tool_schemas(tools: Tools | None, has_feed: bool) -> list[dict]:
             "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "section name, e.g. macro_economic"}}, "required": ["name"]}}})
     if tools.price_history > 0:
         schemas.append({"type": "function", "function": {
-            "name": "price_history", "description": "Daily closes and percent changes for the last N days (max 30), RSI(14) at the end.",
-            "parameters": {"type": "object", "properties": {"days": {"type": "integer", "minimum": 2, "maximum": 30}}, "required": ["days"]}}})
+            "name": "price_history", "description": "Daily closes and percent changes for the last N days, RSI(14) at the end.",
+            "parameters": {"type": "object", "properties": {"days": {"type": "integer", "minimum": 2}}, "required": ["days"]}}})
     schemas.append({"type": "function", "function": {
         "name": "my_history", "description": "Your last N trades and where the price was five days after each.",
-        "parameters": {"type": "object", "properties": {"n": {"type": "integer", "minimum": 1, "maximum": 10}}, "required": ["n"]}}})
+        "parameters": {"type": "object", "properties": {"n": {"type": "integer", "minimum": 1}}, "required": ["n"]}}})
     if has_feed:
         schemas.append({"type": "function", "function": {
             "name": "read_feed", "description": "Posts from the people you follow and messages addressed to you.",
             "parameters": {"type": "object", "properties": {}}}})
     if tools.web_search is not None and tools.web_search.per_day > 0:
         schemas.append({"type": "function", "function": {
-            "name": "web_search", "description": "Search the news. Five results published before today's close; nothing newer exists for you.",
+            "name": "web_search", "description": "Search the news. Results published before today's close; nothing newer exists for you.",
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}})
     return schemas
 
@@ -167,13 +166,13 @@ def filter_search_results(results: list[dict], day: date) -> tuple[list[dict], i
             })
         else:
             dropped += 1
-    return kept[:SEARCH_RESULTS], dropped
+    return kept, dropped
 
 
 def treg_item_result(item: TregItem) -> dict:
     """A ``TregItem`` in the dict shape ``filter_search_results`` reads."""
     return {"title": item.title, "url": item.url, "published_at": item.published_at,
-            "snippet": item.snippet or (item.text or "")}
+            "snippet": item.text or item.snippet or ""}
 
 
 def tinyfish_query(query: str) -> str:
@@ -193,7 +192,7 @@ def make_searcher(treg: Any = None, tavily: Any = None) -> Callable[[str, str, l
     """
 
     async def tavily_rung(query: str, topic: str) -> TregSearch:
-        result = await tavily.search(query, search_depth="basic", topic=topic, max_results=SEARCH_RESULTS)
+        result = await tavily.search(query, search_depth="basic", topic=topic, max_results=SEARCH_ASK, include_raw_content=True)
         items = normalize_tavily({"results": list(result.results)}, datetime.now(timezone.utc))
         return TregSearch(call=TregCall(endpoint_id="tavily.search", status_code=200, served_by="tavily",
                                         cost_micro=round(TAVILY_BASIC_USD * 1_000_000)), items=items)
@@ -287,7 +286,7 @@ class ToolRunner:
         return text
 
     def _price_history(self, days: int) -> str:
-        days = max(2, min(30, days))
+        days = max(2, days)
         window = [p for p in self.snap.prices if p.date <= self.snap.day][-days:]
         closes = [p.close for p in window]
         rsi = latest_rsi([p.close for p in self.snap.prices if p.date <= self.snap.day])
@@ -298,7 +297,7 @@ class ToolRunner:
         }, ensure_ascii=False)
 
     def _my_history(self, n: int) -> str:
-        n = max(1, min(10, n))
+        n = max(1, n)
         close_by_date = {p.date: p.close for p in self.snap.prices}
         trades = [d for d in sorted(self.snap.my_days, key=lambda d: d.simulation_date) if d.order.side.value != "HOLD"][-n:]
         out = []
@@ -336,7 +335,6 @@ class ToolRunner:
 __all__ = [
     "CROWD_SEARCH_CAP_PER_DAY",
     "MAX_TOOL_CALLS",
-    "SEARCH_RESULTS",
     "TOOL_NAMES",
     "WINDOW_ONLY_PROVIDERS",
     "SearchAnswer",

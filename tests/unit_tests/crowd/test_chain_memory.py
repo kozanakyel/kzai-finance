@@ -42,7 +42,7 @@ async def test_sunday_writes_beliefs_from_facts_and_monday_reads_them(monkeypatc
     assert sunday.payload["n_beliefs"] == len(beliefs) > 0
     assert all(b.run_id == sunday.run_id and b.simulation_date == SUNDAY and b.population_id == "crowd-v2" for b in beliefs)
     facts_seen = _JudgeAgent.seen["CAUT-04"]["my_experience"]
-    assert facts_seen and facts_seen[0].startswith("In the last 30 days I traded")
+    assert facts_seen and facts_seen[0].startswith("In my ")
     caut = [b for b in beliefs if b.persona_code == "CAUT-04"]
     assert caut and caut[0].from_fact in facts_seen, "a belief cites a fact the person was shown"
     assert sunday.cost_usd > sum(d.cost_usd for _, days in store.runs[-1:] for d in days), "the reflection is paid for and disclosed"

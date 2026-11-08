@@ -499,7 +499,6 @@ class NewspaperAgent:
     # ------------------------------------------------------------------
 
     TREG_MIN_ITEMS = 3          # dated articles inside the window a Treg rung needs
-    TREG_MAX_ITEMS = 10
     WINDOW_DAYS = {"regulatory_political": 7}   # days back from the paper date, inclusive; default 2
 
     Rung = tuple[str, Callable[[], Awaitable[SourceResult]]]
@@ -517,7 +516,7 @@ class NewspaperAgent:
             if self._is_usable(result):
                 if failed:
                     notes = [
-                        f"[{'primary' if i == 0 else 'fallback'} {f.source_name} unusable: {(f.content or '')[:120]}]"
+                        f"[{'primary' if i == 0 else 'fallback'} {f.source_name} unusable: {f.content or ''}]"
                         for i, f in enumerate(failed)
                     ]
                     result.content = "\n".join(notes) + "\n" + (result.content or "")
@@ -558,7 +557,7 @@ class NewspaperAgent:
                 key = item.url.rstrip("/") or item.title
                 if key and key not in seen:
                     seen[key] = item
-        items = sorted(seen.values(), key=lambda i: i.published_at, reverse=True)[: self.TREG_MAX_ITEMS]
+        items = sorted(seen.values(), key=lambda i: i.published_at, reverse=True)
         raw = {
             "n_results": len(items),
             "n_returned": sum(len(f.items) for f in searches),
@@ -633,8 +632,6 @@ class NewspaperAgent:
     # engagement, at most two posts per author (one account held 18 of 50 in the trial).
     X_MIN_FAVES = 100
     X_MIN_POSTS = 3
-    X_MAX_POSTS = 20
-    X_POSTS_PER_AUTHOR = 2
     X_PROVIDERS = ("tikhub", "anyapi")
 
     def _x_query(self, asset: str) -> str:
@@ -679,18 +676,8 @@ class NewspaperAgent:
         )
 
     def _x_posts(self, items: list[TregItem]) -> list[TregItem]:
-        """Most liked first, at most two per author, at most ``X_MAX_POSTS``."""
-        per_author: dict[str, int] = {}
-        kept: list[TregItem] = []
-        for item in sorted(items, key=lambda i: i.metrics.get("likes", 0), reverse=True):
-            author = (item.author or "").lower()
-            if per_author.get(author, 0) >= self.X_POSTS_PER_AUTHOR:
-                continue
-            per_author[author] = per_author.get(author, 0) + 1
-            kept.append(item)
-            if len(kept) >= self.X_MAX_POSTS:
-                break
-        return kept
+        """Every post found, most liked first."""
+        return sorted(items, key=lambda i: i.metrics.get("likes", 0), reverse=True)
 
     @staticmethod
     def _x_page(posts: list[TregItem]) -> str:
@@ -729,7 +716,7 @@ class NewspaperAgent:
         secondary = await self._search_perplexity_social(query, category, asset, report_date)
         if self._is_usable(secondary):
             secondary.content = (
-                f"[primary {tavily.source_name} unusable: {(tavily.content or '')[:120]}]\n"
+                f"[primary {tavily.source_name} unusable: {tavily.content or ''}]\n"
                 + secondary.content
             )
             secondary.rungs_tried = [tavily.source_name or "tavily_social"]

@@ -5,7 +5,7 @@
     ├── _tasks/<task>.md           decide · talk · reflect · onboard
     ├── archetypes/<archetype>/    the archetype texts
     └── <population>/<CODE>/       persona.yaml · card.md · voice.md
-                                   (+ life.yaml · story.md · summary.md once a life is written)
+                                   (+ life.yaml · story.md once a life is written)
 
 This module only reads files: which people exist, their card and voice, the shared rules
 and the task texts. What a ``persona.yaml`` means and how a folder becomes a ``personas``
@@ -49,11 +49,11 @@ def list_codes(population_id: str, root: Path = PERSONAS_ROOT) -> list[str]:
     return sorted(p.name for p in pop.iterdir() if p.is_dir() and (p / "persona.yaml").exists())
 
 
-STORY_FILES = ("life.yaml", "story.md", "summary.md")
+STORY_FILES = ("life.yaml", "story.md")
 
 
 def read_story_files(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> dict[str, str] | None:
-    """A person's written life as raw text, keyed by file name; None until all three exist."""
+    """A person's written life as raw text, keyed by file name; None until both exist."""
     folder = population_dir(population_id, root) / code
     if not all((folder / name).exists() for name in STORY_FILES):
         return None

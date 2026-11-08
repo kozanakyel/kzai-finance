@@ -136,7 +136,6 @@ def build_persona_payload(
 
 
 # What a person with a written life is not told about themselves (see build_judgement_payload).
-LIFE_JOURNAL_LINES = 2
 LIFE_HIDDEN_ME_KEYS = ("archetype", "subtype", "loss_tolerance_pct", "patience_days")
 
 
@@ -190,9 +189,7 @@ def build_judgement_payload(
         "wallet": wallet_block(state),
         "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
         "my_experience": experience,
-        # A written life sees its last two notebook lines, not five: five lines in one
-        # shape taught every new line that shape.
-        "my_journal": list(state.journal)[-LIFE_JOURNAL_LINES:] if life_written else list(state.journal),
+        "my_journal": list(state.journal),
         "tool_results": tool_results,
     }
     if life_written:

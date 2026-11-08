@@ -77,8 +77,9 @@ class PersonaHome(BaseModel):
     card: str = ""
     voice: str = ""
     card_hash: str = ""                 # sha256 of card.md, so a changed card is visible in the table
-    life_summary: str = ""              # summary.md once a life is written; empty until then
-    memories: list[str] = Field(default_factory=list)   # the strongest memories from life.yaml
+    life_story: str = ""                # story.md in full once a life is written; empty until then
+    life_facts: str = ""                # every fact in life.yaml but the memories, as plain lines
+    memories: list[str] = Field(default_factory=list)   # every memory in life.yaml, oldest first
     social_role: str = ""               # broadcaster | coach | regular | lurker | offline, from life.yaml
 
 

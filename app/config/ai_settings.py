@@ -163,7 +163,9 @@ class AISettings(BaseModel):
     # every entry returns correct JSON and the mechanically-correct trigger on real
     # days at these settings; gpt-5 at "minimal" effort does not.
     PERSONA_CALL_MAX_TOKENS: int = 4000
-    PERSONA_CONCURRENCY_LIMIT: int = 10
+    # Every person of a round at once (38 in crowd-v3). A rate limit gets one more Claude try,
+    # then DeepSeek Flash (``ClaudeWithBackup``); there is no reason to queue people.
+    PERSONA_CONCURRENCY_LIMIT: int = 20
 
     def persona_config(self, model_key: str) -> LLMModelServiceConfig:
         provider, model = model_key.split(":", 1)

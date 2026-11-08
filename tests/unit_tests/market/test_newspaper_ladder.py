@@ -186,7 +186,7 @@ class _XTreg(_Treg):
 SOCIAL_HITS = [{"title": f"post {i}", "url": f"https://reddit.com/{i}", "content": ARTICLE} for i in range(3)]
 
 
-async def test_social_keeps_both_pages_and_caps_each_author_at_two_posts():
+async def test_social_keeps_both_pages_and_every_post_of_the_day():
     posts = [_post("tikhub", "whale", 900), _post("tikhub", "whale", 800), _post("tikhub", "whale", 700),
              _post("tikhub", "anon", 50), _post("tikhub", "late", 999, "2026-10-18T01:00:00"),   # next day
              _post("tikhub", "bull", 300)]
@@ -195,8 +195,8 @@ async def test_social_keeps_both_pages_and_caps_each_author_at_two_posts():
         "what are traders saying", "social_pulse", "BTC", "2026-10-17")
     assert [p.source_name for p in pages] == ["tavily_social", "x_tikhub"]
     x = pages[1]
-    assert x.query_category == "social_pulse" and x.raw_data["n_results"] == 4 and x.raw_data["treg_cost_usd"] == 0.001
-    assert x.content.count("@whale") == 2 and "@late" not in x.content                 # cap, then the day window
+    assert x.query_category == "social_pulse" and x.raw_data["n_results"] == 5 and x.raw_data["treg_cost_usd"] == 0.001
+    assert x.content.count("@whale") == 3 and "@late" not in x.content                 # every post; the day window still holds
     assert x.content.index("@whale") < x.content.index("@bull") < x.content.index("@anon")   # most liked first
     assert "line two" in x.content and "\nline two" not in x.content                     # one line per post
     query, since, until, provider, ranking = treg.x_calls[0]

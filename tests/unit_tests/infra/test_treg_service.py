@@ -55,11 +55,11 @@ def test_news_request_widens_the_window_by_a_day_each_side():
     assert params["fetch"] == "{}" and params["domain_type"] == "news"
 
     _, _, _, body = news_request("keenable", "bitcoin", date(2026, 10, 16), date(2026, 10, 16), full_text=False)
-    assert body["published_after"] == "2026-10-15" and body["snippet_max_length"] == 500
+    assert body["published_after"] == "2026-10-15" and body["snippet_max_length"] == 10000
 
     _, endpoint, _, body = news_request("exa", "bitcoin", date(2026, 10, 16), date(2026, 10, 16), max_results=25)
     assert endpoint == "exa.web.search" and body["numResults"] == 10   # beyond 10 costs extra
-    assert body["contents"] == {"highlights": {"maxCharacters": 2000}}
+    assert body["contents"] == {"text": True, "highlights": True}, "the whole article, not a cut highlight"
 
     _, endpoint, _, body = news_request("tavily", "bitcoin", date(2026, 10, 16), date(2026, 10, 16))
     assert endpoint == "tavily.web.search" and body["include_raw_content"] == "markdown"

@@ -79,7 +79,13 @@ from app.society.messages import (
     top_posts,
 )
 from app.society.models import PersonaMessage, PersonaRelation, Social
-from app.society.network import accept_changes, current_follows, follows_view, seen_around, visible_codes
+from app.society.network import (
+    accept_changes,
+    current_follows,
+    follows_view,
+    seen_around,
+    visible_codes,
+)
 from app.society.patterns import close_move_pct, day_story
 from app.society.rounds import evening_round, reflect_round
 
@@ -560,58 +566,40 @@ async def run_crowd_day(
         logger.warning("crowd_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
         return record.model_copy(update={"warnings": warnings + [f"NOT STORED: {exc!r}"]})
 
-    # The tool calls, appended after the run; a failure is a warning.
+    # Everything below is derived from the stored run and independent of each other, so it is
+    # written at the same time. A failure is a warning: the day's numbers are already stored.
+    stamp = {"run_id": record.run_id, "population_id": population_id, "symbol": symbol}
     tool_calls = [
-        c.model_copy(update={"run_id": record.run_id, "population_id": population_id, "persona_code": code,
-                             "symbol": symbol, "simulation_date": day})
+        c.model_copy(update={**stamp, "persona_code": code, "simulation_date": day})
         for code, runner in runners.items() for c in runner.calls
     ]
-    if tool_calls:
-        try:
-            await store.append_persona_tool_calls(tool_calls)
-        except Exception as exc:  # noqa: BLE001 - the run is stored; the calls are telemetry for replays
-            logger.warning("crowd_tool_calls_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
 
-    # The day's words, appended after the run; a failure is a warning.
-    if messages:
+    async def write(name: str, rows: list, append) -> None:
+        if not rows:
+            return
         try:
-            await store.append_persona_messages([
-                m.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
-                for m in messages
-            ])
-        except Exception as exc:  # noqa: BLE001 - words are telemetry for tomorrow's feed
-            logger.warning("crowd_messages_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+            await append(rows)
+        except Exception as exc:  # noqa: BLE001 - the run is stored; these rows are words and telemetry
+            logger.warning("crowd_%s_persist_failed symbol=%s date=%s: %r", name, symbol, day, exc)
 
-    # Who reads whom from tomorrow, appended after the run; a failure is a warning.
-    if new_relations:
+    async def write_audit() -> None:
         try:
-            await store.append_persona_relations([
-                r.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
-                for r in new_relations
-            ])
-        except Exception as exc:  # noqa: BLE001 - the day's numbers are stored; tomorrow reads the seed lists
-            logger.warning("crowd_relations_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+            audit = audit_day(record, personas, day_records, payloads)
+            await store.upsert_crowd_run_audit(audit)
+            logger.info(
+                "crowd_audit_done date=%s rule=%s match=%s/%s can_buy=%d can_sell=%d",
+                day, audit.rule_version, audit.n_match, audit.n_evaluated, audit.n_can_buy, audit.n_can_sell,
+            )
+        except Exception as exc:  # noqa: BLE001 - the run is stored; the audit can be backfilled
+            logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
 
-    # The Sunday beliefs, appended after the run; a failure is a warning.
-    if new_beliefs:
-        try:
-            await store.append_persona_beliefs([
-                b.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
-                for b in new_beliefs
-            ])
-        except Exception as exc:  # noqa: BLE001 - beliefs are words; the day's numbers are stored
-            logger.warning("crowd_beliefs_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
-
-    # Derived, so it is written after the run and never sinks it.
-    try:
-        audit = audit_day(record, personas, day_records, payloads)
-        await store.upsert_crowd_run_audit(audit)
-        logger.info(
-            "crowd_audit_done date=%s rule=%s match=%s/%s can_buy=%d can_sell=%d",
-            day, audit.rule_version, audit.n_match, audit.n_evaluated, audit.n_can_buy, audit.n_can_sell,
-        )
-    except Exception as exc:  # noqa: BLE001 - the run is stored; the audit can be backfilled
-        logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
+    await asyncio.gather(
+        write("tool_calls", tool_calls, lambda rows: store.append_persona_tool_calls(rows)),
+        write("messages", [m.model_copy(update=stamp) for m in messages], lambda rows: store.append_persona_messages(rows)),
+        write("relations", [r.model_copy(update=stamp) for r in new_relations], lambda rows: store.append_persona_relations(rows)),
+        write("beliefs", [b.model_copy(update=stamp) for b in new_beliefs], lambda rows: store.append_persona_beliefs(rows)),
+        write_audit(),
+    )
 
     logger.info(
         "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d asleep=%d "

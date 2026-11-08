@@ -57,24 +57,38 @@ async def _distill(
     sources: list[dict],
     digest_service,
 ) -> dict[str, str | None] | None:
-    """Run the distillation call over the whole sources; if that fails, once more over a
-    shorter input, because a shorter digest beats a day where nobody reads a paper.
-    Returns the digest dict, or None when both fail."""
-    from app.market.newspaper.newspaper_digest_prompt import (
-        MAX_DIGEST_INPUT_CHARS,
-        RETRY_DIGEST_INPUT_CHARS,
-        build_newspaper_digest_prompt,
-    )
+    """Distil every source, nothing cut. One call over all sources; if it fails (most often
+    because the day's sources are more than one call takes), the sources are split into parts
+    that each fit a call, the parts are distilled at the same time and each theme's lines are
+    joined. Returns the digest dict, or None when nothing could be distilled."""
+    import asyncio
 
-    for budget in (MAX_DIGEST_INPUT_CHARS, RETRY_DIGEST_INPUT_CHARS):
+    from app.market.newspaper.newspaper_digest_prompt import build_newspaper_digest_prompt, split_sources
+
+    try:
+        digest = await digest_service.execute(build_newspaper_digest_prompt(asset, report_date.isoformat(), sources))
+        return digest.model_dump()
+    except Exception as exc:
+        logger.warning("newspaper_distillation_failed asset=%s date=%s whole: %r", asset, report_date, exc)
+
+    batches = split_sources(sources)
+
+    async def one(batch: list[dict]) -> dict | None:
         try:
-            prompt = build_newspaper_digest_prompt(asset, report_date.isoformat(), sources, budget)
-            digest = await digest_service.execute(prompt)
-            return digest.model_dump()
+            part = await digest_service.execute(build_newspaper_digest_prompt(asset, report_date.isoformat(), batch))
+            return part.model_dump()
         except Exception as exc:
-            logger.warning("newspaper_distillation_failed asset=%s date=%s budget=%d: %r",
-                           asset, report_date, budget, exc)
-    return None
+            logger.warning("newspaper_distillation_failed asset=%s date=%s part: %r", asset, report_date, exc)
+            return None
+
+    parts = [p for p in await asyncio.gather(*(one(b) for b in batches)) if p]
+    if not parts:
+        return None
+    merged: dict = {}
+    for theme in parts[0]:
+        lines = [p[theme] for p in parts if p.get(theme)]
+        merged[theme] = "; ".join(lines) if lines else None
+    return merged
 
 
 def _empty_digest() -> dict[str, None]:

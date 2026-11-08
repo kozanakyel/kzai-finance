@@ -4,6 +4,7 @@ Words only. They produce ``persona_messages`` and ``persona_beliefs`` rows, neve
 """
 from __future__ import annotations
 
+import asyncio
 import random
 from datetime import date
 
@@ -64,8 +65,11 @@ async def evening_round(
     by_code = {p.persona_code: p for p in personas}
     groups = group_members({c: socials.get(c) for c in judging})
     todays_posts = [m for m in messages if m.kind == "post"]
-    cost = 0.0
-    for group, members in groups.items():
+
+    async def one_group(group: str, members: list[str]) -> tuple[list[PersonaMessage], float]:
+        """One group's evening: its speakers in turn, each reading what the one before wrote."""
+        said: list[PersonaMessage] = []
+        cost = 0.0
         awake = [c for c in members if c in results and c not in asleep and not results[c].decision.is_fallback]
         rng = random.Random(f"{seed_namespace(population_id)}:{day.isoformat()}:{group}")
         speakers = sorted(rng.sample(awake, min(EVENING_SPEAKERS_PER_GROUP, len(awake))))
@@ -88,11 +92,20 @@ async def evening_round(
                 reply = await service.execute(build_talk_user_prompt(payload))
                 usage = service.last_usage() if hasattr(service, "last_usage") else {}
                 cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
-                messages.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
-                                               recipient=group, text=reply.text))
+                said.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
+                                           recipient=group, text=reply.text))
                 thread.append({"from": code, "text": reply.text, "when": "tonight"})
             except Exception as exc:  # noqa: BLE001 - a silent member is not a lost day
                 logger.info({"message": "persona_talk_skipped", "persona": code, "group": group, "error": str(exc)[:160]})
+        return said, cost
+
+    # The groups talk at the same time; inside a group the speakers take turns. Messages are
+    # appended in group order, so the stored day does not depend on which group finished first.
+    done = await asyncio.gather(*(one_group(group, members) for group, members in groups.items()))
+    cost = 0.0
+    for said, group_cost in done:
+        messages.extend(said)
+        cost += group_cost
     return round(cost, 6)
 
 
@@ -122,15 +135,14 @@ async def reflect_round(
     week. A belief not written from one of their facts is dropped by the service; an
     empty or failed reflection keeps last week's rows. Returns the rows and the cost."""
     after = {d.persona_code: d for d in day_records}
-    out: list[PersonaBelief] = []
-    cost = 0.0
-    for p in personas:
+
+    async def one(p: Persona) -> tuple[list[PersonaBelief], float]:
         code = p.persona_code
         facts = experience.get(code) or []
         if code not in judging or code in asleep or not facts:
-            continue
+            return [], 0.0
         if code in results and results[code].decision.is_fallback:
-            continue
+            return [], 0.0
         payload = {
             "me": _me(p, stack),
             "asset": asset,
@@ -144,10 +156,15 @@ async def reflect_round(
             service = reflect_service_factory(p, stack)
             reply = await service.execute(build_reflect_user_prompt(payload))
             usage = service.last_usage() if hasattr(service, "last_usage") else {}
-            cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
-            for b in reply.beliefs:
-                out.append(PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
-                                         note=reply.note or None))
+            cost = estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            return [PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
+                                  note=reply.note or None) for b in reply.beliefs], cost
         except Exception as exc:  # noqa: BLE001 - last week's beliefs stand
             logger.info({"message": "persona_reflect_skipped", "persona": code, "error": str(exc)[:160]})
+            return [], 0.0
+
+    # Everyone reflects on their own week at the same time; rows keep the roster order.
+    done = await asyncio.gather(*(one(p) for p in personas))
+    out = [b for beliefs, _ in done for b in beliefs]
+    cost = sum(c for _, c in done)
     return out, round(cost, 6)

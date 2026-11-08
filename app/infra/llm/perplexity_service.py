@@ -25,9 +25,9 @@ class PerplexityAgentResult:
         self.model = model
         self.cost_usd = cost_usd
 
-    def sources_block(self, limit: int = 12) -> str:
+    def sources_block(self, limit: int | None = None) -> str:
         lines = []
-        for r in self.results[:limit]:
+        for r in (self.results[:limit] if limit else self.results):
             title = r.get("title") or ""
             url = r.get("url") or ""
             date = r.get("date") or ""

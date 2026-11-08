@@ -386,7 +386,7 @@ def news_request(
     if provider == "keenable":
         return "POST", endpoint, None, {
             "query": query, "mode": "realtime", "published_after": lo, "published_before": hi,
-            "max_results": max_results, "snippet_max_length": 10000 if full_text else 500,
+            "max_results": max_results, "snippet_max_length": 10000,
         }
     if provider == "exa":
         body: dict[str, Any] = {
@@ -394,7 +394,7 @@ def news_request(
             "startPublishedDate": f"{lo}T00:00:00Z", "endPublishedDate": f"{hi}T00:00:00Z",
         }
         if full_text:
-            body["contents"] = {"highlights": {"maxCharacters": 2000}}
+            body["contents"] = {"text": True, "highlights": True}
         return "POST", endpoint, None, body
     if provider == "tavily":
         body = {"query": query, "topic": "news", "search_depth": "advanced", "max_results": max_results,

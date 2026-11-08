@@ -14,7 +14,7 @@ from app.infra.prices.yfinance_provider import YFinanceDataProvider
 from app.infra.services.coingecko_service import search_coin
 from app.market.newspaper.newspaper_digest_prompt import (
     build_newspaper_digest_prompt,
-    fit_sources,
+    split_sources,
 )
 from app.market.newspaper.newspaper_query_prompt import build_newspaper_query_prompt
 from app.shared.errors import UnknownAssetError
@@ -75,14 +75,12 @@ def test_the_query_prompt_tells_the_model_the_coin_it_is_writing_about() -> None
     assert unknown["name"] == "ABC" and unknown["keywords"] == ["ABC"]
 
 
-def test_sources_go_in_whole_until_the_budget_and_then_only_the_largest_shorten() -> None:
-    assert fit_sources([100, 200, 300], 600) is None
-    cap = fit_sources([100, 200, 5000], 1000)
-    assert cap == 700, "the small ones keep everything, the large one takes what is left"
-
+def test_every_source_goes_in_whole_and_a_long_day_is_split_never_cut() -> None:
     sources = [{"category": c, "source_name": "s", "content": "x" * n}
                for c, n in (("a", 100), ("b", 200), ("c", 5000))]
-    whole = json.loads(build_newspaper_digest_prompt("BTC", "2026-11-06", sources, budget=10_000))
+    whole = json.loads(build_newspaper_digest_prompt("BTC", "2026-11-06", sources))
     assert [len(s["content"]) for s in whole["sources"]] == [100, 200, 5000]
-    fitted = json.loads(build_newspaper_digest_prompt("BTC", "2026-11-06", sources, budget=1000))
-    assert [len(s["content"]) for s in fitted["sources"]] == [100, 200, 700]
+    batches = split_sources(sources, per_call=1000)
+    assert sum(len(p["content"]) for b in batches for p in b) == 5300, "every character is kept"
+    assert all(sum(len(p["content"]) for p in b) <= 1000 for b in batches)
+    assert [p["source_name"] for b in batches for p in b][2:4] == ["s (part 1/5)", "s (part 2/5)"]

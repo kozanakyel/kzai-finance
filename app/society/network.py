@@ -15,8 +15,8 @@ day's posts by people they do not follow, picked first from those their friends 
 group mates read, then from broadcasters, then from whoever is most read. Someone who
 lives offline sees none of it and changes nobody.
 
-Each followed person comes with a track: how their buys and sells of the last
-``TRACK_DAYS`` days stand at today's close. Facts from the ledger, no verdict.
+Each followed person comes with a track: how all their buys and sells so far stand at
+today's close. Facts from the ledger, no verdict.
 """
 from __future__ import annotations
 
@@ -28,9 +28,7 @@ from app.society.models import PersonaMessage, PersonaRelation
 
 MAX_FOLLOWS = 5
 COOLDOWN_DAYS = 7
-TRACK_DAYS = 14
 SEEN_AROUND = 2
-MAX_REASON_CHARS = 200
 OFFLINE = "offline"
 BROADCASTER = "broadcaster"
 
@@ -59,13 +57,13 @@ def follower_counts(follows: Mapping[str, Iterable[str]]) -> dict[str, int]:
     return counts
 
 
-def track(days: Iterable[PersonaDayRecord], close: float, day: date, window: int = TRACK_DAYS) -> str:
-    """One line on a person's recent orders measured at today's close."""
-    since = day - timedelta(days=window)
+def track(days: Iterable[PersonaDayRecord], close: float, day: date, window: int | None = None) -> str:
+    """One line on a person's orders (all of them, or the last ``window`` days) at today's close."""
+    since = date.min if window is None else day - timedelta(days=window)
     buys = [d.order for d in days if since <= d.simulation_date < day and d.order.side.value == "BUY" and d.order.price]
     sells = [d.order for d in days if since <= d.simulation_date < day and d.order.side.value == "SELL" and d.order.price]
     if not buys and not sells:
-        return f"no buys or sells in the last {window} days"
+        return "no buys or sells yet" if window is None else f"no buys or sells in the last {window} days"
     parts = []
     if buys:
         up = sum(1 for o in buys if close > o.price)
@@ -73,7 +71,7 @@ def track(days: Iterable[PersonaDayRecord], close: float, day: date, window: int
     if sells:
         lower = sum(1 for o in sells if close < o.price)
         parts.append(f"{len(sells)} sell(s), {lower} now below the price sold")
-    return f"last {window} days: " + "; ".join(parts)
+    return ("so far: " if window is None else f"last {window} days: ") + "; ".join(parts)
 
 
 def follows_view(
@@ -146,7 +144,7 @@ def accept_changes(
     after = list(follows_now)
 
     def reason(change: FollowChange) -> str:
-        return " ".join(str(change.why or "").split())[:MAX_REASON_CHARS]
+        return " ".join(str(change.why or "").split())
 
     if unfollow is not None:
         other = unfollow.code.strip()
@@ -184,7 +182,6 @@ __all__ = [
     "COOLDOWN_DAYS",
     "MAX_FOLLOWS",
     "SEEN_AROUND",
-    "TRACK_DAYS",
     "accept_changes",
     "current_follows",
     "follower_counts",

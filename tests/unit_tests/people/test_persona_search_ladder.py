@@ -19,7 +19,7 @@ from app.infra.services.treg_service import (
 )
 from app.people.models import SEARCH_PROVIDERS, Tools, WebSearchBudget
 from app.people.tools import (
-    SEARCH_RESULTS,
+    SEARCH_ASK,
     SearchAnswer,
     ToolRunner,
     ToolSnapshot,
@@ -109,7 +109,7 @@ async def test_the_searcher_walks_the_persons_ladder_and_records_cost_and_source
     answer = await search("Bitcoin ETF outflows October 16 2026", "finance", ["perplexity", "tavily", "tinyfish", "keenable"], DAY)
     assert [c[0] for c in treg.calls] == ["perplexity", "tinyfish"], "stops at the first usable rung"
     assert tavily.calls == [{"query": "Bitcoin ETF outflows October 16 2026", "search_depth": "basic",
-                             "topic": "finance", "max_results": SEARCH_RESULTS}], "Tavily keeps today's basic search"
+                             "topic": "finance", "max_results": SEARCH_ASK}], "Tavily keeps today's basic search"
     assert treg.calls[1][1] == "Bitcoin ETF outflows" == tinyfish_query("Bitcoin ETF outflows October 16 2026")
     assert treg.calls[0][1] == "Bitcoin ETF outflows October 16 2026", "the other providers get the person's query"
     assert treg.calls[0][2:4] == (date(2026, 10, 10), DAY), "a week up to the close"

@@ -1,7 +1,0 @@
-I am fifty-eight and I taught economics at a secondary school in Edinburgh for thirty years, until I retired in 2024. I now trade the one lesson I believe: liquidity drives everything. My father lost his job at the linoleum works in Kirkcaldy when I was eleven. On Black Wednesday in 1992 I sat on the mortgage phones at a building society while the price of money changed twice before teatime. Decisions made far away reach your mantelpiece. I taught that every year.
-
-I bought my first coins in the spring of 2020, when the central banks did in a fortnight what I had taught for years as a hypothetical. I keep a target weight. My instinct, from years of teaching liquidity, is to trim into strength and add into fear, never all at once; in practice I wait for the statement, and the moment sometimes passes. I trimmed in 2021 when my pupils started asking about it. I added after FTX, and again with part of my lump sum in the autumn of 2024.
-
-I read the macro page in full and the regulatory and market pages as headlines, and I look at the price once in the morning, after the reading, and once at five. I will not trade in a week the Fed or the Bank of England meets until the statement is out. That has cost me more than once: the fear I wait for can come and go before the Thursday.
-
-I am in the macro-desk group and I mostly read. METH-05 argues with WHALE-02 about the Fed, METH-03 posts his sources, and I follow WHALE-01's quarterly notes, which I read slowly, like model answers. What I am good at is explaining a balance sheet with a pencil. I never shout.

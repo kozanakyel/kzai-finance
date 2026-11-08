@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.crowd.population import JudgementStack, load_home
+from app.people.homes import PERSONAS_ROOT
 from app.people.life import LifeFacts, prompt_memories
 from app.people.models import Persona
 from app.people.stack import assemble_system_prompt
@@ -18,23 +19,26 @@ def _persona(pop: str, code: str) -> Persona:
                    home_path=home.home_path, subtype=home.spec.subtype)
 
 
-def test_a_written_life_loads_its_summary_and_strongest_memories():
+def test_a_written_life_loads_the_whole_story_every_fact_and_every_memory():
     home = load_home("crowd-v3", "FOMO-03")
-    assert home.life_summary.startswith("I am twenty-two")
-    assert len(home.memories) == 3
-    assert all(m[:4].isdigit() for m in home.memories)
+    story = (PERSONAS_ROOT / "crowd-v3" / "FOMO-03" / "story.md").read_text(encoding="utf-8").strip()
+    assert home.life_story == story
+    assert "My crypto history:" in home.life_facts and "My day:" in home.life_facts
+    years = [int(m[:4]) for m in home.memories]
+    assert len(home.memories) >= 3 and years == sorted(years)
 
 
 def test_an_unwritten_life_loads_nothing():
     home = load_home("crowd-v2", "FOMO-03")
-    assert home.life_summary == "" and home.memories == []
+    assert home.life_story == "" and home.life_facts == "" and home.memories == []
 
 
 def test_a_written_life_replaces_the_type_scripts_and_the_card():
     stack = JudgementStack("crowd-v3")
     prompt = stack.system_prompt(_persona("crowd-v3", "FOMO-03"))
-    life, memories, voice = (prompt.index(h) for h in ("# My life", "# What stays with me", "# My voice"))
-    assert life < memories < voice
+    life, facts, memories, voice = (prompt.index(h) for h in
+                                    ("# My life", "# The facts of my life", "# What stays with me", "# My voice"))
+    assert life < facts < memories < voice
     for gone in ("# Archetype", "# Sub-type", "How I read a day", "# My card"):
         assert gone not in prompt, gone
 
@@ -66,7 +70,7 @@ def test_crowd_v2_prompts_are_exactly_the_six_layers_they_were():
     assert "# My life" not in before and "# What stays with me" not in before
 
 
-def test_memories_rank_by_strength_then_recency():
+def test_every_memory_enters_oldest_first_and_a_cap_keeps_the_strongest():
     life = LifeFacts.model_validate({
         "age": 30, "gender": "x", "place": "x", "timezone": "UTC", "job": "x", "education": "x", "household": "x",
         "crypto_history": [{"year": 2021, "event": "x", "outcome": "x"}],
@@ -75,11 +79,12 @@ def test_memories_rank_by_strength_then_recency():
         "memories": [{"year": 2010, "text": "old strong", "salience": 5}, {"year": 2022, "text": "new strong", "salience": 5},
                      {"year": 2024, "text": "weak", "salience": 2}, {"year": 2015, "text": "middle", "salience": 4}],
     })
-    assert prompt_memories(life) == ["2022: new strong", "2010: old strong", "2015: middle"]
+    assert prompt_memories(life) == ["2010: old strong", "2015: middle", "2022: new strong", "2024: weak"]
+    assert prompt_memories(life, 3) == ["2010: old strong", "2015: middle", "2022: new strong"]
 
 
-def test_a_written_life_writes_a_notebook_line_and_sees_two_past_lines():
-    from app.crowd.inputs import LIFE_JOURNAL_LINES, build_judgement_payload
+def test_a_written_life_writes_a_notebook_line_and_sees_every_past_line():
+    from app.crowd.inputs import build_judgement_payload
     from app.crowd.population import LIFE_JOURNAL, TYPE_JOURNAL
     from app.finance.models import WalletState
 
@@ -93,4 +98,4 @@ def test_a_written_life_writes_a_notebook_line_and_sees_two_past_lines():
     state = WalletState(cash_usd=100.0, units=0.0, equity_usd=100.0, journal=lines)
     persona = _persona("crowd-v3", "FOMO-08")
     assert build_judgement_payload(persona, state, {}, {}, None)["my_journal"] == lines
-    assert build_judgement_payload(persona, state, {}, {}, None, life_written=True)["my_journal"] == lines[-LIFE_JOURNAL_LINES:]
+    assert build_judgement_payload(persona, state, {}, {}, None, life_written=True)["my_journal"] == lines

@@ -76,7 +76,7 @@ def test_going_around_comes_from_people_you_know_then_broadcasters():
         "FOMO-03", "METH-07", "WHALE-02", "SPEC-03"}
 
 
-def test_a_track_counts_recent_buys_and_sells_at_todays_close():
+def test_a_track_counts_every_buy_and_sell_at_todays_close():
     def day(n: int, side: OrderSide, price: float) -> PersonaDayRecord:
         state = WalletState(cash_usd=1.0, units=0.0, equity_usd=1.0)
         return PersonaDayRecord(run_id=__import__("uuid").uuid4(), population_id="p", persona_code="FOMO-03", symbol="BTCUSDT",
@@ -84,8 +84,9 @@ def test_a_track_counts_recent_buys_and_sells_at_todays_close():
                                 state_before=state, decision=PersonaDecision(trigger="t", action=side, size_pct=1),
                                 order=Order(side=side, price=price), state_after=state)
     days = [day(1, OrderSide.BUY, 100.0), day(3, OrderSide.BUY, 120.0), day(5, OrderSide.SELL, 90.0), day(30, OrderSide.BUY, 1.0)]
-    assert track(days, 110.0, DAY) == "last 14 days: 2 buy(s), 1 now above the price paid; 1 sell(s), 0 now below the price sold"
-    assert track([], 110.0, DAY).startswith("no buys or sells")
+    assert track(days, 110.0, DAY) == "so far: 3 buy(s), 2 now above the price paid; 1 sell(s), 0 now below the price sold"
+    assert track(days, 110.0, DAY, window=14).startswith("last 14 days: 2 buy(s)")
+    assert track([], 110.0, DAY) == "no buys or sells yet"
 
 
 def test_the_answer_carries_follow_and_unfollow_as_words():

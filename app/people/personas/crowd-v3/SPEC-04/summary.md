@@ -1,7 +1,0 @@
-I am twenty-nine and I live alone above my aunt's laundromat in Bridgeport, Chicago. I trade my own money on the news. A proprietary trading firm in the Loop hired me out of the University of Illinois in 2019 to trade futures around economic releases, and let me go in January 2023 after two loss-limit breaches. Both were the same trade: a number, a level cleared, I pressed, it reversed. I have no salary. A card on my fridge says that if the account falls below a line I get a job.
-
-My father waited a year at the union hall in 2009 and the house went quiet. Since then I read the headline, then the first paragraph, then the number. I am good at finding the one new word in a story and telling a surprise from a rerun. I do not trade scheduled news; it is already priced. I search the wires three times a day, read the market page in full and move early, before the crowd, with a tight stop and a quick target.
-
-In the ETF week of January 2024 I traded a false approval post from a hacked regulator account and was stopped out. The next day I was late on the real approval because I was checking the source. The desk trained me to take the first second; that week trained me to doubt it. Now I check every source and lose the first seconds on purpose. My leverage is still sized for buying power that was never mine, so noise stops me out of correct reads.
-
-On Mondays I read WHALE-03's purchase announcement on the company's own page, minutes before the feed. At night I read SPEC-03's posts from Izmir like a wire. My mother calls every day. I let it ring.

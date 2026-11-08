@@ -29,7 +29,7 @@ from app.people.homes import (
     read_story_files,
     read_text,
 )
-from app.people.life import LifeFacts, prompt_memories
+from app.people.life import LifeFacts, life_facts_text, prompt_memories
 from app.people.models import Persona
 from app.people.stack import assemble_system_prompt
 
@@ -87,7 +87,8 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
         card=card,
         voice=read_text(folder / "voice.md"),
         card_hash=card_hash(card) if card else "",
-        life_summary=story["summary.md"].strip() if story else "",
+        life_story=story["story.md"].strip() if story else "",
+        life_facts=life_facts_text(life) if life else "",
         memories=prompt_memories(life) if life else [],
         social_role=life.social_role if life else "",
     )
@@ -232,7 +233,7 @@ class JudgementStack:
     def life_written(self, code: str) -> bool:
         """Does this person have a written life? Then the life speaks for them, not a type."""
         home = self.homes.get(code)
-        return bool(home and home.life_summary)
+        return bool(home and home.life_story)
 
     def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide") -> str:
         """The person's layers. A person with a written life gets no archetype or sub-type text and
@@ -243,7 +244,7 @@ class JudgementStack:
             task_text = life_task(self.tasks[task]) if task == "decide" else self.tasks[task]
             return assemble_system_prompt(
                 self.common, "", "", "", beliefs, home.voice, task_text,
-                life=home.life_summary, memories=home.memories,
+                life=home.life_story, facts=home.life_facts, memories=home.memories,
             )
         card = self.card_overrides.get(persona.persona_code, home.card)
         return assemble_system_prompt(
@@ -261,7 +262,7 @@ LIFE_JOURNAL = (
     'write: what you did and how it sat with you. A number only if it matters to you, and only one from your input>"'
 )
 LIFE_JOURNAL_RULE = (
-    "- `my_journal` holds the last lines you wrote in your notebook. Tonight's line is new: do not reuse\n"
+    "- `my_journal` holds the lines you wrote in your notebook. Tonight's line is new: do not reuse\n"
     "  their openings or their phrases.\n"
     "- Your life shapes how a day feels to you, but the notebook line is about the money. You do not\n"
     "  write your private story into it.\n"

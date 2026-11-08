@@ -70,15 +70,15 @@ def _run(**over) -> CrowdRunRecord:
     return CrowdRunRecord(**base)
 
 
-def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> None:
+def test_payload_carries_numbers_full_sections_and_every_journal() -> None:
     run = _run()
     days = [_day(run.run_id, "FOMO-01", "fomo_trader", "BUY", "chasing +5%"),
             _day(run.run_id, "METH-01", "methodical_investor", "HOLD", "nothing fired")]
-    digest = {"social_pulse": "Feed is euphoric. Second sentence that must not leak.", "macro_economic": None}
+    digest = {"social_pulse": "Feed is euphoric. Second sentence reaches the analyst too.", "macro_economic": None}
     prev = _run(verdict="neutral", net_flow_usd=0, simulation_date=date(2026, 9, 16))
     p = build_analyst_payload(run, days, digest, prev)
     assert p["flows"]["verdict"] == "bullish" and p["trap_side"] == "longs_exposed"
-    assert p["newspaper_headlines"] == {"social_pulse": "Feed is euphoric"}
+    assert p["newspaper_headlines"] == {"social_pulse": "Feed is euphoric. Second sentence reaches the analyst too."}
     assert p["yesterday"]["verdict"] == "neutral"
     cohorts = {c["archetype"]: c for c in p["cohorts"]}
     assert cohorts["fomo_trader"]["buys"] == 1 and cohorts["methodical_investor"]["holds"] == 1
@@ -89,7 +89,7 @@ def test_payload_carries_numbers_headlines_and_journals_but_no_full_text() -> No
     assert p["market_maker"]["equity_change_usd"] == pytest.approx(1.0 - 1.0)
     assert p["market_maker"]["inventory_change_units"] == pytest.approx(-0.02 - prev.market_maker.inventory_units), "the book's side today, precomputed"
     assert p["flows"]["heads_total"] == run.n_personas
-    assert "Second sentence" not in str(p)
+    assert len(p["notable_journals"]) == 2, "every journal line, none dropped"
 
 
 async def test_service_parses_and_pins_the_disclaimer() -> None:
