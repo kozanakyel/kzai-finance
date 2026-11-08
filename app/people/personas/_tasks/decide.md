@@ -18,8 +18,8 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
   "action": "BUY" | "SELL" | "HOLD",
   "conviction": "light" | "normal" | "heavy",
   "standing_orders": [{"kind": "stop" | "target", "pct": <unrealized P&L level>, "sell_pct": <0-100>}],
-  "post": "<up to 280 characters to the people who follow you, or null>",
-  "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<up to 280 characters>"}],
+  "post": "<what you post to the people who follow you, or null>",
+  "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<your message>"}],
   "follow": {"code": "<CODE of someone in feed, seen_around or me.friends>", "why": "<one sentence>"} | null,
   "unfollow": {"code": "<CODE from me.follows>", "why": "<one sentence>"} | null,
   "journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"
@@ -28,7 +28,7 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
 
 Rules for this task:
 
-- `evidence` has one to four items and every item must be checkable: a quote is in the
+- `evidence` has at least one item and every item must be checkable: a quote is in the
   page or post you name, a value is in the field you name. Evidence that cannot be
   checked makes the whole answer invalid and you are recorded as HOLD with the reason.
 - Evidence form, exactly:
@@ -53,5 +53,5 @@ Rules for this task:
   own, and say it in one sentence. Most days you change no one.
 - `post`, `dms` are optional and are words only. Write them the way your voice file
   says you write. Any number in them must be in your input.
-- You may call the tools you hold (see `me.tools`) before you answer, at most four
-  times in total. A tool result becomes part of your input and may be quoted.
+- You may call the tools you hold (see `me.tools`) before you answer, as often as you
+  need. A tool result becomes part of your input and may be quoted.

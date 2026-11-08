@@ -23,7 +23,6 @@ from app.society.seeds import seed_namespace
 logger = get_logger("app.society.rounds")
 
 
-EVENING_SPEAKERS_PER_GROUP = 3
 
 
 def _me(p: Persona, stack) -> dict:
@@ -57,8 +56,7 @@ async def evening_round(
     service_factory=None,
     asset: dict | None = None,
 ) -> float:
-    """After the close, up to ``EVENING_SPEAKERS_PER_GROUP`` awake members of each group
-    (seeded choice) write one message each with the ``talk`` task. Words only; appended to
+    """After the close, every awake member of each group (in a seeded order) write one message each with the ``talk`` task. Words only; appended to
     ``messages`` as ``kind="group"`` for tomorrow's feed. Returns the estimated cost."""
     if not judging or stack is None:
         return 0.0
@@ -72,7 +70,7 @@ async def evening_round(
         cost = 0.0
         awake = [c for c in members if c in results and c not in asleep and not results[c].decision.is_fallback]
         rng = random.Random(f"{seed_namespace(population_id)}:{day.isoformat()}:{group}")
-        speakers = sorted(rng.sample(awake, min(EVENING_SPEAKERS_PER_GROUP, len(awake))))
+        speakers = rng.sample(awake, len(awake))   # everyone awake talks; the seed sets the order
         thread = [{"from": m.sender, "text": m.text, "when": "today" if m.kind == "post" else "yesterday"}
                   for m in todays_posts if m.sender in members]
         for code in speakers:

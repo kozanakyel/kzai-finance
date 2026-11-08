@@ -11,11 +11,10 @@ from app.people.grounding import extract_json_object, ground_text, input_numbers
 from app.people.memory import beliefs_grounded
 from app.shared.errors import ExternalAPIError
 
-MAX_BELIEFS = 3
 
 
 class BeliefDraft(BaseModel):
-    text: str = Field(max_length=280)
+    text: str
     from_fact: str
 
 
@@ -64,7 +63,7 @@ class PersonaReflectService:
                 grounded = ground_text(text, numbers, "belief", notes)
                 if grounded:
                     kept.append(BeliefDraft(text=grounded, from_fact=fact))
-            return ReflectReply(beliefs=kept[:MAX_BELIEFS], note=str(parsed.get("note") or ""))
+            return ReflectReply(beliefs=kept, note=str(parsed.get("note") or ""))
         except Exception as exc:
             raise ExternalAPIError(f"PersonaReflectService failed: {exc}") from exc
 
@@ -74,4 +73,4 @@ class PersonaReflectService:
         return usage or {}
 
 
-__all__ = ["MAX_BELIEFS", "BeliefDraft", "PersonaReflectService", "ReflectReply"]
+__all__ = ["BeliefDraft", "PersonaReflectService", "ReflectReply"]

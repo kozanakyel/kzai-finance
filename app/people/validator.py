@@ -38,7 +38,6 @@ from app.people.models import (
 )
 
 MIN_QUOTE_CHARS = 6
-MAX_EVIDENCE = 6
 _WS = re.compile(r"\s+")
 
 
@@ -154,7 +153,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
     if not items:
         errors.append("no evidence given")
         return kept, errors
-    for raw in items[:MAX_EVIDENCE]:
+    for raw in items:
         if not isinstance(raw, dict):
             errors.append(f"evidence item is not an object: {str(raw)}")
             continue
@@ -338,7 +337,6 @@ def ungrounded_hold(reason: str) -> PersonaDecision:
 
 
 __all__ = [
-    "MAX_EVIDENCE",
     "MIN_QUOTE_CHARS",
     "ValidationResult",
     "check_evidence",

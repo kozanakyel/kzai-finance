@@ -7,7 +7,7 @@ from typing import Any
 from app.config.ai_settings import LLMModelServiceConfig
 from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.grounding import extract_json_object
-from app.people.tools import MAX_TOOL_CALLS, ToolRunner
+from app.people.tools import LOOP_GUARD, ToolRunner
 from app.people.validator import ValidationResult, validate_decision
 from app.shared.errors import ExternalAPIError
 
@@ -34,7 +34,7 @@ class PersonaDecideService:
 
     With a ``ToolRunner`` and tool schemas the call is a loop: the model may
     ask for tools, each result is appended to the transcript and to the ``tool_results``
-    block the validator checks quotes against, and after ``MAX_TOOL_CALLS`` the tools are
+    block the validator checks quotes against, and after ``LOOP_GUARD`` calls the tools are
     withdrawn so the next turn is the answer. Token usage is summed over the loop.
 
     Returns ``PersonaDecision`` (``grounding_ok=True``). Raises ``UngroundedAnswer`` when
@@ -96,8 +96,8 @@ class PersonaDecideService:
             {"role": "user", "content": prompt},
         ]
         raw = ""
-        for _ in range(MAX_TOOL_CALLS + 1):
-            offer = self.tool_schemas if len(self.tool_runner.calls) < MAX_TOOL_CALLS else []
+        for _ in range(LOOP_GUARD + 1):
+            offer = self.tool_schemas if len(self.tool_runner.calls) < LOOP_GUARD else []
             turn = await self.config.service.create_tool_turn(
                 messages, offer, model=self.config.model, max_tokens=self.config.max_tokens,
                 response_format=self.config.response_format if not offer else None,

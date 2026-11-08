@@ -12,7 +12,7 @@ from app.shared.errors import ExternalAPIError
 
 
 class TalkReply(BaseModel):
-    text: str = Field(max_length=280)
+    text: str
     cites: list[dict] = Field(default_factory=list)
 
 
@@ -48,7 +48,7 @@ class PersonaTalkService:
             if not text:
                 raise ValueError("; ".join(notes) or "empty message")
             cites = parsed.get("cites") or []
-            return TalkReply(text=text, cites=[c for c in cites if isinstance(c, dict)][:4])
+            return TalkReply(text=text, cites=[c for c in cites if isinstance(c, dict)])
         except Exception as exc:
             raise ExternalAPIError(f"PersonaTalkService failed: {exc}") from exc
 

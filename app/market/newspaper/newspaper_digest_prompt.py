@@ -14,7 +14,7 @@ multi-source research into a tight briefing for market-simulation agents.
 You receive raw search results grouped by theme. For EACH theme, write one condensed entry:
 
 RULES:
-- Maximum ~500 characters per theme. Dense, factual, specific: name the events, numbers,
+- No length limit per theme: carry everything the source says that bears on the asset. Dense, factual, specific: name the events, numbers,
   institutions and dates that appear in the source. No filler, no meta-commentary.
 - Use ONLY what is in that theme's source text. Never import content from another theme and
   never add outside knowledge.

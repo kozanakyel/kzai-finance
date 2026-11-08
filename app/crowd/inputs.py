@@ -5,6 +5,8 @@ turns it into the user message.
 """
 from __future__ import annotations
 
+import re
+
 from app.crowd.config import RETAIL_ARCHETYPES, TRIGGER_TRAIT_KEYS
 from app.finance.models import OrderSide, WalletState
 from app.finance.reflexes import effective_reflexes, standing_orders_block
@@ -14,12 +16,24 @@ from app.people.personality import FinancialPersonalityType
 WHALE = FinancialPersonalityType.WHALE_ACCUMULATOR.value
 
 
+_ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "st", "vs", "etc", "approx", "inc", "corp", "ltd", "jan", "feb", "mar",
+                  "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "no", "fig", "est"}
+
+
 def headline_of(text: str | None) -> str | None:
     """The section's first sentence, whole. A headline reader sees less of the paper,
     never a sentence cut in the middle (the 160-character cap went on 2026-11-07)."""
     if not text:
         return None
-    return text.strip().split(". ")[0].strip()
+    text = text.strip()
+    # A sentence ends at ". " followed by a capital, unless the word before is an initial or
+    # an abbreviation ("U.S.", "Fed's Mr.", "approx."): those dots end no sentence.
+    for m in re.finditer(r"\.\s+(?=[A-Z])", text):
+        word = text[:m.start()].rsplit(None, 1)[-1] if text[:m.start()].strip() else ""
+        if re.fullmatch(r"(?:[A-Za-z]\.)*[A-Za-z]", word) or word.lower() in _ABBREVIATIONS:
+            continue
+        return text[:m.start() + 1].strip()
+    return text
 
 
 def pages_for(persona: Persona, digest: dict[str, str | None] | None) -> dict | None:

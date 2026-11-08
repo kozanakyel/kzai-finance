@@ -23,7 +23,7 @@ the week up to the close serves the call; its name and the real cost of every ru
 stored on the tool-call row (``make_searcher``).
 
 Budgets: a person's ``tools`` block (``core.crowd.spec.Tools``) caps each tool per
-day; ``MAX_TOOL_CALLS`` caps the loop; ``CROWD_SEARCH_CAP_PER_DAY`` caps searches across
+day; ``LOOP_GUARD`` stops only a loop that never answers; searches are counted across
 the crowd. A call over budget returns a refusal string the model can read, never raises.
 """
 from __future__ import annotations
@@ -49,8 +49,7 @@ from app.market.models import DailyPrice
 from app.people.models import PersonaDayRecord, PersonaToolCall, Tools
 from app.shared.text import split_long_query
 
-MAX_TOOL_CALLS = 4
-CROWD_SEARCH_CAP_PER_DAY = 25
+LOOP_GUARD = 50                 # stops only a loop that never answers; not a budget
 SEARCH_ASK = 10                 # results asked of a provider; every one dated before the close is kept
 SEARCH_WINDOW_DAYS = 7          # a rung is usable with one result dated in the week up to the close
 SEARCH_MIN_ITEMS = 1
@@ -110,16 +109,16 @@ class ToolSnapshot:
 
 
 class SearchBudget:
-    """The crowd-wide cap on live searches, shared by every person of a day."""
+    """A count of the day's live searches across the crowd; no cap unless one is given."""
 
-    def __init__(self, cap: int = CROWD_SEARCH_CAP_PER_DAY) -> None:
+    def __init__(self, cap: int | None = None) -> None:
         self.cap = cap
         self.used = 0
         self._lock = asyncio.Lock()
 
     async def take(self) -> bool:
         async with self._lock:
-            if self.used >= self.cap:
+            if self.cap is not None and self.used >= self.cap:
                 return False
             self.used += 1
             return True
@@ -252,13 +251,11 @@ class ToolRunner:
         return 10  # my_history, read_feed: free
 
     async def call(self, tool: str, arguments: dict) -> str:
-        if len(self.calls) >= MAX_TOOL_CALLS:
-            return self._record(tool, arguments, f"refused: you have used your {MAX_TOOL_CALLS} tool calls for today; answer now", ok=False)
+        if len(self.calls) >= LOOP_GUARD:
+            return self._record(tool, arguments, "refused: answer now", ok=False)
         if tool not in TOOL_NAMES:
             return self._record(tool, arguments, f"refused: unknown tool {tool!r}", ok=False)
         used = self._used.get(tool, 0)
-        if used >= self._budget(tool):
-            return self._record(tool, arguments, f"refused: no {tool} budget left today", ok=False)
         self._used[tool] = used + 1
         try:
             if tool == "read_section":
@@ -321,8 +318,6 @@ class ToolRunner:
             return self._record("web_search", arguments, json.dumps(stored, ensure_ascii=False), n_results=len(stored))
         if self.snap.searcher is None:
             return self._record("web_search", arguments, "unavailable: no search service configured", ok=False)
-        if self.snap.search_budget is not None and not await self.snap.search_budget.take():
-            return self._record("web_search", arguments, "refused: the crowd's search budget for today is spent", ok=False)
         budget = self.snap.tools.web_search if self.snap.tools and self.snap.tools.web_search else None
         topic = budget.topic if budget else "news"
         ladder = budget.ladder() if budget else ["tavily"]
@@ -333,8 +328,7 @@ class ToolRunner:
 
 
 __all__ = [
-    "CROWD_SEARCH_CAP_PER_DAY",
-    "MAX_TOOL_CALLS",
+    "LOOP_GUARD",
     "TOOL_NAMES",
     "WINDOW_ONLY_PROVIDERS",
     "SearchAnswer",

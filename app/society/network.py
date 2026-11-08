@@ -5,12 +5,12 @@ A person's follows on a day are their seed list (``persona.yaml``) with every ea
 answer; the code decides whether it stands:
 
 * they can follow only someone they could see today (their feed, what is going around,
-  their friends), never themselves, and at most ``MAX_FOLLOWS`` people;
+  their friends), never themselves;
 * they can unfollow only someone they follow;
 * at most one follow and one unfollow a day, a reason in their own words for each;
 * no turning back on the same person within ``COOLDOWN_DAYS``.
 
-What is going around (``seen_around``) is how people find someone new: a few of the
+What is going around (``seen_around``) is how people find someone new: the
 day's posts by people they do not follow, picked first from those their friends and
 group mates read, then from broadcasters, then from whoever is most read. Someone who
 lives offline sees none of it and changes nobody.
@@ -26,9 +26,7 @@ from datetime import date, timedelta
 from app.people.models import FollowChange, PersonaDayRecord
 from app.society.models import PersonaMessage, PersonaRelation
 
-MAX_FOLLOWS = 5
 COOLDOWN_DAYS = 7
-SEEN_AROUND = 2
 OFFLINE = "offline"
 BROADCASTER = "broadcaster"
 
@@ -89,9 +87,10 @@ def seen_around(
     group_mates: Mapping[str, Iterable[str]],
     roles: Mapping[str, str],
     posts: Iterable[PersonaMessage],
-    n: int = SEEN_AROUND,
+    n: int | None = None,
 ) -> list[dict] | None:
-    """Up to ``n`` posts by people I do not follow, one per author; None when there are none."""
+    """Every post by people I do not follow (one per author, ranked; ``n`` caps only when
+    given); None when there are none."""
     if roles.get(code) == OFFLINE:
         return None
     mine = set(follows.get(code, []))
@@ -108,7 +107,8 @@ def seen_around(
     def rank(author: str) -> tuple:
         return (author in read_by_near, roles.get(author) == BROADCASTER, counts.get(author, 0), author)
 
-    picked = sorted(latest, key=rank, reverse=True)[:n]
+    ranked = sorted(latest, key=rank, reverse=True)
+    picked = ranked[:n] if n else ranked
     return [{"from": a, "text": latest[a].text, "followers": counts.get(a, 0),
              "why_you_see_it": ("people you know read them" if a in read_by_near
                                 else "they post to everyone" if roles.get(a) == BROADCASTER else "widely read")}
@@ -168,8 +168,6 @@ def accept_changes(
             notes.append(f"follow {other}: not seen today")
         elif other in recent:
             notes.append(f"follow {other}: changed within {COOLDOWN_DAYS} days")
-        elif len(after) >= MAX_FOLLOWS:
-            notes.append(f"follow {other}: already following {MAX_FOLLOWS}")
         elif not reason(follow):
             notes.append(f"follow {other}: no reason")
         else:
@@ -180,8 +178,6 @@ def accept_changes(
 
 __all__ = [
     "COOLDOWN_DAYS",
-    "MAX_FOLLOWS",
-    "SEEN_AROUND",
     "accept_changes",
     "current_follows",
     "follower_counts",

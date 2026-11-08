@@ -12,7 +12,6 @@ from app.people.validator import validate_decision
 from app.society.models import PersonaMessage, PersonaRelation
 from app.society.network import (
     COOLDOWN_DAYS,
-    MAX_FOLLOWS,
     accept_changes,
     current_follows,
     seen_around,
@@ -53,7 +52,6 @@ def test_a_change_stands_only_inside_the_rules():
         "not followed": accept_changes("FOMO-01", None, FollowChange(code="SPEC-01", why="x"), [], set(), pop, [], DAY),
         "cooldown": accept_changes("FOMO-01", FollowChange(code="FOMO-03", why="back"), None, [], {"FOMO-03"}, pop,
                                    [_rel("FOMO-01", "FOMO-03", "unfollow", DAY - timedelta(days=COOLDOWN_DAYS - 1))], DAY),
-        "full": accept_changes("FOMO-01", go, None, [f"X-{i}" for i in range(MAX_FOLLOWS)], {"METH-07"}, pop, [], DAY),
         "offline": accept_changes("FOMO-01", go, None, [], {"METH-07"}, pop, [], DAY, role="offline"),
     }
     for name, (rows, notes) in refused.items():
@@ -69,11 +67,11 @@ def test_going_around_comes_from_people_you_know_then_broadcasters():
              for s in ("FOMO-03", "METH-07", "WHALE-02", "SPEC-04")]
     roles = {"WHALE-02": "broadcaster"}
     seen = seen_around("FOMO-01", follows, {"FOMO-01": ["SPEC-03"]}, {}, roles, posts)
-    assert [s["from"] for s in seen] == ["METH-07", "WHALE-02"]          # never someone already followed
+    assert [s["from"] for s in seen] == ["METH-07", "WHALE-02", "SPEC-04"]   # every one, ranked; never someone followed
     assert seen[0]["why_you_see_it"] == "people you know read them"
     assert seen_around("FOMO-01", follows, {}, {}, {"FOMO-01": "offline"}, posts) is None
     assert visible_codes({"feed": [{"from": "FOMO-03"}], "seen_around": seen, "me": {"friends": {"SPEC-03": "x"}}}) == {
-        "FOMO-03", "METH-07", "WHALE-02", "SPEC-03"}
+        "FOMO-03", "METH-07", "WHALE-02", "SPEC-04", "SPEC-03"}
 
 
 def test_a_track_counts_every_buy_and_sell_at_todays_close():

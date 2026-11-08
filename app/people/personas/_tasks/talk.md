@@ -7,7 +7,7 @@ Return ONE JSON object:
 
 ```
 {
-  "text": "<up to 280 characters>",
+  "text": "<what you say>",
   "cites": [{"source": "<block.field or my_pages.<section>>", "quote_or_value": "<...>"}]
 }
 ```

@@ -13,7 +13,7 @@ Return ONE JSON object:
 }
 ```
 
-- One to three beliefs, each written from a fact in `my_experience` named in
+- As many beliefs as you hold, each written from a fact in `my_experience` named in
   `from_facts` (same order). A belief with no fact behind it is dropped.
 - Beliefs are about how YOU trade (what worked, what hurt, what you will wait for).
   They never change your caps, your reflexes or who you are.

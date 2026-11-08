@@ -53,7 +53,7 @@ class CrowdAnalystService:
                 game_theory_read=str(parsed.get("game_theory_read", "") or "").strip(),
                 crowd_read=str(parsed.get("crowd_read", "") or "").strip(),
                 what_changed=str(parsed.get("what_changed", "") or "").strip(),
-                watch_tomorrow=[str(w).strip() for w in watch if str(w).strip()][:4],
+                watch_tomorrow=[str(w).strip() for w in watch if str(w).strip()],
                 disclaimer=FIXED_DISCLAIMER,
                 model=self.config.model,
             )

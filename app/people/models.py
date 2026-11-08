@@ -159,7 +159,7 @@ class WebSearchBudget(BaseModel):
     """``provider`` is the person's own search source. It is fixed per person, never drawn
     per call, so a source's effect on decisions stays measurable. Unset means Tavily."""
 
-    per_day: int = Field(ge=0, le=5)
+    per_day: int = Field(ge=0)
     topic: Literal["news", "general", "finance"] = "news"
     provider: SearchProvider = "tavily"
 
@@ -172,8 +172,8 @@ class Tools(BaseModel):
     """Read-only tools this person may call, with daily budgets."""
 
     web_search: Optional[WebSearchBudget] = None
-    read_section: int = Field(default=0, ge=0, le=5)
-    price_history: int = Field(default=0, ge=0, le=3)
+    read_section: int = Field(default=0, ge=0)
+    price_history: int = Field(default=0, ge=0)
 
 
 class PersonaToolCall(BaseModel):
