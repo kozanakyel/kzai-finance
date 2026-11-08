@@ -26,6 +26,10 @@ JSON INPUT SCHEMA (the user message)
   "belief":     {"heads_bullish", "heads_bearish", "heads_unclear", "heads_no_read", "belief_balance_heads",
                  "belief_balance", "pent_up_buy_usd", "pent_up_sell_usd"} | null,
   "yesterday":  {"verdict", "net_flow_usd", "heads_buy", "heads_sell", "heads_hold", "mm_equity_usd"} | null,
+  "day_story":  {"move_pct", "candle_pct", "counts", "people": {pattern: [code]},
+                 "round_trips": [{"code", "archetype", "bought_yesterday_at", "sold_today_at", "change_pct", "sold_by", "sold_usd"}],
+                 "round_trips_by": {sold_by: count},
+                 "copied": {leader_code: [codes]}} | null,
   "warnings":   [text]
 }
 """
@@ -66,6 +70,7 @@ GLOSSARY (these are the ledger's definitions; explain the numbers with them, nev
 - notable_journals[].read / conviction are a person's own read of the day and how hard they acted on it; "trigger" is a reflex name, "judgement", or a checklist trigger for older people. Explain a decision with the person's read and evidence, never with a trigger they did not name.
 - deposits_usd is new cash that arrived on a schedule today. It is not a buy, not flow and not P&L; mention it only to explain why a cohort could act again.
 - market_maker.inventory_change_units is what the book did today: positive means it BOUGHT that many units of the asset (the crowd sold to it), negative means it SOLD (the crowd bought from it). Name the book's side from this number only; inventory_units is the position it ends the day with, short when negative.
+- day_story lists patterns code checked against the ledger. chased_green: bought by their own judgement on a close up at least candle_pct. dumped_red: sold by their own judgement on a close down at least candle_pct. round_trip: bought yesterday and sold today at a lower price; round_trips gives both prices, the change and whether a stop (sold_by "stop_loss") or their own judgement sold. round_trips_by already counts them by how they sold: use those counts and never count the list yourself. stopped_out: a stop sold for them. copied: who acted on the same side as a person they follow who had acted first. When round_trips is not empty, what_changed opens with it: who bought yesterday and sold today, at which prices, by stop or by judgement. Use copied in crowd_read when it explains who moved together. Describe, never grade: never write "mistake", "wrong", "foolish" or "lesson".
 - trap_side names which side of the simulated market-maker book the matrix leaves exposed to a shock. It describes the ledger, not a real squeeze in the real market.
 
 WORKED EXAMPLE (illustrative numbers; never reuse them)

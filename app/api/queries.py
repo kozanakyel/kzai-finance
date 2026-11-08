@@ -27,7 +27,9 @@ from app.evaluation.crowd_record import (
 from app.evaluation.models import MIN_CREDIBLE_SAMPLE
 from app.market.models import DailyNewspaper, DailyPrice
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.society.messages import social_from_traits
 from app.society.models import PersonaMessage
+from app.society.patterns import close_move_pct, day_story
 
 DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
@@ -447,6 +449,22 @@ async def load_crowd_day(store, population_id: str, symbol: str, day: date) -> C
         audit = None
     messages = await _optional(lambda: store.fetch_persona_messages(population_id, symbol, day, day), [])
     return make_crowd_day(run, await store.fetch_persona_days(run.run_id), n_runs, audit, messages)
+
+
+async def load_day_story(store, population_id: str, symbol: str, day: date) -> dict | None:
+    """The day's patterns, recomputed from the stored rows of the day and the day before.
+    None when no run is stored for the day."""
+    runs = await store.fetch_crowd_runs(population_id, symbol, day - timedelta(days=1), day)
+    run, _ = pick_day_run(runs, day)
+    if run is None:
+        return None
+    before, _ = pick_day_run(runs, day - timedelta(days=1))
+    today = await store.fetch_persona_days(run.run_id)
+    yesterday = await store.fetch_persona_days(before.run_id) if before else []
+    personas = await _optional(lambda: store.fetch_personas(population_id), [])
+    follows = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
+    move = close_move_pct(run.close, before.close) if before else (run.payload.get("market") or {}).get("price_change_24h_pct")
+    return day_story(today, move, yesterday, follows).model_dump(mode="json")
 
 
 async def load_messages(store, population_id: str, symbol: str, day: date) -> list[dict]:

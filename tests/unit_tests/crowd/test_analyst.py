@@ -108,3 +108,16 @@ async def test_narrate_day_never_raises_and_prices_the_call() -> None:
     assert ok.is_fallback is False and cost > 0
     bad, cost = await narrate_day(run, days, None, None, service=_service(RuntimeError("429 no credits")))
     assert bad.is_fallback is True and "429" in bad.fallback_reason and cost == 0.0
+
+
+def test_payload_carries_the_day_story_when_the_run_has_one() -> None:
+    story = {"date": "2026-09-17", "move_pct": -4.17, "previous_date": "2026-09-16", "candle_pct": 2.0,
+             "tags": [{"code": "FOMO-01", "archetype": "fomo_trader", "pattern": "round_trip", "side": "SELL",
+                       "usd": 900.0, "price": 81_243.46, "bought_price": 84_774.71, "bought_usd": 1000.0,
+                       "loss_pct": -4.17, "by": "judgement"}],
+             "counts": {"round_trip": 1}, "copied": {"FOMO-03": ["FOMO-01"]}}
+    run = _run(payload={"market": {"close": 50_000}, "sentiment": {}, "day_story": story})
+    p = build_analyst_payload(run, [], None, None)
+    assert p["day_story"]["round_trips"][0]["bought_yesterday_at"] == 84_774.71
+    assert p["day_story"]["copied"] == {"FOMO-03": ["FOMO-01"]}
+    assert build_analyst_payload(_run(), [], None, None)["day_story"] is None

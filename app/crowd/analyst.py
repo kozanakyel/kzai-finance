@@ -18,6 +18,7 @@ from app.infra.services.tracing import provider_of, traceable
 from app.market.assets import get_asset
 from app.people.models import PersonaDayRecord
 from app.shared.logger import get_logger
+from app.society.patterns import DayStory, story_facts
 
 logger = get_logger("app.crowd.analyst")
 
@@ -125,6 +126,11 @@ def build_analyst_payload(
              "heads_sell": previous.heads_sell, "heads_hold": previous.heads_hold,
              "mm_equity_usd": previous.market_maker.equity_usd}
             if previous else None
+        ),
+        # Patterns checked in code against the ledger (round trips, chased candles, who copied whom).
+        "day_story": (
+            story_facts(DayStory.model_validate(record.payload["day_story"]))
+            if record.payload.get("day_story") else None
         ),
         "warnings": list(record.warnings),
     }

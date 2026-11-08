@@ -78,6 +78,7 @@ from app.society.messages import (
     top_posts,
 )
 from app.society.models import PersonaMessage
+from app.society.patterns import close_move_pct, day_story
 from app.society.rounds import evening_round, reflect_round
 
 logger = get_logger("app.crowd.chain")
@@ -482,6 +483,17 @@ async def run_crowd_day(
             },
         }
     )
+
+    # The day's patterns, from the ledger: who chased the candle, who sold yesterday's buy
+    # lower today, who copied whom. Words for the note and the site; no money moves.
+    last = prev_runs[-1] if prev_runs else None
+    move = (
+        close_move_pct(close, last.close) if last and last.simulation_date == day - timedelta(days=1)
+        else market.get("price_change_24h_pct")
+    )
+    follows = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
+    story = day_story(day_records, move, yesterday.values(), follows)
+    record = record.model_copy(update={"payload": {**record.payload, "day_story": story.model_dump(mode="json")}})
 
     if narrate:
         narrative, narrative_cost = await narrate_day(

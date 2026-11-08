@@ -85,6 +85,16 @@ class BeliefsOut(BaseModel):
     beliefs: list[dict[str, Any]]
 
 
+class DayStoryOut(BaseModel):
+    """One day's patterns, checked in code against the ledger: who chased the candle,
+    who sold yesterday's buy lower today, who copied whom. Descriptions, not grades."""
+
+    population: str
+    symbol: str
+    date: date
+    story: dict[str, Any]
+
+
 class ToolCallsOut(BaseModel):
     """The read-only tool calls behind one day's run. The query and the
     count travel; the stored result text (third-party snippets) does not."""

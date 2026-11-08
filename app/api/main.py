@@ -19,6 +19,7 @@ GET /crowd/people/{symbol}              people with their wallets for that coin,
 GET /crowd/messages/{symbol}/{date}     the day's posts, DMs and group messages
 GET /crowd/beliefs/{symbol}             current beliefs per person, or a date range
 GET /crowd/tool-calls/{symbol}/{date}   who looked what up behind the day's run, without the result text
+GET /crowd/story/{symbol}/{date}        the day's patterns: chased candles, round trips, who copied whom
 GET /newspaper/{symbol}/{date}          digest sections, sources_ok, warnings (no raw payload)
 
 ``symbol`` is a registered Binance-style pair (``BTCUSDT``); an unknown one is a 404.
@@ -33,7 +34,16 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 from typing import Any, Awaitable, Callable
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import TTLCache, get_cache, get_store, require_key
@@ -43,6 +53,7 @@ from app.api.queries import (
     is_credible,
     load_beliefs,
     load_crowd_day,
+    load_day_story,
     load_latest,
     load_messages,
     load_newspaper,
@@ -61,6 +72,7 @@ from app.api.schemas import (
     CrowdDayOut,
     CrowdLatest,
     CrowdRecordOut,
+    DayStoryOut,
     EquitySeriesOut,
     Health,
     MessagesOut,
@@ -253,6 +265,17 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         if rows is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
         return ToolCallsOut(population=population, symbol=symbol, date=day, tool_calls=rows)
+
+    @app.get("/crowd/story/{symbol}/{day}", response_model=DayStoryOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_story(day: date, symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
+                          store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> DayStoryOut:
+        population = await _population(store, cache, symbol, population)
+        story = await cache.get_or_compute(
+            f"story:{population}:{symbol}:{day}", lambda: load_day_story(store, population, symbol, day)
+        )
+        if story is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
+        return DayStoryOut(population=population, symbol=symbol, date=day, story=story)
 
     # ── newspaper ─────────────────────────────────────────────────────────────
     @app.get("/newspaper/{symbol}/{day}", response_model=NewspaperOut, dependencies=[Depends(require_key)], tags=["newspaper"])

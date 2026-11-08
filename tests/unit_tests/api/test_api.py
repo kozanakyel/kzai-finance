@@ -361,3 +361,14 @@ def test_every_path_names_a_registered_coin(client):
     missing = client.get("/crowd/latest/NOPEUSDT", headers=AUTH)
     assert missing.status_code == 404 and "NOPEUSDT" in missing.json()["detail"]
     assert client.get("/crowd/latest", headers=AUTH).status_code == 404, "a path without a coin does not exist"
+
+
+def test_day_story_is_recomputed_from_the_stored_rows(client):
+    body = client.get("/crowd/story/BTCUSDT/2026-09-18", headers=AUTH).json()
+    assert body["date"] == "2026-09-18" and body["symbol"] == SYM
+    story = body["story"]
+    assert set(story["counts"]) >= {"round_trip", "chased_green", "followed_leader"}
+    assert story["move_pct"] == round((76_875.0 / 76_875.0 - 1) * 100, 2), "close to close against the day before"
+    assert story["previous_date"] == "2026-09-17"
+    assert client.get("/crowd/story/BTCUSDT/2026-09-16", headers=AUTH).status_code == 404
+    assert client.get("/crowd/story/BTCUSDT/2026-09-18").status_code == 401
