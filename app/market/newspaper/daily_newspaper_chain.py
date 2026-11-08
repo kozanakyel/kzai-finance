@@ -63,7 +63,10 @@ async def _distill(
     joined. Returns the digest dict, or None when nothing could be distilled."""
     import asyncio
 
-    from app.market.newspaper.newspaper_digest_prompt import build_newspaper_digest_prompt, split_sources
+    from app.market.newspaper.newspaper_digest_prompt import (
+        build_newspaper_digest_prompt,
+        split_sources,
+    )
 
     try:
         digest = await digest_service.execute(build_newspaper_digest_prompt(asset, report_date.isoformat(), sources))
