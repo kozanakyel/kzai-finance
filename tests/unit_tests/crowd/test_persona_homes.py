@@ -234,9 +234,9 @@ def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> Non
     parts = prompt.split(LAYER_SEPARATOR)
     assert parts[0].startswith("# Common rules") and parts[1].startswith("# Archetype") and parts[2].startswith("# Sub-type")
     assert parts[3].startswith("# My card") and parts[4].startswith("# My voice") and parts[5].startswith("# Task: decide")
-    assert "# My beliefs" not in prompt
+    assert "# What I wrote to myself last Sunday" not in prompt
     with_beliefs = assemble_system_prompt(common, base, sub, card, beliefs=["Filings move me."])
-    assert "# My beliefs" in with_beliefs and "- Filings move me." in with_beliefs
+    assert "# What I wrote to myself last Sunday" in with_beliefs and "- Filings move me." in with_beliefs
     assert prompt.index("# Common rules") < prompt.index("# My card"), "shared before personal"
     for task in society_homes.TASKS:
         assert society_homes.load_task(task).startswith(f"# Task: {task}")

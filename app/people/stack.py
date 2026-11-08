@@ -65,7 +65,7 @@ def assemble_system_prompt(
     if memories:
         layers.append("# What stays with me\n\n" + "\n".join(f"- {m.strip()}" for m in memories if m.strip()))
     if beliefs:
-        layers.append("# My beliefs (from my last reflection)\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
+        layers.append("# What I wrote to myself last Sunday\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
     if voice and voice.strip():
         layers.append("# My voice\n\n" + voice.strip())
     if task.strip():
