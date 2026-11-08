@@ -20,14 +20,26 @@ from app.people.stack import (
 )
 from app.people.talk_service import PersonaTalkService
 from app.shared.errors import ExternalAPIError
+from tests.unit_tests.people.scripted_model import Scripted
 from tests.unit_tests.people.test_decide_agent import _FakeLLM
 
 pytestmark = pytest.mark.free
 
 
 def _cfg(*replies) -> LLMModelServiceConfig:
-    return LLMModelServiceConfig(service=_FakeLLM(*replies), system_prompt="", model="gpt-5-mini", max_tokens=100,
+    return LLMModelServiceConfig(service=_FakeLLM(), system_prompt="", model="gpt-5-mini", max_tokens=100,
                                  response_format={"type": "json_object"}, reasoning_effort="low")
+
+
+def _talk(*replies) -> PersonaTalkService:
+    scripted = Scripted(*replies)
+    svc = PersonaTalkService(_cfg(), "STACK", model=scripted.model)
+    svc.scripted = scripted
+    return svc
+
+
+def _reflect(*replies) -> PersonaReflectService:
+    return PersonaReflectService(_cfg(), "STACK", model=Scripted(*replies).model)
 
 
 TALK = {
@@ -42,17 +54,17 @@ TALK = {
 async def test_talk_prompt_blocks_and_a_grounded_message_goes_through() -> None:
     prompt = build_talk_user_prompt(TALK)
     assert list(json.loads(prompt)) == list(TALK_INPUT_BLOCKS)
-    svc = PersonaTalkService(_cfg(json.dumps({"text": "Up 2.4% and RSI 61.2 — not chasing tonight.", "cites": [{"field": "market.rsi"}]})), "STACK")
+    svc = _talk(json.dumps({"text": "Up 2.4% and RSI 61.2 — not chasing tonight.", "cites": [{"field": "market.rsi"}]}))
     reply = await svc.execute(prompt)
     assert reply.text.startswith("Up 2.4%") and reply.cites == [{"field": "market.rsi"}]
-    assert svc.config.service.calls[0]["system_prompt"] == "STACK" and svc.last_usage()["input_tokens"] == 1000
+    assert svc.scripted.calls[0]["system_prompt"] == "STACK" and svc.last_usage()["input_tokens"] > 0
 
 
 async def test_talk_keeps_what_was_said_and_a_dead_model_raises() -> None:
-    reply = await PersonaTalkService(_cfg(json.dumps({"text": "70000 by Friday."})), "S").execute(build_talk_user_prompt(TALK))
+    reply = await _talk(json.dumps({"text": "70000 by Friday."})).execute(build_talk_user_prompt(TALK))
     assert reply.text == "70000 by Friday.", "a number nobody gave them is kept: people say such things"
     with pytest.raises(ExternalAPIError, match="boom"):
-        await PersonaTalkService(_cfg(RuntimeError("boom")), "S").execute(build_talk_user_prompt(TALK))
+        await _talk(RuntimeError("boom")).execute(build_talk_user_prompt(TALK))
 REFLECT = {
     "me": {"code": "CAUT-04", "archetype": "cautious_investor", "subtype": "regulatory_worrier"},
     "my_experience": ["In the last 30 days I traded 2 times (0 buys, 2 sells) and sat still 18 days.",
@@ -71,9 +83,9 @@ async def test_reflect_keeps_every_line_as_written_with_the_fact_it_names() -> N
         "from_facts": ["2 of my 2 sells were below my sale price 7 days later.", "the vibes"],
         "note": "A quiet week; I did little and lost nothing.",
     }
-    reply = await PersonaReflectService(_cfg(json.dumps(answer)), "STACK").execute(prompt)
+    reply = await _reflect(json.dumps(answer)).execute(prompt)
     assert [b.text for b in reply.beliefs] == answer["beliefs"], "nothing is dropped"
     assert [b.from_fact for b in reply.beliefs] == [answer["from_facts"][0], "the vibes", ""]
     assert reply.note.startswith("A quiet week")
     with pytest.raises(ExternalAPIError):
-        await PersonaReflectService(_cfg("not json at all {"), "S").execute(prompt)
+        await _reflect("not json at all {").execute(prompt)

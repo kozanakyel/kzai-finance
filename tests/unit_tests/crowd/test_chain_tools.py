@@ -20,6 +20,7 @@ from app.people.decide_service import PersonaDecideService
 from app.people.models import Persona, Tools
 from app.people.tools import SearchAnswer, ToolRunner, ToolSnapshot, tool_schemas
 from tests.unit_tests.crowd.test_chain_reflexes import _Store
+from tests.unit_tests.people.scripted_model import Scripted
 from tests.unit_tests.people.test_decision_validator import PAYLOAD
 
 pytestmark = pytest.mark.free
@@ -62,20 +63,25 @@ def _persona() -> Persona:
 
 
 async def test_the_decide_loop_calls_a_tool_then_answers_and_quotes_the_result() -> None:
-    llm = _ToolLLM()
-    cfg = LLMModelServiceConfig(service=llm, system_prompt="", model="gpt-5-mini", max_tokens=100, response_format={"type": "json_object"})
+    answer = json.dumps({
+        "evidence": [{"source": "tool_results[0]", "quote": "The Fed held rates steady"}, {"source": "market.rsi", "value": 61.23}],
+        "read": "unclear", "action": "HOLD", "conviction": "light", "journal": "I read the macro page: RSI 61.23.",
+    })
+    scripted = Scripted(("tool", "read_section", {"name": "macro_economic"}), answer)
+    cfg = LLMModelServiceConfig(service=_ToolLLM(), system_prompt="", model="gpt-5-mini", max_tokens=100, response_format={"type": "json_object"})
     tools = Tools(read_section=2)
     snapshot = ToolSnapshot(day=TUESDAY, digest={"macro_economic": "The Fed held rates steady and signalled patience."},
                             prices=[], my_days=[], feed=None, tools=tools, live=False)
     runner = ToolRunner(snapshot, "CAUT-04")
-    svc = PersonaDecideService(cfg, "STACK", tool_runner=runner, tool_schemas=tool_schemas(tools, has_feed=False))
+    svc = PersonaDecideService(cfg, "STACK", tool_runner=runner, tool_schemas=tool_schemas(tools, has_feed=False), model=scripted.model)
     agent = PersonaAgent(_persona(), service=svc, judgement=True, tool_runner=runner)
     res = await agent.run(PAYLOAD)
     assert not res.decision.is_fallback and res.decision.action == OrderSide.HOLD
     assert res.decision.evidence[0].source == "tool_results[0]", "kept as written"
     assert len(runner.calls) == 1 and runner.calls[0].tool == "read_section"
-    assert len(llm.turns) == 2 and llm.turns[1][-1]["role"] == "tool"
-    assert res.tokens_in == 1000 and res.tokens_out == 100, "usage summed over the loop"
+    assert "read_section" in scripted.calls[0]["tools"], "the person's tools are offered"
+    assert len(scripted.calls) == 2 and scripted.calls[1]["tool_returns"][0].startswith("The Fed held rates")
+    assert res.tokens_in > 0 and res.tokens_out > 0, "usage summed over the loop"
 
 
 class _ToolAgent:

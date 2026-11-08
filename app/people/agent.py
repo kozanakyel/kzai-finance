@@ -109,7 +109,7 @@ class PersonaAgent:
                     if not system_prompt:
                         raise ValueError("a judgement agent needs the assembled system prompt")
                     service = PersonaDecideService(config, system_prompt, tool_runner=tool_runner,
-                                                   tool_schemas=tool_schemas)
+                                                   tool_schemas=tool_schemas, model_key=persona.model_key)
                 else:
                     service = PersonaDecisionService(config, PERSONA_SYSTEM_PROMPTS[persona.archetype])
         self._service = service
@@ -151,6 +151,9 @@ class PersonaAgent:
 
     def _backup_answer(self) -> str:
         """The backup's "provider:model" when it answered the last call, else ""."""
+        answered = getattr(self._service, "answered_model", "") or ""
+        if answered.startswith("deepseek:"):
+            return answered
         llm = getattr(getattr(self._service, "config", None), "service", None)
         return llm.answered_model if getattr(llm, "answered_by_backup", False) else ""
 

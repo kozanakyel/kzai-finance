@@ -38,7 +38,7 @@ def talk_service_factory(persona: Persona, stack) -> PersonaTalkService:
     config = AI_SETTINGS.persona_config(persona.model_key)
     if persona.reasoning_effort:
         config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
-    return PersonaTalkService(config, stack.system_prompt(persona, task="talk"))
+    return PersonaTalkService(config, stack.system_prompt(persona, task="talk"), model_key=persona.model_key)
 
 
 async def evening_round(
@@ -112,7 +112,7 @@ def reflect_service_factory(persona: Persona, stack) -> PersonaReflectService:
     config = AI_SETTINGS.persona_config(persona.model_key)
     if persona.reasoning_effort:
         config = config.model_copy(update={"reasoning_effort": persona.reasoning_effort})
-    return PersonaReflectService(config, stack.system_prompt(persona, task="reflect"))
+    return PersonaReflectService(config, stack.system_prompt(persona, task="reflect"), model_key=persona.model_key)
 
 
 async def reflect_round(

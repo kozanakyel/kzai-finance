@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from app.config.ai_settings import LLMModelServiceConfig
+from app.infra.llm.persona_agent import persona_model, run_agent
 from app.infra.services.tracing import report_llm_usage, traceable
+from app.people.decide_service import _UsageView, model_key_of
 from app.people.grounding import extract_json_object
 from app.shared.errors import ExternalAPIError
 
@@ -27,21 +30,26 @@ class PersonaTalkService:
     Words never move money.
     """
 
-    def __init__(self, config: LLMModelServiceConfig, system_prompt: str) -> None:
+    def __init__(self, config: LLMModelServiceConfig, system_prompt: str, model_key: str | None = None,
+                 model: Any = None) -> None:
         self.config = config
         self.system_prompt = system_prompt
+        self.model_key = model_key or model_key_of(config)
+        self._model = model
+        self.answered_model = ""
+        self._usage: dict[str, int] = {}
 
     @traceable(run_type="llm", name="persona_talk_service", tags=["persona_talk"], metadata={"version": "019"})
     async def execute(self, prompt: str) -> TalkReply:
         try:
-            kwargs = dict(
-                system_prompt=self.system_prompt, user_prompt=prompt, model=self.config.model,
-                max_tokens=self.config.max_tokens, response_format=self.config.response_format,
+            answer = await run_agent(
+                self._model or persona_model(self.model_key), self.system_prompt, prompt,
+                max_tokens=self.config.max_tokens, effort=self.config.reasoning_effort, model_key=self.model_key,
             )
-            if self.config.reasoning_effort:
-                kwargs["reasoning_effort"] = self.config.reasoning_effort
-            raw = await self.config.service.create_chat_completion(**kwargs)
-            report_llm_usage(self.config.service, self.config.model)
+            self._usage = {"input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens}
+            self.answered_model = answer.answered_model
+            report_llm_usage(_UsageView(self._usage, self.answered_model), self.config.model)
+            raw = answer.text
             parsed = json.loads(extract_json_object(raw))
             text = str(parsed.get("text", "") or "").strip()
             if not text:
@@ -52,9 +60,7 @@ class PersonaTalkService:
             raise ExternalAPIError(f"PersonaTalkService failed: {exc}") from exc
 
     def last_usage(self) -> dict:
-        getter = getattr(self.config.service, "get_last_usage", None)
-        usage = getter() if callable(getter) else None
-        return usage or {}
+        return dict(self._usage)
 
 
 __all__ = ["PersonaTalkService", "TalkReply"]

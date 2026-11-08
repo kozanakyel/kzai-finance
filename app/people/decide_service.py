@@ -1,20 +1,28 @@
-"""LLM service for one person's judgement decision."""
+"""One person's judgement decision, as a PydanticAI agent run.
+
+The person's prompt stack is the system prompt, the day is the user message, and the tools the
+person holds are the agent's tools: the model chooses which to call, reads each result and
+answers with the decide JSON. Nothing the person says is checked against the input (owner,
+2026-11-08); the answer is parsed and sized by ``validate_decision``.
+"""
 from __future__ import annotations
 
 import json
 from typing import Any
 
+from pydantic_ai import Tool
+
 from app.config.ai_settings import LLMModelServiceConfig
+from app.infra.llm.persona_agent import persona_model, run_agent
 from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.grounding import extract_json_object
-from app.people.tools import LOOP_GUARD, ToolRunner
+from app.people.tools import ToolRunner
 from app.people.validator import ValidationResult, validate_decision
 from app.shared.errors import ExternalAPIError
 
 
 class UngroundedAnswer(ExternalAPIError):
-    """The model answered, but its evidence could not be checked against the input.
-    Carries the raw answer and the errors so the agent can run its one repair turn."""
+    """Kept for callers that still catch it; nothing raises it since answers are not checked."""
 
     def __init__(self, raw: str, result: ValidationResult) -> None:
         super().__init__("; ".join(result.errors)[:300])
@@ -22,24 +30,32 @@ class UngroundedAnswer(ExternalAPIError):
         self.result = result
 
 
+class _UsageView:
+    """What ``report_llm_usage`` reads: the tokens and who answered."""
+
+    def __init__(self, usage: dict, answered_model: str) -> None:
+        self._usage, self.answered_model = usage, answered_model
+        self.current_provider = answered_model.split(":", 1)[0] if answered_model else ""
+
+    def get_last_usage(self) -> dict:
+        return self._usage
+
+
+def model_key_of(config: LLMModelServiceConfig) -> str:
+    """``provider:model`` for a config whose service is the Claude wrapper or an OpenAI adapter."""
+    name = type(config.service).__name__.lower()
+    provider = "anthropic" if ("claude" in name or "anthropic" in name) else "openai"
+    return f"{provider}:{config.model}"
+
+
 class PersonaDecideService:
-    """Asks the configured model for a judgement decision and validates it.
+    """Runs the person's decide agent and parses the answer.
 
-    execute(prompt) expects the JSON string produced by
-    ``app.people.decide_prompt.build_decide_user_prompt`` (blocks
-    ``me, market, sentiment, my_pages, feed, wallet, my_standing_orders, my_experience,
-    my_journal, tool_results``) — or a repair prompt from ``build_repair_prompt``, whose
-    ``input`` key holds the same object. The person's conviction -> size table comes
-    from ``me.sizes`` inside that input.
-
-    With a ``ToolRunner`` and tool schemas the call is a loop: the model may
-    ask for tools, each result is appended to the transcript and to the ``tool_results``
-    block the validator checks quotes against, and after ``LOOP_GUARD`` calls the tools are
-    withdrawn so the next turn is the answer. Token usage is summed over the loop.
-
-    Returns ``PersonaDecision`` (``grounding_ok=True``). Raises ``UngroundedAnswer`` when
-    the evidence fails the validator (the agent repairs once, then records a flagged
-    HOLD) and ``ExternalAPIError`` on any LLM or parse failure. Services never fall back.
+    ``execute(prompt)`` takes the JSON from ``build_decide_user_prompt``. With a ``ToolRunner``
+    the tools named in ``tool_schemas`` are offered; every call goes through the runner (which
+    records it) and its result is added to the ``tool_results`` block. Returns a
+    ``PersonaDecision``; raises ``ExternalAPIError`` when no model could answer or the answer
+    is not JSON. ``model`` replaces the provider model (tests use PydanticAI's FunctionModel).
     """
 
     def __init__(
@@ -48,13 +64,18 @@ class PersonaDecideService:
         system_prompt: str,
         tool_runner: ToolRunner | None = None,
         tool_schemas: list[dict] | None = None,
+        model_key: str | None = None,
+        model: Any = None,
     ) -> None:
         self.config = config
         self.system_prompt = system_prompt
         self.tool_runner = tool_runner
         self.tool_schemas = list(tool_schemas or [])
+        self.model_key = model_key or model_key_of(config)
+        self._model = model
         self.last_notes: list[str] = []
         self.tool_results: list[dict] = []
+        self.answered_model = ""
         self._usage: dict[str, int] = {}
 
     @staticmethod
@@ -62,70 +83,55 @@ class PersonaDecideService:
         data = json.loads(prompt)
         return data.get("input", data) if isinstance(data, dict) and "your_previous_answer" in data else data
 
-    def _add_usage(self) -> None:
-        getter = getattr(self.config.service, "get_last_usage", None)
-        usage = (getter() if callable(getter) else None) or {}
-        for key in ("input_tokens", "output_tokens"):
-            self._usage[key] = self._usage.get(key, 0) + int(usage.get(key) or usage.get("prompt_tokens" if key == "input_tokens" else "completion_tokens") or 0)
-
-    async def _plain_turn(self, prompt: str) -> str:
-        kwargs: dict[str, Any] = dict(
-            system_prompt=self.system_prompt, user_prompt=prompt, model=self.config.model,
-            max_tokens=self.config.max_tokens, response_format=self.config.response_format,
-        )
-        if self.config.reasoning_effort:
-            kwargs["reasoning_effort"] = self.config.reasoning_effort
-        try:
-            raw = await self.config.service.create_chat_completion(**kwargs)
-        except Exception as exc:  # noqa: BLE001 - one specific, stochastic provider error is retried once
-            # gpt-oss-20b on Groq sometimes emits a tool call although no tool was offered
-            # (seen 2026-10-04: "Tool choice is none, but model called a tool"). One retry.
-            if "called a tool" not in str(exc):
-                raise
-            raw = await self.config.service.create_chat_completion(**kwargs)
-        report_llm_usage(self.config.service, self.config.model)
-        self._add_usage()
-        return raw
-
-    async def _tool_loop(self, prompt: str) -> str:
-        """Turns with tools until the model answers or the budget is gone; the last turn
-        is always taken without tools so an answer comes back."""
+    async def _call(self, name: str, arguments: dict) -> str:
         assert self.tool_runner is not None
-        messages: list[dict[str, Any]] = [
-            {"role": "system", "content": self.system_prompt},
-            {"role": "user", "content": prompt},
-        ]
-        raw = ""
-        for _ in range(LOOP_GUARD + 1):
-            offer = self.tool_schemas if len(self.tool_runner.calls) < LOOP_GUARD else []
-            turn = await self.config.service.create_tool_turn(
-                messages, offer, model=self.config.model, max_tokens=self.config.max_tokens,
-                response_format=self.config.response_format if not offer else None,
-                reasoning_effort=self.config.reasoning_effort,
-            )
-            report_llm_usage(self.config.service, self.config.model)
-            self._add_usage()
-            if not turn.tool_calls:
-                raw = turn.content
-                break
-            messages.append(turn.assistant_message or {"role": "assistant", "content": turn.content})
-            for call in turn.tool_calls:
-                result = await self.tool_runner.call(call["name"], call.get("arguments") or {})
-                self.tool_results.append({"tool": call["name"], "arguments": call.get("arguments") or {}, "result": result})
-                messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
-        if not raw:
-            raise ValueError("the model never answered inside the tool loop")
-        return raw
+        result = await self.tool_runner.call(name, arguments)
+        self.tool_results.append({"tool": name, "arguments": arguments, "result": result})
+        return result
+
+    def _tools(self) -> list[Tool]:
+        if self.tool_runner is None:
+            return []
+
+        async def read_section(name: str) -> str:
+            return await self._call("read_section", {"name": name})
+
+        async def price_history(days: int) -> str:
+            return await self._call("price_history", {"days": days})
+
+        async def my_history(n: int) -> str:
+            return await self._call("my_history", {"n": n})
+
+        async def read_feed() -> str:
+            return await self._call("read_feed", {})
+
+        async def web_search(query: str) -> str:
+            return await self._call("web_search", {"query": query})
+
+        async def open_notebook(from_date: str, to_date: str) -> str:
+            return await self._call("open_notebook", {"from_date": from_date, "to_date": to_date})
+
+        functions = {f.__name__: f for f in (read_section, price_history, my_history, read_feed, web_search, open_notebook)}
+        offered = []
+        for schema in self.tool_schemas:
+            fn = schema.get("function", schema)
+            if fn.get("name") in functions:
+                offered.append(Tool(functions[fn["name"]], name=fn["name"], description=fn.get("description") or None,
+                                    takes_ctx=False))
+        return offered
 
     @traceable(run_type="llm", name="persona_decide_service", tags=["persona_decide"], metadata={"version": "019"})
     async def execute(self, prompt: str):
         self._usage = {}
         try:
-            if self.tool_runner is not None and self.tool_schemas:
-                raw = await self._tool_loop(prompt)
-            else:
-                raw = await self._plain_turn(prompt)
-            parsed = json.loads(extract_json_object(raw))
+            answer = await run_agent(
+                self._model or persona_model(self.model_key), self.system_prompt, prompt, tools=self._tools(),
+                max_tokens=self.config.max_tokens, effort=self.config.reasoning_effort, model_key=self.model_key,
+            )
+            self._usage = {"input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens}
+            self.answered_model = answer.answered_model
+            report_llm_usage(_UsageView(self._usage, self.answered_model), self.config.model)
+            parsed = json.loads(extract_json_object(answer.text))
             if not isinstance(parsed, dict):
                 raise ValueError("answer is not a JSON object")
             payload = dict(self._payload_of(prompt))
@@ -139,11 +145,7 @@ class PersonaDecideService:
         return result.decision
 
     def last_usage(self) -> dict:
-        if self._usage:
-            return dict(self._usage)
-        getter = getattr(self.config.service, "get_last_usage", None)
-        usage = getter() if callable(getter) else None
-        return usage or {}
+        return dict(self._usage)
 
 
-__all__ = ["PersonaDecideService", "UngroundedAnswer"]
+__all__ = ["PersonaDecideService", "UngroundedAnswer", "model_key_of"]

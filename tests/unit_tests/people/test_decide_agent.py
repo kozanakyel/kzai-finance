@@ -16,6 +16,7 @@ from app.people.decide_service import PersonaDecideService
 from app.people.models import Persona
 from app.people.stack import build_repair_prompt
 from app.shared.errors import ExternalAPIError
+from tests.unit_tests.people.scripted_model import Scripted
 from tests.unit_tests.people.test_decision_validator import PAYLOAD, _answer
 
 pytestmark = pytest.mark.free
@@ -49,9 +50,12 @@ def _persona() -> Persona:
 
 
 def _service(*replies) -> PersonaDecideService:
-    cfg = LLMModelServiceConfig(service=_FakeLLM(*replies), system_prompt="", model="gpt-5-mini", max_tokens=100,
+    cfg = LLMModelServiceConfig(service=_FakeLLM(), system_prompt="", model="gpt-5-mini", max_tokens=100,
                                 response_format={"type": "json_object"}, reasoning_effort="low")
-    return PersonaDecideService(cfg, "SYSTEM STACK")
+    scripted = Scripted(*replies)
+    svc = PersonaDecideService(cfg, "SYSTEM STACK", model=scripted.model)
+    svc.scripted = scripted
+    return svc
 
 
 def test_decide_prompt_has_ten_blocks_in_order_and_nulls_the_missing() -> None:
@@ -65,7 +69,7 @@ async def test_service_validates_against_the_prompt_it_was_given_and_sizes_from_
     svc = _service(json.dumps(_answer()))
     d = await svc.execute(build_decide_user_prompt(PAYLOAD))
     assert d.action == OrderSide.SELL and d.size_pct == 12.0 and d.read == "bearish"
-    assert svc.config.service.calls[0]["system_prompt"] == "SYSTEM STACK"
+    assert svc.scripted.calls[0]["system_prompt"] == "SYSTEM STACK"
     kept = await _service(json.dumps(_answer(evidence=[{"source": "market.rsi", "value": 99}]))).execute(build_decide_user_prompt(PAYLOAD))
     assert kept.evidence[0].value == 99, "a wrong number stands; nothing is checked"
     with pytest.raises(ExternalAPIError):
