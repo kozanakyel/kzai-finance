@@ -9,6 +9,7 @@ from app.infra.db.models import (
     PersonaBeliefORM,
     PersonaDayORM,
     PersonaMessageORM,
+    PersonaRelationORM,
     PersonaORM,
     PersonaToolCallORM,
 )
@@ -19,7 +20,7 @@ from app.people.models import (
     PersonaDecision,
     PersonaToolCall,
 )
-from app.society.models import PersonaMessage
+from app.society.models import PersonaMessage, PersonaRelation
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
 
@@ -331,6 +332,24 @@ def message_domain_to_orm_dict(m: PersonaMessage) -> dict:
         "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol,
         "simulation_date": m.simulation_date, "round": m.round, "sender": m.sender, "kind": m.kind,
         "recipient": m.recipient, "text": m.text, "reply_to": m.reply_to, "grounded": m.grounded, "created_at": m.created_at,
+    }
+
+
+# ── persona_relations ────────────────────────────────────
+
+def relation_orm_to_domain(row: PersonaRelationORM) -> PersonaRelation:
+    return PersonaRelation(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol,
+        simulation_date=row.simulation_date, persona_code=row.persona_code, other_code=row.other_code,
+        kind=row.kind, reason=row.reason, created_at=row.created_at,
+    )
+
+
+def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
+    return {
+        "id": r.id, "run_id": r.run_id, "population_id": r.population_id, "symbol": r.symbol,
+        "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
+        "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
     }
 
 

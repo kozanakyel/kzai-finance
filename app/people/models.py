@@ -71,6 +71,14 @@ READS: tuple[str, ...] = ("bullish", "bearish", "unclear")
 JUDGEMENT_TRIGGER = "judgement"      # persona_days.trigger for a judgement decision
 
 
+class FollowChange(BaseModel):
+    """Someone a person starts or stops following, in their own words. Words, never money;
+    the code decides whether the change is allowed (see ``app/society/network.py``)."""
+
+    code: str
+    why: str = ""
+
+
 class PersonaDecision(OrderIntent):
     """What the person answered, validated. ``is_fallback`` marks a failed call.
 
@@ -95,6 +103,8 @@ class PersonaDecision(OrderIntent):
     prompt_version: str = "018"       # "018" checklist · "019" judgement stack
     asleep: bool = False              # did not look today: HOLD, no call, empty input_hash
     answered_by: str = ""             # "provider:model" when the backup answered, not their own model
+    follow: Optional[FollowChange] = None     # someone I start reading from tomorrow
+    unfollow: Optional[FollowChange] = None   # someone I stop reading from tomorrow
 
 
 class PersonaDayRecord(BaseModel):
@@ -188,7 +198,7 @@ class PersonaToolCall(BaseModel):
 
 
 __all__ = [
-    "DirectMessage", "Evidence", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonaBelief",
+    "DirectMessage", "Evidence", "FollowChange", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonaBelief",
     "PersonaDayRecord", "PersonaDecision", "PersonaToolCall", "READS", "ReadDepth",
     "SEARCH_FALLBACK", "SEARCH_PROVIDERS", "SearchProvider", "Tools", "WebSearchBudget",
 ]

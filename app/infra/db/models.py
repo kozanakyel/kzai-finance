@@ -333,6 +333,31 @@ class PersonaToolCallORM(Base):
     )
 
 
+class PersonaRelationORM(Base):
+    """Append-only changes in who reads whom: a follow or an unfollow with the
+    person's own reason. Today's follows = the seed lists + every earlier row."""
+
+    __tablename__ = "persona_relations"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    other_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_relations_run", "run_id"),
+        Index("ix_persona_relations_population_date", "population_id", "symbol", "simulation_date"),
+    )
+
+
 class PersonaMessageORM(Base):
     """Append-only posts, DMs and group messages: the feed the next
     round and the next day read. Words, never money."""

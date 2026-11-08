@@ -10,7 +10,7 @@ from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.simulation_record import SimulationRunRecord
 from app.market.ports import IMarketStore
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
-from app.society.models import PersonaMessage
+from app.society.models import PersonaMessage, PersonaRelation
 
 
 class ISimulationRepository(ABC):
@@ -167,6 +167,16 @@ class IDataStore(IMarketStore):
     async def fetch_persona_messages(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[PersonaMessage]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_persona_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        """Append-only: who started or stopped reading whom."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        """Every change dated on or before ``end_date``, oldest first."""
         raise NotImplementedError
 
     @abstractmethod

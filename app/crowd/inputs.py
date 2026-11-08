@@ -152,6 +152,8 @@ def build_judgement_payload(
     bored: bool = False,
     asset: dict | None = None,
     life_written: bool = False,
+    follows: list[dict] | None = None,
+    seen_around: list[dict] | None = None,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
@@ -176,6 +178,7 @@ def build_judgement_payload(
             "bored": bored,                     # More quiet days than my patience
             "sizes": traits.get("sizes"),
             "friends": social.get("friends") or {},
+            "follows": follows if follows is not None else [{"code": c} for c in social.get("follows") or []],
             "tools": traits.get("tools"),
         },
         "asset": asset,
@@ -183,6 +186,7 @@ def build_judgement_payload(
         "sentiment": sentiment,
         "my_pages": pages_for(persona, digest),
         "feed": feed,
+        "seen_around": seen_around,
         "wallet": wallet_block(state),
         "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
         "my_experience": experience,

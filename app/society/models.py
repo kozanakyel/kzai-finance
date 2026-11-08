@@ -20,6 +20,23 @@ class Social(BaseModel):
     groups: list[str] = Field(default_factory=list)
 
 
+class PersonaRelation(BaseModel):
+    """One change in who reads whom, appended to ``persona_relations`` and never rewritten.
+    ``kind`` is "follow" or "unfollow"; a person's follows on a day are their seed list from
+    ``persona.yaml`` with every earlier row applied in order."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    symbol: str = ""
+    simulation_date: date
+    persona_code: str
+    other_code: str
+    kind: str
+    reason: str = ""
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Attention(BaseModel):
     """Probability this person looks at the market today."""
 
@@ -48,4 +65,4 @@ class PersonaMessage(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-__all__ = ["Attention", "PersonaMessage", "Social"]
+__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "Social"]

@@ -33,6 +33,7 @@ from app.people.models import (
     READS,
     DirectMessage,
     Evidence,
+    FollowChange,
     PersonaDecision,
 )
 
@@ -298,6 +299,12 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
             dms.append(DirectMessage(to=to, text=text))
     post = ground_text(parsed.get("post"), numbers, "post", notes)
 
+    def change(key: str) -> FollowChange | None:
+        raw = parsed.get(key)
+        if not isinstance(raw, dict) or not str(raw.get("code", "")).strip():
+            return None
+        return FollowChange(code=str(raw["code"]).strip(), why=str(raw.get("why", "") or "").strip())
+
     journal = str(parsed.get("journal", "") or "").strip()
     read_note = str(parsed.get("read_note", "") or "").strip()
     decision = PersonaDecision(
@@ -314,6 +321,8 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         standing_orders=standing,
         post=post,
         dms=dms,
+        follow=change("follow"),
+        unfollow=change("unfollow"),
         prompt_version="019",
     )
     return ValidationResult(decision=decision, errors=errors, notes=notes)

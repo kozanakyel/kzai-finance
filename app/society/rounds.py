@@ -25,6 +25,13 @@ logger = get_logger("app.society.rounds")
 EVENING_SPEAKERS_PER_GROUP = 3
 
 
+def _me(p: Persona, stack) -> dict:
+    """Who is talking. A person with a written life is not told their type, as in ``decide``."""
+    if stack is not None and stack.life_written(p.persona_code):
+        return {"code": p.persona_code}
+    return {"code": p.persona_code, "archetype": p.archetype, "subtype": p.subtype}
+
+
 def talk_service_factory(persona: Persona, stack) -> PersonaTalkService:
     """The ``talk`` service for one person: their decide model, the stack with the talk task.
     Module-level so hermetic tests replace it; the evening round is otherwise a paid call."""
@@ -68,7 +75,7 @@ async def evening_round(
             p = by_code[code]
             decision = results[code].decision
             payload = {
-                "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+                "me": _me(p, stack),
                 "asset": asset,
                 "group": {"name": group, "members": members},
                 "thread": thread,
@@ -125,7 +132,7 @@ async def reflect_round(
         if code in results and results[code].decision.is_fallback:
             continue
         payload = {
-            "me": {"code": code, "archetype": p.archetype, "subtype": p.subtype},
+            "me": _me(p, stack),
             "asset": asset,
             "my_experience": facts,
             "my_beliefs": [b.text for b in beliefs_now.get(code, [])] or None,

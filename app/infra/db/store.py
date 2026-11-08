@@ -16,7 +16,7 @@ from app.infra.db.uow import SqlAlchemyUnitOfWork
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
 from app.shared.logger import get_logger
-from app.society.models import PersonaMessage
+from app.society.models import PersonaMessage, PersonaRelation
 
 
 class DataStore(IDataStore):
@@ -270,6 +270,24 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── relations ─────────────────────────────────────────
+
+    async def append_persona_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        await self._ensure_initialized()
+        items = list(relations)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_relations(items)
+
+    async def fetch_persona_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_relations(population_id, symbol, end_date)
         return rows
 
     # ── beliefs ───────────────────────────────────────────

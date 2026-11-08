@@ -73,11 +73,13 @@ from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
 from app.society.messages import (
     build_feed,
+    group_members,
     messages_from_decision,
     social_from_traits,
     top_posts,
 )
-from app.society.models import PersonaMessage
+from app.society.models import PersonaMessage, PersonaRelation, Social
+from app.society.network import accept_changes, current_follows, follows_view, seen_around, visible_codes
 from app.society.patterns import close_move_pct, day_story
 from app.society.rounds import evening_round, reflect_round
 
@@ -236,6 +238,24 @@ async def run_crowd_day(
                 "", 0.0, 0, 0, 0.0,
             )
     socials = {p.persona_code: social_from_traits(p.traits) for p in personas}
+    # Who reads whom today: the seed lists in persona.yaml with every earlier change applied.
+    relations: list[PersonaRelation] = []
+    try:
+        relations = await store.fetch_persona_relations(population_id, symbol, day - timedelta(days=1))
+    except Exception as exc:  # noqa: BLE001 - a database without the table runs on the seed lists
+        warnings.append(f"Relations could not be read: {exc!r}")
+    follows_now = current_follows({c: (s.follows if s else []) for c, s in socials.items()}, relations, before=day)
+    socials = {
+        c: (s.model_copy(update={"follows": follows_now.get(c, [])}) if s
+            else Social(follows=follows_now[c]) if follows_now.get(c) else None)
+        for c, s in socials.items()
+    }
+    roles = {c: stack.homes[c].social_role for c in judging if stack is not None and c in stack.homes}
+    friends_of = {c: list(s.friends) if s else [] for c, s in socials.items()}
+    mates: dict[str, set[str]] = {}
+    for members in group_members(socials).values():
+        for c in members:
+            mates.setdefault(c, set()).update(m for m in members if m != c)
     rounds = {p.persona_code: str(p.traits.get("round") or "B") for p in personas if p.persona_code in judging}
     yesterday_messages: list[PersonaMessage] = []
     if judging:
@@ -263,17 +283,21 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"Beliefs could not be read: {exc!r}")
 
-    def judgement_payload(p: Persona, feed: list[dict] | None) -> dict:
+    def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
+        code = p.persona_code
         return build_judgement_payload(
-            p, states_before[p.persona_code], market, sentiment, digest, feed=feed,
-            experience=experience.get(p.persona_code) or None, bored=bored.get(p.persona_code, False),
+            p, states_before[code], market, sentiment, digest, feed=feed,
+            experience=experience.get(code) or None, bored=bored.get(code, False),
             asset=market_day.asset.prompt_block(),
-            life_written=bool(stack and stack.life_written(p.persona_code)),
+            life_written=bool(stack and stack.life_written(code)),
+            follows=follows_view(code, follows_now, my_days, close, day),
+            seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
         )
 
     payloads = {
         p.persona_code: (
-            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], [], yesterday_messages))
+            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], [], yesterday_messages),
+                              yesterday_messages)
             if p.persona_code in judging
             else build_persona_payload(
                 p, states_before[p.persona_code], market, sentiment, digest,
@@ -350,7 +374,7 @@ async def run_crowd_day(
     for p in round_b:
         if p.persona_code in judging:
             feed = build_feed(p.persona_code, socials[p.persona_code], round_a_messages, yesterday_messages)
-            payloads[p.persona_code] = judgement_payload(p, feed)
+            payloads[p.persona_code] = judgement_payload(p, feed, round_a_messages + yesterday_messages)
             if p.persona_code in runners:
                 runners[p.persona_code].snap.feed = feed
     results.update(await run_round(round_b, "B"))
@@ -360,6 +384,20 @@ async def run_crowd_day(
         population_id, day, personas, judging, results, asleep, socials, stack, messages, market, warnings,
         asset=market_day.asset.prompt_block(),
     )
+
+    # Who changes whom they read from tomorrow: the person proposes, the code decides.
+    new_relations: list[PersonaRelation] = []
+    refused: list[dict] = []
+    for code in sorted(judging):
+        decision = results[code].decision if code in results else None
+        if decision is None or decision.is_fallback or not (decision.follow or decision.unfollow):
+            continue
+        rows, notes = accept_changes(
+            code, decision.follow, decision.unfollow, follows_now.get(code, []), visible_codes(payloads[code]),
+            set(personas_by_code), relations, day, roles.get(code, ""),
+        )
+        new_relations.extend(rows)
+        refused.extend({"code": code, "note": n} for n in notes)
 
     # ── ledger ──────────────────────────────────────────────────────────────
     run_id_record = CrowdRunRecord(
@@ -480,6 +518,9 @@ async def run_crowd_day(
                 "n_messages": len(messages),
                 "top_posts": top_posts(messages),
                 "n_beliefs": len(new_beliefs),
+                "relations": [{"code": r.persona_code, "kind": r.kind, "other": r.other_code, "reason": r.reason}
+                              for r in new_relations],
+                "relations_refused": refused,
                 "n_searches": sum(1 for r in runners.values() for c in r.calls if c.tool == "web_search" and c.ok),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
@@ -495,8 +536,7 @@ async def run_crowd_day(
         close_move_pct(close, last.close) if last and last.simulation_date == day - timedelta(days=1)
         else market.get("price_change_24h_pct")
     )
-    follows = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
-    story = day_story(day_records, move, yesterday.values(), follows)
+    story = day_story(day_records, move, yesterday.values(), follows_now)
     record = record.model_copy(update={"payload": {**record.payload, "day_story": story.model_dump(mode="json")}})
 
     if narrate:
@@ -541,6 +581,16 @@ async def run_crowd_day(
             ])
         except Exception as exc:  # noqa: BLE001 - words are telemetry for tomorrow's feed
             logger.warning("crowd_messages_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+
+    # Who reads whom from tomorrow, appended after the run; a failure is a warning.
+    if new_relations:
+        try:
+            await store.append_persona_relations([
+                r.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
+                for r in new_relations
+            ])
+        except Exception as exc:  # noqa: BLE001 - the day's numbers are stored; tomorrow reads the seed lists
+            logger.warning("crowd_relations_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     # The Sunday beliefs, appended after the run; a failure is a warning.
     if new_beliefs:

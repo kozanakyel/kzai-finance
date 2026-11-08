@@ -89,6 +89,7 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
         card_hash=card_hash(card) if card else "",
         life_summary=story["summary.md"].strip() if story else "",
         memories=prompt_memories(life) if life else [],
+        social_role=life.social_role if life else "",
     )
 
 

@@ -5,12 +5,13 @@ JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decid
 {
   "me":        {"code", "archetype", "subtype", "backstory", "loss_tolerance_pct", "patience_days",
                 "leverage", "cooling_off", "sizes": {"buy": {light, normal, heavy}, "sell": {...}},
-                "friends": {code: relationship}, "tools": {...} | null},
+                "friends": {code: relationship}, "follows": [{"code", "track"}], "tools": {...} | null},
   "asset":     {"symbol", "name", "unit"}                 (the coin of this run; wallet.units counts it),
   "market":    {"date", "close", "price_change_24h_pct", "price_change_7d_pct", "rsi", "volatility", "vol_regime"},
   "sentiment": {"overall", "trader", "asset", "fed", "politics"}   (each nullable),
   "my_pages":  {section: text} | null,
   "feed":      [{"from", "text", "when"}] | null         ,
+  "seen_around": [{"from", "text", "followers", "why_you_see_it"}] | null   (people I do not read yet),
   "wallet":    {... as the checklist prompt ...},
   "my_standing_orders": {"stop": {...}, "target": {...}, "rebalance": {...}, "dca": {...}} | null,
   "my_experience": [text] | null                        ,
@@ -25,7 +26,7 @@ from __future__ import annotations
 import json
 
 DECIDE_INPUT_BLOCKS: tuple[str, ...] = (
-    "me", "asset", "market", "sentiment", "my_pages", "feed", "wallet",
+    "me", "asset", "market", "sentiment", "my_pages", "feed", "seen_around", "wallet",
     "my_standing_orders", "my_experience", "my_journal", "tool_results",
 )
 

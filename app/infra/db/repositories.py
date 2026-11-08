@@ -30,6 +30,7 @@ from app.infra.db.models import (
     PersonaBeliefORM,
     PersonaDayORM,
     PersonaMessageORM,
+    PersonaRelationORM,
     PersonaORM,
     PersonaToolCallORM,
     PriceORM,
@@ -44,7 +45,7 @@ from app.market.ports import (
 )
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
 from app.shared.errors import NotFoundError
-from app.society.models import PersonaMessage
+from app.society.models import PersonaMessage, PersonaRelation
 
 
 class PriceRepository(IPriceRepository):
@@ -669,6 +670,31 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_relations ────────────────────────────
+
+    async def append_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        rows = [crowd_mapper.relation_domain_to_orm_dict(r) for r in relations]
+        if not rows:
+            return
+        stmt = insert(PersonaRelationORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaRelationORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        stmt = (
+            select(PersonaRelationORM)
+            .where(
+                and_(
+                    PersonaRelationORM.population_id == population_id,
+                    PersonaRelationORM.symbol == symbol,
+                    PersonaRelationORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(PersonaRelationORM.simulation_date.asc(), PersonaRelationORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.relation_orm_to_domain(r) for r in result.scalars().all()]
 
     # ── persona_messages ─────────────────────────────────
 
