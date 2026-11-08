@@ -235,7 +235,8 @@ class JudgementStack:
         home = self.homes.get(code)
         return bool(home and home.life_story)
 
-    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide") -> str:
+    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide",
+                      weeks: list[str] | None = None, months: list[str] | None = None) -> str:
         """The person's layers. A person with a written life gets no archetype or sub-type text and
         no card: those describe how a type reacts to a day, and a real person reacts from their own
         history. The type stays in the data, for analysis, and out of the prompt."""
@@ -244,7 +245,7 @@ class JudgementStack:
             task_text = life_task(self.tasks[task]) if task == "decide" else self.tasks[task]
             return assemble_system_prompt(
                 self.common, "", "", "", beliefs, home.voice, task_text,
-                life=home.life_story, facts=home.life_facts, memories=home.memories,
+                life=home.life_story, facts=home.life_facts, memories=home.memories, weeks=weeks, months=months,
             )
         card = self.card_overrides.get(persona.persona_code, home.card)
         return assemble_system_prompt(

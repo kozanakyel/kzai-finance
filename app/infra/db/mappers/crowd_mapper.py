@@ -9,9 +9,10 @@ from app.infra.db.models import (
     PersonaBeliefORM,
     PersonaDayORM,
     PersonaMessageORM,
-    PersonaRelationORM,
     PersonaORM,
+    PersonaRelationORM,
     PersonaToolCallORM,
+    PersonMemoryORM,
 )
 from app.people.models import (
     Persona,
@@ -19,6 +20,7 @@ from app.people.models import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaToolCall,
+    PersonMemory,
 )
 from app.society.models import PersonaMessage, PersonaRelation
 
@@ -350,6 +352,24 @@ def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
         "id": r.id, "run_id": r.run_id, "population_id": r.population_id, "symbol": r.symbol,
         "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
         "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
+    }
+
+
+# ── person_memories ──────────────────────────────────────
+
+def memory_orm_to_domain(row: PersonMemoryORM) -> PersonMemory:
+    return PersonMemory(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, persona_code=row.persona_code,
+        symbol=row.symbol, kind=row.kind, period_start=row.period_start, period_end=row.period_end,
+        text=row.text, created_at=row.created_at,
+    )
+
+
+def memory_domain_to_orm_dict(m: PersonMemory) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "persona_code": m.persona_code,
+        "symbol": m.symbol, "kind": m.kind, "period_start": m.period_start, "period_end": m.period_end,
+        "text": m.text, "created_at": m.created_at,
     }
 
 

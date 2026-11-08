@@ -14,7 +14,13 @@ from app.infra.db.base import Base
 from app.infra.db.session import engine
 from app.infra.db.uow import SqlAlchemyUnitOfWork
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
 from app.shared.logger import get_logger
 from app.society.models import PersonaMessage, PersonaRelation
 
@@ -270,6 +276,24 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── memories ──────────────────────────────────────────
+
+    async def append_person_memories(self, memories: Iterable[PersonMemory]) -> None:
+        await self._ensure_initialized()
+        items = list(memories)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_memories(items)
+
+    async def fetch_person_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_memories(population_id, symbol, end_date)
         return rows
 
     # ── relations ─────────────────────────────────────────

@@ -132,6 +132,24 @@ class PersonaDayRecord(BaseModel):
     round: Optional[str] = None         # "A" (early movers) | "B" | None (reflex, asleep, checklist)
 
 
+class PersonMemory(BaseModel):
+    """What a person remembers of a stretch of their own life, in their own words: a week
+    (written on the Sunday) or a month (written on its last day). Append-only in
+    ``person_memories``; nothing is deleted. The last eight weeks and every month enter
+    the prompt; older days open through the notebook tool."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    persona_code: str = ""
+    symbol: str = ""
+    kind: Literal["week", "month"]
+    period_start: date
+    period_end: date
+    text: str
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class PersonaBelief(BaseModel):
     """One sentence a person wrote about their own trading on a Sunday reflection, with the
     ``my_experience`` fact it was written from. Append-only in ``persona_beliefs``; the
@@ -198,7 +216,7 @@ class PersonaToolCall(BaseModel):
 
 
 __all__ = [
-    "DirectMessage", "Evidence", "FollowChange", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonaBelief",
+    "DirectMessage", "Evidence", "FollowChange", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonMemory", "PersonaBelief",
     "PersonaDayRecord", "PersonaDecision", "PersonaToolCall", "READS", "ReadDepth",
     "SEARCH_FALLBACK", "SEARCH_PROVIDERS", "SearchProvider", "Tools", "WebSearchBudget",
 ]

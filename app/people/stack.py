@@ -51,6 +51,8 @@ def assemble_system_prompt(
     life: str | None = None,
     memories: list[str] | None = None,
     facts: str | None = None,
+    weeks: list[str] | None = None,
+    months: list[str] | None = None,
 ) -> str:
     """The layers plus the task, shared first, personal last. Empty layers are skipped,
     never padded: a person without beliefs yet has no beliefs layer, and a person whose
@@ -64,7 +66,11 @@ def assemble_system_prompt(
         layers.append("# My card\n\n" + card.strip())
     if memories:
         layers.append("# What stays with me\n\n" + "\n".join(f"- {m.strip()}" for m in memories if m.strip()))
-    if beliefs:
+    if months:
+        layers.append("# My months, as I remember them\n\n" + "\n".join(f"- {m.strip()}" for m in months if m.strip()))
+    if weeks:
+        layers.append("# My last weeks, as I wrote them on Sundays\n\n" + "\n".join(f"- {w.strip()}" for w in weeks if w.strip()))
+    elif beliefs:
         layers.append("# What I wrote to myself last Sunday\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
     if voice and voice.strip():
         layers.append("# My voice\n\n" + voice.strip())

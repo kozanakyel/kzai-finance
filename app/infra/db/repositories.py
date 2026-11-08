@@ -30,9 +30,10 @@ from app.infra.db.models import (
     PersonaBeliefORM,
     PersonaDayORM,
     PersonaMessageORM,
-    PersonaRelationORM,
     PersonaORM,
+    PersonaRelationORM,
     PersonaToolCallORM,
+    PersonMemoryORM,
     PriceORM,
     SentimentORM,
     SimulationORM,
@@ -43,7 +44,13 @@ from app.market.ports import (
     IPriceRepository,
     ISentimentRepository,
 )
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
 from app.shared.errors import NotFoundError
 from app.society.models import PersonaMessage, PersonaRelation
 
@@ -670,6 +677,31 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── person_memories ──────────────────────────────
+
+    async def append_memories(self, memories: Iterable[PersonMemory]) -> None:
+        rows = [crowd_mapper.memory_domain_to_orm_dict(m) for m in memories]
+        if not rows:
+            return
+        stmt = insert(PersonMemoryORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonMemoryORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        stmt = (
+            select(PersonMemoryORM)
+            .where(
+                and_(
+                    PersonMemoryORM.population_id == population_id,
+                    PersonMemoryORM.symbol == symbol,
+                    PersonMemoryORM.period_end <= end_date,
+                )
+            )
+            .order_by(PersonMemoryORM.period_end.asc(), PersonMemoryORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.memory_orm_to_domain(r) for r in result.scalars().all()]
 
     # ── persona_relations ────────────────────────────
 

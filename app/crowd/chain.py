@@ -61,7 +61,14 @@ from app.market.load_day import load_market_day
 from app.people.agent import PersonaAgent, PersonaCallResult
 from app.people.experience import experience_facts
 from app.people.homes import list_codes
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaDecision
+from app.people.memory import memory_layers, recent_journal, week_memory
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonMemory,
+)
 from app.people.tools import (
     SearchBudget,
     ToolRunner,
@@ -288,8 +295,16 @@ async def run_crowd_day(
             beliefs_now = await store.fetch_latest_persona_beliefs(population_id, symbol)
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"Beliefs could not be read: {exc!r}")
-    # Every journal line each person ever wrote, oldest first (the wallet keeps only the last few).
-    journals = {code: [d.decision.journal for d in mine if d.decision.journal] for code, mine in my_days.items()}
+    # The last 14 days of my journal, dated; older days stay stored and open through the notebook
+    # tool. My weeks (last eight) and months (all) as I wrote them (owner's window, 2026-11-08).
+    journals = {code: recent_journal(mine, day) for code, mine in my_days.items()}
+    memories: list[PersonMemory] = []
+    if judging:
+        try:
+            memories = await store.fetch_person_memories(population_id, symbol, day - timedelta(days=1))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Memories could not be read: {exc!r}")
+    layers = {code: memory_layers([m for m in memories if m.persona_code == code]) for code in judging}
 
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
@@ -357,7 +372,9 @@ async def run_crowd_day(
     def make_agent(p: Persona) -> PersonaAgent:
         if p.persona_code in judging:
             mine = [b.text for b in beliefs_now.get(p.persona_code, [])] or None
-            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine), judgement=True,
+            weeks, months = layers.get(p.persona_code, ([], []))
+            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine, weeks=weeks or None, months=months or None),
+                                judgement=True,
                                 tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
         return PersonaAgent(p)
 
@@ -459,6 +476,15 @@ async def run_crowd_day(
             population_id, day, personas, judging, results, asleep, day_records, experience, beliefs_now, stack, market,
             asset=market_day.asset.prompt_block(), journals=journals,
         )
+    # The Sunday reflection is also that week's memory, in the person's own words.
+    new_memories: list[PersonMemory] = []
+    by_person: dict[str, list[PersonaBelief]] = {}
+    for b in new_beliefs:
+        by_person.setdefault(b.persona_code, []).append(b)
+    for code, rows in by_person.items():
+        week = week_memory(code, day, [b.text for b in rows], rows[0].note)
+        if week is not None:
+            new_memories.append(week)
 
     beliefs = belief_balance([
         (d.decision.read, d.state_after,
@@ -601,6 +627,7 @@ async def run_crowd_day(
         write("messages", [m.model_copy(update=stamp) for m in messages], lambda rows: store.append_persona_messages(rows)),
         write("relations", [r.model_copy(update=stamp) for r in new_relations], lambda rows: store.append_persona_relations(rows)),
         write("beliefs", [b.model_copy(update=stamp) for b in new_beliefs], lambda rows: store.append_persona_beliefs(rows)),
+        write("memories", [m.model_copy(update=stamp) for m in new_memories], lambda rows: store.append_person_memories(rows)),
         write_audit(),
     )
 

@@ -386,6 +386,30 @@ class PersonaMessageORM(Base):
     )
 
 
+class PersonMemoryORM(Base):
+    """Append-only memories a person wrote of their own week or month. Nothing is deleted."""
+
+    __tablename__ = "person_memories"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_person_memories_run", "run_id"),
+        Index("ix_person_memories_persona_period", "population_id", "symbol", "persona_code", "period_end"),
+    )
+
+
 class PersonaBeliefORM(Base):
     """Append-only beliefs from the Sunday reflection. Words that enter
     the prompt stack; the newest reflection date per person is their current set."""

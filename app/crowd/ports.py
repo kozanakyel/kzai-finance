@@ -9,7 +9,13 @@ from uuid import UUID
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.simulation_record import SimulationRunRecord
 from app.market.ports import IMarketStore
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
 from app.society.models import PersonaMessage, PersonaRelation
 
 
@@ -167,6 +173,16 @@ class IDataStore(IMarketStore):
     async def fetch_persona_messages(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[PersonaMessage]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_person_memories(self, memories: Iterable[PersonMemory]) -> None:
+        """Append-only: what a person wrote of their own week or month."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_person_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        """Every memory whose period ended on or before ``end_date``, oldest first."""
         raise NotImplementedError
 
     @abstractmethod
