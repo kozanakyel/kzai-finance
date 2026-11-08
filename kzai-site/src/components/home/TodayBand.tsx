@@ -5,7 +5,6 @@ import { ErrorNote, Loading } from '../ui/DataState'
 import { Reveal } from '../ui/Reveal'
 import { pickQuotes } from '../diagrams/CrowdFlow'
 import { archetypeHex, archetypeInk, archetypeLabel } from '../../data/personalities'
-import { SITE } from '../../data/site'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdDay, Message, PersonDay } from '../../lib/api'
 import { PIPELINE_TIME } from '../../lib/api'
@@ -129,7 +128,6 @@ function TodayBody({ day }: { day: CrowdDay }) {
           ) : (
             <p className="text-paper-dim">No analyst note for this day.</p>
           )}
-          <p className="num text-xs text-paper-dim">{day.narrative.disclaimer || SITE.noteDisclaimer}</p>
           <div className="flex flex-wrap gap-3 pt-2">
             <RouteButton to="/today" variant="saffron">
               Open today’s paper

@@ -10,8 +10,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Unknown paths load index.html so client-side routes work on reload.
-    "not_found_handling": "single-page-application",
+    // Every page is prerendered to its own file, so an unknown path is a real
+    // 404: dist/404.html with that status, not the home page with a 200.
+    "not_found_handling": "404-page",
     // The script runs only for the API proxy; every other request is a
     // free static-asset hit.
     "run_worker_first": ["/api/*"]

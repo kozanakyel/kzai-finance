@@ -5,10 +5,9 @@
  * Reads the client build in ./dist and the server build in ./dist-ssr.
  * Writes dist/index.html for `/` and dist/<route>.html for the rest — the
  * form Cloudflare's asset handling serves at /<route> without a trailing
- * slash redirect — plus dist/og/<slug>.png and dist/sitemap.xml. Unknown
- * paths still fall back to dist/index.html (single-page-application mode),
- * whose inline script empties the home markup before the client renders
- * the real route.
+ * slash redirect — plus dist/og/<slug>.png, dist/sitemap.xml and
+ * dist/404.html, which Cloudflare serves with a 404 status for any path
+ * that is not one of these pages.
  *
  * The HTML holds skeletons where the live numbers go: useApi starts every
  * request as loading and no effect runs in a server render.
@@ -135,6 +134,14 @@ for (const route of ROUTES) {
   await writeFile(join(dist, 'og', `${route.slug}.png`), await card(head, route.path))
   console.log(`prerendered ${route.path} → dist/${file}, dist/og/${route.slug}.png`)
 }
+
+// Every other path gets this with a 404 status (wrangler.jsonc,
+// not_found_handling "404-page"): the bare app shell, which renders the
+// NotFound page client-side. noindex so it never lands in search results.
+let notFound = setTag(template, /<title>[^<]*<\/title>/, '<title>Page not found · KZAI</title>')
+notFound = setTag(notFound, '</head>', '  <meta name="robots" content="noindex" />\n  </head>')
+await writeFile(join(dist, '404.html'), notFound)
+console.log('wrote dist/404.html')
 
 const urls = ROUTES.map((r) => `  <url><loc>${SITE.origin}${r.path}</loc></url>`)
 await writeFile(

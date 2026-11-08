@@ -13,10 +13,10 @@ const MEMBERS = [
   },
   {
     mark: '/brand/kirke-full-icon-circle.svg',
-    tag: 'Kirke · personal financial AI agent · beta',
+    tag: 'Kirke · personal research agent · beta',
     tagClass: 'text-terracotta-deep',
     title: 'The counsellor',
-    body: 'Kirke counsels Odysseus and tells him where to look next. Kirke is a separate project, a personal financial AI agent; it reads KZAI’s record as one source among many.',
+    body: 'Kirke counsels Odysseus and tells him where to look next. Kirke is a separate project, a personal research agent for crypto and finance; it reads KZAI’s record as one source among many.',
     href: SITE.kirkeUrl,
   },
   {
@@ -97,7 +97,7 @@ export function Family() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="flex items-center gap-3.5 rounded-[18px] border-2 border-ink px-5 py-4">
               <img src="/brand/kirke-full-icon-circle.svg" alt="" width={44} height={44} />
-              <div><p className="font-semibold">Kirke</p><p className="text-sm text-ink-dim">separate project · personal financial AI agent</p></div>
+              <div><p className="font-semibold">Kirke</p><p className="text-sm text-ink-dim">separate project · personal research agent</p></div>
             </div>
             <div className="flex items-center gap-3.5 rounded-[18px] border-2 border-ink px-5 py-4">
               <img src="/brand/tiresias-full-icon-circle.svg" alt="" width={44} height={44} />

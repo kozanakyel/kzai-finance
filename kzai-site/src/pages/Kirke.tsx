@@ -23,14 +23,14 @@ const WAYS = [
     status: 'Beta',
     pill: 'bg-terracotta-deep text-paper',
     title: 'Kirke',
-    body: 'A separate project: a personal financial AI agent. It weighs the population beside its other sources and answers to you.',
+    body: 'A separate project: a personal research agent for crypto and finance. It weighs the population beside its other sources and answers to you.',
   },
 ] as const
 
 export function Kirke() {
   usePageMeta(
     'Kirke and MCP',
-    'Kirke, the personal financial AI agent, reads the KZAI population as one source. The record is open to agents through a read-only API today and an MCP server next.',
+    'Kirke, the personal research agent for crypto and finance, reads the KZAI population as one source. The record is open to agents through a read-only API today and an MCP server next.',
   )
   return (
     <>
@@ -43,7 +43,7 @@ export function Kirke() {
                 Agents can read the crowd too.
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed sm:text-xl">
-                Kirke, the personal financial AI agent, reads the crowd as one source among many. KZAI’s record is
+                Kirke, the personal research agent for crypto and finance, reads the crowd as one source among many. KZAI’s record is
                 open to agents through a read-only API today and an MCP server next.
               </p>
               <div className="flex flex-wrap gap-3.5 pt-1">

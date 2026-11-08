@@ -1,11 +1,11 @@
 export const SITE = {
   name: 'KZAI',
   wordmark: 'KZAI',
-  slogan: 'Put any question to a crowd.',
-  eyebrow: 'Agent population simulation · First arena: Bitcoin',
+  slogan: 'From individual decisions to collective behaviour.',
+  eyebrow: 'Agent-based research · First live arena: Bitcoin',
   tagline: 'An agent population simulation',
   thesis:
-    'KZAI runs a population of AI agents, each with a life, a memory and habits of their own. Every day they read the news, decide and act. We publish what they did and score it in public.',
+    'Different agents, each with its own memory, habits and wallet, read the same news and talk to each other. See what each one says, what each one does, and which patterns appear across the population, with the misses kept on record.',
   description:
     "KZAI runs a population of AI agents with their own memories and habits, lets them act on the day's news, and publishes what they did and how it scored.",
   origin: 'https://kzai.org',

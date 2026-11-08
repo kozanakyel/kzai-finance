@@ -37,10 +37,9 @@ export function Footer() {
               <Link to="/research" className={link}>Research</Link>
             </Column>
             <Column title="Voyages">
-              <Link to="/record" className={link}>Current · live</Link>
-              {POPULATIONS.map((p) => (
-                <Link key={p.id} to={`/record?population=${p.id}`} className={link}>
-                  {p.label} · archived
+              {[...POPULATIONS].reverse().map((p) => (
+                <Link key={p.id} to={p.live ? '/record' : `/record?population=${p.id}`} className={link}>
+                  {p.label} · {p.live ? 'live' : 'archived'}
                 </Link>
               ))}
             </Column>
