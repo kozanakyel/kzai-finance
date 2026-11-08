@@ -60,3 +60,4 @@ async def test_a_change_is_stored_and_read_back_the_next_day(monkeypatch):
     await chain.run_crowd_day("BTCUSDT", first + timedelta(days=1), store, population_id="crowd-v3", narrate=False)
     assert "FOMO-03" not in [f["code"] for f in seen["FOMO-01"][-1]["me"]["follows"]]
     assert all("track" in f for f in seen["FOMO-02"][-1]["me"]["follows"])
+    assert seen["FOMO-01"][-1]["my_journal"] == ["j"], "every journal line from my own days, not the wallet's last few"

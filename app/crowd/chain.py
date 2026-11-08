@@ -288,6 +288,8 @@ async def run_crowd_day(
             beliefs_now = await store.fetch_latest_persona_beliefs(population_id, symbol)
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"Beliefs could not be read: {exc!r}")
+    # Every journal line each person ever wrote, oldest first (the wallet keeps only the last few).
+    journals = {code: [d.decision.journal for d in mine if d.decision.journal] for code, mine in my_days.items()}
 
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
@@ -298,6 +300,7 @@ async def run_crowd_day(
             life_written=bool(stack and stack.life_written(code)),
             follows=follows_view(code, follows_now, my_days, close, day),
             seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
+            journal=journals.get(code, []),
         )
 
     payloads = {
@@ -454,7 +457,7 @@ async def run_crowd_day(
     if judging and day.weekday() == 6:
         new_beliefs, reflect_cost = await reflect_round(
             population_id, day, personas, judging, results, asleep, day_records, experience, beliefs_now, stack, market,
-            asset=market_day.asset.prompt_block(),
+            asset=market_day.asset.prompt_block(), journals=journals,
         )
 
     beliefs = belief_balance([

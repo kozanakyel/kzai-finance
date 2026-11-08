@@ -153,6 +153,7 @@ def build_judgement_payload(
     life_written: bool = False,
     follows: list[dict] | None = None,
     seen_around: list[dict] | None = None,
+    journal: list[str] | None = None,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
@@ -189,7 +190,8 @@ def build_judgement_payload(
         "wallet": wallet_block(state),
         "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
         "my_experience": experience,
-        "my_journal": list(state.journal),
+        # Every line I ever wrote, from my own days; the wallet keeps only the last few.
+        "my_journal": list(journal) if journal is not None else list(state.journal),
         "tool_results": tool_results,
     }
     if life_written:

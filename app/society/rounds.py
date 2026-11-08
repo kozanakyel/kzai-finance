@@ -130,6 +130,7 @@ async def reflect_round(
     stack,
     market: dict,
     asset: dict | None = None,
+    journals: dict[str, list[str]] | None = None,
 ) -> tuple[list[PersonaBelief], float]:
     """Every awake judging person with at least one fact rewrites their beliefs for the
     week. A belief not written from one of their facts is dropped by the service; an
@@ -148,7 +149,10 @@ async def reflect_round(
             "asset": asset,
             "my_experience": facts,
             "my_beliefs": [b.text for b in beliefs_now.get(code, [])] or None,
-            "my_journal": list(after[code].state_after.journal) if code in after else [],
+            "my_journal": (
+                list((journals or {}).get(code, [])) + ([after[code].decision.journal] if code in after and after[code].decision.journal else [])
+                if journals is not None else (list(after[code].state_after.journal) if code in after else [])
+            ),
             "week": {"date": day.isoformat(), "close": market.get("close"),
                      "price_change_7d_pct": market.get("price_change_7d_pct")},
         }
