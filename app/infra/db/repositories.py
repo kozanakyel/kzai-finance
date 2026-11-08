@@ -33,6 +33,7 @@ from app.infra.db.models import (
     PersonaORM,
     PersonaRelationORM,
     PersonaToolCallORM,
+    PersonaWakeORM,
     PersonMemoryORM,
     PriceORM,
     SentimentORM,
@@ -53,7 +54,12 @@ from app.people.models import (
     PersonMemory,
 )
 from app.shared.errors import NotFoundError
-from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class PriceRepository(IPriceRepository):
@@ -678,6 +684,31 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_wakes ────────────────────────────────
+
+    async def append_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        rows = [crowd_mapper.wake_domain_to_orm_dict(w) for w in wakes]
+        if not rows:
+            return
+        stmt = insert(PersonaWakeORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaWakeORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        stmt = (
+            select(PersonaWakeORM)
+            .where(
+                and_(
+                    PersonaWakeORM.population_id == population_id,
+                    PersonaWakeORM.symbol == symbol,
+                    PersonaWakeORM.simulation_date == day,
+                )
+            )
+            .order_by(PersonaWakeORM.slot.asc(), PersonaWakeORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.wake_orm_to_domain(r) for r in result.scalars().all()]
 
     # ── society_memories ─────────────────────────────
 

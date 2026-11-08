@@ -91,6 +91,7 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
         life_facts=life_facts_text(life) if life else "",
         memories=prompt_memories(life) if life else [],
         social_role=life.social_role if life else "",
+        life=life,
     )
 
 
@@ -217,7 +218,7 @@ class JudgementStack:
         self.common = load_common()
         self.task = load_task("decide")
         self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect"),
-                      "month": load_task("month")}
+                      "month": load_task("month"), "wake": load_task("wake")}
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:

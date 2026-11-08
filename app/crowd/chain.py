@@ -87,7 +87,13 @@ from app.society.messages import (
     social_from_traits,
     top_posts,
 )
-from app.society.models import PersonaMessage, PersonaRelation, Social, SocietyMemory
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    Social,
+    SocietyMemory,
+)
 from app.society.network import (
     accept_changes,
     current_follows,
@@ -97,6 +103,7 @@ from app.society.network import (
 )
 from app.society.patterns import close_move_pct, day_story
 from app.society.rounds import evening_round, is_month_end, month_round, reflect_round
+from app.society.wakes import day_so_far, wake_messages
 
 logger = get_logger("app.crowd.chain")
 
@@ -281,6 +288,18 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001 - a database without the table still runs
             warnings.append(f"Yesterday's messages could not be read: {exc!r}")
 
+    # Today's wake-ups (and yesterday's, for posts written after yesterday's close): their words
+    # reach the feeds, and each person's own wake notes reach their close.
+    wakes_today: list[PersonaWake] = []
+    if judging:
+        try:
+            wakes_today = await store.fetch_persona_wakes(population_id, symbol, day)
+            yesterday_messages = yesterday_messages + wake_messages(
+                await store.fetch_persona_wakes(population_id, symbol, day - timedelta(days=1)))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Wake-ups could not be read: {exc!r}")
+    wake_words = wake_messages(wakes_today)
+
     # My own history as facts, and what I wrote on my last reflection.
     # Read before any model turn; a database without the beliefs table still runs.
     my_days: dict[str, list[PersonaDayRecord]] = {}
@@ -326,12 +345,13 @@ async def run_crowd_day(
             seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
             journal=journals.get(code, []),
             talk_of_the_town=town,
+            day_so_far=day_so_far(wakes_today, code),
         )
 
     payloads = {
         p.persona_code: (
-            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], [], yesterday_messages),
-                              yesterday_messages)
+            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], wake_words, yesterday_messages),
+                              wake_words + yesterday_messages)
             if p.persona_code in judging
             else build_persona_payload(
                 p, states_before[p.persona_code], market, sentiment, digest,
@@ -409,8 +429,8 @@ async def run_crowd_day(
     round_a_messages = list(messages)
     for p in round_b:
         if p.persona_code in judging:
-            feed = build_feed(p.persona_code, socials[p.persona_code], round_a_messages, yesterday_messages)
-            payloads[p.persona_code] = judgement_payload(p, feed, round_a_messages + yesterday_messages)
+            feed = build_feed(p.persona_code, socials[p.persona_code], wake_words + round_a_messages, yesterday_messages)
+            payloads[p.persona_code] = judgement_payload(p, feed, wake_words + round_a_messages + yesterday_messages)
             if p.persona_code in runners:
                 runners[p.persona_code].snap.feed = feed
     results.update(await run_round(round_b, "B"))

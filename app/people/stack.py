@@ -90,6 +90,14 @@ def build_talk_user_prompt(payload: dict) -> str:
 
 REFLECT_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "my_experience", "my_beliefs", "my_journal", "week")
 MONTH_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "month", "my_weeks", "my_experience", "my_journal")
+WAKE_INPUT_BLOCKS: tuple[str, ...] = (
+    "me", "asset", "now", "market", "my_pages", "feed", "seen_around", "talk_of_the_town", "my_day_so_far", "my_journal",
+)
+
+
+def build_wake_user_prompt(payload: dict) -> str:
+    """A wake-up between two closes: where I am, how I feel, what I came to do, what is out there."""
+    return json.dumps({block: payload.get(block) for block in WAKE_INPUT_BLOCKS}, ensure_ascii=False)
 
 
 def build_month_user_prompt(payload: dict) -> str:

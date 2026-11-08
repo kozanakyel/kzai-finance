@@ -184,6 +184,17 @@ def build_parser() -> argparse.ArgumentParser:
     crowd_parser.add_argument("--seed", type=int, default=42)
     crowd_parser.add_argument("--skip-if-exists", action="store_true",
                               help="Skip days that already have a crowd run for this population.")
+    crowd_parser.add_argument("--with-wakes", action="store_true",
+                              help="Run the day's two wake-ups (08:00 and 16:00 UTC) before each close.")
+
+    wake_parser = subparsers.add_parser(
+        "wake",
+        help="One wake-up of the crowd between two closes (08:00 or 16:00 UTC). Words only, no money moves.",
+    )
+    wake_parser.add_argument("--symbol", default=settings.default_symbol)
+    wake_parser.add_argument("--date", type=_parse_date, default=None, help="UTC day (default: today)")
+    wake_parser.add_argument("--slot", choices=("0800", "1600"), required=True)
+    wake_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
 
     crowd_day_parser = subparsers.add_parser(
         "crowd-day",
@@ -532,6 +543,46 @@ async def handle_evaluate_command(args: argparse.Namespace) -> None:
         print(f"  JSON written to {args.json_out}")
 
 
+async def _hourly(symbol: str, day) -> list:
+    """The day's hourly (UTC time, close) from the exchange, for a wake-up."""
+    from datetime import datetime, time, timedelta, timezone
+
+    from app.infra.prices.factory import create_price_provider
+
+    start = datetime.combine(day, time(0, 0))
+    try:
+        bars = await create_price_provider(["ccxt"]).get_ohlcv(symbol, "1h", start, start + timedelta(days=1))
+    except Exception as exc:  # noqa: BLE001 - a wake without hourly prices still sees yesterday's close
+        print(f"  hourly prices unavailable: {exc!r}")
+        return []
+    # A bar is known at its close: label it with its end, so 08:00 sees the 07:00-08:00 bar, not 08:00-09:00.
+    return [(b.timestamp.astimezone(timezone.utc) + timedelta(hours=1), float(b.close)) for b in bars]
+
+
+async def _wake(store, symbol: str, day, slot: str, population: str) -> list:
+    from datetime import time
+
+    from app.crowd.wakes import run_wake
+
+    at = time(int(slot[:2]), int(slot[2:]))
+    wakes = await run_wake(symbol, day, at, store, population, await _hourly(symbol, day))
+    looked = [w for w in wakes if w.looked]
+    print(f"  {day}  wake-{slot}  looked={len(looked)}/{len(wakes)}  posts={sum(1 for w in wakes if w.post)}  "
+          f"follow_changes={sum(1 for w in wakes if w.follow or w.unfollow)}  cost=${sum(w.cost_usd for w in wakes):.4f}")
+    return wakes
+
+
+async def handle_wake_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
+    """One wake-up of the crowd. Words only."""
+    from datetime import datetime, timezone
+
+    store = store or DataStore()
+    await store.initialize()
+    day = args.date or datetime.now(timezone.utc).date()
+    await _wake(store, args.symbol, day, args.slot, args.population)
+    return 0
+
+
 async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
     """Run the ledgered crowd for one day or a replay range."""
     from datetime import timedelta
@@ -566,6 +617,10 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
             if existing:
                 print(f"  {day}  skip - {len(existing)} run(s) stored")
                 continue
+        if getattr(args, "with_wakes", False):
+            for slot in ("0800", "1600"):
+                wakes = await _wake(store, args.symbol, day, slot, args.population)
+                total_cost += sum(w.cost_usd for w in wakes)
         record = await run_crowd_day(args.symbol, day, store, population_id=args.population, seed=args.seed)
         if record is None:
             print(f"  {day}  no close stored - skipped")
@@ -855,6 +910,8 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_evaluate_command(args)
     if args.command == "crowd":
         return await handle_crowd_command(args)
+    if args.command == "wake":
+        return await handle_wake_command(args)
     if args.command == "crowd-evaluate":
         return await handle_crowd_evaluate_command(args)
     if args.command == "crowd-day":

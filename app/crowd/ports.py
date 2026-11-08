@@ -16,7 +16,12 @@ from app.people.models import (
     PersonaToolCall,
     PersonMemory,
 )
-from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class ISimulationRepository(ABC):
@@ -173,6 +178,16 @@ class IDataStore(IMarketStore):
     async def fetch_persona_messages(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[PersonaMessage]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_persona_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        """Append-only: one row per person per wake-up."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        """Every wake row of one day, in slot order."""
         raise NotImplementedError
 
     @abstractmethod

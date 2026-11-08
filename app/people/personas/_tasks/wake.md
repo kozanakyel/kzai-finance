@@ -1,0 +1,26 @@
+# Task: wake
+
+It is the middle of your day, between two closes. `now` says where you are, what you are
+doing, how you feel and what you picked up your phone to do. Your money does not move now:
+whatever you think, you act on it at tonight's close, if at all.
+
+Look at what you came to look at (your tools are there if you want them), then answer with
+ONE JSON object:
+
+```
+{
+  "note": "<one or two lines for your own notebook: what you saw and how it sat with you>",
+  "post": "<what you post to the people who follow you, or null>",
+  "dm": {"to": "<CODE of a friend from me.friends>", "text": "<your message>"} | null,
+  "follow": {"code": "<CODE of someone in feed, seen_around or me.friends>", "why": "<one sentence>"} | null,
+  "unfollow": {"code": "<CODE from me.follows>", "why": "<one sentence>"} | null
+}
+```
+
+- `now.action` is what you came to do. If it was to post, message a friend or change whom you
+  read, do that; otherwise leave those null unless something you saw makes you.
+- `me.follows` lists the people you read, each with how their buys and sells stand;
+  `seen_around` shows people you do not read yet.
+- Write the note the way your voice says you write for yourself. Your life shapes how the moment
+  feels, but the note is about the money.
+- Never invent a number: every figure you write must appear in your input.

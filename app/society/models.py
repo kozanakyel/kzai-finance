@@ -53,6 +53,35 @@ class SocietyMemory(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class PersonaWake(BaseModel):
+    """One person at one wake-up: whether they looked, how they felt, what they did and wrote.
+    Words only. Append-only in ``persona_wakes``; posts and messages written here reach the
+    feeds of the next wake and of the close."""
+
+    id: UUID = Field(default_factory=uuid4)
+    population_id: str = ""
+    symbol: str = ""
+    simulation_date: date
+    slot: str                                   # "wake-0800" | "wake-1600" (UTC)
+    persona_code: str
+    local_time: str = ""
+    doing: str = ""                             # their day-plan slot at that hour
+    looked: bool = False
+    mood: str = ""
+    action: str = ""
+    probabilities: dict = Field(default_factory=dict)
+    note: str = ""
+    post: Optional[str] = None
+    dms: list[dict] = Field(default_factory=list)
+    follow: Optional[dict] = None
+    unfollow: Optional[dict] = None
+    answered_by: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Attention(BaseModel):
     """Probability this person looks at the market today."""
 
@@ -81,4 +110,4 @@ class PersonaMessage(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "Social", "SocietyMemory"]
+__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "PersonaWake", "Social", "SocietyMemory"]

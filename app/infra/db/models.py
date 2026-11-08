@@ -340,9 +340,9 @@ class PersonaRelationORM(Base):
     __tablename__ = "persona_relations"
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
-    run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
-    )
+    run_id: Mapped[_uuid.UUID | None] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=True
+    )                                           # None for a change made at a wake-up
     population_id: Mapped[str] = mapped_column(String(40), nullable=False)
     symbol: Mapped[str] = mapped_column(String(20), nullable=False)
     simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -383,6 +383,39 @@ class PersonaMessageORM(Base):
     __table_args__ = (
         Index("ix_persona_messages_run", "run_id"),
         Index("ix_persona_messages_population_date", "population_id", "simulation_date"),
+    )
+
+
+class PersonaWakeORM(Base):
+    """Append-only wake-ups: who looked, their mood, what they did and wrote. Words only."""
+
+    __tablename__ = "persona_wakes"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    slot: Mapped[str] = mapped_column(String(16), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    local_time: Mapped[str] = mapped_column(String(8), nullable=False, default="")
+    doing: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    looked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mood: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    action: Mapped[str] = mapped_column(String(24), nullable=False, default="")
+    probabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    post: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    follow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    unfollow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    answered_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_wakes_day", "population_id", "symbol", "simulation_date", "slot"),
     )
 
 

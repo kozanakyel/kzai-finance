@@ -22,7 +22,12 @@ from app.people.models import (
     PersonMemory,
 )
 from app.shared.logger import get_logger
-from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class DataStore(IDataStore):
@@ -276,6 +281,24 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── wakes ─────────────────────────────────────────────
+
+    async def append_persona_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        await self._ensure_initialized()
+        items = list(wakes)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_wakes(items)
+
+    async def fetch_persona_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_wakes(population_id, symbol, day)
         return rows
 
     # ── society memories ──────────────────────────────────

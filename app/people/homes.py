@@ -17,7 +17,7 @@ import hashlib
 from pathlib import Path
 
 PERSONAS_ROOT = Path(__file__).resolve().parent / "personas"
-TASKS = ("decide", "talk", "reflect", "onboard", "month")
+TASKS = ("decide", "talk", "reflect", "onboard", "month", "wake")
 
 
 def read_text(path: Path) -> str:

@@ -12,6 +12,7 @@ from app.infra.db.models import (
     PersonaORM,
     PersonaRelationORM,
     PersonaToolCallORM,
+    PersonaWakeORM,
     PersonMemoryORM,
     SocietyMemoryORM,
 )
@@ -23,7 +24,12 @@ from app.people.models import (
     PersonaToolCall,
     PersonMemory,
 )
-from app.society.models import PersonaMessage, PersonaRelation, SocietyMemory
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
 
@@ -354,6 +360,21 @@ def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
         "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
         "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
     }
+
+
+# ── persona_wakes ────────────────────────────────────────
+
+_WAKE_FIELDS = ("id", "population_id", "symbol", "simulation_date", "slot", "persona_code", "local_time", "doing",
+                "looked", "mood", "action", "probabilities", "note", "post", "dms", "follow", "unfollow",
+                "answered_by", "tokens_in", "tokens_out", "cost_usd", "created_at")
+
+
+def wake_orm_to_domain(row: PersonaWakeORM) -> PersonaWake:
+    return PersonaWake(**{f: getattr(row, f) for f in _WAKE_FIELDS})
+
+
+def wake_domain_to_orm_dict(w: PersonaWake) -> dict:
+    return {f: getattr(w, f) for f in _WAKE_FIELDS}
 
 
 # ── society_memories ─────────────────────────────────────
