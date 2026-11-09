@@ -1,0 +1,7 @@
+{
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "install": "npm install",
+  "start": "sudo service docker start && docker compose up -d"
+}
