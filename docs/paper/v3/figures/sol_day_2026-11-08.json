@@ -1,0 +1,55 @@
+{
+ "note": "One full crowd-v3 day on SOLUSDT for 2026-11-08, run live on 2026-11-09 with prompt caching on; rows deleted afterwards at the owner's request. Times are wall clock on the developer machine.",
+ "steps": [
+  {
+   "step": "prices",
+   "seconds": 5.0,
+   "usd": 0.0
+  },
+  {
+   "step": "wake 08:00",
+   "seconds": 22.9,
+   "usd": 0.0166
+  },
+  {
+   "step": "wake 16:00",
+   "seconds": 20.8,
+   "usd": 0.008
+  },
+  {
+   "step": "paper (global edition + desk, 12 searches)",
+   "seconds": 72.6,
+   "usd": 0.0978
+  },
+  {
+   "step": "sentiment (Sonnet)",
+   "seconds": 9.7,
+   "usd": 0.0624
+  },
+  {
+   "step": "close (38 people, talk, analyst)",
+   "seconds": 83.7,
+   "usd": 0.1926
+  }
+ ],
+ "paper_detail": {
+  "global": {
+   "searches": 7,
+   "editor_usd": 0.008209,
+   "writers_usd": 0.036657,
+   "search_usd": 0.016
+  },
+  "desk": {
+   "searches": 5,
+   "editor_usd": 0.00081,
+   "writers_usd": 0.019083,
+   "search_usd": 0.017
+  }
+ },
+ "cache_check": {
+  "prompt_tokens": 7895,
+  "cache_read": 7891,
+  "usd_without_cache": 0.000984,
+  "usd_with_cache": 0.000274
+ }
+}

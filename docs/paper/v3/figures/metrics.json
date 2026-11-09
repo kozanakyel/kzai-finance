@@ -1,0 +1,1204 @@
+{
+ "window": {
+  "first": "2026-10-04",
+  "last": "2026-11-08",
+  "btc_first": 86512.9765625,
+  "btc_last": 75676.4375,
+  "btc_change_pct": -12.53
+ },
+ "runs_stored": {
+  "crowd-v2": 37,
+  "crowd-v3": 36
+ },
+ "crowd-v2": {
+  "days": 36,
+  "mode": {
+   "live": 36
+  },
+  "verdicts": {
+   "bullish": 11,
+   "bearish": 12,
+   "neutral": 13
+  },
+  "scored_days": 35,
+  "band_hits": 9,
+  "always_neutral_hits": 21,
+  "called": 23,
+  "called_sign_right": 13,
+  "called_sign_share": 0.565,
+  "called_band_right": 3,
+  "p_sign_ge": 0.339,
+  "traders_per_day": 13.5,
+  "hold_per_day": 24.5,
+  "asleep_per_day": 2.9,
+  "abs_herding": 0.179,
+  "activity_pct": 2.65,
+  "gross_flow_avg": 257542,
+  "equity_first": 9999132,
+  "equity_last": 9352172,
+  "cost_total": 2.5,
+  "cost_per_day": 0.07,
+  "fallbacks": 9,
+  "reflex_orders": 79,
+  "person_days": 1368,
+  "trades": 485,
+  "never_traded": 1,
+  "trades_by_archetype": {
+   "cautious": 51,
+   "FOMO": 251,
+   "methodical": 68,
+   "speculator": 37,
+   "panic": 20,
+   "whale": 58
+  },
+  "by_source": {
+   "reflex": 64,
+   "decision": 406,
+   "schedule": 15
+  },
+  "tokens_in_avg": 4351,
+  "tokens_out_avg": 997,
+  "reads": {
+   "unclear": 367,
+   "bearish": 547,
+   "bullish": 260
+  },
+  "convictions": {
+   "light": 998,
+   "heavy": 103,
+   "normal": 73
+  },
+  "cohort_days": 215,
+  "cohort_days_unanimous": 63,
+  "cohort_days_acting": 163,
+  "cohort_days_acting_unanimous": 11,
+  "audit_days": 36,
+  "audit_evaluated": 1174,
+  "audit_match": 725,
+  "audit_match_share": 0.618,
+  "audit_llm_trades": 410,
+  "audit_rule_trades": 177,
+  "messages": 1173,
+  "messages_by_kind": {
+   "post": 681,
+   "dm": 97,
+   "group": 395
+  },
+  "tool_calls": 75,
+  "tool_calls_by_tool": {
+   "web_search": 12,
+   "read_feed": 3,
+   "read_section": 53,
+   "price_history": 7
+  },
+  "weekly": {
+   "2026-09-28": {
+    "trades": 17,
+    "traders": 17
+   },
+   "2026-10-05": {
+    "trades": 94,
+    "traders": 28
+   },
+   "2026-10-12": {
+    "trades": 108,
+    "traders": 22
+   },
+   "2026-10-19": {
+    "trades": 88,
+    "traders": 24
+   },
+   "2026-10-26": {
+    "trades": 89,
+    "traders": 29
+   },
+   "2026-11-02": {
+    "trades": 89,
+    "traders": 28
+   }
+  },
+  "daily": [
+   {
+    "date": "2026-10-04",
+    "verdict": "bullish",
+    "buy": 13,
+    "sell": 4,
+    "close": 86512.9765625,
+    "next_pct": -0.88
+   },
+   {
+    "date": "2026-10-05",
+    "verdict": "bearish",
+    "buy": 8,
+    "sell": 8,
+    "close": 85748.953125,
+    "next_pct": -0.23
+   },
+   {
+    "date": "2026-10-06",
+    "verdict": "bearish",
+    "buy": 6,
+    "sell": 3,
+    "close": 85547.7734375,
+    "next_pct": -2.66
+   },
+   {
+    "date": "2026-10-07",
+    "verdict": "neutral",
+    "buy": 8,
+    "sell": 4,
+    "close": 83275.0625,
+    "next_pct": -1.9
+   },
+   {
+    "date": "2026-10-08",
+    "verdict": "bearish",
+    "buy": 7,
+    "sell": 7,
+    "close": 81692.7890625,
+    "next_pct": 1.04
+   },
+   {
+    "date": "2026-10-09",
+    "verdict": "bullish",
+    "buy": 12,
+    "sell": 0,
+    "close": 82544.7109375,
+    "next_pct": 0.44
+   },
+   {
+    "date": "2026-10-10",
+    "verdict": "bullish",
+    "buy": 12,
+    "sell": 1,
+    "close": 82910.640625,
+    "next_pct": 0.93
+   },
+   {
+    "date": "2026-10-11",
+    "verdict": "neutral",
+    "buy": 15,
+    "sell": 3,
+    "close": 83680.59375,
+    "next_pct": -2.32
+   },
+   {
+    "date": "2026-10-12",
+    "verdict": "bearish",
+    "buy": 10,
+    "sell": 8,
+    "close": 81742.5,
+    "next_pct": 1.66
+   },
+   {
+    "date": "2026-10-13",
+    "verdict": "neutral",
+    "buy": 14,
+    "sell": 2,
+    "close": 83102.0,
+    "next_pct": -1.85
+   },
+   {
+    "date": "2026-10-14",
+    "verdict": "bearish",
+    "buy": 7,
+    "sell": 6,
+    "close": 81566.28125,
+    "next_pct": 0.68
+   },
+   {
+    "date": "2026-10-15",
+    "verdict": "bullish",
+    "buy": 13,
+    "sell": 2,
+    "close": 82123.8203125,
+    "next_pct": -0.76
+   },
+   {
+    "date": "2026-10-16",
+    "verdict": "bullish",
+    "buy": 10,
+    "sell": 5,
+    "close": 81500.0390625,
+    "next_pct": -0.15
+   },
+   {
+    "date": "2026-10-17",
+    "verdict": "bullish",
+    "buy": 14,
+    "sell": 1,
+    "close": 81381.3984375,
+    "next_pct": 0.77
+   },
+   {
+    "date": "2026-10-18",
+    "verdict": "neutral",
+    "buy": 11,
+    "sell": 5,
+    "close": 82006.8515625,
+    "next_pct": -0.21
+   },
+   {
+    "date": "2026-10-19",
+    "verdict": "bearish",
+    "buy": 11,
+    "sell": 3,
+    "close": 81838.1796875,
+    "next_pct": 1.34
+   },
+   {
+    "date": "2026-10-20",
+    "verdict": "neutral",
+    "buy": 11,
+    "sell": 0,
+    "close": 82936.703125,
+    "next_pct": 1.31
+   },
+   {
+    "date": "2026-10-21",
+    "verdict": "bullish",
+    "buy": 13,
+    "sell": 0,
+    "close": 84024.65625,
+    "next_pct": -3.24
+   },
+   {
+    "date": "2026-10-22",
+    "verdict": "bearish",
+    "buy": 4,
+    "sell": 11,
+    "close": 81300.3203125,
+    "next_pct": -0.28
+   },
+   {
+    "date": "2026-10-23",
+    "verdict": "bearish",
+    "buy": 6,
+    "sell": 8,
+    "close": 81074.6875,
+    "next_pct": -0.38
+   },
+   {
+    "date": "2026-10-24",
+    "verdict": "bearish",
+    "buy": 4,
+    "sell": 7,
+    "close": 80769.671875,
+    "next_pct": -0.9
+   },
+   {
+    "date": "2026-10-25",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 6,
+    "close": 80043.8203125,
+    "next_pct": -0.04
+   },
+   {
+    "date": "2026-10-26",
+    "verdict": "neutral",
+    "buy": 8,
+    "sell": 6,
+    "close": 80008.7890625,
+    "next_pct": 0.99
+   },
+   {
+    "date": "2026-10-27",
+    "verdict": "bullish",
+    "buy": 12,
+    "sell": 0,
+    "close": 80799.5078125,
+    "next_pct": 0.55
+   },
+   {
+    "date": "2026-10-28",
+    "verdict": "neutral",
+    "buy": 11,
+    "sell": 1,
+    "close": 81246.390625,
+    "next_pct": -4.25
+   },
+   {
+    "date": "2026-10-29",
+    "verdict": "bearish",
+    "buy": 7,
+    "sell": 10,
+    "close": 77792.4296875,
+    "next_pct": -0.79
+   },
+   {
+    "date": "2026-10-30",
+    "verdict": "bearish",
+    "buy": 6,
+    "sell": 13,
+    "close": 77180.4296875,
+    "next_pct": 0.32
+   },
+   {
+    "date": "2026-10-31",
+    "verdict": "bullish",
+    "buy": 7,
+    "sell": 1,
+    "close": 77423.9921875,
+    "next_pct": 1.04
+   },
+   {
+    "date": "2026-11-01",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 1,
+    "close": 78225.40625,
+    "next_pct": -1.98
+   },
+   {
+    "date": "2026-11-02",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 9,
+    "close": 76674.1328125,
+    "next_pct": 0.86
+   },
+   {
+    "date": "2026-11-03",
+    "verdict": "bullish",
+    "buy": 12,
+    "sell": 1,
+    "close": 77332.8984375,
+    "next_pct": 4.0
+   },
+   {
+    "date": "2026-11-04",
+    "verdict": "bullish",
+    "buy": 13,
+    "sell": 1,
+    "close": 80428.296875,
+    "next_pct": -5.55
+   },
+   {
+    "date": "2026-11-05",
+    "verdict": "bearish",
+    "buy": 5,
+    "sell": 15,
+    "close": 75965.5,
+    "next_pct": -0.31
+   },
+   {
+    "date": "2026-11-06",
+    "verdict": "neutral",
+    "buy": 8,
+    "sell": 1,
+    "close": 75731.0390625,
+    "next_pct": 0.03
+   },
+   {
+    "date": "2026-11-07",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 2,
+    "close": 75753.953125,
+    "next_pct": -0.1
+   },
+   {
+    "date": "2026-11-08",
+    "verdict": "neutral",
+    "buy": 8,
+    "sell": 2,
+    "close": 75676.4375,
+    "next_pct": null
+   }
+  ],
+  "sections_per_person": {
+   "3": 16,
+   "2": 17,
+   "1": 4,
+   "4": 1
+  },
+  "full_per_person_min": 0,
+  "geo_full": 0,
+  "people": 38
+ },
+ "crowd-v3": {
+  "days": 36,
+  "mode": {
+   "replay": 35,
+   "live": 1
+  },
+  "verdicts": {
+   "neutral": 23,
+   "bullish": 8,
+   "bearish": 5
+  },
+  "scored_days": 35,
+  "band_hits": 18,
+  "always_neutral_hits": 21,
+  "called": 13,
+  "called_sign_right": 8,
+  "called_sign_share": 0.615,
+  "called_band_right": 3,
+  "p_sign_ge": 0.291,
+  "traders_per_day": 7.8,
+  "hold_per_day": 30.2,
+  "asleep_per_day": 2.7,
+  "abs_herding": 0.11,
+  "activity_pct": 1.13,
+  "gross_flow_avg": 109566,
+  "equity_first": 9999806,
+  "equity_last": 9405892,
+  "cost_total": 5.11,
+  "cost_per_day": 0.142,
+  "fallbacks": 0,
+  "reflex_orders": 71,
+  "person_days": 1368,
+  "trades": 280,
+  "never_traded": 6,
+  "trades_by_archetype": {
+   "cautious": 35,
+   "FOMO": 145,
+   "methodical": 34,
+   "speculator": 27,
+   "panic": 34,
+   "whale": 5
+  },
+  "by_source": {
+   "decision": 209,
+   "schedule": 15,
+   "reflex": 56
+  },
+  "tokens_in_avg": 15528,
+  "tokens_out_avg": 1104,
+  "reads": {
+   "unclear": 413,
+   "bearish": 727,
+   "bullish": 60
+  },
+  "convictions": {
+   "light": 1169,
+   "normal": 27,
+   "heavy": 4
+  },
+  "cohort_days": 216,
+  "cohort_days_unanimous": 101,
+  "cohort_days_acting": 116,
+  "cohort_days_acting_unanimous": 1,
+  "audit_days": 36,
+  "audit_evaluated": 1200,
+  "audit_match": 965,
+  "audit_match_share": 0.804,
+  "audit_llm_trades": 210,
+  "audit_rule_trades": 110,
+  "messages": 1256,
+  "messages_by_kind": {
+   "post": 352,
+   "dm": 116,
+   "group": 788
+  },
+  "tool_calls": 150,
+  "tool_calls_by_tool": {
+   "open_notebook": 115,
+   "price_history": 7,
+   "read_section": 19,
+   "read_feed": 8,
+   "web_search": 1
+  },
+  "weekly": {
+   "2026-09-28": {
+    "trades": 8,
+    "traders": 8
+   },
+   "2026-10-05": {
+    "trades": 40,
+    "traders": 17
+   },
+   "2026-10-12": {
+    "trades": 38,
+    "traders": 16
+   },
+   "2026-10-19": {
+    "trades": 56,
+    "traders": 21
+   },
+   "2026-10-26": {
+    "trades": 67,
+    "traders": 26
+   },
+   "2026-11-02": {
+    "trades": 71,
+    "traders": 24
+   }
+  },
+  "daily": [
+   {
+    "date": "2026-10-04",
+    "verdict": "neutral",
+    "buy": 5,
+    "sell": 3,
+    "close": 86512.9765625,
+    "next_pct": -0.88
+   },
+   {
+    "date": "2026-10-05",
+    "verdict": "bullish",
+    "buy": 8,
+    "sell": 2,
+    "close": 85748.953125,
+    "next_pct": -0.23
+   },
+   {
+    "date": "2026-10-06",
+    "verdict": "neutral",
+    "buy": 2,
+    "sell": 2,
+    "close": 85547.7734375,
+    "next_pct": -2.66
+   },
+   {
+    "date": "2026-10-07",
+    "verdict": "bearish",
+    "buy": 2,
+    "sell": 4,
+    "close": 83275.0625,
+    "next_pct": -1.9
+   },
+   {
+    "date": "2026-10-08",
+    "verdict": "bearish",
+    "buy": 1,
+    "sell": 6,
+    "close": 81692.7890625,
+    "next_pct": 1.04
+   },
+   {
+    "date": "2026-10-09",
+    "verdict": "bullish",
+    "buy": 5,
+    "sell": 0,
+    "close": 82544.7109375,
+    "next_pct": 0.44
+   },
+   {
+    "date": "2026-10-10",
+    "verdict": "neutral",
+    "buy": 3,
+    "sell": 0,
+    "close": 82910.640625,
+    "next_pct": 0.93
+   },
+   {
+    "date": "2026-10-11",
+    "verdict": "bullish",
+    "buy": 4,
+    "sell": 1,
+    "close": 83680.59375,
+    "next_pct": -2.32
+   },
+   {
+    "date": "2026-10-12",
+    "verdict": "neutral",
+    "buy": 7,
+    "sell": 2,
+    "close": 81742.5,
+    "next_pct": 1.66
+   },
+   {
+    "date": "2026-10-13",
+    "verdict": "neutral",
+    "buy": 2,
+    "sell": 0,
+    "close": 83102.0,
+    "next_pct": -1.85
+   },
+   {
+    "date": "2026-10-14",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 4,
+    "close": 81566.28125,
+    "next_pct": 0.68
+   },
+   {
+    "date": "2026-10-15",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 0,
+    "close": 82123.8203125,
+    "next_pct": -0.76
+   },
+   {
+    "date": "2026-10-16",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 3,
+    "close": 81500.0390625,
+    "next_pct": -0.15
+   },
+   {
+    "date": "2026-10-17",
+    "verdict": "neutral",
+    "buy": 3,
+    "sell": 1,
+    "close": 81381.3984375,
+    "next_pct": 0.77
+   },
+   {
+    "date": "2026-10-18",
+    "verdict": "neutral",
+    "buy": 2,
+    "sell": 0,
+    "close": 82006.8515625,
+    "next_pct": -0.21
+   },
+   {
+    "date": "2026-10-19",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 2,
+    "close": 81838.1796875,
+    "next_pct": 1.34
+   },
+   {
+    "date": "2026-10-20",
+    "verdict": "bullish",
+    "buy": 8,
+    "sell": 1,
+    "close": 82936.703125,
+    "next_pct": 1.31
+   },
+   {
+    "date": "2026-10-21",
+    "verdict": "bullish",
+    "buy": 10,
+    "sell": 0,
+    "close": 84024.65625,
+    "next_pct": -3.24
+   },
+   {
+    "date": "2026-10-22",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 4,
+    "close": 81300.3203125,
+    "next_pct": -0.28
+   },
+   {
+    "date": "2026-10-23",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 3,
+    "close": 81074.6875,
+    "next_pct": -0.38
+   },
+   {
+    "date": "2026-10-24",
+    "verdict": "neutral",
+    "buy": 2,
+    "sell": 3,
+    "close": 80769.671875,
+    "next_pct": -0.9
+   },
+   {
+    "date": "2026-10-25",
+    "verdict": "bearish",
+    "buy": 2,
+    "sell": 7,
+    "close": 80043.8203125,
+    "next_pct": -0.04
+   },
+   {
+    "date": "2026-10-26",
+    "verdict": "neutral",
+    "buy": 4,
+    "sell": 1,
+    "close": 80008.7890625,
+    "next_pct": 0.99
+   },
+   {
+    "date": "2026-10-27",
+    "verdict": "bullish",
+    "buy": 8,
+    "sell": 0,
+    "close": 80799.5078125,
+    "next_pct": 0.55
+   },
+   {
+    "date": "2026-10-28",
+    "verdict": "neutral",
+    "buy": 8,
+    "sell": 0,
+    "close": 81246.390625,
+    "next_pct": -4.25
+   },
+   {
+    "date": "2026-10-29",
+    "verdict": "bearish",
+    "buy": 6,
+    "sell": 12,
+    "close": 77792.4296875,
+    "next_pct": -0.79
+   },
+   {
+    "date": "2026-10-30",
+    "verdict": "neutral",
+    "buy": 7,
+    "sell": 5,
+    "close": 77180.4296875,
+    "next_pct": 0.32
+   },
+   {
+    "date": "2026-10-31",
+    "verdict": "bullish",
+    "buy": 7,
+    "sell": 1,
+    "close": 77423.9921875,
+    "next_pct": 1.04
+   },
+   {
+    "date": "2026-11-01",
+    "verdict": "bullish",
+    "buy": 8,
+    "sell": 0,
+    "close": 78225.40625,
+    "next_pct": -1.98
+   },
+   {
+    "date": "2026-11-02",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 6,
+    "close": 76674.1328125,
+    "next_pct": 0.86
+   },
+   {
+    "date": "2026-11-03",
+    "verdict": "neutral",
+    "buy": 10,
+    "sell": 1,
+    "close": 77332.8984375,
+    "next_pct": 4.0
+   },
+   {
+    "date": "2026-11-04",
+    "verdict": "neutral",
+    "buy": 10,
+    "sell": 2,
+    "close": 80428.296875,
+    "next_pct": -5.55
+   },
+   {
+    "date": "2026-11-05",
+    "verdict": "bearish",
+    "buy": 2,
+    "sell": 10,
+    "close": 75965.5,
+    "next_pct": -0.31
+   },
+   {
+    "date": "2026-11-06",
+    "verdict": "neutral",
+    "buy": 3,
+    "sell": 3,
+    "close": 75731.0390625,
+    "next_pct": 0.03
+   },
+   {
+    "date": "2026-11-07",
+    "verdict": "neutral",
+    "buy": 9,
+    "sell": 1,
+    "close": 75753.953125,
+    "next_pct": -0.1
+   },
+   {
+    "date": "2026-11-08",
+    "verdict": "neutral",
+    "buy": 6,
+    "sell": 2,
+    "close": 75676.4375,
+    "next_pct": null
+   }
+  ],
+  "sections_per_person": {
+   "5": 17,
+   "6": 13,
+   "7": 8
+  },
+  "full_per_person_min": 3,
+  "geo_full": 14,
+  "people": 38
+ },
+ "big_days": [
+  {
+   "date": "2026-11-04",
+   "next_pct": -5.55,
+   "crowd-v2": "bullish",
+   "crowd-v3": "neutral"
+  },
+  {
+   "date": "2026-10-28",
+   "next_pct": -4.25,
+   "crowd-v2": "neutral",
+   "crowd-v3": "neutral"
+  },
+  {
+   "date": "2026-11-03",
+   "next_pct": 4.0,
+   "crowd-v2": "bullish",
+   "crowd-v3": "neutral"
+  },
+  {
+   "date": "2026-10-21",
+   "next_pct": -3.24,
+   "crowd-v2": "bullish",
+   "crowd-v3": "bullish"
+  },
+  {
+   "date": "2026-10-06",
+   "next_pct": -2.66,
+   "crowd-v2": "bearish",
+   "crowd-v3": "neutral"
+  }
+ ],
+ "wakes": {
+  "n": 2736,
+  "looked": 832,
+  "posts": 135,
+  "dms": 34,
+  "follows": 14,
+  "moods": {
+   "calm": 1140,
+   "restless": 705,
+   "anxious": 636,
+   "hopeful": 31,
+   "low": 205,
+   "excited": 19
+  },
+  "actions": {
+   "read_news": 85,
+   "check_price": 560,
+   "nothing": 138,
+   "search": 12,
+   "message_friend": 9,
+   "post": 28
+  },
+  "cost_total": 1.41,
+  "cost_per_day": 0.039
+ },
+ "relations": {
+  "n": 14,
+  "by_kind": {
+   "follow": 14
+  },
+  "targets": {
+   "CAUT-04": 6,
+   "METH-03": 2,
+   "CAUT-01": 2,
+   "FOMO-06": 1,
+   "METH-07": 1,
+   "CAUT-10": 1,
+   "METH-06": 1
+  },
+  "edges": [
+   [
+    "CAUT-11",
+    "CAUT-04",
+    "2026-10-04"
+   ],
+   [
+    "WHALE-01",
+    "CAUT-04",
+    "2026-10-04"
+   ],
+   [
+    "FOMO-07",
+    "FOMO-06",
+    "2026-10-05"
+   ],
+   [
+    "SPEC-02",
+    "METH-07",
+    "2026-10-05"
+   ],
+   [
+    "CAUT-02",
+    "CAUT-04",
+    "2026-10-06"
+   ],
+   [
+    "CAUT-09",
+    "CAUT-04",
+    "2026-10-06"
+   ],
+   [
+    "WHALE-02",
+    "METH-03",
+    "2026-10-08"
+   ],
+   [
+    "SPEC-04",
+    "CAUT-04",
+    "2026-10-09"
+   ],
+   [
+    "METH-06",
+    "METH-03",
+    "2026-10-10"
+   ],
+   [
+    "CAUT-07",
+    "CAUT-01",
+    "2026-10-13"
+   ],
+   [
+    "WHALE-01",
+    "CAUT-01",
+    "2026-10-13"
+   ],
+   [
+    "CAUT-03",
+    "CAUT-10",
+    "2026-10-17"
+   ],
+   [
+    "CAUT-10",
+    "CAUT-04",
+    "2026-10-18"
+   ],
+   [
+    "METH-03",
+    "METH-06",
+    "2026-10-27"
+   ]
+  ]
+ },
+ "memories": {
+  "week": 173,
+  "month": 38
+ },
+ "society": {
+  "event": 20,
+  "month": 1
+ },
+ "paper_old": {
+  "days": 36,
+  "sources_per_day": 6.6,
+  "digest_chars": 2760,
+  "page_chars": 360008
+ },
+ "paper_new": {
+  "note": "Live preview of the new paper for 2026-11-08 built on 2026-11-09 in memory (never stored). Second run, after the date rule and direct Perplexity.",
+  "global": {
+   "searches_used": 7,
+   "search_limit": 10,
+   "costs": {
+    "editor_usd": 0.008229,
+    "editor_model": "anthropic:claude-haiku-5-5",
+    "writers_usd": 0.039893
+   },
+   "search_log": [
+    {
+     "section": "front_page",
+     "provider": "tavily",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "front_page",
+     "provider": "perplexity",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "regulatory_political",
+     "provider": "keenable",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "geopolitical_global",
+     "provider": "exa",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "markets",
+     "provider": "tavily",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "macro_economic",
+     "provider": "tavily",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "markets",
+     "provider": "tinyfish",
+     "ok": true,
+     "n": 7
+    }
+   ],
+   "section_chars": {
+    "front_page": 5463,
+    "macro_economic": 10869,
+    "regulatory_political": 2975,
+    "geopolitical_global": 7463,
+    "markets": 6934
+   },
+   "page_chars": 686007,
+   "queries": {
+    "discovery_world": {
+     "query": "most important world news today: economy, markets, politics, technology, conflicts",
+     "short": "top world news today"
+    },
+    "discovery_headlines": {
+     "query": "top business and financial markets headlines today: stocks, big tech, AI, central banks, commodities, crypto",
+     "short": "markets headlines today"
+    },
+    "macro_economic": {
+     "query": "US Federal Reserve inflation rate hike outlook CPI bond yields Bank of England hike to 4% December",
+     "short": "Fed December rate hike"
+    },
+    "regulatory_political": {
+     "query": "Democratic Congress midterm elections crypto regulation AI regulation Stephen Miller White House chief of staff",
+     "short": "Democrats Congress crypto regulation"
+    },
+    "geopolitical_global": {
+     "query": "Iran US conflict Strait of Hormuz tankers Trump strikes talks Qatar mediation Abu Dhabi Ukraine Russia talks",
+     "short": "Iran Hormuz Trump talks"
+    },
+    "markets_equities": {
+     "query": "Nvidia CEO Jensen Huang foreign intelligence probe shares fall AI stocks Nasdaq 100 selloff",
+     "short": "Nvidia Huang probe shares"
+    },
+    "markets_broad": {
+     "query": "Brent crude oil Iran talks gold price Goldman forecast bitcoin ether crypto slide two-month low dollar yen",
+     "short": "Brent oil bitcoin dollar"
+    }
+   }
+  },
+  "desk_BTCUSDT": {
+   "searches_used": 5,
+   "search_limit": 8,
+   "costs": {
+    "editor_usd": 0.00077,
+    "editor_model": "anthropic:claude-haiku-5-5",
+    "writers_usd": 0.021814
+   },
+   "search_log": [
+    {
+     "section": "social_pulse",
+     "provider": "perplexity",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "technical_trading",
+     "provider": "keenable",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "market_analysis",
+     "provider": "exa",
+     "ok": true,
+     "n": 10
+    },
+    {
+     "section": "social_pulse",
+     "provider": "x_tikhub",
+     "ok": true,
+     "n": 20
+    },
+    {
+     "section": "coin_news",
+     "provider": "tavily",
+     "ok": true,
+     "n": 10
+    }
+   ],
+   "section_chars": {
+    "coin_news": 6671,
+    "market_analysis": 8831,
+    "technical_trading": 4073,
+    "social_pulse": 4912
+   },
+   "page_chars": 322782,
+   "queries": {
+    "coin_news": {
+     "query": "Bitcoin BTC news Democratic Congress crypto regulation midterms falls to $73,708",
+     "short": "Bitcoin news regulation"
+    },
+    "market_analysis": {
+     "query": "Bitcoin BTC spot bitcoin ETF flows exchange inflows whales Fed December hike odds",
+     "short": "bitcoin ETF flows"
+    },
+    "technical_trading": {
+     "query": "Bitcoin BTC price support resistance $73,708 liquidations futures options",
+     "short": "bitcoin price support resistance"
+    },
+    "social_web": {
+     "query": "Bitcoin BTC traders reddit X sentiment ether lowest two months Democratic Congress",
+     "short": "bitcoin trader sentiment"
+    }
+   }
+  },
+  "nvidia_mentions": 10
+ },
+ "sol_day": {
+  "note": "One full crowd-v3 day on SOLUSDT for 2026-11-08, run live on 2026-11-09 with prompt caching on; rows deleted afterwards at the owner's request. Times are wall clock on the developer machine.",
+  "steps": [
+   {
+    "step": "prices",
+    "seconds": 5.0,
+    "usd": 0.0
+   },
+   {
+    "step": "wake 08:00",
+    "seconds": 22.9,
+    "usd": 0.0166
+   },
+   {
+    "step": "wake 16:00",
+    "seconds": 20.8,
+    "usd": 0.008
+   },
+   {
+    "step": "paper (global edition + desk, 12 searches)",
+    "seconds": 72.6,
+    "usd": 0.0978
+   },
+   {
+    "step": "sentiment (Sonnet)",
+    "seconds": 9.7,
+    "usd": 0.0624
+   },
+   {
+    "step": "close (38 people, talk, analyst)",
+    "seconds": 83.7,
+    "usd": 0.1926
+   }
+  ],
+  "paper_detail": {
+   "global": {
+    "searches": 7,
+    "editor_usd": 0.008209,
+    "writers_usd": 0.036657,
+    "search_usd": 0.016
+   },
+   "desk": {
+    "searches": 5,
+    "editor_usd": 0.00081,
+    "writers_usd": 0.019083,
+    "search_usd": 0.017
+   }
+  },
+  "cache_check": {
+   "prompt_tokens": 7895,
+   "cache_read": 7891,
+   "usd_without_cache": 0.000984,
+   "usd_with_cache": 0.000274
+  },
+  "total_seconds": 214.7,
+  "total_usd": 0.377
+ }
+}
