@@ -39,7 +39,7 @@ PURE = (
     "people/models.py", "people/memory.py", "people/experience.py", "people/life.py",
     "crowd/models.py", "crowd/spec.py", "crowd/wallets.py", "crowd/attention.py",
 )
-FORBIDDEN_IN_PURE = ("app.infra", "app.config", "openai", "anthropic", "httpx", "sqlalchemy", "langsmith", "asyncpg")
+FORBIDDEN_IN_PURE = ("app.infra", "app.config", "openai", "anthropic", "httpx", "sqlalchemy", "langsmith", "langfuse", "asyncpg")
 
 
 def top_level_imports(path: Path) -> list[str]:

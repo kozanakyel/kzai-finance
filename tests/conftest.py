@@ -239,20 +239,19 @@ async def _dispose_global_engine():
 
 
 @pytest.fixture(autouse=True)
-def _no_langsmith_traces_for_free_tests(request):
-    """A bare ``pytest`` must never write traces into the production LangSmith project.
+def _no_traces_for_free_tests(request):
+    """A bare ``pytest`` must never create a Langfuse client or send a span.
 
-    ``.env`` says ``LANGSMITH_TRACING=true`` and several modules call
-    ``load_dotenv(override=True)`` at import, so an env-var guard is not enough;
-    the tracing contextvar wins over the environment. Paid/DB tiers keep tracing
-    (a real call is worth a trace).
+    The guard is a contextvar in ``app/infra/services/tracing.py``, so ``.env`` keys loaded by
+    any module cannot switch tracing back on mid-session. Paid/DB tiers keep tracing (a real
+    call is worth a trace).
     """
     if request.node.get_closest_marker("free") is None:
         yield
         return
-    from langsmith.run_helpers import tracing_context
+    from app.infra.services.tracing import tracing_disabled
 
-    with tracing_context(enabled=False):
+    with tracing_disabled():
         yield
 
 

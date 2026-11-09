@@ -38,6 +38,7 @@ from typing import Any, Awaitable, Callable, Optional
 from pydantic import BaseModel, Field
 
 from app.infra.services.perplexity_search import perplexity_search
+from app.infra.services.tracing import trace
 from app.infra.services.treg_service import (
     TregCall,
     TregItem,
@@ -247,6 +248,12 @@ class ToolRunner:
         return 10  # my_history, read_feed, read_section, open_notebook: free
 
     async def call(self, tool: str, arguments: dict) -> str:
+        async with trace(tool, run_type="tool", inputs=arguments) as span:
+            result = await self._call(tool, arguments)
+            span.set(outputs=result)
+            return result
+
+    async def _call(self, tool: str, arguments: dict) -> str:
         if len(self.calls) >= LOOP_GUARD:
             return self._record(tool, arguments, "refused: answer now", ok=False)
         if tool not in TOOL_NAMES:

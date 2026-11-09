@@ -22,6 +22,7 @@ from app.crowd.inputs import pages_for, tools_of
 from app.crowd.population import load_judgement_stack
 from app.crowd.ports import IDataStore
 from app.infra.llm.jev import decide
+from app.infra.services.tracing import trace_attributes, traceable
 from app.market.assets import get_asset
 from app.market.models import DailyPrice
 from app.people.memory import memory_layers, recent_journal
@@ -97,6 +98,23 @@ async def run_wake(
     concurrency: int | None = None,
 ) -> list[PersonaWake]:
     """Wake the crowd once and store what happened. ``hourly`` is the day's (UTC time, price)."""
+    with trace_attributes(session_id=f"{symbol} {day.isoformat()}", tags=["wake", symbol, slot_label(at)]):
+        return await _run_wake(symbol, day, at, store, population_id, hourly, concurrency)
+
+
+@traceable(run_type="chain", name="wake", process_inputs=lambda i: {"symbol": i.get("symbol"), "day": str(i.get("day")),
+                                                                    "at": str(i.get("at")), "population": i.get("population_id")},
+           process_outputs=lambda wakes: {"people": len(wakes), "looked": sum(1 for w in wakes if w.looked),
+                                          "posts": sum(1 for w in wakes if w.post)})
+async def _run_wake(
+    symbol: str,
+    day: date,
+    at: time,
+    store: IDataStore,
+    population_id: str,
+    hourly: list[tuple[datetime, float]],
+    concurrency: int | None = None,
+) -> list[PersonaWake]:
     label = slot_label(at)
     moment = wake_moment(day, at)
     personas = await ensure_population(store, population_id)

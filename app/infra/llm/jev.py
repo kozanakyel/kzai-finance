@@ -19,6 +19,7 @@ from pydantic_ai.models.system_one import SystemOneModel  # noqa: E402
 from pydantic_ai.providers.system_one import SystemOneProvider  # noqa: E402
 
 from app.config.settings import settings  # noqa: E402
+from app.infra.services.tracing import report_generation, traceable  # noqa: E402
 
 JEV_MODEL = "typesafe/jev-1.14"
 OPENROUTER_SYSTEM_ONE = "https://openrouter.ai/api/v1"
@@ -34,6 +35,7 @@ def jev_model() -> Any:
     return _MODEL
 
 
+@traceable(run_type="llm", name="jev", process_inputs=lambda i: {"state": i.get("state")})
 async def decide(output_type: type, instructions: str, state: str, model: Any = None) -> tuple[Any, dict, float]:
     """``(answer, probabilities per question, cost in USD)`` for one state."""
     agent = Agent(model or jev_model(), output_type=output_type, instructions=instructions)
@@ -41,7 +43,10 @@ async def decide(output_type: type, instructions: str, state: str, model: Any = 
     details = result.response.provider_details or {}
     usage = result.usage
     cost = float(getattr(usage, "cost", None) or 0.0) or (int(usage.input_tokens or 0) * JEV_INPUT_USD_PER_M / 1_000_000)
-    return result.output, dict(details.get("probabilities") or {}), cost
+    probabilities = dict(details.get("probabilities") or {})
+    report_generation(JEV_MODEL, {"input": int(usage.input_tokens or 0), "output": int(usage.output_tokens or 0)}, cost,
+                      {"probabilities": probabilities})
+    return result.output, probabilities, cost
 
 
 __all__ = ["JEV_MODEL", "decide", "jev_model"]

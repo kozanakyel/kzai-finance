@@ -6,6 +6,7 @@ from datetime import date
 
 from app.config.ai_settings import AI_SETTINGS
 from app.infra.llm.persona_agent import persona_model, run_agent
+from app.infra.services.tracing import traceable
 from app.shared.logger import get_logger
 from app.society.models import SocietyMemory
 
@@ -17,6 +18,8 @@ for the crowd: what kept happening, who stood out, how it felt to be in it. Use 
 numbers in the input. Return ONLY a JSON object: {"month": "<text>"}."""
 
 
+@traceable(run_type="chain", name="society_month", process_inputs=lambda i: {"first": str(i.get("first")), "last": str(i.get("last")),
+                                                                          "events": len(i.get("events") or [])})
 async def society_month(events: list[SocietyMemory], first: date, last: date, model=None) -> tuple[str, float]:
     """``(text, cost)`` for the month; the events written out plainly when no model answers."""
     if not events:

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from app.infra.services.perplexity_search import perplexity_search
+from app.infra.services.tracing import traceable
 from app.infra.services.treg_service import TregItem, TregSearch, TregService
 from app.market.assets import asset_for_base
 from app.market.newspaper.newspaper_response import SourceResult
@@ -140,6 +141,8 @@ class NewspaperSearch:
         self.perplexity = perplexity or perplexity_search   # (query, start, end, max_results) -> TregSearch
         self.log: list[dict] = []
 
+    @traceable(run_type="tool", name="newspaper_search", process_inputs=lambda i: {k: i.get(k) for k in ("provider", "query", "short", "category")},
+               process_outputs=lambda r: {"provider": r.source_name, "usable": usable(r), "n": (r.raw_data or {}).get("n_results") if isinstance(r.raw_data, dict) else None})
     async def _news(self, provider: str, query: str, short: str, category: str, start: date, end: date) -> SourceResult:
         q = (short or query) if provider == "tinyfish" else query
         try:
@@ -154,6 +157,9 @@ class NewspaperSearch:
                          "ok": usable(result), "n": (result.raw_data or {}).get("n_results", 0) if isinstance(result.raw_data, dict) else 0})
         return result
 
+    @traceable(run_type="chain", name="newspaper_beat", process_inputs=lambda i: {"beat": i["beat"].key, "section": i["beat"].section,
+                                                                              "query": i.get("query"), "providers": list(i["beat"].providers)},
+               process_outputs=lambda r: {"served_by": r.source_name, "fell_through": r.rungs_tried, "usable": usable(r)})
     async def beat(self, beat: Beat, query: str, short: str, report_date: date, budget: SearchBudget) -> SourceResult:
         """The plan's provider first; on an unusable page the next one, while the budget lasts.
         The pages that failed are named at the top of the one kept."""
@@ -179,6 +185,8 @@ class NewspaperSearch:
         best.rungs_tried = [f.source_name or "" for f in failed if f is not best]
         return best
 
+    @traceable(run_type="tool", name="newspaper_x", process_inputs=lambda i: {"asset": i.get("asset"), "day": str(i.get("report_date"))},
+               process_outputs=lambda r: {"served_by": r.source_name, "usable": usable(r)})
     async def x(self, asset: str, report_date: date, budget: SearchBudget) -> SourceResult:
         """The day's top X posts about the coin (registry terms), TikHub first, then AnyAPI."""
         known = asset_for_base(asset)
