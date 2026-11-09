@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.config.ai_settings import AI_SETTINGS
-from app.config.pricing import estimate_cost_usd
+from app.config.pricing import usage_cost
 from app.crowd.chain import _live_searcher, ensure_population
 from app.crowd.inputs import pages_for, tools_of
 from app.crowd.population import load_judgement_stack
@@ -197,7 +197,7 @@ async def run_wake(
                 return row
         usage = service.last_usage() if hasattr(service, "last_usage") else {}
         answered = getattr(service, "answered_model", "") or p.model_key
-        cost = estimate_cost_usd(answered, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+        cost = usage_cost(answered, usage)
         friends = set(friends_of.get(code, []))
         dms = [words.dm] if words.dm and str(words.dm.get("to")) in friends else []
         return row.model_copy(update={

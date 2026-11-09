@@ -40,7 +40,8 @@ class PersonaWakeService(PersonaDecideService):
                 self._model or persona_model(self.model_key), self.system_prompt, prompt, tools=self._tools(),
                 max_tokens=self.config.max_tokens, effort=self.config.reasoning_effort, model_key=self.model_key,
             )
-            self._usage = {"input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens}
+            self._usage = {"input_tokens": answer.input_tokens, "output_tokens": answer.output_tokens,
+                           "cache_read_tokens": answer.cache_read_tokens, "cache_write_tokens": answer.cache_write_tokens}
             self.answered_model = answer.answered_model
             report_llm_usage(_UsageView(self._usage, self.answered_model), self.config.model)
             parsed = json.loads(extract_json_object(answer.text))

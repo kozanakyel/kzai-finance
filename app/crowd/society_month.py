@@ -30,7 +30,8 @@ async def society_month(events: list[SocietyMemory], first: date, last: date, mo
         from app.config.pricing import estimate_cost_usd
         from app.people.grounding import extract_json_object
         text = str(json.loads(extract_json_object(answer.text)).get("month") or "").strip()
-        return text or " ".join(lines), estimate_cost_usd(answer.answered_model, answer.input_tokens, answer.output_tokens)
+        return text or " ".join(lines), estimate_cost_usd(answer.answered_model, answer.input_tokens, answer.output_tokens,
+                                                                    answer.cache_read_tokens, answer.cache_write_tokens)
     except Exception as exc:  # noqa: BLE001 - the month is still remembered, as its days
         logger.warning("society_month_failed first=%s: %r", first, exc)
         return " ".join(lines), 0.0

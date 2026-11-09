@@ -9,7 +9,7 @@ import random
 from datetime import date, timedelta
 
 from app.config.ai_settings import AI_SETTINGS
-from app.config.pricing import estimate_cost_usd
+from app.config.pricing import usage_cost
 from app.people.agent import PersonaCallResult
 from app.people.experience import experience_facts
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonMemory
@@ -95,7 +95,7 @@ async def evening_round(
                 service = (service_factory or (lambda person: talk_service_factory(person, stack)))(p)
                 reply = await service.execute(build_talk_user_prompt(payload))
                 usage = service.last_usage() if hasattr(service, "last_usage") else {}
-                cost += estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+                cost += usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
                 said.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
                                            recipient=group, text=reply.text))
                 thread.append({"from": code, "text": reply.text, "when": "tonight"})
@@ -164,7 +164,7 @@ async def reflect_round(
             service = reflect_service_factory(p, stack)
             reply = await service.execute(build_reflect_user_prompt(payload))
             usage = service.last_usage() if hasattr(service, "last_usage") else {}
-            cost = estimate_cost_usd(p.model_key, int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            cost = usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
             return [PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
                                   note=reply.note or None) for b in reply.beliefs], cost
         except Exception as exc:  # noqa: BLE001 - last week's beliefs stand
@@ -221,8 +221,7 @@ async def month_round(
             service = month_service_factory(p, stack)
             text = await service.execute(build_month_user_prompt(payload))
             usage = service.last_usage() if hasattr(service, "last_usage") else {}
-            cost = estimate_cost_usd(getattr(service, "answered_model", "") or p.model_key,
-                                     int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0))
+            cost = usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
             return PersonMemory(persona_code=code, kind="month", period_start=first, period_end=day, text=text), cost
         except Exception as exc:  # noqa: BLE001 - a month not written is a gap, never a lost day
             logger.info({"message": "persona_month_skipped", "persona": code, "error": str(exc)[:160]})

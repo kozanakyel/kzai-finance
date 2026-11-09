@@ -60,6 +60,8 @@ class AgentAnswer:
     input_tokens: int
     output_tokens: int
     answered_model: str        # "provider:model" of the model that wrote the answer
+    cache_read_tokens: int = 0  # the part of input_tokens read from Anthropic's prompt cache
+    cache_write_tokens: int = 0 # the part of input_tokens written to it
 
 
 def _answered(response: Any, fallback: str) -> str:
@@ -83,13 +85,15 @@ async def run_agent(
     model_key: str = "",
 ) -> AgentAnswer:
     """One agent run: the model may call ``tools`` as often as it needs, then answers in text."""
-    model_settings: dict[str, Any] = {}
+    # Prompt caching (Anthropic only; other providers ignore these keys): the person's long system
+    # prompt is cached for five minutes, and the transcript of a tool loop moves its breakpoint
+    # forward, so a loop's later turns and the same person's next call read it at a tenth of the price.
+    model_settings: dict[str, Any] = {"anthropic_cache_instructions": "5m", "anthropic_cache": True}
     if max_tokens:
         model_settings["max_tokens"] = max_tokens
     if effort:
         model_settings["anthropic_effort"] = effort
-    agent = Agent(model, system_prompt=system_prompt, tools=list(tools),
-                  model_settings=AnthropicModelSettings(**model_settings) if model_settings else None)
+    agent = Agent(model, system_prompt=system_prompt, tools=list(tools), model_settings=AnthropicModelSettings(**model_settings))
     result = await agent.run(user_prompt, usage_limits=UsageLimits(request_limit=LOOP_REQUESTS))
     usage = result.usage
     return AgentAnswer(
@@ -97,6 +101,8 @@ async def run_agent(
         input_tokens=int(usage.input_tokens or 0),
         output_tokens=int(usage.output_tokens or 0),
         answered_model=_answered(result.response, model_key),
+        cache_read_tokens=int(getattr(usage, "cache_read_tokens", 0) or 0),
+        cache_write_tokens=int(getattr(usage, "cache_write_tokens", 0) or 0),
     )
 
 

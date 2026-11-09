@@ -18,7 +18,7 @@ import hashlib
 import time
 
 from app.config.ai_settings import AI_SETTINGS
-from app.config.pricing import estimate_cost_usd
+from app.config.pricing import usage_cost
 from app.finance.models import OrderSide
 from app.infra.services.tracing import trace
 from app.people.checklist_prompts import (
@@ -211,7 +211,8 @@ class PersonaAgent:
             tokens_in = tokens_out = 0
         if answered_by and not decision.is_fallback:
             decision = decision.model_copy(update={"answered_by": answered_by})
-        cost = estimate_cost_usd(answered_by or self.persona.model_key, tokens_in, tokens_out)
+        usage = self._service.last_usage() if tokens_in or tokens_out else {}
+        cost = usage_cost(answered_by or self.persona.model_key, usage)
         return PersonaCallResult(decision, input_hash, round(latency, 3), tokens_in, tokens_out, cost, n_turns)
 
     async def aclose(self) -> None:
