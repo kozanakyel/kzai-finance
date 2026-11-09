@@ -55,6 +55,20 @@ export const TIMELINE: HistoryEvent[] = [
     body:
       'The ledgered crowd’s live window (2026-09-17 → 10-03, the checklist crowd) was written up as a second paper: 611 of 611 decisions reproduced by the prompts’ own rule table on four model families, 33 of 33 risk trims sized at exactly the worked example’s 15%, 6 of 17 days frozen with all 36 people holding, and 6 of 17 verdicts correct against 11 of 17 for always-neutral. Published beside the first, below.',
   },
+  {
+    id: 'v3-live',
+    date: '2026-11-09',
+    title: 'The crowd becomes a society',
+    body:
+      'The 38 persona agents were replaced by a society of 38 people with written life histories: a first-person story for each person and no type label in any prompt, memory in layers (two weeks of journal, weekly and monthly notes, a notebook to open older days), follows that can change, a shared memory of notable days, and two wake-ups a day at 08:00 and 16:00 UTC in which a choice model decides who looks and a language model writes only when there is something to say. The newspaper became a global edition made once a day for every coin plus a desk per coin, with 10 to 15 searches a day. The verdict is unchanged.',
+  },
+  {
+    id: 'v3-paper',
+    date: '2026-11-09',
+    title: 'The v3 report',
+    body:
+      'The persona agents’ 36 live days (2026-10-04 → 11-08) and the design that replaced them were written up as a third paper: the rule table now reproduces 61.8% of decisions rather than all of them, trading cohorts acted alike on 11 of 163 days against 20 of 26 before, and the written lives’ 36-day backfill, labelled as artificial, called direction 13 times and was right 8. Published beside the first two, below.',
+  },
 ]
 
 export type AuditMapping = {

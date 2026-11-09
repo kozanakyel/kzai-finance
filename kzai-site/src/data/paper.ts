@@ -3,7 +3,8 @@
  * links, summaries and headline numbers, so they cannot drift between the
  * pages that cite them. Sources: juve/docs/paper/main.typ with
  * juve/docs/notes/2026-08-14-reality-audit.md (v1), and
- * juve/docs/paper/v2/main.typ with juve/docs/paper/v2/figures/metrics.json (v2).
+ * juve/docs/paper/v2/main.typ with juve/docs/paper/v2/figures/metrics.json (v2),
+ * juve/docs/paper/v3/main.typ with juve/docs/paper/v3/figures/metrics.json (v3).
  *
  * The PDFs are hosted on Supabase public storage — the GitHub repo is
  * private, so there is no public GitHub link to offer.
@@ -16,7 +17,7 @@ export type PaperStat = {
 }
 
 export type Paper = {
-  id: 'v1' | 'v2'
+  id: 'v1' | 'v2' | 'v3'
   /** The system the paper takes apart. */
   system: string
   title: string
@@ -96,5 +97,28 @@ export const PAPER_V2: Paper = {
   ],
 }
 
+export const PAPER_V3: Paper = {
+  id: 'v3',
+  system: 'KZAI v3',
+  title: 'A Society Layer for LLM Market Agents: Life Histories, Memory and Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd',
+  shortTitle: 'The v3 report',
+  author: 'Uğur Akyel',
+  affiliation: 'KZAI Finance — independent research',
+  version: 'report v1.0',
+  publishedOn: '2026-11-09',
+  window: '2026-10-04 → 2026-11-08',
+  pdfUrl:
+    'https://gumcnueyyxpmruwymehz.supabase.co/storage/v1/object/public/articles/kzai-v3-postmortem-v1.0.pdf',
+  summary:
+    'The 38 persona agents ran live for 36 days while Bitcoin fell 12.5%. The rule table that reproduced every decision of the checklist crowd now reproduces 61.8% of theirs, and when a cohort traded its members almost never acted as one. But the people still read as cards, their follows never changed, they existed once a day, and the newspaper copied a Bitcoin example for months and missed a story that moved the whole market. ' +
+    'The paper describes the society layer that replaced them: 38 people with written life histories and no type label, memory in layers, a follow ledger, two wake-ups a day decided by a choice model and voiced only when words are needed, and a newspaper split into a global edition and a coin desk. ' +
+    'Its 36-day backfill is labelled as artificial; the society went live on these mechanics on 2026-11-09.',
+  headline: [
+    { stat: '8 of 13', label: 'directional calls on the right side of the next close (written lives, 36-day backfill)' },
+    { stat: '11 of 163', label: 'trading cohort-days on which everyone acted alike, against 20 of 26 for the checklist crowd' },
+    { stat: '$0.38', label: 'one full live day: the paper, two wake-ups, sentiment and the close' },
+  ],
+}
+
 /** Newest first: the order the History page and the footer list them in. */
-export const PAPERS: readonly Paper[] = [PAPER_V2, PAPER_V1]
+export const PAPERS: readonly Paper[] = [PAPER_V3, PAPER_V2, PAPER_V1]
