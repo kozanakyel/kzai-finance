@@ -401,7 +401,7 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
     """The population an endpoint shows when none was asked for.
 
-    The default population is the one the daily pipeline writes (``crowd-v2``); until
+    The default population is the one the daily pipeline writes (``crowd-v3``); until
     its first stored day the newest population that *has* runs is shown instead, so
     the switch from ``crowd-v1`` never leaves the surfaces empty. A store without
     ``list_populations`` (older fakes) resolves to the preferred id.

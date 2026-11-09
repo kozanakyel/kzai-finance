@@ -50,6 +50,7 @@ jobs:
       TREG_API_KEY: ${{ secrets.TREG_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}   # Jev: "did you open the paper today?" at the close
       PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
       SUPABASE_CONNECTION_STRING: ${{ secrets.SUPABASE_CONNECTION_STRING }}

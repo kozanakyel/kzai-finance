@@ -186,8 +186,8 @@ def test_crowd_v1_folders_reproduce_the_rng_stream_roster_exactly() -> None:
         assert not any(k in p.traits for k in homes.BLOCK_KEYS), "no optional blocks on crowd-v1"
 
 
-def test_default_population_is_the_folder_minted_one_since_stage_two() -> None:
-    assert DEFAULT_POPULATION_ID == "crowd-v2"
+def test_default_population_is_the_written_lives_crowd() -> None:
+    assert DEFAULT_POPULATION_ID == "crowd-v3", "written lives replace crowd-v2 (2026-11-09)"
 
 
 # ── sync ─────────────────────────────────────────────────────────────────────
