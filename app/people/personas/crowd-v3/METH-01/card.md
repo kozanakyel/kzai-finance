@@ -1,0 +1,1 @@
+I am a mechanical engineer and I buy a fixed slice every Monday, whatever the price. The schedule is the strategy. I look at the market about twice a week and read the headlines of the macro and market pages. I have been doing this for years; I have not once been rushed into anything and I do not intend to start. My salary adds to the pot every week.

@@ -168,7 +168,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
 
     started = time.monotonic()
     try:
-        existing = await store.fetch_newspapers(symbol, target_date, target_date)
+        existing = await store.fetch_newspapers(symbol, target_date, target_date, editions=False)
     except Exception:  # noqa: BLE001 - checked again inside the chain
         existing = []
 
@@ -184,7 +184,7 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
         logger.info("skip %s:paper %s - already stored (%d/%d sources)",
                     symbol, target_date, paper.sources_ok, paper.sources_total)
         return "skipped"
-    logger.info("ok %s:paper %s in %.1fs - %d/%d sources, distilled=%s",
+    logger.info("ok %s:paper %s in %.1fs - %d/%d sources (global edition + desk), written=%s",
                 symbol, target_date, elapsed, paper.sources_ok, paper.sources_total,
                 "distillation_failed" not in paper.warnings)
     return "ok"

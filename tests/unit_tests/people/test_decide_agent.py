@@ -12,10 +12,11 @@ from app.finance.models import OrderSide
 from app.infra.llm.interfaces import IChatCompletionModel
 from app.people.agent import PersonaAgent
 from app.people.decide_prompt import DECIDE_INPUT_BLOCKS, build_decide_user_prompt
-from app.people.decide_service import PersonaDecideService, UngroundedAnswer
+from app.people.decide_service import PersonaDecideService
 from app.people.models import Persona
 from app.people.stack import build_repair_prompt
 from app.shared.errors import ExternalAPIError
+from tests.unit_tests.people.scripted_model import Scripted
 from tests.unit_tests.people.test_decision_validator import PAYLOAD, _answer
 
 pytestmark = pytest.mark.free
@@ -49,9 +50,12 @@ def _persona() -> Persona:
 
 
 def _service(*replies) -> PersonaDecideService:
-    cfg = LLMModelServiceConfig(service=_FakeLLM(*replies), system_prompt="", model="gpt-5-mini", max_tokens=100,
+    cfg = LLMModelServiceConfig(service=_FakeLLM(), system_prompt="", model="gpt-5-mini", max_tokens=100,
                                 response_format={"type": "json_object"}, reasoning_effort="low")
-    return PersonaDecideService(cfg, "SYSTEM STACK")
+    scripted = Scripted(*replies)
+    svc = PersonaDecideService(cfg, "SYSTEM STACK", model=scripted.model)
+    svc.scripted = scripted
+    return svc
 
 
 def test_decide_prompt_has_ten_blocks_in_order_and_nulls_the_missing() -> None:
@@ -64,36 +68,24 @@ def test_decide_prompt_has_ten_blocks_in_order_and_nulls_the_missing() -> None:
 async def test_service_validates_against_the_prompt_it_was_given_and_sizes_from_me() -> None:
     svc = _service(json.dumps(_answer()))
     d = await svc.execute(build_decide_user_prompt(PAYLOAD))
-    assert d.action == OrderSide.SELL and d.size_pct == 12.0 and d.read == "bearish" and d.grounding_ok
-    assert svc.config.service.calls[0]["system_prompt"] == "SYSTEM STACK"
-    with pytest.raises(UngroundedAnswer) as exc:
-        await _service(json.dumps(_answer(evidence=[{"source": "market.rsi", "value": 99}]))).execute(build_decide_user_prompt(PAYLOAD))
-    assert "the input says 61.23" in str(exc.value) and exc.value.result.errors
+    assert d.action == OrderSide.SELL and d.size_pct == 12.0 and d.read == "bearish"
+    assert svc.scripted.calls[0]["system_prompt"] == "SYSTEM STACK"
+    kept = await _service(json.dumps(_answer(evidence=[{"source": "market.rsi", "value": 99}]))).execute(build_decide_user_prompt(PAYLOAD))
+    assert kept.evidence[0].value == 99, "a wrong number stands; nothing is checked"
     with pytest.raises(ExternalAPIError):
         await _service("not json").execute(build_decide_user_prompt(PAYLOAD))
 
 
-async def test_agent_repairs_once_then_records_a_flagged_hold() -> None:
-    bad = json.dumps(_answer(evidence=[{"source": "market.rsi", "value": 99}]))
-    good = json.dumps(_answer())
-    # Repaired on the second turn: tokens of both turns are counted.
-    agent = PersonaAgent(_persona(), service=_service(bad, good), judgement=True)
+async def test_an_answer_stands_as_given_with_no_check_and_no_repair_turn() -> None:
+    wrong = json.dumps(_answer(evidence=[{"source": "market.rsi", "value": 99}]))
+    agent = PersonaAgent(_persona(), service=_service(wrong), judgement=True)
     res = await agent.run(PAYLOAD)
-    assert res.decision.action == OrderSide.SELL and not res.decision.is_fallback and res.n_turns == 2
-    assert res.tokens_in == 2000 and res.tokens_out == 400 and res.cost_usd > 0
-    repair = json.loads(agent._service.config.service.calls[1]["user_prompt"])
-    assert repair["input"] == json.loads(build_decide_user_prompt(PAYLOAD))
-    assert "the input says 61.23" in repair["what_could_not_be_checked"][0]
-    # Still ungrounded after the repair: a flagged HOLD with the reason, never a silent one.
-    agent = PersonaAgent(_persona(), service=_service(bad, bad), judgement=True)
-    res = await agent.run(PAYLOAD)
-    assert res.decision.is_fallback and res.decision.action == OrderSide.HOLD
-    assert res.decision.fallback_reason.startswith("ungrounded: ") and res.decision.grounding_ok is False
-    assert res.n_turns == 2 and res.tokens_in == 2000, "the paid turns are still counted"
-    # A dead model is the old fallback, no repair.
+    assert res.decision.action == OrderSide.SELL and not res.decision.is_fallback and res.n_turns == 1
+    assert res.decision.evidence[0].value == 99, "a misremembered number is kept, not checked"
+    # A dead model is still a flagged HOLD.
     agent = PersonaAgent(_persona(), service=_service(RuntimeError("boom")), judgement=True)
     res = await agent.run(PAYLOAD)
-    assert res.decision.is_fallback and not res.decision.fallback_reason.startswith("ungrounded") and res.tokens_in == 0
+    assert res.decision.is_fallback and res.tokens_in == 0
 
 
 def test_repair_prompt_unwraps_to_the_same_input_for_validation() -> None:

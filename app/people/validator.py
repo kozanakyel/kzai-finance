@@ -23,8 +23,6 @@ from pydantic import BaseModel, Field
 from app.finance.models import OrderSide, StandingOrder
 from app.finance.rules import CONVICTIONS
 from app.people.grounding import (
-    ground_text,
-    input_numbers,
     leaf_numbers,
     number_in_input,
 )
@@ -33,11 +31,11 @@ from app.people.models import (
     READS,
     DirectMessage,
     Evidence,
+    FollowChange,
     PersonaDecision,
 )
 
 MIN_QUOTE_CHARS = 6
-MAX_EVIDENCE = 6
 _WS = re.compile(r"\s+")
 
 
@@ -153,9 +151,9 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
     if not items:
         errors.append("no evidence given")
         return kept, errors
-    for raw in items[:MAX_EVIDENCE]:
+    for raw in items:
         if not isinstance(raw, dict):
-            errors.append(f"evidence item is not an object: {str(raw)[:60]}")
+            errors.append(f"evidence item is not an object: {str(raw)}")
             continue
         source = _clean_source(str(raw.get("source", "") or ""))
         quote = raw.get("quote")
@@ -177,7 +175,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 errors.append(f"quote names a source that is not in the input: {source}")
                 continue
             if not _quote_in_texts(quote, texts):
-                errors.append(f"quote is not in {source}: {quote[:80]!r}")
+                errors.append(f"quote is not in {source}: {quote!r}")
                 continue
             kept.append(Evidence(source=source, quote=quote))
         elif value is not None:
@@ -191,11 +189,11 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 cited = []
                 leaf_numbers(value, cited)
                 if not cited:
-                    errors.append(f"value for {source} carries no number: {str(value)[:60]!r}")
+                    errors.append(f"value for {source} carries no number: {str(value)!r}")
                     continue
                 missing = [c for c in cited if not number_in_input(c, block_numbers)]
                 if missing:
-                    errors.append(f"value for {source} cites {missing[:3]}, which is not in that block")
+                    errors.append(f"value for {source} cites {missing}, which is not in that block")
                     continue
                 kept.append(Evidence(source=source, value=cited[0] if len(cited) == 1 else str(value)))
                 continue
@@ -206,7 +204,7 @@ def check_evidence(items: list[dict], payload: dict) -> tuple[list[Evidence], li
                 leaf_numbers(actual, block_numbers)
                 missing = [c for c in cited if not number_in_input(c, block_numbers)]
                 if not cited or missing:
-                    errors.append(f"value for {source} cites {missing[:3] or value!r}, which is not in that block")
+                    errors.append(f"value for {source} cites {missing or value!r}, which is not in that block")
                     continue
                 kept.append(Evidence(source=source, value=cited[0] if len(cited) == 1 else str(value)))
                 continue
@@ -241,7 +239,6 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     """
     errors: list[str] = []
     notes: list[str] = []
-    numbers = input_numbers(payload)
 
     action = str(parsed.get("action", "HOLD") or "HOLD").strip().upper()
     if action not in OrderSide.__members__:
@@ -258,8 +255,12 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     if action == "HOLD":
         conviction = "light"
 
-    evidence, ev_errors = check_evidence(parsed.get("evidence") or [], payload)
-    errors += ev_errors
+    # What the person says they went on is kept as written and not checked against the input:
+    # people misremember, and hallucination is measured later, in evaluation.
+    evidence = [
+        Evidence(source=str(raw.get("source", "") or ""), quote=raw.get("quote"), value=raw.get("value"))
+        for raw in (parsed.get("evidence") or []) if isinstance(raw, dict)
+    ]
 
     size = 0.0
     if action != "HOLD":
@@ -282,7 +283,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
                 raise ValueError(kind)
             standing.append(StandingOrder(kind=kind, pct=pct, sell_pct=min(100.0, max(1.0, sell_pct))))
         except Exception:  # noqa: BLE001 - a bad standing order is dropped, not fatal
-            notes.append(f"standing order dropped: {str(raw)[:60]}")
+            notes.append(f"standing order dropped: {str(raw)}")
 
     friends = set(((payload.get("me") or {}).get("friends") or {}).keys())
     dms: list[DirectMessage] = []
@@ -293,10 +294,16 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         if to not in friends:
             notes.append(f"dm to {to or '?'} dropped: not a friend")
             continue
-        text = ground_text(raw.get("text"), numbers, f"dm to {to}", notes)
+        text = str(raw.get("text") or "").strip()
         if text:
             dms.append(DirectMessage(to=to, text=text))
-    post = ground_text(parsed.get("post"), numbers, "post", notes)
+    post = str(parsed.get("post") or "").strip() or None
+
+    def change(key: str) -> FollowChange | None:
+        raw = parsed.get(key)
+        if not isinstance(raw, dict) or not str(raw.get("code", "")).strip():
+            return None
+        return FollowChange(code=str(raw["code"]).strip(), why=str(raw.get("why", "") or "").strip())
 
     journal = str(parsed.get("journal", "") or "").strip()
     read_note = str(parsed.get("read_note", "") or "").strip()
@@ -310,10 +317,12 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         read_note=read_note,
         conviction=conviction,
         evidence=evidence,
-        grounding_ok=not errors,
+        grounding_ok=None,
         standing_orders=standing,
         post=post,
         dms=dms,
+        follow=change("follow"),
+        unfollow=change("unfollow"),
         prompt_version="019",
     )
     return ValidationResult(decision=decision, errors=errors, notes=notes)
@@ -329,7 +338,6 @@ def ungrounded_hold(reason: str) -> PersonaDecision:
 
 
 __all__ = [
-    "MAX_EVIDENCE",
     "MIN_QUOTE_CHARS",
     "ValidationResult",
     "check_evidence",

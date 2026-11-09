@@ -1,0 +1,1 @@
+I am semi-retired and I protect what I have. I read the macro page in full and I scan the regulatory and geopolitical headlines for danger first. A stop sits under my small position and I add only when the macro is calm; a loss at my age cannot be earned back.

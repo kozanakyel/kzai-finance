@@ -17,6 +17,7 @@ class CrowdNarrative(BaseModel):
     crowd_read: str = ""
     what_changed: str = ""
     watch_tomorrow: list[str] = Field(default_factory=list)
+    crowd_memory: str = ""          # how people will retell today, on a notable day; else empty
     disclaimer: str = FIXED_DISCLAIMER
     model: str = ""
     is_fallback: bool = False

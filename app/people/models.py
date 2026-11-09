@@ -71,6 +71,14 @@ READS: tuple[str, ...] = ("bullish", "bearish", "unclear")
 JUDGEMENT_TRIGGER = "judgement"      # persona_days.trigger for a judgement decision
 
 
+class FollowChange(BaseModel):
+    """Someone a person starts or stops following, in their own words. Words, never money;
+    the code decides whether the change is allowed (see ``app/society/network.py``)."""
+
+    code: str
+    why: str = ""
+
+
 class PersonaDecision(OrderIntent):
     """What the person answered, validated. ``is_fallback`` marks a failed call.
 
@@ -94,6 +102,14 @@ class PersonaDecision(OrderIntent):
     dms: list[DirectMessage] = Field(default_factory=list)
     prompt_version: str = "018"       # "018" checklist · "019" judgement stack
     asleep: bool = False              # did not look today: HOLD, no call, empty input_hash
+    answered_by: str = ""             # "provider:model" when the backup answered, not their own model
+    follow: Optional[FollowChange] = None     # someone I start reading from tomorrow
+    unfollow: Optional[FollowChange] = None   # someone I stop reading from tomorrow
+    # Did they open today's paper (``app/crowd/paper.py``)? A Jev draw at the close for people with a
+    # written life; None = not drawn (no life, no paper, asleep, a standing order). ``paper_opened_p``
+    # is Jev's probability of "yes", None when Jev did not answer and the paper stayed open.
+    paper_opened: Optional[bool] = None
+    paper_opened_p: Optional[float] = None
 
 
 class PersonaDayRecord(BaseModel):
@@ -119,6 +135,24 @@ class PersonaDayRecord(BaseModel):
     deposit_usd: float = 0.0            # cash that arrived today, before the order
     n_tool_calls: int = 0               # read-only tool calls made while deciding
     round: Optional[str] = None         # "A" (early movers) | "B" | None (reflex, asleep, checklist)
+
+
+class PersonMemory(BaseModel):
+    """What a person remembers of a stretch of their own life, in their own words: a week
+    (written on the Sunday) or a month (written on its last day). Append-only in
+    ``person_memories``; nothing is deleted. The last eight weeks and every month enter
+    the prompt; older days open through the notebook tool."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: Optional[UUID] = None
+    population_id: str = ""
+    persona_code: str = ""
+    symbol: str = ""
+    kind: Literal["week", "month"]
+    period_start: date
+    period_end: date
+    text: str
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class PersonaBelief(BaseModel):
@@ -148,7 +182,7 @@ class WebSearchBudget(BaseModel):
     """``provider`` is the person's own search source. It is fixed per person, never drawn
     per call, so a source's effect on decisions stays measurable. Unset means Tavily."""
 
-    per_day: int = Field(ge=0, le=5)
+    per_day: int = Field(ge=0)
     topic: Literal["news", "general", "finance"] = "news"
     provider: SearchProvider = "tavily"
 
@@ -161,8 +195,8 @@ class Tools(BaseModel):
     """Read-only tools this person may call, with daily budgets."""
 
     web_search: Optional[WebSearchBudget] = None
-    read_section: int = Field(default=0, ge=0, le=5)
-    price_history: int = Field(default=0, ge=0, le=3)
+    read_section: int = Field(default=0, ge=0)
+    price_history: int = Field(default=0, ge=0)
 
 
 class PersonaToolCall(BaseModel):
@@ -187,7 +221,7 @@ class PersonaToolCall(BaseModel):
 
 
 __all__ = [
-    "DirectMessage", "Evidence", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonaBelief",
+    "DirectMessage", "Evidence", "FollowChange", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonMemory", "PersonaBelief",
     "PersonaDayRecord", "PersonaDecision", "PersonaToolCall", "READS", "ReadDepth",
     "SEARCH_FALLBACK", "SEARCH_PROVIDERS", "SearchProvider", "Tools", "WebSearchBudget",
 ]

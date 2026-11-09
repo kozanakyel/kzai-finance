@@ -13,6 +13,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.finance.rules import IncomeSchedule, Reflexes, Sizes
+from app.people.life import LifeFacts
 from app.people.models import Tools
 from app.society.models import Attention, Social
 
@@ -77,6 +78,11 @@ class PersonaHome(BaseModel):
     card: str = ""
     voice: str = ""
     card_hash: str = ""                 # sha256 of card.md, so a changed card is visible in the table
+    life_story: str = ""                # story.md in full once a life is written; empty until then
+    life_facts: str = ""                # every fact in life.yaml but the memories, as plain lines
+    memories: list[str] = Field(default_factory=list)   # every memory in life.yaml, oldest first
+    social_role: str = ""               # broadcaster | coach | regular | lurker | offline, from life.yaml
+    life: Optional[LifeFacts] = None    # life.yaml parsed: the day plan and time zone wake-ups read
 
 
 __all__ = ["PersonaHome", "PersonaSpec", "Wallet"]

@@ -17,9 +17,7 @@ from typing import Iterable
 from app.finance.models import OrderSide
 from app.people.models import PersonaDayRecord
 
-EXPERIENCE_WINDOW_DAYS = 30
 EXPERIENCE_HORIZON_DAYS = 7
-MAX_FACTS = 7
 
 
 def _later_price(days: list[PersonaDayRecord], after: date) -> float | None:
@@ -33,14 +31,15 @@ def _later_price(days: list[PersonaDayRecord], after: date) -> float | None:
 def experience_facts(
     days: Iterable[PersonaDayRecord],
     today: date,
-    window_days: int = EXPERIENCE_WINDOW_DAYS,
+    window_days: int | None = None,
     horizon_days: int = EXPERIENCE_HORIZON_DAYS,
 ) -> list[str]:
-    """Facts about my last ``window_days`` days, in first person, every number from the ledger."""
+    """Facts about my whole history (or the last ``window_days`` days when given), in first
+    person, every number from the ledger."""
     from datetime import timedelta
 
     history = sorted((d for d in days if d.simulation_date < today), key=lambda d: d.simulation_date)
-    recent = [d for d in history if (today - d.simulation_date).days <= window_days]
+    recent = history if window_days is None else [d for d in history if (today - d.simulation_date).days <= window_days]
     if not recent:
         return []
     facts: list[str] = []
@@ -48,7 +47,8 @@ def experience_facts(
     sells = [d for d in recent if d.order.side == OrderSide.SELL]
     quiet = len(recent) - len(buys) - len(sells)
     facts.append(
-        f"In the last {window_days} days I traded {len(buys) + len(sells)} times "
+        (f"In the last {window_days} days" if window_days is not None else f"In my {len(recent)} days here")
+        + f" I traded {len(buys) + len(sells)} times "
         f"({len(buys)} buys, {len(sells)} sells) and sat still {quiet} days."
     )
 
@@ -65,7 +65,7 @@ def experience_facts(
 
     last = recent[-1].state_after
     deepest = min(d.state_after.drawdown_pct for d in recent)
-    facts.append(f"My realized P&L is {last.realized_pnl_usd:.0f} USD; my deepest drawdown in the window was {deepest:.1f}%.")
+    facts.append(f"My realized P&L is {last.realized_pnl_usd:.0f} USD; my deepest drawdown so far was {deepest:.1f}%.")
     if last.deposits_total_usd > 0:
         facts.append(f"{last.deposits_total_usd:.0f} USD of my equity arrived as deposits, not as gains.")
 
@@ -76,7 +76,7 @@ def experience_facts(
     slept = sum(1 for d in recent if d.decision.asleep)
     if slept:
         facts.append(f"I did not look at the market on {slept} of those days.")
-    return facts[:MAX_FACTS]
+    return facts
 
 
-__all__ = ["EXPERIENCE_HORIZON_DAYS", "EXPERIENCE_WINDOW_DAYS", "MAX_FACTS", "experience_facts"]
+__all__ = ["EXPERIENCE_HORIZON_DAYS", "experience_facts"]

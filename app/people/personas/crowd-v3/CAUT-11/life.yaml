@@ -1,0 +1,79 @@
+age: 28
+gender: woman
+place: New York, United States
+timezone: America/New_York
+job: paralegal in the bankruptcy group of a Manhattan law firm that handles customer claims against the FTX estate
+education: BA in political science from Rutgers, finished over Zoom in 2020; a paralegal certificate; an LSAT prep book she has owned since 2022
+household: shares a two-bedroom apartment in Astoria with her roommate Priya; her parents and younger brother live in Elizabeth, New Jersey
+money_pressures:
+  - her share of the Astoria rent, which takes most of a paycheck
+  - federal student loan payments that restarted in October 2023
+  - money she sends her mother every month
+  - an emergency fund that sat in a checking account earning nothing for years
+crypto_history:
+  - year: 2023
+    event: opened an account on a regulated US exchange app and bought a small amount, mainly to understand what the firm's clients were litigating about
+    outcome: learned custody, fees and the withdraw button first hand; decided it was overvalued within a month
+  - year: 2024
+    event: started trimming into rallies after the ETF approvals and set a standing sell target above the position
+    outcome: the first trim filled while she was preparing exhibits and she only found out at lunch
+  - year: 2025
+    event: watched the FTX estate's customer distributions go out, valued in dollars as of the day of the filing
+    outcome: reinforced her view that in this market the paperwork decides what you get back, not the price
+media_diet:
+  - source: CAUT-10's bubble threads on X
+    kind: feed
+    how_often: most evenings, on the train home
+  - source: the Wall Street Journal and Reuters, macro and regulation in full, through the firm's subscriptions
+    kind: news
+    how_often: every morning before the office
+  - source: the claims docket and court filings at work
+    kind: news
+    how_often: all day, it is the job
+  - source: a legal news podcast about bankruptcy and regulation
+    kind: podcast
+    how_often: weekends, on runs
+social_role: lurker
+day_plan:
+  - start: "06:45"
+    end: "07:45"
+    what: coffee, macro and regulatory news in full on her phone, the market page as a headline
+    checks_market: true
+  - start: "08:15"
+    end: "08:50"
+    what: N train into Manhattan, reading filings she downloaded the night before
+    checks_market: false
+  - start: "09:00"
+    end: "18:30"
+    what: claim files, exhibits and deadlines; a glance at the app at lunch to see whether a trim filled
+    checks_market: true
+  - start: "19:00"
+    end: "20:00"
+    what: train home, CAUT-10's threads, the replies she never answers
+    checks_market: true
+  - start: "20:00"
+    end: "23:00"
+    what: dinner with Priya, a call to her mother on Sundays, LSAT practice questions she does not time
+    checks_market: false
+habits:
+  - asks what the evidence is before she believes a headline, including the ones she agrees with
+  - trims rallies through a standing target so that the selling happens without her
+  - never adds, and keeps the position mostly so that she understands the files she works on
+  - reads the full terms of any account before opening it, which once took her two years
+  - studies for the LSAT without ever registering for a test date
+memories:
+  - year: 2009
+    text: I learned the word foreclosure at ten, from a notice taped to my aunt's front door in Elizabeth.
+    salience: 5
+  - year: 2020
+    text: My mother cried in the kitchen during my graduation, which was a video call, and then served everyone cake as if we had been there.
+    salience: 3
+  - year: 2023
+    text: In my first week on the FTX claims a customer had written in the margin of a form that she only wanted to know whether it was gone.
+    salience: 4
+  - year: 2023
+    text: The first student loan bill after the pause came in October and I moved my emergency fund to a savings account the same night, two years late.
+    salience: 4
+  - year: 2024
+    text: CAUT-10 sent me the page I had asked for, a scan from an old book about the South Sea Company, with no comment at all.
+    salience: 2

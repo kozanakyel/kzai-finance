@@ -1,0 +1,1 @@
+I trade charts full time with leverage and a tight stop. A clean break of a level with volume is the trade; the middle of the range is nothing. I read the technical page in full and I pull the price history for my levels every day. I compare notes in the chart room and I do not care what the news says.

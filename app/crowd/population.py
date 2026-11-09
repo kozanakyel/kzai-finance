@@ -26,8 +26,10 @@ from app.people.homes import (
     load_common,
     load_task,
     population_dir,
+    read_story_files,
     read_text,
 )
+from app.people.life import LifeFacts, life_facts_text, prompt_memories
 from app.people.models import Persona
 from app.people.stack import assemble_system_prompt
 
@@ -76,6 +78,8 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
     if spec.code != code:
         raise ValueError(f"{yaml_path}: code {spec.code!r} does not match folder {code!r}")
     card = read_text(folder / "card.md")
+    story = read_story_files(population_id, code, root)
+    life = LifeFacts.model_validate(yaml.safe_load(story["life.yaml"])) if story else None
     return PersonaHome(
         population_id=population_id,
         home_path=f"{population_id}/{code}",
@@ -83,6 +87,11 @@ def load_home(population_id: str, code: str, root: Path = PERSONAS_ROOT) -> Pers
         card=card,
         voice=read_text(folder / "voice.md"),
         card_hash=card_hash(card) if card else "",
+        life_story=story["story.md"].strip() if story else "",
+        life_facts=life_facts_text(life) if life else "",
+        memories=prompt_memories(life) if life else [],
+        social_role=life.social_role if life else "",
+        life=life,
     )
 
 
@@ -208,7 +217,8 @@ class JudgementStack:
         self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
         self.common = load_common()
         self.task = load_task("decide")
-        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect")}
+        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect"),
+                      "month": load_task("month"), "wake": load_task("wake")}
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:
@@ -222,13 +232,51 @@ class JudgementStack:
             and persona.archetype in JUDGEMENT_ARCHETYPES
         )
 
-    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide") -> str:
+    def life_written(self, code: str) -> bool:
+        """Does this person have a written life? Then the life speaks for them, not a type."""
+        home = self.homes.get(code)
+        return bool(home and home.life_story)
+
+    def system_prompt(self, persona: Persona, beliefs: list[str] | None = None, task: str = "decide",
+                      weeks: list[str] | None = None, months: list[str] | None = None) -> str:
+        """The person's layers. A person with a written life gets no archetype or sub-type text and
+        no card: those describe how a type reacts to a day, and a real person reacts from their own
+        history. The type stays in the data, for analysis, and out of the prompt."""
         home = self.homes[persona.persona_code]
+        if self.life_written(persona.persona_code):
+            task_text = life_task(self.tasks[task]) if task == "decide" else self.tasks[task]
+            return assemble_system_prompt(
+                self.common, "", "", "", beliefs, home.voice, task_text,
+                life=home.life_story, facts=home.life_facts, memories=home.memories, weeks=weeks, months=months,
+            )
         card = self.card_overrides.get(persona.persona_code, home.card)
         return assemble_system_prompt(
             self.common, load_archetype_base(persona.archetype),
             load_subtype(persona.archetype, home.spec.subtype), card, beliefs, home.voice, self.tasks[task],
         )
+
+
+# The journal of a person with a written life is a line in their own notebook, not a report:
+# the type populations ask for a number in it, which turned every line into "BTC is down
+# X% and I ...". Numbers stay allowed and must still come from the input.
+TYPE_JOURNAL = '"journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"'
+LIFE_JOURNAL = (
+    '"journal": "<one or two sentences for your own notebook tonight, written the way your voice says you '
+    'write: what you did and how it sat with you. A number only if it matters to you, and only one from your input>"'
+)
+LIFE_JOURNAL_RULE = (
+    "- `my_journal` holds the lines you wrote in your notebook. Tonight's line is new: do not reuse\n"
+    "  their openings or their phrases.\n"
+    "- Your life shapes how a day feels to you, but the notebook line is about the money. You do not\n"
+    "  write your private story into it.\n"
+)
+
+
+def life_task(task_text: str) -> str:
+    """The decide task as a person with a written life reads it."""
+    if TYPE_JOURNAL not in task_text:
+        raise ValueError("decide.md no longer holds the journal line life_task replaces")
+    return task_text.replace(TYPE_JOURNAL, LIFE_JOURNAL).rstrip("\n") + "\n" + LIFE_JOURNAL_RULE
 
 
 def load_judgement_stack(population_id: str) -> JudgementStack | None:

@@ -25,9 +25,11 @@ from app.crowd.inputs import (
     tools_of,
 )
 from app.crowd.models import CrowdRunRecord
+from app.crowd.paper import PaperDraw, draw_papers, paper_state
 from app.crowd.population import load_judgement_stack, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
+from app.crowd.society_month import society_month
 from app.crowd.wallets import belief_balance, forced_flows, initial_state
 from app.finance.flows import (
     DEFAULT_IMPACT_COEFFICIENT,
@@ -61,25 +63,50 @@ from app.market.load_day import load_market_day
 from app.people.agent import PersonaAgent, PersonaCallResult
 from app.people.experience import experience_facts
 from app.people.homes import list_codes
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaDecision
+from app.people.memory import memory_layers, recent_journal, week_memory
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaDecision,
+    PersonMemory,
+)
 from app.people.tools import (
     SearchBudget,
     ToolRunner,
     ToolSnapshot,
     make_searcher,
+    paper_sections,
     tool_schemas,
 )
 from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
+from app.society.memory import day_event, talk_of_the_town
 from app.society.messages import (
     build_feed,
+    group_members,
     messages_from_decision,
     social_from_traits,
     top_posts,
 )
-from app.society.models import PersonaMessage
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    Social,
+    SocietyMemory,
+)
+from app.society.network import (
+    accept_changes,
+    current_follows,
+    follows_view,
+    seen_around,
+    visible_codes,
+)
 from app.society.patterns import close_move_pct, day_story
-from app.society.rounds import evening_round, reflect_round
+from app.society.rounds import evening_round, is_month_end, month_round, reflect_round
+from app.society.seeds import seed_namespace
+from app.society.wakes import day_so_far, wake_messages
 
 logger = get_logger("app.crowd.chain")
 
@@ -236,6 +263,24 @@ async def run_crowd_day(
                 "", 0.0, 0, 0, 0.0,
             )
     socials = {p.persona_code: social_from_traits(p.traits) for p in personas}
+    # Who reads whom today: the seed lists in persona.yaml with every earlier change applied.
+    relations: list[PersonaRelation] = []
+    try:
+        relations = await store.fetch_persona_relations(population_id, symbol, day - timedelta(days=1))
+    except Exception as exc:  # noqa: BLE001 - a database without the table runs on the seed lists
+        warnings.append(f"Relations could not be read: {exc!r}")
+    follows_now = current_follows({c: (s.follows if s else []) for c, s in socials.items()}, relations, before=day)
+    socials = {
+        c: (s.model_copy(update={"follows": follows_now.get(c, [])}) if s
+            else Social(follows=follows_now[c]) if follows_now.get(c) else None)
+        for c, s in socials.items()
+    }
+    roles = {c: stack.homes[c].social_role for c in judging if stack is not None and c in stack.homes}
+    friends_of = {c: list(s.friends) if s else [] for c, s in socials.items()}
+    mates: dict[str, set[str]] = {}
+    for members in group_members(socials).values():
+        for c in members:
+            mates.setdefault(c, set()).update(m for m in members if m != c)
     rounds = {p.persona_code: str(p.traits.get("round") or "B") for p in personas if p.persona_code in judging}
     yesterday_messages: list[PersonaMessage] = []
     if judging:
@@ -245,6 +290,37 @@ async def run_crowd_day(
             )
         except Exception as exc:  # noqa: BLE001 - a database without the table still runs
             warnings.append(f"Yesterday's messages could not be read: {exc!r}")
+
+    # Today's wake-ups (and yesterday's, for posts written after yesterday's close): their words
+    # reach the feeds, and each person's own wake notes reach their close.
+    wakes_today: list[PersonaWake] = []
+    if judging:
+        try:
+            wakes_today = await store.fetch_persona_wakes(population_id, symbol, day)
+            yesterday_messages = yesterday_messages + wake_messages(
+                await store.fetch_persona_wakes(population_id, symbol, day - timedelta(days=1)))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Wake-ups could not be read: {exc!r}")
+    wake_words = wake_messages(wakes_today)
+
+    # Did they open today's paper? Everyone who looks today and has a written life: one Jev
+    # draw each, all at once, seeded per person and day. Whoever did not open it gets no pages
+    # (front page included); read_section stays offered. Everyone else reads as before.
+    paper: dict[str, PaperDraw] = {}
+    if digest is not None and stack is not None:
+        states = {}
+        for p in personas:
+            code = p.persona_code
+            if (code not in judging or code in fills or code in asleep or not stack.life_written(code)
+                    or stack.homes[code].life is None):
+                continue
+            last = previous.get(code)
+            states[code] = paper_state(
+                stack.homes[code].life, day, market, states_before[code],
+                {"action": last.order.side.value, "journal": last.decision.journal} if last else None,
+                day_so_far(wakes_today, code),
+            )
+        paper = await draw_papers(seed_namespace(population_id), day, states)
 
     # My own history as facts, and what I wrote on my last reflection.
     # Read before any model turn; a database without the beliefs table still runs.
@@ -262,17 +338,43 @@ async def run_crowd_day(
             beliefs_now = await store.fetch_latest_persona_beliefs(population_id, symbol)
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"Beliefs could not be read: {exc!r}")
+    # The last 14 days of my journal, dated; older days stay stored and open through the notebook
+    # tool. My weeks (last eight) and months (all) as I wrote them (owner's window, 2026-11-08).
+    journals = {code: recent_journal(mine, day) for code, mine in my_days.items()}
+    memories: list[PersonMemory] = []
+    if judging:
+        try:
+            memories = await store.fetch_person_memories(population_id, symbol, day - timedelta(days=1))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Memories could not be read: {exc!r}")
+    layers = {code: memory_layers([m for m in memories if m.persona_code == code]) for code in judging}
+    society: list[SocietyMemory] = []
+    if judging:
+        try:
+            society = await store.fetch_society_memories(population_id, symbol, day - timedelta(days=1))
+        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
+            warnings.append(f"Society memories could not be read: {exc!r}")
+    town = talk_of_the_town(society, day)
 
-    def judgement_payload(p: Persona, feed: list[dict] | None) -> dict:
+    def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
+        code = p.persona_code
+        opened = paper[code].opened if code in paper else True
         return build_judgement_payload(
-            p, states_before[p.persona_code], market, sentiment, digest, feed=feed,
-            experience=experience.get(p.persona_code) or None, bored=bored.get(p.persona_code, False),
+            p, states_before[code], market, sentiment, digest if opened else None, feed=feed,
+            experience=experience.get(code) or None, bored=bored.get(code, False),
             asset=market_day.asset.prompt_block(),
+            life_written=bool(stack and stack.life_written(code)),
+            follows=follows_view(code, follows_now, my_days, close, day),
+            seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
+            journal=journals.get(code, []),
+            talk_of_the_town=town,
+            day_so_far=day_so_far(wakes_today, code),
         )
 
     payloads = {
         p.persona_code: (
-            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], [], yesterday_messages))
+            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], wake_words, yesterday_messages),
+                              wake_words + yesterday_messages)
             if p.persona_code in judging
             else build_persona_payload(
                 p, states_before[p.persona_code], market, sentiment, digest,
@@ -309,7 +411,7 @@ async def run_crowd_day(
                 price_decimals=market_day.asset.price_decimals,
             )
             runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
-            schemas[p.persona_code] = tool_schemas(tools, has_feed=True)
+            schemas[p.persona_code] = tool_schemas(tools, has_feed=True, sections=paper_sections(digest))
 
     # ── the only paid step: the persona calls in two rounds, no DB session open ──
     # Round A (the early movers) decides first; its posts and DMs reach Round B the
@@ -323,7 +425,9 @@ async def run_crowd_day(
     def make_agent(p: Persona) -> PersonaAgent:
         if p.persona_code in judging:
             mine = [b.text for b in beliefs_now.get(p.persona_code, [])] or None
-            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine), judgement=True,
+            weeks, months = layers.get(p.persona_code, ([], []))
+            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine, weeks=weeks or None, months=months or None),
+                                judgement=True,
                                 tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
         return PersonaAgent(p)
 
@@ -348,8 +452,8 @@ async def run_crowd_day(
     round_a_messages = list(messages)
     for p in round_b:
         if p.persona_code in judging:
-            feed = build_feed(p.persona_code, socials[p.persona_code], round_a_messages, yesterday_messages)
-            payloads[p.persona_code] = judgement_payload(p, feed)
+            feed = build_feed(p.persona_code, socials[p.persona_code], wake_words + round_a_messages, yesterday_messages)
+            payloads[p.persona_code] = judgement_payload(p, feed, wake_words + round_a_messages + yesterday_messages)
             if p.persona_code in runners:
                 runners[p.persona_code].snap.feed = feed
     results.update(await run_round(round_b, "B"))
@@ -359,6 +463,20 @@ async def run_crowd_day(
         population_id, day, personas, judging, results, asleep, socials, stack, messages, market, warnings,
         asset=market_day.asset.prompt_block(),
     )
+
+    # Who changes whom they read from tomorrow: the person proposes, the code decides.
+    new_relations: list[PersonaRelation] = []
+    refused: list[dict] = []
+    for code in sorted(judging):
+        decision = results[code].decision if code in results else None
+        if decision is None or decision.is_fallback or not (decision.follow or decision.unfollow):
+            continue
+        rows, notes = accept_changes(
+            code, decision.follow, decision.unfollow, follows_now.get(code, []), visible_codes(payloads[code]),
+            set(personas_by_code), relations, day, roles.get(code, ""),
+        )
+        new_relations.extend(rows)
+        refused.extend({"code": code, "note": n} for n in notes)
 
     # ── ledger ──────────────────────────────────────────────────────────────
     run_id_record = CrowdRunRecord(
@@ -370,6 +488,15 @@ async def run_crowd_day(
     states_after = []
     for p in personas:
         call = results[p.persona_code]
+        drawn = paper.get(p.persona_code)
+        if drawn is not None:
+            # Whether they opened today's paper, and Jev's probability of yes, kept for the audit.
+            call = PersonaCallResult(
+                call.decision.model_copy(update={"paper_opened": drawn.opened, "paper_opened_p": drawn.p_opened}),
+                call.input_hash, call.latency_s, call.tokens_in, call.tokens_out,
+                call.cost_usd + drawn.cost_usd, call.n_turns,
+            )
+            results[p.persona_code] = call
         spec = personal_limits(ARCHETYPE_LIMITS[p.archetype], p.traits)
         after, order = apply_order(states_before[p.persona_code], call.decision, close, spec, day)
         # A stop or target the person asked for runs from tomorrow.
@@ -409,8 +536,33 @@ async def run_crowd_day(
     if judging and day.weekday() == 6:
         new_beliefs, reflect_cost = await reflect_round(
             population_id, day, personas, judging, results, asleep, day_records, experience, beliefs_now, stack, market,
+            asset=market_day.asset.prompt_block(), journals=journals,
+        )
+    # The Sunday reflection is also that week's memory, in the person's own words.
+    new_memories: list[PersonMemory] = []
+    by_person: dict[str, list[PersonaBelief]] = {}
+    for b in new_beliefs:
+        by_person.setdefault(b.persona_code, []).append(b)
+    for code, rows in by_person.items():
+        week = week_memory(code, day, [b.text for b in rows], rows[0].note)
+        if week is not None:
+            new_memories.append(week)
+    # The last day of a month: everyone who lived some of it writes what they will remember.
+    month_cost = 0.0
+    if judging and is_month_end(day):
+        weeks_by_code = {
+            code: [w for w in memory_layers([m for m in memories if m.persona_code == code]
+                                            + [m for m in new_memories if m.persona_code == code])[0]]
+            for code in judging
+        }
+        today_days = {d.persona_code: d for d in day_records}
+        days_by_code = {code: list(my_days.get(code, [])) + ([today_days[code]] if code in today_days else [])
+                        for code in judging}
+        months, month_cost = await month_round(
+            population_id, day, personas, judging, days_by_code, weeks_by_code, stack,
             asset=market_day.asset.prompt_block(),
         )
+        new_memories.extend(months)
 
     beliefs = belief_balance([
         (d.decision.read, d.state_after,
@@ -423,6 +575,9 @@ async def run_crowd_day(
         warnings.append(f"{n_fallback - n_ungrounded} persona call(s) failed and were recorded as HOLD (is_fallback)")
     if n_ungrounded:
         warnings.append(f"{n_ungrounded} judgement answer(s) cited evidence that is not in the input and were recorded as HOLD")
+    by_backup = [code for code, r in results.items() if r.decision.answered_by]
+    if by_backup:
+        warnings.append(f"{len(by_backup)} person(s) answered through the DeepSeek backup, not Claude: {', '.join(sorted(by_backup))}")
     # A decision to trade that the ledger could not fill (below the minimum order, or
     # nothing to spend/sell) is stored as a HOLD order; say so, or the head count hides it.
     n_unfilled = sum(
@@ -455,7 +610,7 @@ async def run_crowd_day(
             "market_maker": book,
             "forced_flows": matrix,
             "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
-            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost, 6),
+            "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost + month_cost, 6),
             "warnings": warnings,
             "payload": {
                 "market": market,
@@ -476,6 +631,9 @@ async def run_crowd_day(
                 "n_messages": len(messages),
                 "top_posts": top_posts(messages),
                 "n_beliefs": len(new_beliefs),
+                "relations": [{"code": r.persona_code, "kind": r.kind, "other": r.other_code, "reason": r.reason}
+                              for r in new_relations],
+                "relations_refused": refused,
                 "n_searches": sum(1 for r in runners.values() for c in r.calls if c.tool == "web_search" and c.ok),
                 "impact_coefficient": impact_coefficient,
                 "fee_bps": 10.0,
@@ -491,8 +649,7 @@ async def run_crowd_day(
         close_move_pct(close, last.close) if last and last.simulation_date == day - timedelta(days=1)
         else market.get("price_change_24h_pct")
     )
-    follows = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
-    story = day_story(day_records, move, yesterday.values(), follows)
+    story = day_story(day_records, move, yesterday.values(), follows_now)
     record = record.model_copy(update={"payload": {**record.payload, "day_story": story.model_dump(mode="json")}})
 
     if narrate:
@@ -510,54 +667,64 @@ async def run_crowd_day(
             }
         )
 
+    # What the society will remember of today, and of the month on its last day.
+    new_society: list[SocietyMemory] = []
+    event = day_event(story, (record.payload.get("narrative") or {}).get("crowd_memory"))
+    if event is not None:
+        new_society.append(event)
+    if judging and is_month_end(day):
+        first = day.replace(day=1)
+        events = [m for m in society if m.kind == "event" and m.period_end >= first] + [e for e in new_society]
+        text, cost = await society_month(events, first, day)
+        if text:
+            new_society.append(SocietyMemory(kind="month", period_start=first, period_end=day, text=text))
+            record = record.model_copy(update={"cost_usd": round(record.cost_usd + cost, 6)})
+    if new_society:
+        record = record.model_copy(update={"payload": {**record.payload, "society_memory": [
+            {"kind": m.kind, "text": m.text} for m in new_society]}})
+
     try:
         await store.append_crowd_run(record, day_records)
     except Exception as exc:  # noqa: BLE001 - the calls are already paid for
         logger.warning("crowd_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
         return record.model_copy(update={"warnings": warnings + [f"NOT STORED: {exc!r}"]})
 
-    # The tool calls, appended after the run; a failure is a warning.
+    # Everything below is derived from the stored run and independent of each other, so it is
+    # written at the same time. A failure is a warning: the day's numbers are already stored.
+    stamp = {"run_id": record.run_id, "population_id": population_id, "symbol": symbol}
     tool_calls = [
-        c.model_copy(update={"run_id": record.run_id, "population_id": population_id, "persona_code": code,
-                             "symbol": symbol, "simulation_date": day})
+        c.model_copy(update={**stamp, "persona_code": code, "simulation_date": day})
         for code, runner in runners.items() for c in runner.calls
     ]
-    if tool_calls:
-        try:
-            await store.append_persona_tool_calls(tool_calls)
-        except Exception as exc:  # noqa: BLE001 - the run is stored; the calls are telemetry for replays
-            logger.warning("crowd_tool_calls_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
 
-    # The day's words, appended after the run; a failure is a warning.
-    if messages:
+    async def write(name: str, rows: list, append) -> None:
+        if not rows:
+            return
         try:
-            await store.append_persona_messages([
-                m.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
-                for m in messages
-            ])
-        except Exception as exc:  # noqa: BLE001 - words are telemetry for tomorrow's feed
-            logger.warning("crowd_messages_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+            await append(rows)
+        except Exception as exc:  # noqa: BLE001 - the run is stored; these rows are words and telemetry
+            logger.warning("crowd_%s_persist_failed symbol=%s date=%s: %r", name, symbol, day, exc)
 
-    # The Sunday beliefs, appended after the run; a failure is a warning.
-    if new_beliefs:
+    async def write_audit() -> None:
         try:
-            await store.append_persona_beliefs([
-                b.model_copy(update={"run_id": record.run_id, "population_id": population_id, "symbol": symbol})
-                for b in new_beliefs
-            ])
-        except Exception as exc:  # noqa: BLE001 - beliefs are words; the day's numbers are stored
-            logger.warning("crowd_beliefs_persist_failed symbol=%s date=%s: %r", symbol, day, exc)
+            audit = audit_day(record, personas, day_records, payloads)
+            await store.upsert_crowd_run_audit(audit)
+            logger.info(
+                "crowd_audit_done date=%s rule=%s match=%s/%s can_buy=%d can_sell=%d",
+                day, audit.rule_version, audit.n_match, audit.n_evaluated, audit.n_can_buy, audit.n_can_sell,
+            )
+        except Exception as exc:  # noqa: BLE001 - the run is stored; the audit can be backfilled
+            logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
 
-    # Derived, so it is written after the run and never sinks it.
-    try:
-        audit = audit_day(record, personas, day_records, payloads)
-        await store.upsert_crowd_run_audit(audit)
-        logger.info(
-            "crowd_audit_done date=%s rule=%s match=%s/%s can_buy=%d can_sell=%d",
-            day, audit.rule_version, audit.n_match, audit.n_evaluated, audit.n_can_buy, audit.n_can_sell,
-        )
-    except Exception as exc:  # noqa: BLE001 - the run is stored; the audit can be backfilled
-        logger.warning("crowd_audit_failed symbol=%s date=%s: %r", symbol, day, exc)
+    await asyncio.gather(
+        write("tool_calls", tool_calls, lambda rows: store.append_persona_tool_calls(rows)),
+        write("messages", [m.model_copy(update=stamp) for m in messages], lambda rows: store.append_persona_messages(rows)),
+        write("relations", [r.model_copy(update=stamp) for r in new_relations], lambda rows: store.append_persona_relations(rows)),
+        write("beliefs", [b.model_copy(update=stamp) for b in new_beliefs], lambda rows: store.append_persona_beliefs(rows)),
+        write("memories", [m.model_copy(update=stamp) for m in new_memories], lambda rows: store.append_person_memories(rows)),
+        write("society", [m.model_copy(update=stamp) for m in new_society], lambda rows: store.append_society_memories(rows)),
+        write_audit(),
+    )
 
     logger.info(
         "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d asleep=%d "

@@ -1,0 +1,1 @@
+I work shifts on a ward and I check the chart on every break. I follow FOMO-03 because his posts are quick to read between patients. A good week pays for things I could not otherwise afford; a bad week I do not talk about at work. I have a stop and a target because a colleague who trades told me to, and some of every Friday's pay goes in.

@@ -25,7 +25,7 @@ DEFAULT_POPULATION_SIZE = 36
 
 # The population the daily pipeline and the API default to. One constant,
 # so switching population is one line.
-DEFAULT_POPULATION_ID = "crowd-v2"  # crowd-v1 stays a scored record
+DEFAULT_POPULATION_ID = "crowd-v3"  # written lives, since 2026-11-09; crowd-v1 and crowd-v2 stay scored records
 
 # Explicit head counts for the folder-minted population. ``head_counts(38)``
 # from population_share would give the whale cohort one person; the owner's decision

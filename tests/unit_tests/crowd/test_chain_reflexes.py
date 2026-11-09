@@ -112,7 +112,7 @@ async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypa
     record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2", narrate=False)
     assert record is not None and record.n_personas == 38
     assert all(p.subtype and p.home_path for p in store.personas)
-    assert DEFAULT_POPULATION_ID == "crowd-v2"
+    assert DEFAULT_POPULATION_ID == "crowd-v3", "written lives replace crowd-v2 (2026-11-09)"
 
 
 async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatch) -> None:

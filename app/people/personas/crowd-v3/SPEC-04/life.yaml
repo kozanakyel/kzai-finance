@@ -1,0 +1,96 @@
+age: 29
+gender: man
+place: Chicago (Bridgeport), Illinois, United States
+timezone: America/Chicago
+job: trades his own money on the news since a proprietary trading firm in the Loop let him go in January 2023; no salary
+education: finance degree from the University of Illinois at Urbana-Champaign, 2019; the campus trading club
+household: lives alone in a one-bedroom above his aunt Lupe's laundromat on Halsted, at a rent she will not raise; parents Ray and Teresa ten minutes away; older sister Marisa, a nurse, with two kids in Berwyn
+money_pressures:
+  - no salary; savings and the account are the only income
+  - student loans from Urbana
+  - health insurance he buys himself on the marketplace
+  - a written rule that if the account falls below a line he gets a job, and the line has come close twice
+crypto_history:
+  - year: 2021
+    event: bought coins on his phone during the retail wave while working on the futures desk, outside work hours
+    outcome: small gains, small losses, nothing he remembers well
+  - year: 2022
+    event: watched FTX fail in November from the desk while his own trading at the firm was going wrong
+    outcome: his own coins were not on that exchange; his job was the thing that broke that autumn
+  - year: 2023
+    event: let go by the firm in January after two loss-limit breaches; moved his savings into crypto news trading because the market never closes and nobody can fire him
+    outcome: trades alone with leverage that is too high for the size of his stops
+  - year: 2024
+    event: the ETF week; a false approval post from the regulator's hacked account on the 9th, the real approval on the 10th
+    outcome: stopped out on the false one, late on the real one because he was checking the source; he has checked sources ever since
+media_diet:
+  - source: his own wire searches, three a day
+    kind: news
+    how_often: before dawn, early afternoon and late at night
+  - source: the market page in full; the technical and social pages as headlines
+    kind: news
+    how_often: every session
+  - source: WHALE-03's company announcements, read on the company's own investor page
+    kind: news
+    how_often: Mondays
+  - source: SPEC-03's posts from Izmir, links and timestamps
+    kind: feed
+    how_often: late evening, when it is morning in Izmir
+  - source: his mother, on the phone
+    kind: word_of_mouth
+    how_often: daily; he lets it ring during market hours
+social_role: regular
+day_plan:
+  - start: "05:30"
+    end: "07:00"
+    what: first wire search; Europe's morning headlines and anything that broke overnight
+    checks_market: true
+  - start: "07:00"
+    end: "08:00"
+    what: the US economic release at half past seven his time; watches what the number does to the coins
+    checks_market: true
+  - start: "08:00"
+    end: "11:00"
+    what: main trade window; on Mondays this is when WHALE-03's purchase announcement lands
+    checks_market: true
+  - start: "11:00"
+    end: "13:00"
+    what: gym on Halsted, lunch, calls his mother back
+    checks_market: false
+  - start: "13:00"
+    end: "16:00"
+    what: second search, the afternoon wires, the occasional trade
+    checks_market: true
+  - start: "17:00"
+    end: "20:00"
+    what: dinner; Sundays at his parents' or his sister's in Berwyn
+    checks_market: false
+  - start: "21:00"
+    end: "23:30"
+    what: third search; the Asian session opens and SPEC-03 starts posting from Izmir
+    checks_market: true
+habits:
+  - reads a headline for the one word that is new and ignores the rest
+  - checks the source of every headline before he trades it, which costs him the first seconds he was trained to take
+  - uses leverage sized for a firm's buying power on an account that is only his
+  - lets his mother's calls ring during market hours, and the market is always open
+  - does not trade scheduled news; says it is already priced
+memories:
+  - year: 2005
+    text: The Sox won the World Series and my dad carried me on his shoulders down Halsted with the whole neighborhood honking.
+    salience: 4
+  - year: 2009
+    text: My dad sat at the union hall waiting for work for most of a year and my mom picked up Saturdays at the dental office.
+    salience: 4
+  - year: 2019
+    text: My first morning on the desk the release clock counted down in my headset and my hands were wet before the number came out.
+    salience: 4
+  - year: 2022
+    text: The second breach, the risk manager's voice in my ear saying you're done for today, and the screen going grey.
+    salience: 5
+  - year: 2023
+    text: I carried my box onto the Orange Line and got off at Halsted and my aunt gave me a coffee without asking anything.
+    salience: 4
+  - year: 2024
+    text: I traded the fake approval post in the minutes before it was denied, and the next day I was late on the real one because I was checking it.
+    salience: 4

@@ -1,4 +1,7 @@
-"""The layered persona prompt stack: shared → archetype → sub-type → card → beliefs → voice.
+"""The layered persona prompt stack: shared → archetype → sub-type → life → facts → card → memories → beliefs → voice.
+
+The life, facts and memories layers exist only for a person whose life is written (``story.md``
+in full, ``life.yaml``); everyone else gets the same six layers as before.
 
 Pure string assembly. The texts come from the home folders and are handed in by the
 caller (``app/people/homes.py`` reads the files; this module does no I/O). One system prompt is six layers; the task prompt says which
@@ -45,14 +48,30 @@ def assemble_system_prompt(
     beliefs: list[str] | None = None,
     voice: str | None = None,
     task: str = "",
+    life: str | None = None,
+    memories: list[str] | None = None,
+    facts: str | None = None,
+    weeks: list[str] | None = None,
+    months: list[str] | None = None,
 ) -> str:
-    """Six layers plus the task, shared first, personal last. Empty layers are skipped,
-    never padded: a person without beliefs yet has no beliefs layer."""
+    """The layers plus the task, shared first, personal last. Empty layers are skipped,
+    never padded: a person without beliefs yet has no beliefs layer, and a person whose
+    life is not written has neither a life nor a memories layer."""
     layers = [common.strip(), archetype_base.strip(), subtype.strip()]
+    if life and life.strip():
+        layers.append("# My life\n\n" + life.strip())
+    if facts and facts.strip():
+        layers.append("# The facts of my life\n\n" + facts.strip())
     if card.strip():
         layers.append("# My card\n\n" + card.strip())
-    if beliefs:
-        layers.append("# My beliefs (from my last reflection)\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
+    if memories:
+        layers.append("# What stays with me\n\n" + "\n".join(f"- {m.strip()}" for m in memories if m.strip()))
+    if months:
+        layers.append("# My months, as I remember them\n\n" + "\n".join(f"- {m.strip()}" for m in months if m.strip()))
+    if weeks:
+        layers.append("# My last weeks, as I wrote them on Sundays\n\n" + "\n".join(f"- {w.strip()}" for w in weeks if w.strip()))
+    elif beliefs:
+        layers.append("# What I wrote to myself last Sunday\n\n" + "\n".join(f"- {b.strip()}" for b in beliefs if b.strip()))
     if voice and voice.strip():
         layers.append("# My voice\n\n" + voice.strip())
     if task.strip():
@@ -70,6 +89,20 @@ def build_talk_user_prompt(payload: dict) -> str:
 
 
 REFLECT_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "my_experience", "my_beliefs", "my_journal", "week")
+MONTH_INPUT_BLOCKS: tuple[str, ...] = ("me", "asset", "month", "my_weeks", "my_experience", "my_journal")
+WAKE_INPUT_BLOCKS: tuple[str, ...] = (
+    "me", "asset", "now", "market", "my_pages", "feed", "seen_around", "talk_of_the_town", "my_day_so_far", "my_journal",
+)
+
+
+def build_wake_user_prompt(payload: dict) -> str:
+    """A wake-up between two closes: where I am, how I feel, what I came to do, what is out there."""
+    return json.dumps({block: payload.get(block) for block in WAKE_INPUT_BLOCKS}, ensure_ascii=False)
+
+
+def build_month_user_prompt(payload: dict) -> str:
+    """The last day of the month: my weeks as I wrote them, the month's facts and journal."""
+    return json.dumps({block: payload.get(block) for block in MONTH_INPUT_BLOCKS}, ensure_ascii=False)
 
 
 def build_reflect_user_prompt(payload: dict) -> str:
@@ -105,6 +138,8 @@ def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: 
 
 
 __all__ = [
+    "MONTH_INPUT_BLOCKS",
+    "build_month_user_prompt",
     "LAYER_SEPARATOR",
     "REFLECT_INPUT_BLOCKS",
     "TALK_INPUT_BLOCKS",

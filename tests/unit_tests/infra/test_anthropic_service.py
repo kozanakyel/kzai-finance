@@ -107,14 +107,14 @@ def test_persona_and_analyst_configs_route_to_claude() -> None:
     from app.config.pricing import estimate_cost_usd
 
     persona = AI_SETTINGS.persona_config("anthropic:claude-haiku-5-5")
-    assert isinstance(persona.service, AnthropicService)
+    assert isinstance(persona.service.primary, AnthropicService)
     assert persona.model == "claude-haiku-5-5" and persona.reasoning_effort == "low"
     assert persona.response_format is None
     assert persona.max_tokens == 2 * AI_SETTINGS.PERSONA_CALL_MAX_TOKENS
 
     # Production's analyst is Sonnet 5.5 at medium effort since 2026-10-08.
     production = AI_SETTINGS.CROWD_ANALYST_CONFIG
-    assert isinstance(production.service, AnthropicService) and production.model == "claude-sonnet-5-5"
+    assert isinstance(production.service.primary, AnthropicService) and production.model == "claude-sonnet-5-5"
     assert production.reasoning_effort == "medium"
     # A trial can still put the analyst back on an OpenAI model, JSON mode included.
     other = AI_SETTINGS.analyst_config("openai:gpt-5-mini")

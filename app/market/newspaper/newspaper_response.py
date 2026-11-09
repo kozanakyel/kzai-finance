@@ -1,68 +1,13 @@
-"""Pydantic schemas for the NewspaperAgent multi-source search pipeline."""
+"""Pydantic schemas for the newspaper's searches: one page per search, and an edition's raw record."""
 
 from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from app.market.models import NewsItem
-from app.shared.text import split_long_query
-
-SHORT_QUERY_SECTIONS: tuple[str, ...] = (
-    "macro_economic", "regulatory_political", "market_analysis", "geopolitical_global", "technical_trading",
-)
-MAX_SHORT_QUERIES = 4
-MAX_SHORT_QUERY_WORDS = 8
-
-
-
-
-class NewspaperQueries(BaseModel):
-    """LLM-generated search queries — one per section, plus short ones for TinyFish.
-
-    Each key is a subject heading with its own search ladder (first usable rung wins;
-    ``app/market/newspaper/newspaper_agent.py`` is the source of truth):
-      macro_economic       → Tavily, TinyFish, Keenable, Exa, Claude web search
-      regulatory_political → Tavily (week), TinyFish, Keenable, Exa, Claude web search
-      market_analysis      → Perplexity agent, Tavily, TinyFish, Keenable, Exa, Claude web search
-      geopolitical_global  → Perplexity agent, Tavily, TinyFish, Keenable, Exa
-      technical_trading    → Tavily (day), TinyFish, Keenable, Exa, Claude web search
-      social_pulse         → Tavily social domains, then Perplexity Sonar
-
-    ``tinyfish_queries`` (2026-10-18) holds two to four short queries (no date) per news
-    section for the TinyFish rung. The date goes in TinyFish's date filter instead.
-    """
-
-    macro_economic: Optional[str] = None
-    regulatory_political: Optional[str] = None
-    market_analysis: Optional[str] = None
-    geopolitical_global: Optional[str] = None
-    technical_trading: Optional[str] = None
-    social_pulse: Optional[str] = None
-    tinyfish_queries: dict[str, list[str]] = Field(default_factory=dict)
-
-    @field_validator("tinyfish_queries", mode="before")
-    @classmethod
-    def _clean_short_queries(cls, value: Any) -> dict[str, list[str]]:
-        """Keep known sections, short non-empty strings, at most four each. A bad shape is
-        dropped, not fatal: the agent then splits the long query itself."""
-        if not isinstance(value, dict):
-            return {}
-        cleaned: dict[str, list[str]] = {}
-        for section, queries in value.items():
-            if section not in SHORT_QUERY_SECTIONS:
-                continue
-            items = [queries] if isinstance(queries, str) else queries if isinstance(queries, list) else []
-            short = [" ".join(str(q).split()[:MAX_SHORT_QUERY_WORDS]) for q in items if str(q).strip()]
-            if short:
-                cleaned[section] = short[:MAX_SHORT_QUERIES]
-        return cleaned
-
-    def short_queries(self, section: str) -> list[str]:
-        """The model's short queries for ``section``, else the long query split into pieces."""
-        return self.tinyfish_queries.get(section) or split_long_query(getattr(self, section, None) or "")
 
 
 class SourceResult(BaseModel):
@@ -78,13 +23,13 @@ class SourceResult(BaseModel):
 
 
 class NewspaperResult(BaseModel):
-    """Aggregated output of the NewspaperAgent — all search results combined."""
+    """An edition's raw record: its queries, every search page and the warnings."""
 
     symbol: Optional[str] = None
     asset: Optional[str] = None
     report_date: Optional[date] = None
     generated_at: datetime = Field(default_factory=datetime.utcnow)
-    queries: Optional[NewspaperQueries] = None
+    queries: dict = Field(default_factory=dict)
     source_results: list[SourceResult] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 

@@ -14,9 +14,20 @@ from app.infra.db.base import Base
 from app.infra.db.session import engine
 from app.infra.db.uow import SqlAlchemyUnitOfWork
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
 from app.shared.logger import get_logger
-from app.society.models import PersonaMessage
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class DataStore(IDataStore):
@@ -94,12 +105,21 @@ class DataStore(IDataStore):
         symbol: str,
         start_date: date,
         end_date: date,
+        editions: bool = True,
     ) -> list[DailyNewspaper]:
+        """A coin's papers. With ``editions`` (every reader) each day is the global edition
+        merged with the coin's desk; ``editions=False`` returns the stored rows as they are
+        (the newspaper chain, which writes them)."""
+        from app.market.newspaper.sections import GLOBAL_SYMBOL, merge_rows
+
         await self._ensure_initialized()
         async with self.uow_factory() as uow:
             assert uow.newspapers is not None
             rows = await uow.newspapers.fetch_range(symbol, start_date, end_date)
-        return rows
+            if not editions or symbol == GLOBAL_SYMBOL:
+                return rows
+            globals_ = await uow.newspapers.fetch_range(GLOBAL_SYMBOL, start_date, end_date)
+        return merge_rows(symbol, rows, globals_)
 
     async def upsert_simulations(
         self,
@@ -270,6 +290,78 @@ class DataStore(IDataStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_messages(population_id, symbol, start_date, end_date)
+        return rows
+
+    # ── wakes ─────────────────────────────────────────────
+
+    async def append_persona_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        await self._ensure_initialized()
+        items = list(wakes)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_wakes(items)
+
+    async def fetch_persona_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_wakes(population_id, symbol, day)
+        return rows
+
+    # ── society memories ──────────────────────────────────
+
+    async def append_society_memories(self, memories: Iterable[SocietyMemory]) -> None:
+        await self._ensure_initialized()
+        items = list(memories)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_society_memories(items)
+
+    async def fetch_society_memories(self, population_id: str, symbol: str, end_date: date) -> list[SocietyMemory]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_society_memories(population_id, symbol, end_date)
+        return rows
+
+    # ── memories ──────────────────────────────────────────
+
+    async def append_person_memories(self, memories: Iterable[PersonMemory]) -> None:
+        await self._ensure_initialized()
+        items = list(memories)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_memories(items)
+
+    async def fetch_person_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_memories(population_id, symbol, end_date)
+        return rows
+
+    # ── relations ─────────────────────────────────────────
+
+    async def append_persona_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        await self._ensure_initialized()
+        items = list(relations)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_relations(items)
+
+    async def fetch_persona_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            rows = await uow.crowd_runs.fetch_relations(population_id, symbol, end_date)
         return rows
 
     # ── beliefs ───────────────────────────────────────────

@@ -333,6 +333,31 @@ class PersonaToolCallORM(Base):
     )
 
 
+class PersonaRelationORM(Base):
+    """Append-only changes in who reads whom: a follow or an unfollow with the
+    person's own reason. Today's follows = the seed lists + every earlier row."""
+
+    __tablename__ = "persona_relations"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID | None] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=True
+    )                                           # None for a change made at a wake-up
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    other_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_relations_run", "run_id"),
+        Index("ix_persona_relations_population_date", "population_id", "symbol", "simulation_date"),
+    )
+
+
 class PersonaMessageORM(Base):
     """Append-only posts, DMs and group messages: the feed the next
     round and the next day read. Words, never money."""
@@ -358,6 +383,87 @@ class PersonaMessageORM(Base):
     __table_args__ = (
         Index("ix_persona_messages_run", "run_id"),
         Index("ix_persona_messages_population_date", "population_id", "simulation_date"),
+    )
+
+
+class PersonaWakeORM(Base):
+    """Append-only wake-ups: who looked, their mood, what they did and wrote. Words only."""
+
+    __tablename__ = "persona_wakes"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    slot: Mapped[str] = mapped_column(String(16), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    local_time: Mapped[str] = mapped_column(String(8), nullable=False, default="")
+    doing: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    looked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mood: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    action: Mapped[str] = mapped_column(String(24), nullable=False, default="")
+    probabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    post: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    follow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    unfollow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    answered_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_wakes_day", "population_id", "symbol", "simulation_date", "slot"),
+    )
+
+
+class SocietyMemoryORM(Base):
+    """Append-only memory of the society: the days it talks about and its months."""
+
+    __tablename__ = "society_memories"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    facts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_society_memories_run", "run_id"),
+        Index("ix_society_memories_period", "population_id", "symbol", "period_end"),
+    )
+
+
+class PersonMemoryORM(Base):
+    """Append-only memories a person wrote of their own week or month. Nothing is deleted."""
+
+    __tablename__ = "person_memories"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_person_memories_run", "run_id"),
+        Index("ix_person_memories_persona_period", "population_id", "symbol", "persona_code", "period_end"),
     )
 
 

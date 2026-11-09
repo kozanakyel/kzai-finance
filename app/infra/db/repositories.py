@@ -31,10 +31,14 @@ from app.infra.db.models import (
     PersonaDayORM,
     PersonaMessageORM,
     PersonaORM,
+    PersonaRelationORM,
     PersonaToolCallORM,
+    PersonaWakeORM,
+    PersonMemoryORM,
     PriceORM,
     SentimentORM,
     SimulationORM,
+    SocietyMemoryORM,
 )
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
 from app.market.ports import (
@@ -42,9 +46,20 @@ from app.market.ports import (
     IPriceRepository,
     ISentimentRepository,
 )
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
 from app.shared.errors import NotFoundError
-from app.society.models import PersonaMessage
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class PriceRepository(IPriceRepository):
@@ -669,6 +684,106 @@ class CrowdRunRepository(ICrowdRunRepository):
         )
         result = await self._session.execute(stmt)
         return [crowd_mapper.tool_call_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_wakes ────────────────────────────────
+
+    async def append_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        rows = [crowd_mapper.wake_domain_to_orm_dict(w) for w in wakes]
+        if not rows:
+            return
+        stmt = insert(PersonaWakeORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaWakeORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        stmt = (
+            select(PersonaWakeORM)
+            .where(
+                and_(
+                    PersonaWakeORM.population_id == population_id,
+                    PersonaWakeORM.symbol == symbol,
+                    PersonaWakeORM.simulation_date == day,
+                )
+            )
+            .order_by(PersonaWakeORM.slot.asc(), PersonaWakeORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.wake_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── society_memories ─────────────────────────────
+
+    async def append_society_memories(self, memories: Iterable[SocietyMemory]) -> None:
+        rows = [crowd_mapper.society_memory_domain_to_orm_dict(m) for m in memories]
+        if not rows:
+            return
+        stmt = insert(SocietyMemoryORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[SocietyMemoryORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_society_memories(self, population_id: str, symbol: str, end_date: date) -> list[SocietyMemory]:
+        stmt = (
+            select(SocietyMemoryORM)
+            .where(
+                and_(
+                    SocietyMemoryORM.population_id == population_id,
+                    SocietyMemoryORM.symbol == symbol,
+                    SocietyMemoryORM.period_end <= end_date,
+                )
+            )
+            .order_by(SocietyMemoryORM.period_end.asc(), SocietyMemoryORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.society_memory_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── person_memories ──────────────────────────────
+
+    async def append_memories(self, memories: Iterable[PersonMemory]) -> None:
+        rows = [crowd_mapper.memory_domain_to_orm_dict(m) for m in memories]
+        if not rows:
+            return
+        stmt = insert(PersonMemoryORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonMemoryORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        stmt = (
+            select(PersonMemoryORM)
+            .where(
+                and_(
+                    PersonMemoryORM.population_id == population_id,
+                    PersonMemoryORM.symbol == symbol,
+                    PersonMemoryORM.period_end <= end_date,
+                )
+            )
+            .order_by(PersonMemoryORM.period_end.asc(), PersonMemoryORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.memory_orm_to_domain(r) for r in result.scalars().all()]
+
+    # ── persona_relations ────────────────────────────
+
+    async def append_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        rows = [crowd_mapper.relation_domain_to_orm_dict(r) for r in relations]
+        if not rows:
+            return
+        stmt = insert(PersonaRelationORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaRelationORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        stmt = (
+            select(PersonaRelationORM)
+            .where(
+                and_(
+                    PersonaRelationORM.population_id == population_id,
+                    PersonaRelationORM.symbol == symbol,
+                    PersonaRelationORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(PersonaRelationORM.simulation_date.asc(), PersonaRelationORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.relation_orm_to_domain(r) for r in result.scalars().all()]
 
     # ── persona_messages ─────────────────────────────────
 

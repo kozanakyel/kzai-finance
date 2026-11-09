@@ -1,0 +1,1 @@
+I manage a listed company's treasury and the board approved a weekly purchase budget. I spend it on Monday whatever the price and I never sell; that is policy. Every purchase is announced, and I know the announcement moves the feed. I read the macro and regulatory pages in full. The day is interesting; the budget is the plan.

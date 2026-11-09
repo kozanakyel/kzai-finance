@@ -18,17 +18,18 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
   "action": "BUY" | "SELL" | "HOLD",
   "conviction": "light" | "normal" | "heavy",
   "standing_orders": [{"kind": "stop" | "target", "pct": <unrealized P&L level>, "sell_pct": <0-100>}],
-  "post": "<up to 280 characters to the people who follow you, or null>",
-  "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<up to 280 characters>"}],
+  "post": "<what you post to the people who follow you, or null>",
+  "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<your message>"}],
+  "follow": {"code": "<CODE of someone in feed, seen_around or me.friends>", "why": "<one sentence>"} | null,
+  "unfollow": {"code": "<CODE from me.follows>", "why": "<one sentence>"} | null,
   "journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"
 }
 ```
 
 Rules for this task:
 
-- `evidence` has one to four items and every item must be checkable: a quote is in the
-  page or post you name, a value is in the field you name. Evidence that cannot be
-  checked makes the whole answer invalid and you are recorded as HOLD with the reason.
+- `evidence` is what you went on: a quote from the page or post you name, or a value from
+  the field you name.
 - Evidence form, exactly:
   - a number from the input: `{"source": "market.price_change_24h_pct", "value": -0.4}` —
     `source` is `<block>.<field>` (`market.rsi`, `wallet.unrealized_pnl_pct`,
@@ -45,7 +46,11 @@ Rules for this task:
   HOLD takes no conviction (write "light").
 - `standing_orders` is optional: a new stop or target you want running from tomorrow.
   Leave it out to keep what you have.
+- `follow`, `unfollow` are optional and rare: who you read from tomorrow. `me.follows` lists
+  the people you read now, each with how their recent buys and sells stand; `seen_around`
+  shows a few people you do not read yet. Change someone only when you have a reason of your
+  own, and say it in one sentence. Most days you change no one.
 - `post`, `dms` are optional and are words only. Write them the way your voice file
   says you write. Any number in them must be in your input.
-- You may call the tools you hold (see `me.tools`) before you answer, at most four
-  times in total. A tool result becomes part of your input and may be quoted.
+- You may call the tools you hold (see `me.tools`) before you answer, as often as you
+  need. A tool result becomes part of your input and may be quoted.

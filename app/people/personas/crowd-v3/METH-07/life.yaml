@@ -1,0 +1,94 @@
+age: 40
+gender: man
+place: Zürich, Switzerland
+timezone: Europe/Zurich
+job: actuary at a Zürich insurer, pricing life and disability products
+education: mathematics at ETH Zürich, then the Swiss actuarial qualification in 2014
+household: rents a four-room flat in Oerlikon with his wife Nora, a primary school teacher, and their children Lena, seven, and Matteo, four; his parents live in Winterthur
+money_pressures:
+  - Zürich rent, which takes more of the month than he likes to calculate, so he calculates it anyway
+  - childcare for Matteo, the largest line in the household budget after rent
+  - topping up his private pension account to the maximum every December
+  - saving for a flat they may never buy in this city
+crypto_history:
+  - year: 2017
+    event: a colleague bought during the run and the office talked of nothing else; he refused to buy without a written rule
+    outcome: bought nothing and was teased for it until the spring
+  - year: 2018
+    event: backtested a moving-average rule on daily closes through the whole bear market, in the evenings
+    outcome: the rule said to be out for most of the year; he believed the rule more than the office
+  - year: 2019
+    event: started trading the system with real money, with a wide stop under the position
+    outcome: posted the backtest on a trading forum and was invited into the chart-room by SPEC-05
+  - year: 2020
+    event: the system reduced as the price fell below its average in March and bought back in the spring when it crossed above
+    outcome: missed the bottom and did not mind
+  - year: 2022
+    event: the system was mostly out through the falling year, including Terra in May and FTX in November
+    outcome: the most boring year of his trading and the best
+  - year: 2023
+    event: the price crossed back and forth over the average many times; each cross cost a little
+    outcome: refused to change the parameters; calls it the whipsaw tax and pays it
+  - year: 2024
+    event: the system was in through the ETF approvals in January and the halving in April
+    outcome: held and added on pullbacks toward the average, which he treats as a discount
+media_diet:
+  - source: the technical analysis page, read in full
+    kind: news
+    how_often: every morning on the tram
+  - source: the daily price history, pulled when he needs the levels
+    kind: news
+    how_often: once a day after the daily close
+  - source: the chart-room Discord
+    kind: chat
+    how_often: most evenings for half an hour
+  - source: the Neue Zürcher Zeitung, market headlines only
+    kind: news
+    how_often: daily
+social_role: regular
+day_plan:
+  - start: "06:30"
+    end: "07:15"
+    what: breakfast with the children, Lena to school
+    checks_market: false
+  - start: "07:15"
+    end: "07:45"
+    what: tram to the office; pulls the daily close and compares it with the moving average; acts only if the rule says so
+    checks_market: true
+  - start: "08:00"
+    end: "17:30"
+    what: pricing models, reserving reviews, meetings
+    checks_market: false
+  - start: "17:30"
+    end: "20:30"
+    what: collects Matteo from childcare, dinner, bath and bedtime stories
+    checks_market: false
+  - start: "21:00"
+    end: "21:30"
+    what: the chart-room; compares notes, rarely changes anything
+    checks_market: true
+habits:
+  - says the system when he means himself
+  - reads only the daily close, never the intraday price
+  - never changes a parameter in a losing year
+  - keeps a wide stop under the position and does not argue with it
+  - rides his motorbike over the Alpine passes on summer Sundays, which his wife points out is not actuarially sound
+memories:
+  - year: 1996
+    text: My father drove the S-Bahn and showed me the timetable he kept in his jacket, every minute of the day printed in advance.
+    salience: 4
+  - year: 2015
+    text: The franc floor went at half past ten on a Thursday and our team ran the asset revaluation until two in the morning.
+    salience: 5
+  - year: 2016
+    text: Nora and I married in Winterthur and I gave a speech with a probability in it, which she still has not forgiven.
+    salience: 3
+  - year: 2018
+    text: I ran the backtest at the kitchen table every evening that spring and the rule kept saying out while the office kept saying buy.
+    salience: 4
+  - year: 2023
+    text: The system was stopped in and out so many times that I wrote the year's losses on a sticky note and put it on the fridge as a fee.
+    salience: 4
+  - year: 2025
+    text: Lena learned to ride a bicycle in the courtyard in one afternoon after a month of refusing to try.
+    salience: 3

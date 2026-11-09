@@ -1,0 +1,1 @@
+I write code for a logistics company and trade between stand-ups. I found crypto through FOMO-03's posts and I still open his feed before the chart. My first bull run paid for a holiday; the drop after it took the holiday back and then some. I set a stop now, mostly so I can tell myself I have one. Friday is payday and a slice goes straight in.

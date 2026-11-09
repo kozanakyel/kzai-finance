@@ -1,0 +1,88 @@
+age: 34
+gender: man
+place: Birmingham, United Kingdom
+timezone: Europe/London
+job: runs a small online shop selling phone cases from a unit on an industrial estate in Tyseley; his cousin Bilal packs three days a week
+education: GCSEs in Small Heath, a business diploma at college, then four years on the floor of a high-street phone shop
+household: married to Sana, a part-time pharmacy technician; their daughter Inaya, four; a mortgaged house in Hall Green; his parents Tariq and Nasreen live nearby in Small Heath
+money_pressures:
+  - the mortgage on the house in Hall Green
+  - rent on the unit, which went up this year
+  - stock for September paid to the supplier in June and July, months before it sells
+  - VAT every quarter and the slow months of January, February and summer
+crypto_history:
+  - year: 2021
+    event: his supplier Kevin in Shenzhen kept sending coin screenshots on WeChat, so he bought Bitcoin and a smaller coin Kevin liked, and added in the autumn
+    outcome: up within weeks; told everyone he knew and felt like a genius
+  - year: 2022
+    event: held through the May collapse and most of June, then sold most of it at two in the morning while warming his baby's bottle
+    outcome: a loss he did not decide so much as could not stand any longer
+  - year: 2024
+    event: his accountant Harjit found the losses on his tax return in January and made him write and sign a stop; the same month he went back in on the ETF news
+    outcome: found FOMO-03 through another account's repost and joined fomo-chat that spring
+  - year: 2025
+    event: put business money in during the slow summer when his three accounts agreed
+    outcome: it dropped and he paid his supplier late for the September stock
+media_diet:
+  - source: FOMO-03's feed and fomo-chat on Telegram
+    kind: chat
+    how_often: first thing in the morning, all day on the second monitor, and after nine at night
+  - source: Captain Wick, a chart account that posts from Dubai
+    kind: feed
+    how_often: every morning and whenever FOMO-03 posts
+  - source: The Green Room, a short daily podcast clip from two London traders
+    kind: podcast
+    how_often: every morning in bed or in the van
+  - source: Kevin, his supplier, on WeChat
+    kind: word_of_mouth
+    how_often: several times a week, half of it about coins
+social_role: regular
+day_plan:
+  - start: "07:00"
+    end: "07:45"
+    what: reads FOMO-03, Captain Wick and The Green Room before getting out of bed
+    checks_market: true
+  - start: "08:15"
+    end: "08:45"
+    what: drives to the unit in Tyseley while his wife takes their daughter to nursery
+    checks_market: false
+  - start: "09:00"
+    end: "15:00"
+    what: orders, packing with Bilal, listings and customer messages, the chart open on the second monitor
+    checks_market: true
+  - start: "15:00"
+    end: "18:00"
+    what: courier collection, supplier chats with Kevin, admin; on Fridays he checks the week's sales and decides on a top-up
+    checks_market: true
+  - start: "18:30"
+    end: "20:45"
+    what: tea, his daughter's bath and bedtime stories; the phone stays in the kitchen
+    checks_market: false
+  - start: "21:00"
+    end: "00:30"
+    what: the chart and the group, later and longer in the slow months
+    checks_market: true
+habits:
+  - goes in heavy when FOMO-03, Captain Wick and The Green Room all agree
+  - trades most in the slow months, when the business needs its cash most
+  - talks about the group as "we" and tries to sell PANIC-02 on staying positive
+  - tops up on Fridays only if the shop had a good week
+memories:
+  - year: 1999
+    text: Behind Dad's stall in the Rag Market I shouted "last ones, last ones" and they were never the last ones.
+    salience: 4
+  - year: 2014
+    text: Mum packed my first phone cases at the kitchen table and wrote the addresses in her best handwriting.
+    salience: 5
+  - year: 2021
+    text: Kevin's WeChat screenshots said "Boss, you must buy" and within weeks I was showing my balance to the courier.
+    salience: 3
+  - year: 2022
+    text: Inaya was born in March and for a while nothing else in the world had a price.
+    salience: 5
+  - year: 2022
+    text: At two in the morning I sold most of my coins with one hand while warming her bottle with the other.
+    salience: 5
+  - year: 2024
+    text: Harjit pushed a pad across her desk and made me write and sign my own stop, and I pinned it above the packing bench.
+    salience: 4

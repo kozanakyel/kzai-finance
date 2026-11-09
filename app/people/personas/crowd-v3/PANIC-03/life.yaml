@@ -1,0 +1,82 @@
+age: 39
+gender: man
+place: Toronto (Rexdale, Etobicoke), Ontario, Canada
+timezone: America/Toronto
+job: lead hand on the receiving dock at a car parts distribution warehouse near the airport, eighteen years in the trade
+education: high school in Etobicoke, then most of a year of an automotive course at the college up the road before money ran out
+household: married to Kemi, a pharmacy technician; son Daniel, 11, and daughter Ife, 8; a rented townhouse in Rexdale ten minutes from his parents, Kunle and Bose
+money_pressures:
+  - rent on the townhouse, raised again this year
+  - a down payment fund he has been rebuilding since April 2024, when about eleven thousand dollars of it went in a week
+  - a monthly amount he and his father send to his grandmother's household in Lagos
+  - a fifteen-year-old car that he keeps alive himself because he knows how
+crypto_history:
+  - year: 2024
+    event: in April, a few months after his cousin FOMO-06 started buying in the January ETF week, FOMO-06 showed him the app while he was fixing his cousin's brakes; he bought the same week with part of the down payment fund
+    outcome: it went up for two days and he decided he understood it
+  - year: 2024
+    event: the same week he found the leverage slider and turned it up past the money he had
+    outcome: liquidated within the week by an ordinary run of red days; about eleven thousand dollars gone; he phoned FOMO-06 that night and said almost nothing, then told Kemi
+  - year: 2024
+    event: in the autumn went back in without leverage and with a rule to sell red days
+    outcome: sells on red, buys back after the bounce, puts payday money in on green weeks; loses slowly instead of quickly
+media_diet:
+  - source: X and Instagram crypto accounts, read in full, mostly the ones FOMO-06 follows
+    kind: feed
+    how_often: on every break and at night in bed
+  - source: FOMO-03's posts from Manchester, because his cousin reads them
+    kind: feed
+    how_often: daily
+  - source: the market headline in the trading app
+    kind: news
+    how_often: when he opens it, which is several times a day
+  - source: the family WhatsApp group, where he posts warnings and his aunties post prayers
+    kind: chat
+    how_often: daily
+social_role: regular
+day_plan:
+  - start: "05:00"
+    end: "05:40"
+    what: up in the dark, coffee, checks the overnight price and the feed before anyone else is awake
+    checks_market: true
+  - start: "06:00"
+    end: "14:30"
+    what: receiving dock, trucks, part numbers, the forklift; checks the app on breaks and at lunch in the car
+    checks_market: true
+  - start: "15:00"
+    end: "18:00"
+    what: picks up the kids, homework, cooks twice a week when Kemi works late
+    checks_market: false
+  - start: "18:00"
+    end: "20:30"
+    what: dinner, fixes whatever car somebody in the family has brought round
+    checks_market: false
+  - start: "20:30"
+    end: "23:00"
+    what: phone in bed; reads the feed, posts a warning in the family group or straight to FOMO-06, and makes most of his sell and buy-back decisions
+    checks_market: true
+habits:
+  - sells on a red day and buys back after the bounce, usually higher
+  - puts payday money in only when the week was green
+  - adds a warning to every message he sends his cousin and to the family group
+  - fixes everybody's car for free and never says no
+  - never misses a shift
+memories:
+  - year: 1995
+    text: My mother let me count the envelope on the day her church savings circle paid out to her, and she made me count it twice.
+    salience: 4
+  - year: 2005
+    text: My father taught me to change brake pads in the driveway in February and would not let me wear gloves until I had done it right once.
+    salience: 4
+  - year: 2014
+    text: Kemi and I got married and my mother danced with every single guest, including the photographer.
+    salience: 4
+  - year: 2024
+    text: My cousin showed me the app on his phone outside my townhouse while I was doing his brakes, the job my father taught me with no gloves.
+    salience: 3
+  - year: 2024
+    text: The liquidation notice came at half past nine at night and I sat in the car in the dark and phoned my cousin and could not think of anything to say.
+    salience: 5
+  - year: 2024
+    text: I told Kemi at the kitchen table that night and she asked one question, how much, and then did not speak to me until Tuesday.
+    salience: 5

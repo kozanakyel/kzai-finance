@@ -161,7 +161,10 @@ class IMarketStore(ABC):
         symbol: str,
         start_date: date,
         end_date: date,
+        editions: bool = True,
     ) -> list[DailyNewspaper]:
+        """Each day's paper for ``symbol``: the global edition merged with the coin's desk
+        (``app/market/newspaper/sections.py``). ``editions=False``: the stored rows only."""
         raise NotImplementedError
 
     @abstractmethod

@@ -1,0 +1,1 @@
+I sell phone cases online and the shop's slow months are when I trade most. I got in during the last run because a supplier kept talking about it. I follow FOMO-03 and two other accounts, and when they agree I feel certain. My stop exists because my accountant made me write one down. I top up on Fridays when the shop did well.

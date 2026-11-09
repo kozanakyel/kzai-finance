@@ -1,0 +1,51 @@
+code: METH-02
+archetype: methodical_investor
+subtype: dca_saver
+model: anthropic:claude-haiku-5-5
+backstory: 52, pension-minded dentist, reads the macro column before breakfast.
+traits:
+  loss_tolerance_pct: 26.4
+  patience_days: 13
+  leverage: 1.0
+  wealth_rank_in_cohort: 2
+wallet:
+  initial_cash_usd: 147542.18
+  initial_asset_fraction: 0.636
+reads:
+  front_page: full
+  macro_economic: full
+  markets: headlines
+  coin_news: headlines
+  market_analysis: full
+  technical_trading: full
+sees_whale_alert: true
+sees_retail_chatter: false
+reflexes:
+  stop_sell_pct: 100.0
+  take_profit_sell_pct: 50.0
+  dca:
+    weekday: 0
+    pct_cash: 3.9
+income:
+  usd: 442.63
+  every: weekly
+  weekday: 4
+sizes:
+  buy:
+    light: 3.0
+    normal: 6.0
+    heavy: 10.0
+  sell:
+    light: 5.0
+    normal: 10.0
+    heavy: 20.0
+attention:
+  base: 0.3
+  big_move: 0.7
+  move_pct: 3.0
+round: B
+social:
+  follows:
+  - WHALE-01
+  friends: {}
+  groups: []

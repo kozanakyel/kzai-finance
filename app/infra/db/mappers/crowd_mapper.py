@@ -10,7 +10,11 @@ from app.infra.db.models import (
     PersonaDayORM,
     PersonaMessageORM,
     PersonaORM,
+    PersonaRelationORM,
     PersonaToolCallORM,
+    PersonaWakeORM,
+    PersonMemoryORM,
+    SocietyMemoryORM,
 )
 from app.people.models import (
     Persona,
@@ -18,8 +22,14 @@ from app.people.models import (
     PersonaDayRecord,
     PersonaDecision,
     PersonaToolCall,
+    PersonMemory,
 )
-from app.society.models import PersonaMessage
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
 
@@ -331,6 +341,75 @@ def message_domain_to_orm_dict(m: PersonaMessage) -> dict:
         "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol,
         "simulation_date": m.simulation_date, "round": m.round, "sender": m.sender, "kind": m.kind,
         "recipient": m.recipient, "text": m.text, "reply_to": m.reply_to, "grounded": m.grounded, "created_at": m.created_at,
+    }
+
+
+# ── persona_relations ────────────────────────────────────
+
+def relation_orm_to_domain(row: PersonaRelationORM) -> PersonaRelation:
+    return PersonaRelation(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol,
+        simulation_date=row.simulation_date, persona_code=row.persona_code, other_code=row.other_code,
+        kind=row.kind, reason=row.reason, created_at=row.created_at,
+    )
+
+
+def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
+    return {
+        "id": r.id, "run_id": r.run_id, "population_id": r.population_id, "symbol": r.symbol,
+        "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
+        "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
+    }
+
+
+# ── persona_wakes ────────────────────────────────────────
+
+_WAKE_FIELDS = ("id", "population_id", "symbol", "simulation_date", "slot", "persona_code", "local_time", "doing",
+                "looked", "mood", "action", "probabilities", "note", "post", "dms", "follow", "unfollow",
+                "answered_by", "tokens_in", "tokens_out", "cost_usd", "created_at")
+
+
+def wake_orm_to_domain(row: PersonaWakeORM) -> PersonaWake:
+    return PersonaWake(**{f: getattr(row, f) for f in _WAKE_FIELDS})
+
+
+def wake_domain_to_orm_dict(w: PersonaWake) -> dict:
+    return {f: getattr(w, f) for f in _WAKE_FIELDS}
+
+
+# ── society_memories ─────────────────────────────────────
+
+def society_memory_orm_to_domain(row: SocietyMemoryORM) -> SocietyMemory:
+    return SocietyMemory(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol, kind=row.kind,
+        period_start=row.period_start, period_end=row.period_end, text=row.text, facts=row.facts or {},
+        created_at=row.created_at,
+    )
+
+
+def society_memory_domain_to_orm_dict(m: SocietyMemory) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol, "kind": m.kind,
+        "period_start": m.period_start, "period_end": m.period_end, "text": m.text, "facts": m.facts,
+        "created_at": m.created_at,
+    }
+
+
+# ── person_memories ──────────────────────────────────────
+
+def memory_orm_to_domain(row: PersonMemoryORM) -> PersonMemory:
+    return PersonMemory(
+        id=row.id, run_id=row.run_id, population_id=row.population_id, persona_code=row.persona_code,
+        symbol=row.symbol, kind=row.kind, period_start=row.period_start, period_end=row.period_end,
+        text=row.text, created_at=row.created_at,
+    )
+
+
+def memory_domain_to_orm_dict(m: PersonMemory) -> dict:
+    return {
+        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "persona_code": m.persona_code,
+        "symbol": m.symbol, "kind": m.kind, "period_start": m.period_start, "period_end": m.period_end,
+        "text": m.text, "created_at": m.created_at,
     }
 
 

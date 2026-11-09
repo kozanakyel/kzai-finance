@@ -5,6 +5,8 @@ turns it into the user message.
 """
 from __future__ import annotations
 
+import re
+
 from app.crowd.config import RETAIL_ARCHETYPES, TRIGGER_TRAIT_KEYS
 from app.finance.models import OrderSide, WalletState
 from app.finance.reflexes import effective_reflexes, standing_orders_block
@@ -14,12 +16,24 @@ from app.people.personality import FinancialPersonalityType
 WHALE = FinancialPersonalityType.WHALE_ACCUMULATOR.value
 
 
+_ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "st", "vs", "etc", "approx", "inc", "corp", "ltd", "jan", "feb", "mar",
+                  "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "no", "fig", "est"}
+
+
 def headline_of(text: str | None) -> str | None:
     """The section's first sentence, whole. A headline reader sees less of the paper,
     never a sentence cut in the middle (the 160-character cap went on 2026-11-07)."""
     if not text:
         return None
-    return text.strip().split(". ")[0].strip()
+    text = text.strip()
+    # A sentence ends at ". " followed by a capital, unless the word before is an initial or
+    # an abbreviation ("U.S.", "Fed's Mr.", "approx."): those dots end no sentence.
+    for m in re.finditer(r"\.\s+(?=[A-Z])", text):
+        word = text[:m.start()].rsplit(None, 1)[-1] if text[:m.start()].strip() else ""
+        if re.fullmatch(r"(?:[A-Za-z]\.)*[A-Za-z]", word) or word.lower() in _ABBREVIATIONS:
+            continue
+        return text[:m.start() + 1].strip()
+    return text
 
 
 def pages_for(persona: Persona, digest: dict[str, str | None] | None) -> dict | None:
@@ -135,6 +149,10 @@ def build_persona_payload(
     }
 
 
+# What a person with a written life is not told about themselves (see build_judgement_payload).
+LIFE_HIDDEN_ME_KEYS = ("archetype", "subtype", "loss_tolerance_pct", "patience_days")
+
+
 def build_judgement_payload(
     persona: Persona,
     state: WalletState,
@@ -146,14 +164,24 @@ def build_judgement_payload(
     tool_results: list[dict] | None = None,
     bored: bool = False,
     asset: dict | None = None,
+    life_written: bool = False,
+    follows: list[dict] | None = None,
+    seen_around: list[dict] | None = None,
+    journal: list[str] | None = None,
+    talk_of_the_town: dict | None = None,
+    day_so_far: list[dict] | None = None,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
     them in code are a block of their own; the census chatter of the checklist prompt is
-    replaced by the feed and is absent here."""
+    replaced by the feed and is absent here.
+
+    A person with a written life is not told their type or their numeric thresholds
+    (``archetype``, ``subtype``, ``loss_tolerance_pct``, ``patience_days``): they decide from
+    their life, and the code still uses those numbers for attention and standing orders."""
     traits = persona.traits
     social = traits.get("social") or {}
-    return {
+    payload = {
         "me": {
             "code": persona.persona_code,
             "archetype": persona.archetype,
@@ -166,6 +194,7 @@ def build_judgement_payload(
             "bored": bored,                     # More quiet days than my patience
             "sizes": traits.get("sizes"),
             "friends": social.get("friends") or {},
+            "follows": follows if follows is not None else [{"code": c} for c in social.get("follows") or []],
             "tools": traits.get("tools"),
         },
         "asset": asset,
@@ -173,12 +202,19 @@ def build_judgement_payload(
         "sentiment": sentiment,
         "my_pages": pages_for(persona, digest),
         "feed": feed,
+        "seen_around": seen_around,
+        "talk_of_the_town": talk_of_the_town,
+        "my_day_so_far": day_so_far,
         "wallet": wallet_block(state),
         "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
         "my_experience": experience,
-        "my_journal": list(state.journal),
+        # Every line I ever wrote, from my own days; the wallet keeps only the last few.
+        "my_journal": list(journal) if journal is not None else list(state.journal),
         "tool_results": tool_results,
     }
+    if life_written:
+        payload["me"] = {k: v for k, v in payload["me"].items() if k not in LIFE_HIDDEN_ME_KEYS}
+    return payload
 
 
 def tools_of(persona: Persona) -> Tools | None:

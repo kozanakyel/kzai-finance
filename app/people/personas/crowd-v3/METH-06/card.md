@@ -1,0 +1,1 @@
+I taught economics for thirty years and I now trade the one lesson I believe: liquidity drives everything. I read the macro page in full, keep a target weight and rebalance into fear and out of strength. The macro desk chat keeps me company; I mostly read it.

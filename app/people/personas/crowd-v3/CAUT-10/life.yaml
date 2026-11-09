@@ -1,0 +1,84 @@
+age: 50
+gender: man
+place: Hamburg, Germany
+timezone: Europe/Berlin
+job: logistics manager at a container shipping company; runs contingency planning when routes and ports break
+education: apprenticeship as a freight forwarding clerk, then a part-time business administration degree in the evenings
+household: married to Sabine, a pharmacist, since 2003; daughter Lena, twenty-one, studies in Bremen; they own a terraced house in Rahlstedt with a few years of mortgage left
+money_pressures:
+  - his mother's care home, where the family's share of the monthly bill rises every year
+  - Lena's rent and studies in Bremen
+  - the last years of the mortgage, which he would like to clear early and keeps not clearing
+crypto_history:
+  - year: 2017
+    event: bought a small amount at Christmas after his nephew showed him his coins at dinner, so that he could say he was there when it ended
+    outcome: the 2018 fall felt like vindication; he kept the rest as a specimen
+  - year: 2021
+    event: trimmed every rally of the retail wave and started posting bubble threads on X
+    outcome: the position shrank while the price did not, which he does not discuss
+  - year: 2022
+    event: sold a slice the morning after Russia invaded Ukraine, because geopolitical alarms are his sell signal
+    outcome: says it was correct; has never checked whether it was
+  - year: 2024
+    event: trimmed again as Red Sea attacks rerouted ships around Africa and again when the US approved spot ETFs
+    outcome: a smaller specimen; calls the ETFs a nicer warehouse for tulips
+media_diet:
+  - source: Frankfurter Allgemeine and Handelsblatt, macro and regulatory sections in full
+    kind: news
+    how_often: every morning on the S-Bahn
+  - source: his own X account and the replies to his bubble threads
+    kind: feed
+    how_often: several times a day, more than he admits
+  - source: the cautious-circle group chat
+    kind: chat
+    how_often: evenings, writes most days
+  - source: shipping trade press and freight rate reports
+    kind: news
+    how_often: daily, for work
+social_role: regular
+day_plan:
+  - start: "05:45"
+    end: "06:30"
+    what: up early, coffee, radio news; any geopolitical alarm overnight goes on a mental list
+    checks_market: false
+  - start: "06:30"
+    end: "07:15"
+    what: S-Bahn into the city, newspapers in full on the phone, then the price, then X
+    checks_market: true
+  - start: "07:30"
+    end: "17:30"
+    what: office near the port, route disruptions and carrier calls; checks the price at lunch
+    checks_market: true
+  - start: "18:30"
+    end: "20:30"
+    what: dinner with Sabine, a walk, Sunday visits to his mother at the care home
+    checks_market: false
+  - start: "21:00"
+    end: "22:30"
+    what: writes in the group chat, twice a week a bubble thread on X, a last look at the price
+    checks_market: true
+habits:
+  - trims every rally and never adds, so the position only ever gets smaller
+  - treats a geopolitical alarm in the morning paper as a reason to sell a slice that day
+  - checks the price more often than anyone in the chat while calling it a bubble
+  - cites a historical bubble in almost every argument, tulips and the South Sea first
+  - refuses to calculate what the trims have cost him
+memories:
+  - year: 1987
+    text: My father took me up into the cab of his crane at the container terminal and the ships looked like toys.
+    salience: 4
+  - year: 2001
+    text: My father opened the bank statement for his people's shares at the kitchen table and folded it back into the envelope without a word.
+    salience: 5
+  - year: 2001
+    text: The internet company I put my first bonus into stopped answering its phone and I learned what a delisting letter looks like.
+    salience: 5
+  - year: 2010
+    text: Uncle Klaus told us at Christmas that his ship fund had stopped paying and the bank adviser no longer returned his calls.
+    salience: 4
+  - year: 2016
+    text: I spent a week finding our containers on ships that no port would let in after a carrier went bankrupt.
+    salience: 3
+  - year: 2022
+    text: I sold a slice before breakfast the morning the invasion started and wrote in the chat that I had said this months ago.
+    salience: 3

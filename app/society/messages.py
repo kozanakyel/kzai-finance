@@ -20,8 +20,6 @@ from typing import Iterable, Optional, Protocol
 from app.people.models import DirectMessage
 from app.society.models import PersonaMessage, Social
 
-MAX_FEED_ITEMS = 12
-
 
 class Words(Protocol):
     """What an answer said aloud: a public post and direct messages (the crowd's
@@ -83,7 +81,7 @@ def build_feed(
             feed.append(_item(m, "yesterday"))
         elif m.kind == "group" and m.recipient in groups:
             feed.append(_item(m, f"yesterday, {m.recipient}"))
-    return feed[:MAX_FEED_ITEMS] or None
+    return feed or None
 
 
 def group_members(socials: dict[str, Social | None]) -> dict[str, list[str]]:
@@ -95,14 +93,13 @@ def group_members(socials: dict[str, Social | None]) -> dict[str, list[str]]:
     return {g: sorted(members) for g, members in sorted(out.items())}
 
 
-def top_posts(messages: Iterable[PersonaMessage], n: int = 3) -> list[dict]:
+def top_posts(messages: Iterable[PersonaMessage], n: int | None = None) -> list[dict]:
     """The day's first posts, for the mail and the analyst (words, never numbers of flow)."""
     posts = [m for m in messages if m.kind == "post"]
-    return [{"code": m.sender, "round": m.round, "text": m.text} for m in posts[:n]]
+    return [{"code": m.sender, "round": m.round, "text": m.text} for m in (posts[:n] if n else posts)]
 
 
 __all__ = [
-    "MAX_FEED_ITEMS",
     "build_feed",
     "group_members",
     "messages_from_decision",

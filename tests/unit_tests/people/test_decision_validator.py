@@ -44,21 +44,18 @@ def test_a_grounded_answer_becomes_a_sized_decision() -> None:
     assert r.ok and r.notes == []
     d = r.decision
     assert d.action == OrderSide.SELL and d.size_pct == 12.0 and d.conviction == "normal"
-    assert d.read == "bearish" and d.grounding_ok is True and d.trigger == "judgement" and d.prompt_version == "019"
+    assert d.read == "bearish" and d.trigger == "judgement" and d.prompt_version == "019"
     assert [e.source for e in d.evidence] == ["my_pages.regulatory_political", "market.price_change_24h_pct"]
     assert d.evidence[1].value == -2.4 and d.post.startswith("Trimmed") and d.dms[0].to == "FOMO-03"
 
 
-def test_an_invented_quote_or_number_is_a_hard_failure() -> None:
-    r = validate_decision(_answer(evidence=[{"source": "my_pages.regulatory_political", "quote": "exchange shuts down withdrawals"}]), PAYLOAD, None)
-    assert not r.ok and "quote is not in my_pages.regulatory_political" in r.errors[0]
-    r = validate_decision(_answer(evidence=[{"source": "market.rsi", "value": 72.0}]), PAYLOAD, None)
-    assert not r.ok and "the input says 61.23" in r.errors[0]
-    r = validate_decision(_answer(evidence=[{"source": "my_pages.macro_economic", "quote": "Fed signals patience today"}]), PAYLOAD, None)
-    assert not r.ok and "not in the input" in r.errors[0]
-    r = validate_decision(_answer(evidence=[]), PAYLOAD, None)
-    assert r.errors == ["no evidence given"]
-    assert r.decision.grounding_ok is False
+def test_what_a_person_went_on_is_kept_as_written_and_never_checked() -> None:
+    r = validate_decision(_answer(evidence=[{"source": "my_pages.regulatory_political", "quote": "exchange shuts down withdrawals"},
+                                            {"source": "market.rsi", "value": 72.0}]), PAYLOAD, None)
+    assert r.ok and r.errors == []
+    assert [(e.source, e.quote, e.value) for e in r.decision.evidence] == [
+        ("my_pages.regulatory_political", "exchange shuts down withdrawals", None), ("market.rsi", None, 72.0)]
+    assert validate_decision(_answer(evidence=[]), PAYLOAD, None).ok, "no evidence is not a failure either"
 
 
 def test_rounding_matches_but_closeness_does_not() -> None:
@@ -97,16 +94,11 @@ def test_sloppy_but_true_evidence_forms_are_accepted() -> None:
     assert errors and "70.0" in errors[0]
 
 
-def test_posts_and_messages_with_invented_numbers_are_dropped_not_fatal() -> None:
+def test_posts_and_messages_keep_their_numbers_and_only_strangers_get_no_dm() -> None:
     r = validate_decision(_answer(post="BTC to 150,000 by Friday", dms=[{"to": "FOMO-03", "text": "You are down 40% on 3x."},
                                                                             {"to": "WHALE-01", "text": "hi"}]), PAYLOAD, PAYLOAD["me"]["sizes"])
-    assert r.ok, r.errors
-    assert r.decision.post is None and r.decision.dms == []
-    assert any("post dropped" in n for n in r.notes) and any("not a friend" in n for n in r.notes)
-    assert any("dm to FOMO-03 dropped" in n for n in r.notes)
-    # A number that is in the input (the 24h move, the stop level) is fine.
-    r = validate_decision(_answer(post="Down 2.4% today; my stop sits at -10.7%."), PAYLOAD, None)
-    assert r.decision.post is not None
+    assert r.ok and r.decision.post == "BTC to 150,000 by Friday"
+    assert [d.to for d in r.decision.dms] == ["FOMO-03"] and any("not a friend" in n for n in r.notes)
 
 
 def test_hold_is_unsized_and_conviction_defaults_light_and_standing_orders_parse() -> None:

@@ -9,8 +9,19 @@ from uuid import UUID
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.simulation_record import SimulationRunRecord
 from app.market.ports import IMarketStore
-from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
-from app.society.models import PersonaMessage
+from app.people.models import (
+    Persona,
+    PersonaBelief,
+    PersonaDayRecord,
+    PersonaToolCall,
+    PersonMemory,
+)
+from app.society.models import (
+    PersonaMessage,
+    PersonaRelation,
+    PersonaWake,
+    SocietyMemory,
+)
 
 
 class ISimulationRepository(ABC):
@@ -167,6 +178,46 @@ class IDataStore(IMarketStore):
     async def fetch_persona_messages(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[PersonaMessage]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_persona_wakes(self, wakes: Iterable[PersonaWake]) -> None:
+        """Append-only: one row per person per wake-up."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_wakes(self, population_id: str, symbol: str, day: date) -> list[PersonaWake]:
+        """Every wake row of one day, in slot order."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_society_memories(self, memories: Iterable[SocietyMemory]) -> None:
+        """Append-only: the days the society talks about, and its months."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_society_memories(self, population_id: str, symbol: str, end_date: date) -> list[SocietyMemory]:
+        """Every society memory whose period ended on or before ``end_date``, oldest first."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_person_memories(self, memories: Iterable[PersonMemory]) -> None:
+        """Append-only: what a person wrote of their own week or month."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_person_memories(self, population_id: str, symbol: str, end_date: date) -> list[PersonMemory]:
+        """Every memory whose period ended on or before ``end_date``, oldest first."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_persona_relations(self, relations: Iterable[PersonaRelation]) -> None:
+        """Append-only: who started or stopped reading whom."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_relations(self, population_id: str, symbol: str, end_date: date) -> list[PersonaRelation]:
+        """Every change dated on or before ``end_date``, oldest first."""
         raise NotImplementedError
 
     @abstractmethod

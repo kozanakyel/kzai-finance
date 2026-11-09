@@ -9,7 +9,6 @@ from app.config.ai_settings import AI_SETTINGS
 from app.config.pricing import estimate_cost_usd
 from app.crowd.analyst_prompt import build_crowd_analyst_prompt
 from app.crowd.analyst_service import CrowdAnalystService
-from app.crowd.inputs import headline_of
 from app.crowd.models import CrowdRunRecord
 from app.crowd.narrative import CrowdNarrative
 from app.finance.flows import cohort_flows
@@ -18,12 +17,12 @@ from app.infra.services.tracing import provider_of, traceable
 from app.market.assets import get_asset
 from app.people.models import PersonaDayRecord
 from app.shared.logger import get_logger
+from app.society.memory import is_notable
 from app.society.patterns import DayStory, story_facts
 
 logger = get_logger("app.crowd.analyst")
 
 
-MAX_NOTABLE_JOURNALS = 8
 
 
 def build_analyst_payload(
@@ -32,7 +31,8 @@ def build_analyst_payload(
     digest: dict[str, str | None] | None,
     previous: CrowdRunRecord | None,
 ) -> dict:
-    """The analyst sees the ledger's numbers and one-line headlines, nothing else."""
+    """The analyst sees the ledger's numbers, the day's newspaper sections in full, every
+    journal line and every post."""
     by_arch: dict[str, list[PersonaDayRecord]] = {}
     for d in day_records:
         by_arch.setdefault(d.archetype, []).append(d)
@@ -63,7 +63,7 @@ def build_analyst_payload(
         )
     acted = [d for d in day_records if d.order.side != OrderSide.HOLD and d.decision.journal]
     held = [d for d in day_records if d.order.side == OrderSide.HOLD and d.decision.journal]
-    notable = (acted + held)[:MAX_NOTABLE_JOURNALS]
+    notable = acted + held
     market = record.payload.get("market", {})
     sentiment = record.payload.get("sentiment", {})
     return {
@@ -74,7 +74,7 @@ def build_analyst_payload(
         "market": market,
         "sentiment": sentiment,
         "newspaper_headlines": (
-            {k: headline_of(v) for k, v in digest.items() if v} if digest else None
+            {k: v for k, v in digest.items() if v} if digest else None
         ),
         "flows": {
             "buy_usd": record.buy_usd, "sell_usd": record.sell_usd,
@@ -128,6 +128,9 @@ def build_analyst_payload(
             if previous else None
         ),
         # Patterns checked in code against the ledger (round trips, chased candles, who copied whom).
+        "notable_day": (
+            is_notable(DayStory.model_validate(record.payload["day_story"])) if record.payload.get("day_story") else False
+        ),
         "day_story": (
             story_facts(DayStory.model_validate(record.payload["day_story"]))
             if record.payload.get("day_story") else None
@@ -164,8 +167,11 @@ async def narrate_day(
         return CrowdNarrative(is_fallback=True, fallback_reason=str(exc)[:200], model=svc.config.model), 0.0
     getter = getattr(svc.config.service, "get_last_usage", None)
     usage = (getter() if callable(getter) else None) or {}
+    if getattr(svc.config.service, "answered_by_backup", False):
+        # Claude could not write it; the note says which model did.
+        narrative = narrative.model_copy(update={"model": svc.config.service.answered_model.split(":", 1)[1]})
     cost = estimate_cost_usd(
-        f"{provider_of(svc.config.service)}:{svc.config.model}",
+        f"{provider_of(svc.config.service)}:{narrative.model or svc.config.model}",
         int(usage.get("input_tokens") or 0),
         int(usage.get("output_tokens") or 0),
     )

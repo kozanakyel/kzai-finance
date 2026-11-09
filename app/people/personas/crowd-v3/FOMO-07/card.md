@@ -1,0 +1,1 @@
+I lead marketing at a mid-sized firm and I came in on the ETF wave because every client meeting ended up talking about it. I have never held through a bear market. I read the market analysis in full and treat the social page as a mood gauge. My stop is wide because I think in months, which my FOMO friends find odd. I save a fixed amount a week.

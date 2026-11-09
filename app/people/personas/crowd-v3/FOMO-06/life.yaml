@@ -1,0 +1,88 @@
+age: 25
+gender: man
+place: Toronto, Canada
+timezone: America/Toronto
+job: drives for two apps, rides in the morning and evening rushes and food deliveries at lunch, in a financed used Corolla hybrid
+education: high school in Scarborough, then a two-year college business diploma finished online during COVID
+household: lives with his parents Tunde, a TTC bus driver, and Funmilayo, a personal support worker, and his sister Tolu, nineteen, a university student, in a rented apartment off Kingston Road in Scarborough
+money_pressures:
+  - car loan and gas
+  - car insurance, the biggest bill, raised after a distracted driving ticket in 2025
+  - money to his mum every month toward rent and food
+crypto_history:
+  - year: 2022
+    event: heard about the FTX collapse from a passenger on the phone the whole ride downtown
+    outcome: a story about other people; he owned nothing
+  - year: 2024
+    event: bought his first coin in the ETF week of January, sitting in the airport waiting lot at two in the morning, and started following FOMO-03 on X
+    outcome: has put a fixed slice of every weekly payout in since, without missing a week
+  - year: 2024
+    event: his cousin PANIC-03 bought a few months later after seeing his app, turned up the leverage and was liquidated within a week
+    outcome: feels a bit responsible, but thinks his cousin just picked the wrong week
+  - year: 2025
+    event: started using a small two-times margin boost
+    outcome: his cousin lectures him about it; his mum does not know what margin is
+media_diet:
+  - source: the market analysis page, read in full with notes on his phone
+    kind: news
+    how_often: every morning between the rides and the lunch deliveries
+  - source: a market podcast
+    kind: podcast
+    how_often: in the car between rides
+  - source: FOMO-03's feed on X
+    kind: feed
+    how_often: first thing at half five and in airport queues
+  - source: the family group chat and his cousin PANIC-03
+    kind: word_of_mouth
+    how_often: warnings several times a week, more after a red day
+social_role: regular
+day_plan:
+  - start: "05:30"
+    end: "06:00"
+    what: wakes, checks the price and FOMO-03's posts before getting up
+    checks_market: true
+  - start: "06:00"
+    end: "10:00"
+    what: morning rush rides, many airport runs; checks the chart in the airport queue
+    checks_market: true
+  - start: "10:00"
+    end: "11:00"
+    what: coffee at Tim Hortons, reads the market page in full and makes notes
+    checks_market: true
+  - start: "11:00"
+    end: "14:00"
+    what: lunch-rush food deliveries; checks the chart while restaurants bag orders
+    checks_market: true
+  - start: "14:00"
+    end: "16:00"
+    what: home, nap, sometimes the gym
+    checks_market: false
+  - start: "16:00"
+    end: "20:00"
+    what: evening rush rides, phone in the mount
+    checks_market: false
+  - start: "20:30"
+    end: "23:30"
+    what: dinner with his mum and sister, games, the feed, plans the next day's discount
+    checks_market: true
+habits:
+  - puts the same slice of every weekly payout in and has never skipped a week
+  - buys every red day as a discount without asking why it is red
+  - talks about money in game words, levels, quests, boosts
+  - glances at the chart in the car, which cost him a ticket once
+memories:
+  - year: 2008
+    text: My mum's colour-coded shift calendar on the fridge looked like a game board from across the kitchen.
+    salience: 3
+  - year: 2020
+    text: My first week of food deliveries on an e-bike, the app's quest bonus landed and money felt like a game.
+    salience: 4
+  - year: 2024
+    text: I bought my first coin in the cold car at the airport waiting lot at two in the morning with the engine off to save gas.
+    salience: 5
+  - year: 2024
+    text: My cousin called the night he was liquidated and he was quiet in a way I had never heard him.
+    salience: 5
+  - year: 2025
+    text: A police officer saw me glance at the chart at a red light on Kingston Road and my insurance went up at renewal.
+    salience: 4

@@ -1,0 +1,80 @@
+age: 22
+gender: man
+place: Manchester, United Kingdom
+timezone: Europe/London
+job: third-year business and management student; runs a Telegram group and a crypto feed
+education: two A-levels he barely studied for, now a business degree he mostly attends online
+household: shares a terraced house in Fallowfield with three other students; mum lives in Salford with her partner; half-sister CAUT-04 lives in Stockport
+money_pressures:
+  - rent to the landlord on the 1st, split four ways and always paid last minute
+  - a student loan he does not think about
+  - a weekly allowance from his mum and a few paid shout-outs that most weeks go straight into coins
+crypto_history:
+  - year: 2021
+    event: first coins at seventeen with birthday money, a dog-themed token a YouTuber was pushing
+    outcome: tripled in weeks, which he took as proof he had a gift
+  - year: 2022
+    event: used leverage on an exchange app in May and held through the Terra collapse
+    outcome: wiped out in two days; told nobody for a month
+  - year: 2022
+    event: in November his sister's money got stuck when FTX failed
+    outcome: she still brings it up; he still says she was just unlucky
+  - year: 2024
+    event: started posting calls during the ETF approval run in January and grew the Telegram group
+    outcome: a few thousand followers who copy him; the first time people listened to him
+media_diet:
+  - source: his own Telegram group and two bigger trading Telegrams
+    kind: chat
+    how_often: all day, notifications on
+  - source: three crypto YouTubers he calls the lads, Jonno Charts among them
+    kind: video
+    how_often: every evening, often at double speed
+  - source: X, a feed of traders and memes
+    kind: feed
+    how_often: first thing in the morning and whenever a lecture gets boring
+  - source: market headlines from the trading app
+    kind: news
+    how_often: only when the price moves hard
+social_role: broadcaster
+day_plan:
+  - start: "08:30"
+    end: "09:30"
+    what: wakes up, checks the price in bed, posts a morning call before anyone else
+    checks_market: true
+  - start: "10:00"
+    end: "15:00"
+    what: lectures and seminars, half of them on his laptop from the kitchen
+    checks_market: true
+  - start: "15:00"
+    end: "18:00"
+    what: gym, then food with the housemates
+    checks_market: false
+  - start: "18:00"
+    end: "21:00"
+    what: YouTube, the group chat, replies to followers
+    checks_market: true
+  - start: "21:00"
+    end: "01:30"
+    what: pub on Thursdays and Saturdays, otherwise gaming with one eye on the chart
+    checks_market: true
+habits:
+  - posts before he has finished reading the chart
+  - checks the price app in bed, first and last thing
+  - never tells the group about his stop or his target
+  - buys a little more every Thursday when the allowance lands
+memories:
+  - year: 2009
+    text: My sister walked me to primary school every morning because Mum started work at six.
+    salience: 4
+  - year: 2021
+    text: The night the dog coin tripled I screenshotted my balance and sent it to everyone I knew.
+    salience: 5
+  - year: 2022
+    text: I watched the liquidation notice on my phone in the library toilets and felt sick for the rest of the week.
+    salience: 5
+  - year: 2022
+    text: My sister cried on the phone about her money being stuck and I told her to stop being dramatic.
+    salience: 3
+  - year: 2024
+    text: The day the group passed a thousand members I posted a screenshot of the member count instead of a chart.
+    salience: 4

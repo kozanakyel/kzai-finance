@@ -29,6 +29,7 @@ from app.market.models import DailyNewspaper, DailyPrice
 from app.people.models import Persona, PersonaBelief, PersonaDayRecord, PersonaToolCall
 from app.society.messages import social_from_traits
 from app.society.models import PersonaMessage
+from app.society.network import current_follows
 from app.society.patterns import close_move_pct, day_story
 
 DEFAULT_POPULATION = DEFAULT_POPULATION_ID
@@ -318,6 +319,7 @@ def people_rows(
     latest: dict[str, PersonaDayRecord],
     beliefs: dict[str, list[PersonaBelief]] | None = None,
     messages: list[PersonaMessage] | None = None,
+    follows: dict[str, list[str]] | None = None,
 ) -> list[dict]:
     """The roster joined to each person's newest wallet, mood and journal line, and
     their current beliefs, their recent words and who they know."""
@@ -338,7 +340,7 @@ def people_rows(
                 "archetype": p.archetype,
                 "subtype": p.subtype,
                 "round": p.traits.get("round"),            # "A" early mover | "B" | None
-                "follows": list(social.get("follows") or []),
+                "follows": list((follows or {}).get(p.persona_code, social.get("follows") or [])),
                 "friends": dict(social.get("friends") or {}),
                 "groups": list(social.get("groups") or []),
                 "tools": p.traits.get("tools"),
@@ -399,7 +401,7 @@ def newspaper_view(paper: DailyNewspaper) -> dict[str, Any]:
 async def resolve_population(store, symbol: str, preferred: str | None = None) -> str:
     """The population an endpoint shows when none was asked for.
 
-    The default population is the one the daily pipeline writes (``crowd-v2``); until
+    The default population is the one the daily pipeline writes (``crowd-v3``); until
     its first stored day the newest population that *has* runs is shown instead, so
     the switch from ``crowd-v1`` never leaves the surfaces empty. A store without
     ``list_populations`` (older fakes) resolves to the preferred id.
@@ -462,7 +464,9 @@ async def load_day_story(store, population_id: str, symbol: str, day: date) -> d
     today = await store.fetch_persona_days(run.run_id)
     yesterday = await store.fetch_persona_days(before.run_id) if before else []
     personas = await _optional(lambda: store.fetch_personas(population_id), [])
-    follows = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
+    seed = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
+    relations = await _optional(lambda: store.fetch_persona_relations(population_id, symbol, day - timedelta(days=1)), [])
+    follows = current_follows(seed, relations, before=day)
     move = close_move_pct(run.close, before.close) if before else (run.payload.get("market") or {}).get("price_change_24h_pct")
     return day_story(today, move, yesterday, follows).model_dump(mode="json")
 
@@ -513,7 +517,9 @@ async def load_people(store, population_id: str, symbol: str) -> list[dict]:
     messages = [] if as_of is None else await _optional(
         lambda: store.fetch_persona_messages(population_id, symbol, as_of - timedelta(days=RECENT_MESSAGE_DAYS), as_of), []
     )
-    return people_rows(personas, latest, beliefs, messages)
+    relations = await _optional(lambda: store.fetch_persona_relations(population_id, symbol, date.max), [])
+    seed = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
+    return people_rows(personas, latest, beliefs, messages, current_follows(seed, relations))
 
 
 async def load_newspaper(store, symbol: str, day: date) -> dict[str, Any] | None:

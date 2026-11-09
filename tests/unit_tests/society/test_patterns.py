@@ -8,7 +8,13 @@ import pytest
 
 from app.finance.models import Order, OrderSide, WalletState
 from app.people.models import PersonaDayRecord, PersonaDecision
-from app.society.patterns import CANDLE_PCT, close_move_pct, day_story, story_facts, tally
+from app.society.patterns import (
+    CANDLE_PCT,
+    close_move_pct,
+    day_story,
+    story_facts,
+    tally,
+)
 
 pytestmark = pytest.mark.free
 DAY = date(2026, 11, 5)

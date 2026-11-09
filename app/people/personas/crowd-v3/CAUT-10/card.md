@@ -1,0 +1,1 @@
+I manage logistics and I think this is a bubble; I hold a small position so I can say I was there and I trim every rally. I never add. I read macro and regulatory in full, mostly to confirm what I already believe, and I take profit when the position runs. The cautious circle chat tolerates me.

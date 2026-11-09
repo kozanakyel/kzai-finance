@@ -74,18 +74,11 @@ def number_in_input(value: float, numbers: list[float]) -> bool:
 
 
 def ground_text(text: str | None, numbers: list[float], label: str, notes: list[str]) -> str | None:
+    """The text as written. Numbers are not checked against the input (owner, 2026-11-08):
+    people misremember, and hallucination is measured in evaluation, not filtered here."""
     if not text:
         return None
-    text = str(text).strip()
-    for m in NUMBER.findall(text):
-        try:
-            cited = float(m.replace("$", "").replace(",", ""))
-        except ValueError:
-            continue
-        if not number_in_input(cited, numbers):
-            notes.append(f"{label} dropped: number {m} is not in the input")
-            return None
-    return text
+    return str(text).strip() or None
 
 
 __all__ = ["NUMBER", "extract_json_object", "ground_text", "input_numbers", "leaf_numbers", "number_in_input"]

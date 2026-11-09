@@ -1,0 +1,90 @@
+age: 26
+gender: man
+place: Dubai (Jumeirah Village Circle), United Arab Emirates
+timezone: Asia/Dubai
+job: full-time chart trader with leverage on his own account, on a freelance visa
+education: B.Com from a college in Lahore, finished in 2022, half of it online during lockdown; charts self-taught
+household: shares a two-bedroom flat in Jumeirah Village Circle with two men from Lahore, a real-estate agent and a hospital lab technician; parents and younger sister Hira in Lahore
+money_pressures:
+  - the rent, paid by post-dated cheques that land whether the month was green or not
+  - the freelance visa and health cover, renewed every year
+  - Hira's university fees, which he pays
+  - money home to his mother every month, and a father who thinks he works for a trading company
+crypto_history:
+  - year: 2020
+    event: in the March crash, in lockdown in Lahore at nineteen, he watched his first chart move and opened a spot account the same week
+    outcome: learned levels from video channels and practised on small sizes for a year
+  - year: 2021
+    event: moved to futures with leverage during the retail wave; in the summer a power cut took his router and his backup battery mid-trade
+    outcome: liquidated in the dark with no stop on the exchange; since then the stop lives on the server, never in his head
+  - year: 2022
+    event: traded through Terra in May and FTX in November with small sizes and hard stops
+    outcome: stopped out on both sides more than once; finished the year with the account intact and no story to tell
+  - year: 2023
+    event: moved to Dubai with two suitcases and his trading account to trade full time on stable power
+    outcome: still here; trades every session he is awake for
+media_diet:
+  - source: his own price history and levels, pulled every day after the daily close
+    kind: news
+    how_often: daily, 04:00 local
+  - source: chart-room, a small Discord of chart traders
+    kind: chat
+    how_often: every session
+  - source: two chart video channels from Pakistan and one from London, at double speed
+    kind: video
+    how_often: when there is no setup, which is most of the day
+  - source: his flatmates and his mother on video call
+    kind: word_of_mouth
+    how_often: evenings
+social_role: regular
+day_plan:
+  - start: "03:30"
+    end: "04:30"
+    what: watches the daily candle close, marks the levels from the price history, sets alerts and server-side stops
+    checks_market: true
+  - start: "04:30"
+    end: "10:30"
+    what: sleeps, phone face down, alerts on
+    checks_market: false
+  - start: "11:00"
+    end: "14:00"
+    what: London open; trades a clean break or nothing; posts levels in chart-room
+    checks_market: true
+  - start: "14:00"
+    end: "17:00"
+    what: gym in the building, food, prayer, a nap if the morning was bad
+    checks_market: false
+  - start: "17:30"
+    end: "21:00"
+    what: New York open; the second window for a break
+    checks_market: true
+  - start: "21:00"
+    end: "23:30"
+    what: dinner with the flatmates, video call to his mother in Lahore
+    checks_market: false
+  - start: "23:30"
+    end: "03:30"
+    what: the quiet hours before the Asian session; this is where the second-break re-entries and the boredom trades happen
+    checks_market: true
+habits:
+  - never moves a stop once it is on the server
+  - re-enters the same breakout after a stop-out, two or three times in one day
+  - remembers every level he has ever marked
+  - trades at night when there is no setup because he is awake
+  - sends money home on the first of the month before he looks at the account
+memories:
+  - year: 2009
+    text: My father's shop in the electronics market had a register of who owed him for phones on instalments, and he let me add up the column.
+    salience: 4
+  - year: 2014
+    text: We studied for exams by an emergency light during the power cuts and my mother fanned all three of us with a newspaper.
+    salience: 3
+  - year: 2019
+    text: Hira cut my hair the night before our cousin's wedding and I wore a cap in every photo.
+    salience: 3
+  - year: 2021
+    text: The power went at night with a position open, the battery beeped and died, and when the light came back the account was gone.
+    salience: 5
+  - year: 2023
+    text: I landed in Dubai with two suitcases and the first thing I bought was a second backup battery.
+    salience: 4

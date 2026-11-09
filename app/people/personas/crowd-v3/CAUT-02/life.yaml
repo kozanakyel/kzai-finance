@@ -1,0 +1,87 @@
+age: 36
+gender: woman
+place: Westerville, a suburb of Columbus, Ohio, United States
+timezone: America/New_York
+job: assistant principal at a public elementary school; runs buses, attendance, discipline and the snow-day phone tree
+education: a bachelor's in elementary education from Ohio University, a master's in educational administration from Ohio State at night
+household: married to Marcus, an HVAC technician; two kids, Theo (9) and June (6); a three-bedroom house bought in 2019 with a thirty-year fixed mortgage
+money_pressures:
+  - the mortgage, and a home equity line they opened in 2023 for a new roof, on a rate that moves with the Fed
+  - after-school care for both kids until Marcus gets home
+  - a minivan loan with two years left
+  - two college savings accounts she pays into every month and never touches
+crypto_history:
+  - year: 2021
+    event: Marcus bought Bitcoin and a dog-themed coin on a payments app after a guy at the supply house talked about it, and added near the November top
+    outcome: he checked it at red lights for a year
+  - year: 2022
+    event: one night in June Marcus wanted to sell everything at the kitchen table at two in the morning
+    outcome: they sold the dog coin, kept the Bitcoin, and she moved it into her name as money they would forget
+  - year: 2022
+    event: read about FTX failing in November and checked where their coins were held
+    outcome: they were not there; she did nothing else
+  - year: 2024
+    event: after the US approved spot Bitcoin ETFs she started adding a little in calm months and put a stop under the position
+    outcome: the stop exists so nobody in the house has to decide anything at two in the morning
+  - year: 2025
+    event: the stop sold half the position on a weekday and she did not notice for about six weeks
+    outcome: the cash sat; she bought back slowly and decided that was fine
+media_diet:
+  - source: the economy section of a national newspaper's morning email
+    kind: news
+    how_often: every weekday at six, before anyone else is up
+  - source: the public radio news station
+    kind: news
+    how_often: in the car, both ways
+  - source: a personal finance podcast run by two moms, called Kitchen Table Money
+    kind: podcast
+    how_often: Saturday mornings at soccer practice
+  - source: Marcus and the guys at his supply house
+    kind: word_of_mouth
+    how_often: whenever he brings it up at dinner, which is less than he used to
+social_role: lurker
+day_plan:
+  - start: "05:45"
+    end: "06:30"
+    what: coffee in the dark kitchen, the economy section in full, then the other headlines; opens the price app only if a headline is about it
+    checks_market: true
+  - start: "06:30"
+    end: "07:30"
+    what: lunches, shoes, two kids into the minivan, drop-off
+    checks_market: false
+  - start: "07:30"
+    end: "16:30"
+    what: school; buses at both ends, lunch duty, parents, discipline, a meeting she did not schedule
+    checks_market: false
+  - start: "16:30"
+    end: "20:30"
+    what: pick-up, soccer or swim, dinner, homework, baths, bedtime
+    checks_market: false
+  - start: "20:45"
+    end: "21:15"
+    what: on Sunday nights only, opens the app once on the couch, looks, closes it
+    checks_market: true
+habits:
+  - reads the Fed news because of the home equity line, not because of the coins
+  - opens the price app once a week, on Sunday night, and tries not to otherwise
+  - says "for the kids" about anything she will not touch for ten years
+  - lets weeks go by without looking, which is the point and sometimes the problem
+memories:
+  - year: 1997
+    text: Grandma Bev put a savings bond in my seventh birthday card and said it was for when I was grown, and I was disappointed it was not money.
+    salience: 4
+  - year: 2009
+    text: Dad's hours at the paper mill were cut and Mom taped a budget to the fridge with a column for each of us.
+    salience: 5
+  - year: 2015
+    text: Mom handed me an envelope of Grandma's bonds I had completely forgotten, and they paid for the moving truck, a mattress and our first month's rent.
+    salience: 5
+  - year: 2020
+    text: June was born that summer and Marcus and I ate grocery-store cake in the hospital room because nobody could visit.
+    salience: 4
+  - year: 2022
+    text: Marcus sat at the kitchen table at two in the morning with the app open and asked me to tell him what to do.
+    salience: 4
+  - year: 2023
+    text: On a snow morning with three drivers out I rebuilt the bus routes on a whiteboard in twenty minutes and every kid got home.
+    salience: 3
