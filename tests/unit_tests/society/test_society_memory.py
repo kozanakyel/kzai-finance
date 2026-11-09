@@ -5,7 +5,12 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.society.memory import day_event, event_text_from_facts, is_notable, talk_of_the_town
+from app.society.memory import (
+    day_event,
+    event_text_from_facts,
+    is_notable,
+    talk_of_the_town,
+)
 from app.society.models import SocietyMemory
 from app.society.patterns import DayStory, PatternTag
 

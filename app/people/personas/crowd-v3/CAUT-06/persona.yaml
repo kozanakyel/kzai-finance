@@ -12,9 +12,11 @@ wallet:
   initial_cash_usd: 203011.58
   initial_asset_fraction: 0.416
 reads:
-  regulatory_political: full
+  front_page: full
   macro_economic: full
-  geopolitical_global: headlines
+  regulatory_political: full
+  geopolitical_global: full
+  markets: headlines
 sees_whale_alert: true
 sees_retail_chatter: false
 reflexes:
@@ -40,7 +42,6 @@ tools:
     per_day: 2
     topic: news
     provider: keenable
-  read_section: 2
   price_history: 0
 social:
   follows:

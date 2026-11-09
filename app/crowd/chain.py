@@ -25,6 +25,7 @@ from app.crowd.inputs import (
     tools_of,
 )
 from app.crowd.models import CrowdRunRecord
+from app.crowd.paper import PaperDraw, draw_papers, paper_state
 from app.crowd.population import load_judgement_stack, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
@@ -75,6 +76,7 @@ from app.people.tools import (
     ToolRunner,
     ToolSnapshot,
     make_searcher,
+    paper_sections,
     tool_schemas,
 )
 from app.shared.logger import get_logger
@@ -103,6 +105,7 @@ from app.society.network import (
 )
 from app.society.patterns import close_move_pct, day_story
 from app.society.rounds import evening_round, is_month_end, month_round, reflect_round
+from app.society.seeds import seed_namespace
 from app.society.wakes import day_so_far, wake_messages
 
 logger = get_logger("app.crowd.chain")
@@ -300,6 +303,25 @@ async def run_crowd_day(
             warnings.append(f"Wake-ups could not be read: {exc!r}")
     wake_words = wake_messages(wakes_today)
 
+    # Did they open today's paper? Everyone who looks today and has a written life: one Jev
+    # draw each, all at once, seeded per person and day. Whoever did not open it gets no pages
+    # (front page included); read_section stays offered. Everyone else reads as before.
+    paper: dict[str, PaperDraw] = {}
+    if digest is not None and stack is not None:
+        states = {}
+        for p in personas:
+            code = p.persona_code
+            if (code not in judging or code in fills or code in asleep or not stack.life_written(code)
+                    or stack.homes[code].life is None):
+                continue
+            last = previous.get(code)
+            states[code] = paper_state(
+                stack.homes[code].life, day, market, states_before[code],
+                {"action": last.order.side.value, "journal": last.decision.journal} if last else None,
+                day_so_far(wakes_today, code),
+            )
+        paper = await draw_papers(seed_namespace(population_id), day, states)
+
     # My own history as facts, and what I wrote on my last reflection.
     # Read before any model turn; a database without the beliefs table still runs.
     my_days: dict[str, list[PersonaDayRecord]] = {}
@@ -336,8 +358,9 @@ async def run_crowd_day(
 
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
+        opened = paper[code].opened if code in paper else True
         return build_judgement_payload(
-            p, states_before[code], market, sentiment, digest, feed=feed,
+            p, states_before[code], market, sentiment, digest if opened else None, feed=feed,
             experience=experience.get(code) or None, bored=bored.get(code, False),
             asset=market_day.asset.prompt_block(),
             life_written=bool(stack and stack.life_written(code)),
@@ -388,7 +411,7 @@ async def run_crowd_day(
                 price_decimals=market_day.asset.price_decimals,
             )
             runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
-            schemas[p.persona_code] = tool_schemas(tools, has_feed=True)
+            schemas[p.persona_code] = tool_schemas(tools, has_feed=True, sections=paper_sections(digest))
 
     # ── the only paid step: the persona calls in two rounds, no DB session open ──
     # Round A (the early movers) decides first; its posts and DMs reach Round B the
@@ -465,6 +488,15 @@ async def run_crowd_day(
     states_after = []
     for p in personas:
         call = results[p.persona_code]
+        drawn = paper.get(p.persona_code)
+        if drawn is not None:
+            # Whether they opened today's paper, and Jev's probability of yes, kept for the audit.
+            call = PersonaCallResult(
+                call.decision.model_copy(update={"paper_opened": drawn.opened, "paper_opened_p": drawn.p_opened}),
+                call.input_hash, call.latency_s, call.tokens_in, call.tokens_out,
+                call.cost_usd + drawn.cost_usd, call.n_turns,
+            )
+            results[p.persona_code] = call
         spec = personal_limits(ARCHETYPE_LIMITS[p.archetype], p.traits)
         after, order = apply_order(states_before[p.persona_code], call.decision, close, spec, day)
         # A stop or target the person asked for runs from tomorrow.

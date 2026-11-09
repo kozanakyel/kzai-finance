@@ -69,11 +69,12 @@ async def test_the_decide_loop_calls_a_tool_then_answers_and_quotes_the_result()
     })
     scripted = Scripted(("tool", "read_section", {"name": "macro_economic"}), answer)
     cfg = LLMModelServiceConfig(service=_ToolLLM(), system_prompt="", model="gpt-5-mini", max_tokens=100, response_format={"type": "json_object"})
-    tools = Tools(read_section=2)
+    tools = Tools()          # read_section needs no budget
     snapshot = ToolSnapshot(day=TUESDAY, digest={"macro_economic": "The Fed held rates steady and signalled patience."},
                             prices=[], my_days=[], feed=None, tools=tools, live=False)
     runner = ToolRunner(snapshot, "CAUT-04")
-    svc = PersonaDecideService(cfg, "STACK", tool_runner=runner, tool_schemas=tool_schemas(tools, has_feed=False), model=scripted.model)
+    svc = PersonaDecideService(cfg, "STACK", tool_runner=runner, tool_schemas=tool_schemas(tools, has_feed=False, sections=["macro_economic"]),
+                               model=scripted.model)
     agent = PersonaAgent(_persona(), service=svc, judgement=True, tool_runner=runner)
     res = await agent.run(PAYLOAD)
     assert not res.decision.is_fallback and res.decision.action == OrderSide.HOLD

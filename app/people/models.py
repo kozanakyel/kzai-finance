@@ -105,6 +105,11 @@ class PersonaDecision(OrderIntent):
     answered_by: str = ""             # "provider:model" when the backup answered, not their own model
     follow: Optional[FollowChange] = None     # someone I start reading from tomorrow
     unfollow: Optional[FollowChange] = None   # someone I stop reading from tomorrow
+    # Did they open today's paper (``app/crowd/paper.py``)? A Jev draw at the close for people with a
+    # written life; None = not drawn (no life, no paper, asleep, a standing order). ``paper_opened_p``
+    # is Jev's probability of "yes", None when Jev did not answer and the paper stayed open.
+    paper_opened: Optional[bool] = None
+    paper_opened_p: Optional[float] = None
 
 
 class PersonaDayRecord(BaseModel):

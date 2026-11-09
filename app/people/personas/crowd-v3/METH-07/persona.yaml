@@ -12,8 +12,12 @@ wallet:
   initial_cash_usd: 537792.57
   initial_asset_fraction: 0.599
 reads:
+  front_page: full
+  macro_economic: full
+  markets: headlines
+  coin_news: headlines
+  market_analysis: full
   technical_trading: full
-  market_analysis: headlines
 sees_whale_alert: true
 sees_retail_chatter: false
 reflexes:
@@ -35,7 +39,6 @@ attention:
   move_pct: 3.0
 round: B
 tools:
-  read_section: 0
   price_history: 1
 social:
   follows: []

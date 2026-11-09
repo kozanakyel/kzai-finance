@@ -12,8 +12,12 @@ wallet:
   initial_cash_usd: 210723.97
   initial_asset_fraction: 0.191
 reads:
+  front_page: full
+  geopolitical_global: headlines
+  markets: full
+  coin_news: headlines
   market_analysis: full
-  technical_trading: headlines
+  technical_trading: full
   social_pulse: headlines
 sees_whale_alert: true
 sees_retail_chatter: false
@@ -41,7 +45,6 @@ tools:
     per_day: 3
     topic: news
     provider: tinyfish
-  read_section: 2
   price_history: 0
 social:
   follows:

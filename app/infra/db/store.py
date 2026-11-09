@@ -105,12 +105,21 @@ class DataStore(IDataStore):
         symbol: str,
         start_date: date,
         end_date: date,
+        editions: bool = True,
     ) -> list[DailyNewspaper]:
+        """A coin's papers. With ``editions`` (every reader) each day is the global edition
+        merged with the coin's desk; ``editions=False`` returns the stored rows as they are
+        (the newspaper chain, which writes them)."""
+        from app.market.newspaper.sections import GLOBAL_SYMBOL, merge_rows
+
         await self._ensure_initialized()
         async with self.uow_factory() as uow:
             assert uow.newspapers is not None
             rows = await uow.newspapers.fetch_range(symbol, start_date, end_date)
-        return rows
+            if not editions or symbol == GLOBAL_SYMBOL:
+                return rows
+            globals_ = await uow.newspapers.fetch_range(GLOBAL_SYMBOL, start_date, end_date)
+        return merge_rows(symbol, rows, globals_)
 
     async def upsert_simulations(
         self,

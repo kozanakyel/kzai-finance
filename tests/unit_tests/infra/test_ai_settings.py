@@ -53,9 +53,7 @@ def test_every_daily_llm_call_is_on_claude() -> None:
     from app.infra.llm.fallback_service import ClaudeWithBackup
 
     expected = {
-        "NEWSPAPER_QUERY_CONFIG": ("claude-haiku-5-5", "low"),
-        "NEWSPAPER_DIGEST_CONFIG": ("claude-haiku-5-5", "low"),
-        "NEWSPAPER_WEB_SEARCH_CONFIG": ("claude-haiku-5-5", "low"),
+        "NEWSPAPER_WRITER_CONFIG": ("claude-haiku-5-5", "low"),
         "SENTIMENT_SERVICE_CONFIG": ("claude-sonnet-5-5", "medium"),
         "PERSONA_ONBOARD_CONFIG": ("claude-sonnet-5-5", "medium"),
         "CROWD_ANALYST_CONFIG": ("claude-sonnet-5-5", "medium"),
@@ -65,5 +63,5 @@ def test_every_daily_llm_call_is_on_claude() -> None:
         assert isinstance(cfg.service, ClaudeWithBackup) and isinstance(cfg.service.primary, AnthropicService), name
         assert (cfg.model, cfg.reasoning_effort) == (model, effort), name
         assert cfg.max_tokens <= 16_000, f"{name}: above the Anthropic SDK's non-streaming ceiling"
-    # Haiku takes only the basic web search tool (the dynamic-filtering version errored).
-    assert AI_SETTINGS.NEWSPAPER_WEB_SEARCH_TOOL == "web_search_20250305"
+    # The paper searches through Treg only since 2026-11-09: no Claude web search config is left.
+    assert not hasattr(AI_SETTINGS, "NEWSPAPER_WEB_SEARCH_CONFIG")

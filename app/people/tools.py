@@ -6,8 +6,8 @@ and no network call happens inside the tool loop except the one explicitly allow
 and messages are fields of the final answer, and the order still goes through the
 validator and the ledger.
 
-* ``read_section(name)``   full text of a paper section the person only saw as a headline
-                           (or does not subscribe to). Stored paper, zero cost.
+* ``read_section(name)``   full text of any section of the day's paper. Offered to everyone
+                           whenever there is a paper, as often as they like. Stored paper, zero cost.
 * ``price_history(days)``  daily closes and changes for up to 30 days, RSI(14) at the end.
 * ``my_history(n)``        my last n trades and where the price was five days later.
 * ``read_feed()``          posts from the people I follow, messages to me.
@@ -22,9 +22,10 @@ go through Treg (``app/infra/services/treg_service.py``). The first rung with on
 the week up to the close serves the call; its name and the real cost of every rung tried are
 stored on the tool-call row (``make_searcher``).
 
-Budgets: a person's ``tools`` block (``core.crowd.spec.Tools``) caps each tool per
-day; ``LOOP_GUARD`` stops only a loop that never answers; searches are counted across
-the crowd. A call over budget returns a refusal string the model can read, never raises.
+Budgets: a person's ``tools`` block (``core.crowd.spec.Tools``) says which of
+``price_history`` and ``web_search`` they hold; ``read_section`` is nobody's budget (owner,
+2026-11-09: everyone may open any section, as often as they want). ``LOOP_GUARD`` stops only
+a loop that never answers; searches are counted across the crowd.
 """
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 from pydantic import BaseModel, Field
 
+from app.infra.services.perplexity_search import perplexity_search
 from app.infra.services.treg_service import (
     TregCall,
     TregItem,
@@ -47,16 +49,11 @@ from app.infra.services.treg_service import (
 from app.market.analytics import latest_rsi
 from app.market.models import DailyPrice
 from app.people.models import PersonaDayRecord, PersonaToolCall, Tools
-from app.shared.text import split_long_query
 
 LOOP_GUARD = 50                 # stops only a loop that never answers; not a budget
-SEARCH_ASK = 10                 # results asked of a provider; every one dated before the close is kept
-SEARCH_WINDOW_DAYS = 7          # a rung is usable with one result dated in the week up to the close
-SEARCH_MIN_ITEMS = 1
-# Sources whose search takes no date filter. Their answers keep only results dated inside
-# the week up to the close (the owner's call, 2026-10-18): Perplexity reached back to 08-04
-# and 09-18 in a live check, so a weeks-old page read as today's search.
-WINDOW_ONLY_PROVIDERS: frozenset[str] = frozenset({"perplexity"})
+SEARCH_ASK = 10                 # results asked of a provider; every one returned is kept
+SEARCH_WINDOW_DAYS = 7          # the week up to the close, sent as the providers' date filter
+SEARCH_MIN_ITEMS = 1            # a rung is usable with one result, whatever its date
 TAVILY_BASIC_USD = 0.0          # one credit of our free 1,000-a-month plan, which has no overage
 TOOL_NAMES: tuple[str, ...] = ("read_section", "price_history", "my_history", "read_feed", "web_search", "open_notebook")
 
@@ -71,16 +68,28 @@ NOTEBOOK_SCHEMA = {"type": "function", "function": {
 ToolCallRecord = PersonaToolCall   # the stored row; run / persona / day are filled in by the chain
 
 
-def tool_schemas(tools: Tools | None, has_feed: bool) -> list[dict]:
+def paper_sections(digest: dict[str, str | None] | None) -> list[str]:
+    """The sections of the day's paper that have text, in the paper's order."""
+    return [k for k, v in (digest or {}).items() if v]
+
+
+def read_section_schema(sections: list[str]) -> dict:
+    names = ", ".join(sections)
+    return {"type": "function", "function": {
+        "name": "read_section",
+        "description": f"Open today's newspaper and read one section in full. Today's sections: {names}.",
+        "parameters": {"type": "object", "properties": {"name": {"type": "string", "enum": list(sections),
+                                                                 "description": f"one of: {names}"}},
+                       "required": ["name"]}}}
+
+
+def tool_schemas(tools: Tools | None, has_feed: bool, sections: list[str] | None = None) -> list[dict]:
     """OpenAI-style function schemas for the tools this person holds today. Everyone can open
-    their own notebook."""
+    their own notebook, and everyone can read any section of the day's paper (``sections``,
+    the sections with text; none = no paper, no tool)."""
+    schemas = [read_section_schema(sections)] if sections else []
     if tools is None:
-        return [NOTEBOOK_SCHEMA]
-    schemas = []
-    if tools.read_section > 0:
-        schemas.append({"type": "function", "function": {
-            "name": "read_section", "description": "Read the full text of one newspaper section you only saw as a headline or did not subscribe to.",
-            "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "section name, e.g. macro_economic"}}, "required": ["name"]}}})
+        return schemas + [NOTEBOOK_SCHEMA]
     if tools.price_history > 0:
         schemas.append({"type": "function", "function": {
             "name": "price_history", "description": "Daily closes and percent changes for the last N days, RSI(14) at the end.",
@@ -141,7 +150,6 @@ class SearchAnswer(BaseModel):
     provider: Optional[str] = None
     cost_usd: float = 0.0
     rungs_tried: list[str] = Field(default_factory=list)
-    n_dropped_stale: int = 0        # results older than the week, dropped for WINDOW_ONLY_PROVIDERS
 
 
 def _published_at(item: dict) -> datetime | None:
@@ -151,53 +159,38 @@ def _published_at(item: dict) -> datetime | None:
     return parse_published(raw) if raw else None
 
 
-def _published_before_close(item: dict, day: date) -> bool | None:
-    """True / False by the item's UTC publication day; None when it has no readable date.
-    Reads ISO, RFC 2822 (Tavily news: until 2026-10-18 these failed to parse and every
-    Tavily result was dropped) and ``TregItem.published_at``."""
-    when = _published_at(item)
-    if when is None:
-        return None
-    return when.astimezone(timezone.utc).date() <= day
-
-
-def filter_search_results(results: list[dict], day: date) -> tuple[list[dict], int]:
-    """Keep results published on or before ``day``; an undated result is dropped too,
-    because a replay cannot prove it was not written after the close."""
-    kept, dropped = [], 0
+def label_search_results(results: list[dict]) -> list[dict]:
+    """Every result, each with its publication date, or "date unknown" (owner, 2026-11-09:
+    nothing a search returns is dropped; the person knows today's date and reads the dates)."""
+    out = []
     for item in results:
-        if _published_before_close(item, day):
-            kept.append({
-                "title": str(item.get("title", "")), "url": str(item.get("url", "")),
-                "published_date": _published_at(item).astimezone(timezone.utc).isoformat(),
-                "snippet": str(item.get("content") or item.get("snippet") or ""),
-            })
-        else:
-            dropped += 1
-    return kept, dropped
+        when = _published_at(item)
+        out.append({
+            "title": str(item.get("title", "")), "url": str(item.get("url", "")),
+            "published_date": when.astimezone(timezone.utc).isoformat() if when else "date unknown",
+            "snippet": str(item.get("content") or item.get("snippet") or ""),
+        })
+    return out
 
 
 def treg_item_result(item: TregItem) -> dict:
-    """A ``TregItem`` in the dict shape ``filter_search_results`` reads."""
+    """A ``TregItem`` in the dict shape ``label_search_results`` reads."""
     return {"title": item.title, "url": item.url, "published_at": item.published_at,
             "snippet": item.text or item.snippet or ""}
 
 
-def tinyfish_query(query: str) -> str:
-    """TinyFish finds nothing for long or dated queries: drop the date words, keep six words."""
-    short = split_long_query(query, n=1)
-    return short[0] if short else query
-
-
-def make_searcher(treg: Any = None, tavily: Any = None) -> Callable[[str, str, list[str], date], Awaitable[SearchAnswer]]:
+def make_searcher(treg: Any = None, tavily: Any = None,
+                  perplexity: Any = None) -> Callable[[str, str, list[str], date], Awaitable[SearchAnswer]]:
     """The live searcher: one rung per provider of the person's ladder, through ``first_usable``.
 
     ``tavily`` is a ``TavilyService`` (today's basic search, called directly, so Tavily does
-    not depend on Treg being up); ``treg`` a ``TregService`` for TinyFish, Keenable, Exa and
-    Perplexity. A provider whose service is missing is left out. The close filter is the
-    caller's (``ToolRunner._web_search``); here a rung only has to have one dated result in
-    the week up to the close.
+    not depend on Treg being up); ``treg`` a ``TregService`` for TinyFish, Keenable and Exa;
+    Perplexity is searched directly with our key and the week's date filter
+    (``app/infra/services/perplexity_search.py``; Treg's Perplexity row takes no date filter).
+    A provider whose service is missing is left out. Every result returned is kept with its
+    date (owner, 2026-11-09); a rung is usable when it returned anything.
     """
+    perplexity = perplexity or perplexity_search
 
     async def tavily_rung(query: str, topic: str) -> TregSearch:
         result = await tavily.search(query, search_depth="basic", topic=topic, max_results=SEARCH_ASK, include_raw_content=True)
@@ -212,27 +205,23 @@ def make_searcher(treg: Any = None, tavily: Any = None) -> Callable[[str, str, l
             if provider == "tavily":
                 if tavily is not None:
                     rungs.append(("tavily", lambda: tavily_rung(query, topic)))
+            elif provider == "perplexity":
+                rungs.append(("perplexity", lambda: perplexity(query, start, day, SEARCH_ASK)))
             elif treg is not None:
-                q = tinyfish_query(query) if provider == "tinyfish" else query
-                rungs.append((provider, lambda p=provider, q=q: treg.news_search(
-                    p, q, start, day, max_results=SEARCH_ASK, full_text=p == "exa")))
+                # Every provider gets the person's query exactly as written, and full text where
+                # it has it (owner, 2026-11-09: no query or result is ever shortened).
+                rungs.append((provider, lambda p=provider: treg.news_search(
+                    p, query, start, day, max_results=SEARCH_ASK, full_text=True)))
         if not rungs:
             return SearchAnswer()
-        found = await first_usable(rungs, start, day, min_items=SEARCH_MIN_ITEMS)
+        found = await first_usable(rungs, start, day, min_items=SEARCH_MIN_ITEMS, dated_only=False)
         items = found.search.items if found.search is not None else []
         provider = found.served_by or (items[0].provider if items else None)
-        stale = 0
-        if provider in WINDOW_ONLY_PROVIDERS:
-            # Only the lower bound here: undated and after-close items go on to the close
-            # filter, which drops and counts them as before.
-            fresh = [i for i in items if i.published_at is None or i.published_at.date() >= start]
-            stale, items = len(items) - len(fresh), fresh
         return SearchAnswer(
             results=[treg_item_result(i) for i in items],
             provider=provider,
             cost_usd=round(found.cost_usd, 6),
             rungs_tried=[a.rung for a in found.attempts if not a.usable],
-            n_dropped_stale=stale,
         )
 
     return search
@@ -251,13 +240,11 @@ class ToolRunner:
         t = self.snap.tools
         if t is None:
             return 0
-        if tool == "read_section":
-            return t.read_section
         if tool == "price_history":
             return t.price_history
         if tool == "web_search":
             return t.web_search.per_day if t.web_search else 0
-        return 10  # my_history, read_feed: free
+        return 10  # my_history, read_feed, read_section, open_notebook: free
 
     async def call(self, tool: str, arguments: dict) -> str:
         if len(self.calls) >= LOOP_GUARD:
@@ -351,23 +338,23 @@ class ToolRunner:
         topic = budget.topic if budget else "news"
         ladder = budget.ladder() if budget else ["tavily"]
         answer = await self.snap.searcher(query, topic, ladder, self.snap.day)
-        kept, dropped = filter_search_results(answer.results, self.snap.day)
+        kept = label_search_results(answer.results)
         return self._record("web_search", arguments, json.dumps(kept, ensure_ascii=False), n_results=len(kept),
-                            n_dropped_after_close=dropped, cost_usd=answer.cost_usd, provider=answer.provider)
+                            cost_usd=answer.cost_usd, provider=answer.provider)
 
 
 __all__ = [
     "LOOP_GUARD",
     "TOOL_NAMES",
-    "WINDOW_ONLY_PROVIDERS",
     "SearchAnswer",
     "SearchBudget",
     "ToolCallRecord",
     "ToolRunner",
     "ToolSnapshot",
-    "filter_search_results",
+    "label_search_results",
     "make_searcher",
-    "tinyfish_query",
+    "paper_sections",
+    "read_section_schema",
     "tool_schemas",
     "treg_item_result",
 ]

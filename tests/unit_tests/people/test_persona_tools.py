@@ -16,7 +16,8 @@ from app.people.tools import (
     SearchBudget,
     ToolRunner,
     ToolSnapshot,
-    filter_search_results,
+    label_search_results,
+    paper_sections,
     tool_schemas,
 )
 
@@ -53,12 +54,29 @@ def _snapshot(**over) -> ToolSnapshot:
     return ToolSnapshot(**base)
 
 
-def test_schemas_follow_the_persons_budget() -> None:
-    names = [s["function"]["name"] for s in tool_schemas(Tools(read_section=2), has_feed=False)]
-    assert names == ["read_section", "my_history", "open_notebook"]
-    names = [s["function"]["name"] for s in tool_schemas(_snapshot().tools, has_feed=True)]
+SECTIONS = ["front_page", "macro_economic", "regulatory_political", "geopolitical_global", "markets",
+            "coin_news", "market_analysis", "technical_trading", "social_pulse"]
+
+
+def test_schemas_follow_the_persons_budget_and_the_paper_is_open_to_everyone() -> None:
+    names = [s["function"]["name"] for s in tool_schemas(Tools(), has_feed=False, sections=SECTIONS)]
+    assert names == ["read_section", "my_history", "open_notebook"], "read_section needs no budget"
+    names = [s["function"]["name"] for s in tool_schemas(_snapshot().tools, has_feed=True, sections=SECTIONS)]
     assert names == ["read_section", "price_history", "my_history", "read_feed", "web_search", "open_notebook"]
+    assert [s["function"]["name"] for s in tool_schemas(None, True, sections=SECTIONS)] == ["read_section", "open_notebook"],         "a person with no tools block can still open the paper"
+    assert [s["function"]["name"] for s in tool_schemas(Tools(read_section=2), True)] == ["my_history", "read_feed", "open_notebook"],         "no paper today, nothing to open"
     assert [s["function"]["name"] for s in tool_schemas(None, True)] == ["open_notebook"], "everyone has their notebook"
+    schema = tool_schemas(None, False, sections=SECTIONS)[0]["function"]
+    assert all(name in schema["description"] for name in SECTIONS), "the description names every section of the day"
+    assert schema["parameters"]["properties"]["name"]["enum"] == SECTIONS
+    assert paper_sections({"front_page": "Headlines.", "markets": None, "coin_news": "BTC."}) == ["front_page", "coin_news"]
+
+
+async def test_read_section_has_no_daily_limit() -> None:
+    runner = ToolRunner(_snapshot(tools=None), "X")
+    for _ in range(25):
+        assert (await runner.call("read_section", {"name": "macro_economic"})).startswith("The Fed held rates.")
+    assert all(c.ok for c in runner.calls)
 
 
 async def test_snapshot_tools_read_only_the_snapshot_with_no_daily_budget() -> None:
@@ -86,7 +104,7 @@ async def test_only_a_runaway_loop_is_stopped_and_unknown_tools_are_refused() ->
     assert "unknown tool" in await ToolRunner(_snapshot(), "X").call("teleport", {})
 
 
-async def test_live_search_filters_by_publication_and_replay_never_searches() -> None:
+async def test_live_search_keeps_every_result_with_its_date_and_replay_never_searches() -> None:
     calls: list[tuple[str, str, list[str], date]] = []
 
     async def searcher(query: str, topic: str, ladder: list[str], day: date) -> SearchAnswer:
@@ -100,8 +118,8 @@ async def test_live_search_filters_by_publication_and_replay_never_searches() ->
     budget = SearchBudget()
     live = ToolRunner(_snapshot(searcher=searcher, search_budget=budget), "X")
     out = json.loads(await live.call("web_search", {"query": "ETF flows"}))
-    assert [r["title"] for r in out] == ["Old"] and calls == [("ETF flows", "news", ["tavily", "tinyfish", "keenable"], DAY)]
-    assert live.calls[-1].n_dropped_after_close == 2
+    assert [r["title"] for r in out] == ["Old", "New", "Undated"]
+    assert out[2]["published_date"] == "date unknown" and calls == [("ETF flows", "news", ["tavily", "tinyfish", "keenable"], DAY)]
     assert live.calls[-1].cost_usd == 0.004 and live.calls[-1].provider == "keenable", "the real cost and source are stored"
     # No daily cap: a second search by the same person and one by someone else both run.
     assert not (await live.call("web_search", {"query": "again"})).startswith("refused")
@@ -113,8 +131,8 @@ async def test_live_search_filters_by_publication_and_replay_never_searches() ->
     assert json.loads(await replay.call("web_search", {"query": "ETF Flows"})) == out
     assert "unavailable on a replay" in await replay.call("web_search", {"query": "something new"}) or "budget" in await replay.call("web_search", {"query": "something new"})
     assert len(calls) == 3
-    kept, dropped = filter_search_results([{"published_date": "2026-10-02"}, {"published_date": "bad"}], DAY)
-    assert len(kept) == 1 and dropped == 1
+    kept = label_search_results([{"published_date": "2026-10-02"}, {"published_date": "bad"}])
+    assert [k["published_date"] for k in kept] == ["2026-10-02T00:00:00+00:00", "date unknown"]
 
 
 

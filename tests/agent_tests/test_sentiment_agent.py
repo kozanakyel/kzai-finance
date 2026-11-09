@@ -90,7 +90,7 @@ TECHNICAL | BTC consolidating $69,000–$71,500 range; key resistance at $70,800
     logger.info("  overall  : %+.4f", result.overall_score)
     logger.info("  explain  : %s", result.explanation[:200])
 
-    print(f"\n[SentimentLLMService direct]")
+    print("\n[SentimentLLMService direct]")
     print(
         f"  politics={result.politics_score:+.4f}  fed={result.fed_score:+.4f}  "
         f"trader={result.trader_score:+.4f}  btc={result.asset_score:+.4f}  "

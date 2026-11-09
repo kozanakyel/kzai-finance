@@ -15,11 +15,6 @@ from pydantic import BaseModel, Field
 from app.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel
-from app.market.newspaper.newspaper_digest_prompt import NEWSPAPER_DIGEST_SYSTEM_PROMPT
-from app.market.newspaper.newspaper_query_prompt import NEWSPAPER_QUERY_SYSTEM_PROMPT
-from app.market.newspaper.newspaper_search_prompt import (
-    NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
-)
 from app.market.sentiment.newspaper_sentiment_prompt import (
     NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
 )
@@ -80,51 +75,19 @@ class AISettings(BaseModel):
         )
     )
 
-    # Haiku 5.5 at low effort since 2026-10-18 (was gpt-5-mini): all six queries on
-    # 10 of 10 stored days, 1.7 s against 12 s. Higher effort measured no better.
-    NEWSPAPER_QUERY_CONFIG: LLMModelServiceConfig = Field(
+    # The newspaper's section writers (2026-11-09): one Haiku call per section over that
+    # section's whole search pages, no length limit. The system prompt lives in
+    # app/market/newspaper/writer.py. 16K is the non-streaming ceiling of the Anthropic SDK.
+    # The editors are PydanticAI agents on the same model (app/market/newspaper/editor.py).
+    NEWSPAPER_WRITER_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_anthropic(),
-            system_prompt=NEWSPAPER_QUERY_SYSTEM_PROMPT,
-            model=ClaudeModelEnums.HAIKU_5_5,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-            reasoning_effort="low",
-        )
-    )
-
-    # The one distillation call that turns the day's raw newspaper
-    # sources into the per-theme digest the simulation context carries.
-    # Haiku 5.5 at low effort since 2026-10-18 (was gpt-5-mini): 96.8% of its numbers
-    # are in the sources (production's stored digests: 97.6%), 8.5 s against 21 s.
-    # Sonnet was no more faithful at 17x the cost.
-    NEWSPAPER_DIGEST_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_anthropic(),
-            system_prompt=NEWSPAPER_DIGEST_SYSTEM_PROMPT,
-            model=ClaudeModelEnums.HAIKU_5_5,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-            reasoning_effort="low",
-        )
-    )
-
-    # The newspaper's web-search fallback (market_analysis, regulatory_political,
-    # technical_trading when the primary source is unusable). Claude's server-side web
-    # search since 2026-10-18 (was OpenAI web search on gpt-5-mini): on 9 stored queries
-    # Haiku 5.5 low cited 15 sources an answer against 6, in 18 s against 43 s, at
-    # $0.035 against $0.038 a query. Haiku takes only the basic tool version.
-    NEWSPAPER_WEB_SEARCH_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_anthropic(),
-            system_prompt=NEWSPAPER_RESEARCH_SYSTEM_PROMPT,
+            system_prompt="",
             model=ClaudeModelEnums.HAIKU_5_5,
             max_tokens=16_000,
             reasoning_effort="low",
         )
     )
-    NEWSPAPER_WEB_SEARCH_TOOL: str = "web_search_20250305"
-    NEWSPAPER_WEB_SEARCH_MAX_USES: int = 3
 
     # The crowd analyst writes the daily note over the
     # ledger's numbers. It explains and never votes, so it gets a real writing

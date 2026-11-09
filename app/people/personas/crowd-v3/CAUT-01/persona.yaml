@@ -12,9 +12,11 @@ wallet:
   initial_cash_usd: 71889.23
   initial_asset_fraction: 0.322
 reads:
+  front_page: full
   macro_economic: full
-  regulatory_political: headlines
-  geopolitical_global: headlines
+  regulatory_political: full
+  geopolitical_global: full
+  markets: headlines
 sees_whale_alert: true
 sees_retail_chatter: false
 reflexes:

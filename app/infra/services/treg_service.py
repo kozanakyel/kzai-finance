@@ -596,8 +596,10 @@ async def first_usable(
     start: date,
     end: date,
     min_items: int = 3,
+    dated_only: bool = True,
 ) -> LadderResult:
-    """Run ``rungs`` in order; stop at the first with ``min_items`` results dated ``start..end``.
+    """Run ``rungs`` in order; stop at the first with ``min_items`` results dated ``start..end``
+    (``dated_only=False``: ``min_items`` results whatever their dates).
 
     A rung is unusable when its call failed (any non-2xx, including a local or provider 429,
     a 402 out-of-balance, a 503 exhausted pool), raised, or returned too few dated results.
@@ -614,7 +616,7 @@ async def first_usable(
             attempts.append(LadderAttempt(rung=name, status_code=0, n_items=0, n_in_window=0, cost_usd=0.0,
                                           usable=False, reason=f"{type(exc).__name__}: {exc}"[:200]))
             continue
-        dated = len(found.in_window(start, end))
+        dated = len(found.in_window(start, end)) if dated_only else len(found.items)
         usable = found.ok and dated >= min_items
         if found.ok:
             reason = None if usable else f"{dated} dated in window, need {min_items}"

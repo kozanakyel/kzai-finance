@@ -12,10 +12,12 @@ wallet:
   initial_cash_usd: 1750000.0
   initial_asset_fraction: 0.687
 reads:
+  front_page: full
   macro_economic: full
   regulatory_political: full
+  geopolitical_global: full
+  markets: full
   market_analysis: full
-  geopolitical_global: headlines
 sees_whale_alert: false
 sees_retail_chatter: true
 reflexes:
@@ -43,7 +45,6 @@ tools:
     per_day: 1
     topic: finance
     provider: perplexity
-  read_section: 2
   price_history: 0
 social:
   follows: []

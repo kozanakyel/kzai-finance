@@ -11,21 +11,11 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.config.ai_settings import AI_SETTINGS
 from app.config.settings import settings
 from app.infra.db.store import DataStore
 from app.infra.llm.anthropic_service import AnthropicService
 from app.infra.llm.perplexity_service import PerplexityService
-from app.infra.llm.xai_service import XAIService
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
-from app.infra.services.tavily_service import TavilyService
-from app.market.newspaper.newspaper_agent import NewspaperAgent
-from app.market.newspaper.newspaper_query_service import NewspaperQueryService
-from app.market.newspaper.newspaper_response import (
-    NewspaperQueries,
-    NewspaperResult,
-    SourceResult,
-)
 from app.market.prices.price_agent import PriceAgent
 from app.market.sentiment.sentiment_agent import SentimentAgent
 
@@ -77,67 +67,6 @@ def btcusdt_test_values(integration_end_date: date) -> dict[str, object]:
             "remained the dominant drivers for BTCUSDT sentiment."
         ),
     }
-
-
-@pytest.fixture
-def btcusdt_mock_newspaper_result(
-    btcusdt_test_values: dict[str, object],
-) -> NewspaperResult:
-    report_date = date.fromisoformat(str(btcusdt_test_values["report_date"]))
-    queries = NewspaperQueries(
-        macro_economic="BTC macro setup and Fed liquidity backdrop",
-        regulatory_political="BTC regulation and ETF policy headlines",
-        market_analysis="BTCUSDT market structure and analyst commentary",
-        geopolitical_global="Bitcoin reaction to global geopolitical risk",
-        technical_trading="BTCUSDT technical levels and derivatives flow",
-        social_pulse="BTC social sentiment and trader positioning",
-    )
-    source_results = [
-        SourceResult(
-            source_name="tavily",
-            query_category="macro_economic",
-            query=queries.macro_economic,
-            content="Macro liquidity remained supportive with no major shock event.",
-        ),
-        SourceResult(
-            source_name="tavily_regulatory",
-            query_category="regulatory_political",
-            query=queries.regulatory_political,
-            content="Regulatory tone stayed neutral and ETF flow narrative remained constructive.",
-        ),
-        SourceResult(
-            source_name="openai_web",
-            query_category="market_analysis",
-            query=queries.market_analysis,
-            content="Analysts highlighted consolidation above support with steady spot demand.",
-        ),
-        SourceResult(
-            source_name="perplexity_sonar",
-            query_category="geopolitical_global",
-            query=queries.geopolitical_global,
-            content="Global risk headlines had limited direct spillover into BTC on this session.",
-        ),
-        SourceResult(
-            source_name="xai_web",
-            query_category="technical_trading",
-            query=queries.technical_trading,
-            content="Technical structure remained range-bound with resistance overhead.",
-        ),
-        SourceResult(
-            source_name="xai_x",
-            query_category="social_pulse",
-            query=queries.social_pulse,
-            content="Social chatter stayed constructive but not euphoric.",
-        ),
-    ]
-    return NewspaperResult(
-        symbol=str(btcusdt_test_values["symbol"]),
-        asset=str(btcusdt_test_values["asset"]),
-        report_date=report_date,
-        queries=queries,
-        source_results=source_results,
-        warnings=[],
-    )
 
 
 async def _safe_close(resource) -> None:
@@ -252,39 +181,6 @@ async def real_llm_agents(real_store: DataStore):
 
 
 @pytest_asyncio.fixture
-async def real_newspaper_agent():
-    _require_secret("ANTHROPIC_API_KEY", settings.anthropic_api_key)
-
-    query_openai_service = AnthropicService()  # name kept for the close list below
-    query_cfg = AI_SETTINGS.NEWSPAPER_QUERY_CONFIG
-    query_service = NewspaperQueryService(
-        config=query_cfg.model_copy(update={"service": query_openai_service})
-    )
-    tavily_service = TavilyService()
-    openai_service = None  # the agent builds one lazily; no route calls it since 2026-10-18
-    perplexity_service = PerplexityService()
-    xai_service = XAIService()
-
-    agent = NewspaperAgent(
-        query_service=query_service,
-        tavily_service=tavily_service,
-        openai_service=openai_service,
-        perplexity_service=perplexity_service,
-        xai_service=xai_service,
-    )
-    try:
-        yield agent
-    finally:
-        await _safe_close_service_clients(
-            query_openai_service,
-            tavily_service,
-            openai_service,
-            perplexity_service,
-            xai_service,
-        )
-
-
-@pytest_asyncio.fixture
 async def real_market_snapshot(
     real_price_agent: PriceAgent,
     real_llm_agents,
@@ -370,9 +266,7 @@ async def _close_ai_settings_clients():
     for config_attr in (
         "NEWS_SERVICE_CONFIG",
         "SENTIMENT_SERVICE_CONFIG",
-        "NEWSPAPER_QUERY_CONFIG",
-        "NEWSPAPER_DIGEST_CONFIG",
-        "NEWSPAPER_WEB_SEARCH_CONFIG",
+        "NEWSPAPER_WRITER_CONFIG",
     ):
         config = getattr(AI_SETTINGS, config_attr, None)
         if config:

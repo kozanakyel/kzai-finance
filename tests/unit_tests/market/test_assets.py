@@ -1,7 +1,6 @@
 """The asset registry, the coin search and the digest budget — free tier."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import httpx
@@ -12,11 +11,8 @@ from app.infra.prices.treg_tiingo_provider import TregTiingoCryptoProvider
 from app.infra.prices.treg_twelvedata_provider import TregTwelveDataProvider
 from app.infra.prices.yfinance_provider import YFinanceDataProvider
 from app.infra.services.coingecko_service import search_coin
-from app.market.newspaper.newspaper_digest_prompt import (
-    build_newspaper_digest_prompt,
-    split_sources,
-)
-from app.market.newspaper.newspaper_query_prompt import build_newspaper_query_prompt
+from app.market.newspaper.daily_newspaper_chain import coin_of
+from app.market.newspaper.writer import split_sources
 from app.shared.errors import UnknownAssetError
 
 
@@ -68,19 +64,17 @@ async def test_the_coin_search_takes_the_exact_ticker_only() -> None:
     assert await search_coin("ZZZ", transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"coins": []}))) is None
 
 
-def test_the_query_prompt_tells_the_model_the_coin_it_is_writing_about() -> None:
-    sent = json.loads(build_newspaper_query_prompt("STRK", "STRKUSDT", "2026-11-06"))
-    assert sent["name"] == "Starknet" and "StarkWare" in sent["keywords"]
-    unknown = json.loads(build_newspaper_query_prompt("ABC", "ABCUSDT", "2026-11-06"))
+def test_the_desk_editor_is_told_the_coin_it_is_writing_about() -> None:
+    sent = coin_of("STRKUSDT")
+    assert sent["name"] == "Starknet" and "StarkWare" in sent["keywords"] and sent["ticker"] == "STRK"
+    unknown = coin_of("ABCUSDT")
     assert unknown["name"] == "ABC" and unknown["keywords"] == ["ABC"]
 
 
-def test_every_source_goes_in_whole_and_a_long_day_is_split_never_cut() -> None:
-    sources = [{"category": c, "source_name": "s", "content": "x" * n}
-               for c, n in (("a", 100), ("b", 200), ("c", 5000))]
-    whole = json.loads(build_newspaper_digest_prompt("BTC", "2026-11-06", sources))
-    assert [len(s["content"]) for s in whole["sources"]] == [100, 200, 5000]
+def test_every_source_goes_in_whole_and_a_long_section_is_split_never_cut() -> None:
+    sources = [{"source": "s", "content": "x" * n} for n in (100, 200, 5000)]
+    assert [len(s["content"]) for s in split_sources(sources)[0]] == [100, 200, 5000]
     batches = split_sources(sources, per_call=1000)
     assert sum(len(p["content"]) for b in batches for p in b) == 5300, "every character is kept"
     assert all(sum(len(p["content"]) for p in b) <= 1000 for b in batches)
-    assert [p["source_name"] for b in batches for p in b][2:4] == ["s (part 1/5)", "s (part 2/5)"]
+    assert [p["source"] for b in batches for p in b][2:4] == ["s (part 1/5)", "s (part 2/5)"]

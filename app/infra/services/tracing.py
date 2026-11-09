@@ -4,7 +4,7 @@ The tree we want in LangSmith (one billable trace per symbol-day, not ~45 roots)
 
     daily_run BTCUSDT 2026-09-18          scripts/daily_run.py
     ├── prices                            PriceAgent
-    ├── newspaper → daily_newspaper       chain → newspaper_agent → tavily/perplexity/… → newspaper_digest (llm)
+    ├── newspaper → daily_newspaper       chain → editors (llm) → Treg searches → section writers (llm)
     ├── sentiment → sentiment_agent → sentiment_llm_service (llm)
     └── crowd → crowd_day                 chain
         ├── population
@@ -29,7 +29,7 @@ from langsmith.run_helpers import get_current_run_tree, trace, traceable  # noqa
 
 __all__ = ["traceable", "trace", "get_current_run_tree", "drop_store", "provider_of", "report_llm_usage"]
 
-_HIDDEN_ARGS = ("store", "newspaper_agent", "digest_service", "service")
+_HIDDEN_ARGS = ("store", "search", "writer", "editor_model", "service")
 
 
 def drop_store(inputs: dict[str, Any]) -> dict[str, Any]:

@@ -27,7 +27,7 @@ from app.market.models import DailyPrice
 from app.people.memory import memory_layers, recent_journal
 from app.people.models import FollowChange, Persona, PersonaDayRecord
 from app.people.stack import build_wake_user_prompt
-from app.people.tools import ToolRunner, ToolSnapshot, tool_schemas
+from app.people.tools import ToolRunner, ToolSnapshot, paper_sections, tool_schemas
 from app.people.wake_service import PersonaWakeService
 from app.shared.logger import get_logger
 from app.society.memory import talk_of_the_town
@@ -190,7 +190,8 @@ async def run_wake(
         system = stack.system_prompt(p, task="wake", weeks=weeks or None, months=months or None)
         async with sem:
             try:
-                service = wake_service_factory(p, stack, system, runner, tool_schemas(tools, has_feed=bool(feed)))
+                schemas = tool_schemas(tools, has_feed=bool(feed), sections=paper_sections(digest))
+                service = wake_service_factory(p, stack, system, runner, schemas)
                 words = await service.execute(build_wake_user_prompt(payload))
             except Exception as exc:  # noqa: BLE001 - a silent wake is still a wake
                 logger.warning({"message": "wake_words_failed", "persona": code, "error": str(exc)[:200]})
