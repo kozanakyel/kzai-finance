@@ -72,3 +72,6 @@ outputs/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+
+# Throwaway copies of crowd-v3 made by trial scripts (crowd-v3r, crowd-v3w, ...)
+app/people/personas/crowd-v3?/

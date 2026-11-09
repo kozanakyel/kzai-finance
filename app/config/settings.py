@@ -25,8 +25,8 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     # DeepSeek Flash answers when Claude cannot (rate limit, overload, outage).
     deepseek_api_key: str = ""
-    # Jev (TypeSafe System One) decides wake-ups: whether a person looks, their mood, what they do.
-    typesafe_api_key: str = Field(default="", validation_alias=AliasChoices("TYPESAVE_ME", "TYPESAFE_API_KEY"))
+    # Jev (TypeSafe's decision model) decides wake-ups, served by OpenRouter's System One API.
+    open_router_api_key: str = Field(default="", validation_alias=AliasChoices("OPEN_ROUTER_API_KEY", "OPENROUTER_API_KEY"))
 
     # Daily result email: the runner mails the
     # day's crowd result once per flow. Empty recipient = no mail. The sender must

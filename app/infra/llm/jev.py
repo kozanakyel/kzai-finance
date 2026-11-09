@@ -1,8 +1,11 @@
-"""Jev, TypeSafe's decision model, through PydanticAI: typed questions in, probabilities out.
+"""Jev, TypeSafe's decision model, through OpenRouter and PydanticAI: typed questions in, probabilities out.
 
-Each field of ``output_type`` is one question (a ``Literal`` is a pick-one); Jev answers each with
-a distribution, reported in ``ModelResponse.provider_details["probabilities"]``. The caller draws
-from those distributions itself, so a replayed day decides the same way.
+OpenRouter serves Jev's System One API (``https://openrouter.ai/api/v1/systemone``) with the
+same OpenRouter key; PydanticAI's ``SystemOneModel`` speaks it. Each field of ``output_type`` is
+one question (a ``Literal`` is a pick-one); Jev answers each with a distribution, reported in
+``ModelResponse.provider_details["probabilities"]``. The caller draws from those distributions
+itself, so a replayed day decides the same way. The version is pinned so a day replays on the
+model it ran on.
 """
 from __future__ import annotations
 
@@ -12,19 +15,22 @@ from typing import Any
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from pydantic_ai import Agent  # noqa: E402
-from pydantic_ai.models.typesafe import TypeSafeModel  # noqa: E402
-from pydantic_ai.providers.typesafe import TypeSafeProvider  # noqa: E402
+from pydantic_ai.models.system_one import SystemOneModel  # noqa: E402
+from pydantic_ai.providers.system_one import SystemOneProvider  # noqa: E402
 
 from app.config.settings import settings  # noqa: E402
 
-JEV_MODEL = "jev-latest"
+JEV_MODEL = "typesafe/jev-1.14"
+OPENROUTER_SYSTEM_ONE = "https://openrouter.ai/api/v1"
+JEV_INPUT_USD_PER_M = 0.042          # OpenRouter's listed input price; output tokens are free
 _MODEL: Any = None
 
 
 def jev_model() -> Any:
     global _MODEL
     if _MODEL is None:
-        _MODEL = TypeSafeModel(JEV_MODEL, provider=TypeSafeProvider(api_key=settings.typesafe_api_key or None))
+        _MODEL = SystemOneModel(JEV_MODEL, provider=SystemOneProvider(base_url=OPENROUTER_SYSTEM_ONE,
+                                                                      api_key=settings.open_router_api_key or None))
     return _MODEL
 
 
@@ -33,7 +39,8 @@ async def decide(output_type: type, instructions: str, state: str, model: Any = 
     agent = Agent(model or jev_model(), output_type=output_type, instructions=instructions)
     result = await agent.run(state)
     details = result.response.provider_details or {}
-    cost = float(getattr(result.usage, "cost", None) or 0.0)
+    usage = result.usage
+    cost = float(getattr(usage, "cost", None) or 0.0) or (int(usage.input_tokens or 0) * JEV_INPUT_USD_PER_M / 1_000_000)
     return result.output, dict(details.get("probabilities") or {}), cost
 
 
