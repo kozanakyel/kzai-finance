@@ -3,7 +3,7 @@
 // Every number is in figures/metrics.json, written by figures/make_figures.py from production rows,
 // or in the two measurement files beside it (the live paper preview and the SOL test day).
 
-#set document(title: "Written Lives", author: "Uğur Akyel")
+#set document(title: "A Society Layer for LLM Market Agents", author: "Uğur Akyel")
 #set page(
   paper: "a4",
   margin: (x: 1.7cm, top: 2.2cm, bottom: 2.4cm),
@@ -28,7 +28,7 @@
 // ---------------------------------------------------------------- title block
 #place(top + center, scope: "parent", float: true, clearance: 1.6em)[
   #text(size: 15.5pt, weight: "bold")[
-    Written Lives: Thirty-Six Live Days of an LLM Persona Crowd,\ and the Society That Replaced It
+    A Society Layer for LLM Market Agents:\ Life Histories, Memory and Changing Social Ties\ in an Agent-Based Simulation of a Crypto Crowd
   ]
   #v(0.9em)
   #text(size: 10pt)[Uğur Akyel]
@@ -40,10 +40,10 @@
     #set par(justify: true)
     #set text(size: 8.5pt)
     #align(left)[
-      *Abstract* — The second report found that a crowd of 36 LLM personas, each given a
+      *Abstract* — The second report found that a crowd of LLM personas, each given a
       checklist of numeric triggers, was a set of if-statements: a Python transcription of
       the prompts reproduced 611 of 611 decisions. Its successor, the persona crowd
-      `crowd-v2`, replaced the checklist with judgement, reflexes in code, tools, talk and
+      `crowd-v2` (38 people), replaced the checklist with judgement, reflexes in code, tools, talk and
       weekly beliefs, and ran live for 36 days (2026-10-04 → 11-08) while Bitcoin fell
       12.5%. The same rule table now reproduces 61.8% of its decisions, and when a cohort
       acted, its members acted identically on 11 of 163 cohort-days (6.7%), against 20 of 26
@@ -51,7 +51,7 @@
       people still read as cards: type labels and thresholds in every prompt, beliefs that
       became rules, a follow graph that never changed, one moment a day, and a newspaper that
       copied a Bitcoin query example for months and missed a story that moved the whole
-      market. This report describes the society built to replace it, `crowd-v3`: 38 written
+      market. This report describes the society layer built to replace it, `crowd-v3`: 38 written
       lives of 2,255–3,336 words with no type label, a relations ledger, layered personal and
       shared memory, two wake-ups a day decided by a choice model and voiced by a language
       model only when words are needed, and a newspaper split into a global edition and a
