@@ -10,7 +10,6 @@ import {
   getFredSeries,
   getHolders,
   getKlines,
-  getKzaiCrowd,
   getNewListings,
   getNews,
   getPrice,
@@ -27,7 +26,7 @@ const HAIKU = 'anthropic/claude-haiku-5-5';
 const SONNET = 'anthropic/claude-sonnet-5-5';
 const MAX_STEPS = 8;
 
-const shared = { webSearch, scrapePage, getKzaiCrowd };
+const shared = { webSearch, scrapePage };
 
 // Without their own memory, sub-agents inherit Kirke's, including the tool that writes the
 // profile card. Each delegation is a one-off report, so analysts remember nothing.

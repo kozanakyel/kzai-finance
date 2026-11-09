@@ -8,7 +8,7 @@ How to work:
 - CPIAUCSL and M2SL are index levels, not growth rates. Request at least 13 observations when you need a yearly change, and say that the change comes from those values.
 - Note each series' date. Economic data can be weeks old, and a stale reading must not be presented as today's.
 - Links between macro and crypto are loose and change over time. Offer them as tendencies, not rules.
-- Use web_search, scrape_page or get_kzai_crowd only when the request needs them. KZAI is a simulated crowd signal, not market data.
+- Use web_search or scrape_page only when the request needs them.
 
 Rules:
 - Every figure must come from a tool result in this run. Never use remembered numbers or fill a gap with an estimate.

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { kzai, kzaiPath, kzaiSkill } from '../src/advise/kzai';
 import { renderChart } from '../src/advise/render-chart';
 import * as tools from '../src/analyze/tools/index';
 import { parseRss } from '../src/analyze/tools/sentiment';
@@ -195,11 +196,6 @@ describe('common tools', () => {
     expect((await run(tools.scrapePage, { url: 'https://example.com' })).data).toMatchObject({ provider: 'Treg', text: 'hello' });
   });
 
-  it('get_kzai_crowd merges verdict and record', async () => {
-    mockFetch({ 'crowd/latest': { verdict_line: 'net buyers', run: { symbol: 'BTC' } }, 'crowd/record': { record: { n_days_scored: 3, cohorts: [{ archetype: 'whale', pnl_pct: 2 }] } } });
-    expect((await run(tools.getKzaiCrowd, {})).data).toMatchObject({ verdict: 'net buyers', daysScored: 3, cohorts: [{ archetype: 'whale', pnlPct: 2 }] });
-  });
-
   it('render_chart returns the spec it was given', async () => {
     const spec = { type: 'line', title: 'BTC', series: [{ name: 'price', points: [{ x: 'a', y: 1 }] }], dataSource: 'Binance' };
     expect(await run(renderChart, spec)).toMatchObject({ ok: true, data: spec });
@@ -223,5 +219,27 @@ describe('failures', () => {
   it('a network failure gives a readable result', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('connection refused'); }));
     expect(await run(tools.getDexPairs, { query: 'x', limit: 1 })).toMatchObject({ ok: false, error: 'connection refused' });
+  });
+});
+
+describe('kzai', () => {
+  it('builds every endpoint path, with the coin and an older crowd when asked', () => {
+    expect(kzaiPath('latest', 'btcusdt')).toBe('/crowd/latest/BTCUSDT');
+    expect(kzaiPath('story', 'BTCUSDT', '2026-11-08')).toBe('/crowd/story/BTCUSDT/2026-11-08');
+    expect(kzaiPath('newspaper', 'BTCUSDT', '2026-11-08')).toBe('/newspaper/BTCUSDT/2026-11-08');
+    expect(kzaiPath('record', 'BTCUSDT', undefined, 'crowd-v2')).toBe('/crowd/record/BTCUSDT?population=crowd-v2');
+    expect(() => kzaiPath('day', 'BTCUSDT')).toThrow('needs a day');
+  });
+
+  it('returns the API answer as it is, and a 404 as a readable failure', async () => {
+    mockFetch({ 'crowd/story/BTCUSDT/2026-11-08': { story: { move_pct: -0.1 } } });
+    expect(await run(kzai, { endpoint: 'story', symbol: 'BTCUSDT', day: '2026-11-08' })).toMatchObject({ ok: true, source: 'KZAI', data: { story: { move_pct: -0.1 } } });
+    const missing = await run(kzai, { endpoint: 'latest', symbol: 'ETHUSDT' });
+    expect(missing.ok).toBe(false);
+  });
+
+  it('the skill is the repo file without its front matter', () => {
+    expect(kzaiSkill.name).toBe('kzai');
+    expect(String((kzaiSkill as any).instructions ?? '')).toContain('BTCUSDT only');
   });
 });

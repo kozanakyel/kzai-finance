@@ -28,7 +28,6 @@ const cases: [string, { execute?: (input: any, context: any) => Promise<any> }, 
   ['web_search', tools.webSearch, { query: 'bitcoin etf flows', limit: 2 }],
   ['web_search news', tools.webSearch, { query: 'bitcoin', news: true, limit: 2 }],
   ['scrape_page', tools.scrapePage, { url: 'https://example.com' }],
-  ['get_kzai_crowd', tools.getKzaiCrowd, {}],
 ];
 
 const describe = (data: unknown): string => {

@@ -1,4 +1,4 @@
-export { getKzaiCrowd, scrapePage, webSearch } from './common';
+export { scrapePage, webSearch } from './common';
 export { getFredSeries, getYahooQuote } from './macro';
 export { calcIndicators, getDerivatives, getKlines, getPrice } from './market';
 export { checkTokenSecurity, getDexPairs, getHolders, getNewListings } from './newcoin';

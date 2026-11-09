@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { fetchPageMarkdown } from '../../shared/clients/brightdata';
-import { kzaiGet } from '../../shared/clients/kzai';
 import { tregCall } from '../../shared/clients/treg';
 import { dataTool } from '../../shared/tools/data-tool';
 
@@ -43,27 +42,5 @@ export const scrapePage = dataTool({
       if (!text) throw new Error('The page could not be read');
     }
     return { url, provider, truncated: text.length > MAX_PAGE_CHARS, text: text.slice(0, MAX_PAGE_CHARS) };
-  },
-});
-
-export const getKzaiCrowd = dataTool({
-  id: 'get_kzai_crowd',
-  description: "KZAI's simulated crowd: the latest verdict and flows, and how each group of personas has performed so far. It is one signal, not a fact about the market.",
-  source: 'KZAI',
-  inputSchema: z.object({}),
-  run: async (_input, signal) => {
-    const [latest, record] = await Promise.all([kzaiGet<any>('/crowd/latest/BTCUSDT', signal), kzaiGet<any>('/crowd/record/BTCUSDT', signal)]);
-    return {
-      symbol: latest.run?.symbol ?? null,
-      simulationDate: latest.run?.simulation_date ?? null,
-      verdict: latest.verdict_line ?? null,
-      close: latest.run?.close ?? null,
-      buyUsd: latest.run?.buy_usd ?? null,
-      sellUsd: latest.run?.sell_usd ?? null,
-      netFlowUsd: latest.run?.net_flow_usd ?? null,
-      personas: latest.run?.n_personas ?? null,
-      daysScored: record.record?.n_days_scored ?? null,
-      cohorts: (record.record?.cohorts ?? []).map((cohort: any) => ({ archetype: cohort.archetype, pnlPct: cohort.pnl_pct })),
-    };
   },
 });
