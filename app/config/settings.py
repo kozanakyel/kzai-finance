@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     # Jev (TypeSafe's decision model) decides wake-ups, served by OpenRouter's System One API.
     open_router_api_key: str = Field(default="", validation_alias=AliasChoices("OPEN_ROUTER_API_KEY", "OPENROUTER_API_KEY"))
+    # Langfuse tracing (since 2026-11-09, replaced LangSmith). No keys = no tracing.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = Field(default="https://cloud.langfuse.com",
+                                   validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST"))
+    langfuse_tracing_enabled: bool = True
 
     # Daily result email: the runner mails the
     # day's crowd result once per flow. Empty recipient = no mail. The sender must

@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import date
 from functools import partial
 
-from langsmith import traceable
-
 from app.config.ai_settings import AI_SETTINGS
+from app.infra.services.tracing import traceable
 from app.market.models import DailySentiment, NewsItem
 from app.market.ports import IMarketStore
 from app.market.sentiment.newspaper_sentiment_prompt import (

@@ -62,7 +62,13 @@ os.chdir(REPO_ROOT)
 from app.config.settings import settings  # noqa: E402
 from app.crowd.config import DEFAULT_POPULATION_ID  # noqa: E402
 from app.infra.db.store import DataStore  # noqa: E402
-from app.infra.services.tracing import drop_store, get_current_run_tree, traceable  # noqa: E402
+from app.infra.services.tracing import (  # noqa: E402
+    drop_store,
+    flush,
+    get_current_run_tree,
+    trace_attributes,
+    traceable,
+)
 from app.market.assets import get_asset  # noqa: E402
 from app.shared.logger import get_logger  # noqa: E402
 
@@ -316,9 +322,9 @@ async def run_symbol_one(
     skip_if_exists: bool,
     paper_enabled: bool,
 ) -> dict[str, str]:
-    """All four steps for one symbol-day under a single LangSmith root.
+    """All four steps for one symbol-day under a single trace.
 
-    The root is what LangSmith bills as one trace; prices / newspaper /
+    The root is one Langfuse trace (in the day's session, with the two wake-ups); prices / newspaper /
     sentiment / crowd hang under it, and the crowd step carries the 36 persona
     calls and the analyst note. Returns the per-step status map.
     """
@@ -442,9 +448,11 @@ async def main_async(argv: list[str] | None = None) -> int:
         # and an unknown symbol or anything else unexpected is this symbol's failure only.
         try:
             get_asset(symbol)
-            per_step = await run_symbol_one(
-                symbol, args.date, store, args.population, args.seed, args.skip_if_exists, paper_enabled
-            )
+            with trace_attributes(session_id=f"{symbol} {args.date.isoformat()}",
+                                  tags=["daily_run", symbol, _trigger()]):
+                per_step = await run_symbol_one(
+                    symbol, args.date, store, args.population, args.seed, args.skip_if_exists, paper_enabled
+                )
         except Exception as exc:  # noqa: BLE001
             logger.error("FAILED %s %s: %r", symbol, args.date, exc)
             per_step = {"symbol": "failed"}
@@ -468,4 +476,8 @@ async def main_async(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(main_async()))
+    try:
+        code = asyncio.run(main_async())
+    finally:
+        flush()
+    raise SystemExit(code)

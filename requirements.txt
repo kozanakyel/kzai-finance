@@ -29,5 +29,5 @@ pytest-asyncio>=0.23.0
 
 # Services
 tavily-python
-langsmith
+langfuse>=5.2.0
 pyyaml

@@ -1,0 +1,166 @@
+{
+ "note": "Live preview of the new paper for 2026-11-08 built on 2026-11-09 in memory (never stored). Second run, after the date rule and direct Perplexity.",
+ "global": {
+  "searches_used": 7,
+  "search_limit": 10,
+  "costs": {
+   "editor_usd": 0.008229,
+   "editor_model": "anthropic:claude-haiku-5-5",
+   "writers_usd": 0.039893
+  },
+  "search_log": [
+   {
+    "section": "front_page",
+    "provider": "tavily",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "front_page",
+    "provider": "perplexity",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "regulatory_political",
+    "provider": "keenable",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "geopolitical_global",
+    "provider": "exa",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "markets",
+    "provider": "tavily",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "macro_economic",
+    "provider": "tavily",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "markets",
+    "provider": "tinyfish",
+    "ok": true,
+    "n": 7
+   }
+  ],
+  "section_chars": {
+   "front_page": 5463,
+   "macro_economic": 10869,
+   "regulatory_political": 2975,
+   "geopolitical_global": 7463,
+   "markets": 6934
+  },
+  "page_chars": 686007,
+  "queries": {
+   "discovery_world": {
+    "query": "most important world news today: economy, markets, politics, technology, conflicts",
+    "short": "top world news today"
+   },
+   "discovery_headlines": {
+    "query": "top business and financial markets headlines today: stocks, big tech, AI, central banks, commodities, crypto",
+    "short": "markets headlines today"
+   },
+   "macro_economic": {
+    "query": "US Federal Reserve inflation rate hike outlook CPI bond yields Bank of England hike to 4% December",
+    "short": "Fed December rate hike"
+   },
+   "regulatory_political": {
+    "query": "Democratic Congress midterm elections crypto regulation AI regulation Stephen Miller White House chief of staff",
+    "short": "Democrats Congress crypto regulation"
+   },
+   "geopolitical_global": {
+    "query": "Iran US conflict Strait of Hormuz tankers Trump strikes talks Qatar mediation Abu Dhabi Ukraine Russia talks",
+    "short": "Iran Hormuz Trump talks"
+   },
+   "markets_equities": {
+    "query": "Nvidia CEO Jensen Huang foreign intelligence probe shares fall AI stocks Nasdaq 100 selloff",
+    "short": "Nvidia Huang probe shares"
+   },
+   "markets_broad": {
+    "query": "Brent crude oil Iran talks gold price Goldman forecast bitcoin ether crypto slide two-month low dollar yen",
+    "short": "Brent oil bitcoin dollar"
+   }
+  }
+ },
+ "desk_BTCUSDT": {
+  "searches_used": 5,
+  "search_limit": 8,
+  "costs": {
+   "editor_usd": 0.00077,
+   "editor_model": "anthropic:claude-haiku-5-5",
+   "writers_usd": 0.021814
+  },
+  "search_log": [
+   {
+    "section": "social_pulse",
+    "provider": "perplexity",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "technical_trading",
+    "provider": "keenable",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "market_analysis",
+    "provider": "exa",
+    "ok": true,
+    "n": 10
+   },
+   {
+    "section": "social_pulse",
+    "provider": "x_tikhub",
+    "ok": true,
+    "n": 20
+   },
+   {
+    "section": "coin_news",
+    "provider": "tavily",
+    "ok": true,
+    "n": 10
+   }
+  ],
+  "section_chars": {
+   "coin_news": 6671,
+   "market_analysis": 8831,
+   "technical_trading": 4073,
+   "social_pulse": 4912
+  },
+  "page_chars": 322782,
+  "queries": {
+   "coin_news": {
+    "query": "Bitcoin BTC news Democratic Congress crypto regulation midterms falls to $73,708",
+    "short": "Bitcoin news regulation"
+   },
+   "market_analysis": {
+    "query": "Bitcoin BTC spot bitcoin ETF flows exchange inflows whales Fed December hike odds",
+    "short": "bitcoin ETF flows"
+   },
+   "technical_trading": {
+    "query": "Bitcoin BTC price support resistance $73,708 liquidations futures options",
+    "short": "bitcoin price support resistance"
+   },
+   "social_web": {
+    "query": "Bitcoin BTC traders reddit X sentiment ether lowest two months Democratic Congress",
+    "short": "bitcoin trader sentiment"
+   }
+  }
+ },
+ "nvidia_mentions": 10,
+ "front_page_first_lines": [
+  "Oil falls as Trump says new Iran attacks are \"highly unlikely\" while talks continue. Brent was $97.01 a barrel in one report and $96.38 in another, after attacks on Saudi Arabia and tanker incidents in the Strait of Hormuz. [Morningstar/Dow Jones, Nov 9; Yahoo Finance/Reuters, Nov 9]",
+  "Iran sends a nuclear-related proposal to Washington through Qatari mediators, opening a possible route to ending the eight-month conflict, though no settlement has been reached. [Perplexity, citing Reuters, Nov 5 report]",
+  "Paraguay's digital bank ueno collapses, freezing the savings of nearly 3 million customers and triggering the country's deepest political crisis in more than a decade. President Santiago Peña was impeached after attempting to resign, arrested, and charged with breach of trust; he has denied wrongdoing. Central bank chief Carlos Carvallo was also charged. [Global Banking & Finance/Reuters, Nov 8; Perplexity, Nov 8]"
+ ]
+}

@@ -17,10 +17,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from langsmith import traceable
 from tavily import AsyncTavilyClient
 
 from app.config.settings import settings
+from app.infra.services.tracing import traceable
 from app.shared.logger import get_logger
 
 # ---------------------------------------------------------------------------

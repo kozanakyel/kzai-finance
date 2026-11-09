@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.finance.models import WalletState
 from app.infra.llm.jev import decide
+from app.infra.services.tracing import traceable
 from app.people.life import LifeFacts
 from app.shared.logger import get_logger
 from app.society.wakes import draw, seed_key
@@ -94,6 +95,8 @@ def paper_state(
     return "\n".join(lines)
 
 
+@traceable(run_type="chain", name="paper_draws", process_inputs=lambda i: {"day": str(i.get("day")), "people": len(i.get("states") or {})},
+           process_outputs=lambda out: {code: d.opened for code, d in out.items()})
 async def draw_papers(namespace: str, day: date, states: dict[str, str]) -> dict[str, PaperDraw]:
     """Ask Jev for everyone at once and draw. ``states`` is code -> ``paper_state`` text."""
 

@@ -160,6 +160,9 @@ async def _heal(symbol: str, row: DailyNewspaper, store: IMarketStore, writer: S
     return healed
 
 
+@traceable(run_type="chain", name="global_edition", process_inputs=lambda i: {"day": str(i.get("day")), "create": i.get("create")},
+           process_outputs=lambda out: {"stored": out[0] is not None, "searches": out[1],
+                                        "sections": [k for k, v in (out[0].digest if out[0] else {}).items() if v]})
 async def _global_edition(day: _date, store: IMarketStore, create: bool, search: NewspaperSearch,
                           writer: SectionWriter, editor_model: Any) -> tuple[DailyNewspaper | None, int]:
     """The day's global edition and the searches it took (stored: from its payload)."""
@@ -198,6 +201,9 @@ async def _global_edition(day: _date, store: IMarketStore, create: bool, search:
     return paper, budget.used
 
 
+@traceable(run_type="chain", name="coin_desk", process_inputs=lambda i: {"symbol": i.get("symbol"), "day": str(i.get("day")),
+                                                                     "create": i.get("create"), "global_searches": i.get("global_used")},
+           process_outputs=lambda out: {"stored": out is not None, "sections": [k for k, v in (out.digest if out else {}).items() if v]})
 async def _desk(symbol: str, day: _date, store: IMarketStore, create: bool, global_paper: DailyNewspaper | None,
                 global_used: int,
                 search: NewspaperSearch, writer: SectionWriter, editor_model: Any) -> DailyNewspaper | None:

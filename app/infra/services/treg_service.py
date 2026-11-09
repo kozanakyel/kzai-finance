@@ -639,7 +639,7 @@ def _error_text(data: Any) -> str:
 
 
 def _report_cost(result: TregCall) -> None:
-    """Attach Treg's charge and serving provider to the current LangSmith span."""
+    """Attach Treg's charge and serving provider to the current Langfuse observation."""
     run = get_current_run_tree()
     if run is None:
         return

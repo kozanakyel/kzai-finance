@@ -21,6 +21,7 @@ from pydantic_ai import Agent, PromptedOutput
 from app.config.pricing import usage_cost
 from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.persona_agent import persona_model
+from app.infra.services.tracing import report_generation, traceable
 from app.market.newspaper.newspaper_response import SourceResult
 
 EDITOR_MODEL_KEY = f"anthropic:{ClaudeModelEnums.HAIKU_5_5.value}"
@@ -103,6 +104,8 @@ class EditorAnswer:
     answered_model: str
 
 
+@traceable(run_type="llm", name="newspaper_editor", process_inputs=lambda i: {"user_prompt": i.get("user_prompt")},
+           process_outputs=lambda a: a.queries)
 async def _ask(output_type: type[BaseModel], system_prompt: str, user_prompt: str, model: Any = None) -> EditorAnswer:
     agent = Agent(model or persona_model(EDITOR_MODEL_KEY), output_type=PromptedOutput(output_type),
                   system_prompt=system_prompt,
@@ -114,6 +117,9 @@ async def _ask(output_type: type[BaseModel], system_prompt: str, user_prompt: st
     key = f"{'deepseek' if 'deepseek' in provider else provider}:{answered}" if answered else EDITOR_MODEL_KEY
     cost = usage_cost(key, {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
                             "cache_read_tokens": usage.cache_read_tokens, "cache_write_tokens": usage.cache_write_tokens})
+    report_generation(key.split(":", 1)[1], {"input": int(usage.input_tokens or 0), "output": int(usage.output_tokens or 0),
+                                              "cache_read": int(usage.cache_read_tokens or 0),
+                                              "cache_write": int(usage.cache_write_tokens or 0)}, cost)
     return EditorAnswer(as_queries(result.output), cost, key)
 
 

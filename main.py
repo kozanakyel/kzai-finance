@@ -883,7 +883,6 @@ async def handle_assets_register_command(args: argparse.Namespace) -> int:
 
 
 async def main_async(argv: Sequence[str] | None = None):
-    import os
     import sys as _sys
 
     # Windows consoles default to cp1252; stored journals and notes carry real
@@ -896,10 +895,10 @@ async def main_async(argv: Sequence[str] | None = None):
     from dotenv import load_dotenv
     load_dotenv(override=True)
 
-    print("Project:", os.getenv("LANGSMITH_PROJECT"))
-    print("Tracing:", os.getenv("LANGSMITH_TRACING"))
-    print("Endpoint:", os.getenv("LANGSMITH_ENDPOINT"))
-    print("API key exists:", bool(os.getenv("LANGSMITH_API_KEY")))
+    from app.config.settings import settings as _settings
+    print("Langfuse:", _settings.langfuse_base_url,
+          "keys set:", bool(_settings.langfuse_public_key and _settings.langfuse_secret_key),
+          "enabled:", _settings.langfuse_tracing_enabled)
 
     args = parse_args(argv)
     if args.command == "newspaper":
@@ -928,4 +927,9 @@ async def main_async(argv: Sequence[str] | None = None):
 
 
 if __name__ == "__main__":
-    asyncio.run(main_async())
+    from app.infra.services.tracing import flush
+
+    try:
+        asyncio.run(main_async())
+    finally:
+        flush()
