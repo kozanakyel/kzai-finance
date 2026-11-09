@@ -20,8 +20,9 @@ export const TRACK_RECORD = {
  */
 export const POPULATIONS = [
   { id: 'crowd-v1', label: 'the checklist crowd', note: 'rule table, one order each, no talk', live: false },
+  { id: 'crowd-v2', label: 'the persona agents', note: 'reflexes, attention, two rounds, tools, talk', live: false },
   // The one the API serves by default; a new voyage moves this flag to itself.
-  { id: 'crowd-v2', label: 'the persona agents', note: 'reflexes, attention, two rounds, tools, talk', live: true },
+  { id: 'crowd-v3', label: 'the written lives', note: 'a written life each, wake-ups, follows, memory', live: true },
 ] as const
 
 /**

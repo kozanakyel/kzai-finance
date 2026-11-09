@@ -40,7 +40,7 @@ const ALLOWED: RegExp[] = [
 
 // The crowds a page can pin (the server picks the newest with runs when none
 // is asked for). No other query reaches the API or the cache key.
-const POPULATIONS = new Set(['crowd-v1', 'crowd-v2'])
+const POPULATIONS = new Set(['crowd-v1', 'crowd-v2', 'crowd-v3'])
 
 // A day before the project began or after tomorrow cannot exist.
 const FIRST_DAY_MS = Date.UTC(2026, 0, 1)

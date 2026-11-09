@@ -3,11 +3,12 @@
  * OpenAPI schema (https://api.kzai.org/docs). Nullable there is nullable
  * here; the formatters render null as `n/a`.
  *
- * Two populations share these shapes. `crowd-v1` is the
+ * Three populations share these shapes. `crowd-v1` is the
  * checklist crowd: its rows carry the plan 019 keys as null or empty, and
  * the pages render that as "no judgement", never as zero. `crowd-v2` (plan
  * 019) is the persona-agent crowd: reflexes, attention, two rounds, tools,
- * messages, beliefs.
+ * messages, beliefs. `crowd-v3` (since 2026-11-09) is the same shape with
+ * written lives, two wake-ups a day, follows and memory.
  */
 
 export type Verdict = 'bullish' | 'bearish' | 'neutral'
@@ -464,15 +465,38 @@ export type Newspaper = {
   warnings: string[]
 }
 
-/** The six newspaper themes, in the order the paper prints them. */
-export const NEWSPAPER_SECTIONS: { id: string; label: string }[] = [
-  { id: 'macro_economic', label: 'Macro' },
-  { id: 'regulatory_political', label: 'Regulatory & political' },
-  { id: 'market_analysis', label: 'Market analysis' },
-  { id: 'geopolitical_global', label: 'Geopolitical' },
-  { id: 'technical_trading', label: 'Technical' },
-  { id: 'social_pulse', label: 'Social pulse' },
+/** Which part of the paper a section belongs to. Since 2026-11-09 a day's paper is a
+ *  global edition made once a day for every coin, plus the coin's own desk. Papers
+ *  stored before that have only the six old sections; they keep their old order. */
+export type PaperEdition = 'global' | 'desk'
+
+/** Every section a paper can carry, in the order the paper prints them. */
+export const NEWSPAPER_SECTIONS: { id: string; label: string; edition: PaperEdition }[] = [
+  { id: 'front_page', label: 'Front page', edition: 'global' },
+  { id: 'macro_economic', label: 'Macro', edition: 'global' },
+  { id: 'regulatory_political', label: 'Politics & regulation', edition: 'global' },
+  { id: 'geopolitical_global', label: 'Geopolitics', edition: 'global' },
+  { id: 'markets', label: 'Markets', edition: 'global' },
+  { id: 'coin_news', label: 'Coin news', edition: 'desk' },
+  { id: 'market_analysis', label: 'Flows & on-chain', edition: 'desk' },
+  { id: 'technical_trading', label: 'Technical', edition: 'desk' },
+  { id: 'social_pulse', label: 'Social pulse', edition: 'desk' },
 ]
+
+export const PAPER_EDITION_LABEL: Record<PaperEdition, string> = {
+  global: 'Global edition · every coin',
+  desk: 'The coin desk',
+}
+
+/** The sections a stored paper actually has, in print order; a key the site does not
+ *  know yet is shown last under its own id rather than hidden. */
+export function paperSections(digest: Record<string, string | null>) {
+  const known = NEWSPAPER_SECTIONS.filter((s) => s.id in digest)
+  const extra = Object.keys(digest)
+    .filter((k) => !NEWSPAPER_SECTIONS.some((s) => s.id === k))
+    .map((k) => ({ id: k, label: k.replace(/_/g, ' '), edition: 'desk' as PaperEdition }))
+  return [...known, ...extra]
+}
 
 export const SECTION_LABEL: Record<string, string> = Object.fromEntries(
   NEWSPAPER_SECTIONS.map((s) => [s.id, s.label]),

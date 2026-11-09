@@ -17,7 +17,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, NEWSPAPER_SECTIONS, ORDER_SOURCE_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL } from '../lib/api'
+import { MESSAGE_ROUND_LABEL, ORDER_SOURCE_LABEL, PAPER_EDITION_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
 import {
   coins,
   num,
@@ -193,22 +193,30 @@ function WhatTheyRead({ date, day }: { date: string; day: CrowdDay }) {
           <div className="space-y-3">
             <p className="num text-[11px] uppercase tracking-wider text-ink-faint">
               {p.sources_ok} of {p.sources_total} sources answered · {p.sections_present.length} of{' '}
-              {NEWSPAPER_SECTIONS.length} sections present
+              {paperSections(p.digest).length} sections present
             </p>
-            {NEWSPAPER_SECTIONS.map((s) => {
+            {paperSections(p.digest).map((s, i, all) => {
               const text = p.digest[s.id]
+              const split = 'front_page' in p.digest && (i === 0 || all[i - 1].edition !== s.edition)
               return (
-                <details key={s.id} className="panel group">
+                <div key={s.id}>
+                {split && (
+                  <p className="num pt-2 text-[10px] uppercase tracking-[0.18em] text-ink-faint">
+                    {s.edition === 'desk' ? `${PAPER_EDITION_LABEL.desk} · ${SYMBOL.replace('USDT', '')}` : PAPER_EDITION_LABEL.global}
+                  </p>
+                )}
+                <details className="panel group">
                   <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm font-medium text-ink">
                     {s.label}
                     <span className="num text-[10px] uppercase tracking-wider text-ink-faint">
                       {text ? 'open' : 'empty'}
                     </span>
                   </summary>
-                  <p className="border-t border-line/60 px-5 py-4 text-sm leading-relaxed text-ink-dim">
+                  <p className="whitespace-pre-line border-t border-line/60 px-5 py-4 text-sm leading-relaxed text-ink-dim">
                     {text ?? 'This section was empty on the stored paper — the people who read it saw a labeled empty page.'}
                   </p>
                 </details>
+                </div>
               )
             })}
             {p.warnings.length > 0 && (
@@ -808,7 +816,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What they read</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          The six-section paper written on {date}. Each person read only their own sections at their own depth.
+          The paper written on {date}. Since 9 November it is a global edition shared by every coin plus the coin’s own desk; older days keep their six sections. Each person read only their own sections at their own depth.
         </p>
         <div className="mt-5">
           <WhatTheyRead date={date} day={day} />
