@@ -10,7 +10,7 @@ const pill =
 
 function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
   const base = 'border-b-2 py-1.5 text-[15px] font-medium transition-colors'
-  // Hash links (Arenas) point into the home page and are never "current".
+  // Hash links point into another page and are never "current".
   if (to.includes('#')) {
     return (
       <Link to={to} onClick={onClick} className={`${base} border-transparent text-ink hover:text-terracotta`}>
