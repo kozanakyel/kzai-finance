@@ -477,6 +477,11 @@ export type Newspaper = {
  *  stored before that have only the six old sections; they keep their old order. */
 export type PaperEdition = 'global' | 'desk'
 
+/** The first day of the paper as a global edition with a front page. Days
+ *  before it had short wire briefings instead; /newspaper keeps them, in
+ *  their own format, and numbers The Morning Paper from this day. */
+export const MORNING_PAPER_SINCE = '2026-11-09'
+
 /** Every section a paper can carry, in the order the paper prints them. */
 export const NEWSPAPER_SECTIONS: { id: string; label: string; edition: PaperEdition }[] = [
   { id: 'front_page', label: 'Front page', edition: 'global' },

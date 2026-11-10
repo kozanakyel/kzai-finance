@@ -17,7 +17,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
+import { MESSAGE_ROUND_LABEL, MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
 import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
 import {
   coins,
@@ -233,9 +233,13 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
   return (
     <div className="panel flex flex-col gap-5 self-start p-6 sm:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-double border-ink pb-3">
-        <p className="font-display text-3xl font-bold leading-none sm:text-4xl">
-          <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
-        </p>
+        {date < MORNING_PAPER_SINCE ? (
+          <p className="num text-2xl font-semibold uppercase leading-none tracking-[0.04em] sm:text-3xl">Wire briefings</p>
+        ) : (
+          <p className="font-display text-3xl font-bold leading-none sm:text-4xl">
+            <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
+          </p>
+        )}
         <p className="num text-[11px] uppercase tracking-wider text-ink-faint">
           {date} · {paper.sources_ok} of {paper.sources_total} sources · {paper.sections_present.length} sections
         </p>
@@ -264,7 +268,7 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
         to={href('/newspaper', { date })}
         className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper hover:bg-terracotta"
       >
-        Read the paper they read
+        {date < MORNING_PAPER_SINCE ? 'Read the briefing they read' : 'Read the paper they read'}
         <ChevronRight size={16} />
       </Link>
     </div>

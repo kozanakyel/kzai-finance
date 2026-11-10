@@ -9,7 +9,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Newspaper as Paper, People, Person, SectionHeadline } from '../lib/api'
-import { SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
+import { MORNING_PAPER_SINCE, SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
 import { numSigned, pctSigned, usd } from '../lib/format'
 import {
   type Citation,
@@ -42,6 +42,9 @@ const longDate = (d: string) => LONG_DATE.format(new Date(`${d}T00:00:00Z`))
 const shortDate = (d: string) => SHORT_DATE.format(new Date(`${d}T00:00:00Z`))
 
 const sectionLabel = (id: string) => SECTION_LABEL[id] ?? id.replace(/_/g, ' ')
+
+/** A day before the Morning Paper: the crowd read wire briefings. */
+const isWire = (d: string) => d < MORNING_PAPER_SINCE
 
 /** `**bold**` in the stored text prints bold; nothing else is touched. */
 function Inline({ text }: { text: string }) {
@@ -86,6 +89,9 @@ export function Newspaper() {
   const at = selected ? dates.indexOf(selected) : -1
   const prev = at > 0 ? dates[at - 1] : null
   const next = at >= 0 && at < dates.length - 1 ? dates[at + 1] : null
+  const editions = useMemo(() => dates.filter((d) => !isWire(d)), [dates])
+  const wire = selected ? isWire(selected) : false
+  const no = selected && !wire ? editions.indexOf(selected) + 1 : 0
 
   return (
     <Container className="pb-20">
@@ -112,12 +118,17 @@ export function Newspaper() {
           {day.status === 'ok' ? <Readers day={day.data} /> : <Loading lines={2} className="mt-2" />}
         </div>
         <div className="order-1 flex-[3_1_100%] text-center lg:order-2 lg:flex-[3_1_480px]">
-          <h1 className="text-[clamp(46px,7.4vw,98px)] font-[800] leading-[0.95] tracking-[-0.02em] [font-variation-settings:'opsz'_144]">
-            <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
-          </h1>
+          {wire ? (
+            <h1 className="num text-[clamp(30px,4.4vw,54px)] font-semibold uppercase leading-none tracking-[0.04em]">Wire briefings</h1>
+          ) : (
+            <h1 className="text-[clamp(46px,7.4vw,98px)] font-[800] leading-[0.95] tracking-[-0.02em] [font-variation-settings:'opsz'_144]">
+              <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
+            </h1>
+          )}
           <p className="num mt-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-dim">
             {selected ? longDate(selected) : 'Loading the newest edition'}
-            {at >= 0 && ` · No. ${at + 1}`}
+            {no > 0 && ` · No. ${no}`}
+            {wire && ' · before the paper'}
             {paper.status === 'ok' && ` · ${paper.data.sources_ok} of ${paper.data.sources_total} sources`}
           </p>
         </div>
@@ -137,7 +148,7 @@ export function Newspaper() {
             <ChevronRight size={16} />
           </EditionLink>
           <a href="#back-issues" className="num text-[11px] uppercase tracking-wider text-ink-dim hover:text-terracotta">
-            {dates.length > 0 ? `${dates.length} editions` : 'back issues'}
+            {editions.length > 0 ? `${editions.length} ${editions.length === 1 ? 'edition' : 'editions'} · back issues` : 'back issues'}
           </a>
         </div>
         {record.status === 'ok' && <PopulationBadge requested={requested} resetTo="/newspaper" />}
@@ -148,7 +159,13 @@ export function Newspaper() {
         <ApiBoundary state={paper} what={`the paper for ${selected}`} lines={10}>
           {(p) => (
             <ApiBoundary state={day} what={`the run for ${selected}`} lines={6}>
-              {(d) => <Edition paper={p} day={d} people={people.status === 'ok' ? people.data : null} />}
+              {(d) =>
+                wire ? (
+                  <WireDay paper={p} day={d} people={people.status === 'ok' ? people.data : null} />
+                ) : (
+                  <Edition paper={p} day={d} people={people.status === 'ok' ? people.data : null} />
+                )
+              }
             </ApiBoundary>
           )}
         </ApiBoundary>
@@ -577,29 +594,94 @@ function SaidVsDid({ day }: { day: CrowdDay }) {
   )
 }
 
+/* ---------- a day before the paper ---------- */
+
+function WireDay({ paper, day, people }: { paper: Paper; day: CrowdDay; people: People | null }) {
+  const cites = useMemo(() => citationsBySection(day), [day])
+  const roster = people && people.population === day.run.population_id ? people.people : null
+  const order = paperSections(paper.digest).map((s) => s.id)
+  const items = order
+    .filter((id) => paper.digest[id])
+    .map((id) => ({ id, text: paper.digest[id] as string, cites: cites.get(id) ?? [], quoters: quoters(cites.get(id)) }))
+    .sort((a, b) => b.quoters.length - a.quoters.length || order.indexOf(a.id) - order.indexOf(b.id))
+  const empty = order.filter((id) => !paper.digest[id])
+  return (
+    <>
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        Before {shortDate(MORNING_PAPER_SINCE)} there was no newspaper yet. Each reader got a wire briefing: short notes in up
+        to six sections, printed here as stored, most-quoted first.
+      </p>
+      <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {items.map((it) => {
+          const [note] = marginNotes(it.cites, 1)
+          return (
+            <article key={it.id} id={it.id} className="flex scroll-mt-28 flex-col gap-3 border-t-4 border-ink bg-panel px-4 pb-4 pt-3">
+              <p className="num flex flex-wrap justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.08em]">
+                <span className="text-signature">{sectionLabel(it.id)}</span>
+                <span className="text-ink-faint">{it.quoters.length > 0 ? `quoted by ${it.quoters.length}` : 'not quoted'}</span>
+              </p>
+              <p className="num whitespace-pre-line text-[13.5px] leading-relaxed text-ink">{it.text.replace(/\*\*/g, '')}</p>
+              {note && (
+                <div className="border-l-2 border-dotted pl-3" style={{ borderColor: archetypeHex(note.archetype) }}>
+                  <MarginNote c={note} />
+                </div>
+              )}
+              {roster && <ReadershipStrip id={it.id} roster={roster} quoted={it.quoters} />}
+            </article>
+          )
+        })}
+      </div>
+      {empty.length > 0 && (
+        <p className="num mt-4 text-xs text-ink-faint">Empty that day: {empty.map(sectionLabel).join(', ')}.</p>
+      )}
+      {roster && <Legend />}
+      <SaidVsDid day={day} />
+    </>
+  )
+}
+
 function BackIssues({ dates, selected }: { dates: string[]; selected: string | null }) {
-  const { href } = usePopulation()
+  const editions = dates.filter((d) => !isWire(d))
+  const wires = dates.filter(isWire)
   return (
     <section id="back-issues" aria-label="Back issues" className="mt-12 scroll-mt-28">
       <h2 className="border-b-2 border-ink pb-2 text-2xl">Back issues</h2>
-      <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
-        {[...dates].reverse().map((d) => {
-          const no = dates.indexOf(d) + 1
-          const current = d === selected
-          return (
-            <li key={d}>
-              <Link
-                to={href('/newspaper', { date: d })}
-                aria-current={current ? 'page' : undefined}
-                className={`flex min-h-11 flex-col border px-2.5 py-2 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-line bg-panel hover:border-ink'}`}
-              >
-                <span className="num text-[10px] uppercase tracking-wider opacity-70">No. {no}</span>
-                <span className="font-display text-[15px] leading-tight">{shortDate(d)}</span>
-              </Link>
-            </li>
-          )
-        })}
-      </ol>
+      {editions.length > 0 && (
+        <IssueGrid dates={editions} selected={selected} label={(d) => `No. ${editions.indexOf(d) + 1}`} />
+      )}
+      {wires.length > 0 && (
+        <>
+          <h3 className="mt-8 text-lg">Before the paper · wire briefings</h3>
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-dim">
+            Until {shortDate(MORNING_PAPER_SINCE)} the crowd read short wire briefings: six sections of notes and no front page.
+            They are kept as stored.
+          </p>
+          <IssueGrid dates={wires} selected={selected} label={() => 'wire'} />
+        </>
+      )}
     </section>
+  )
+}
+
+function IssueGrid({ dates, selected, label }: { dates: string[]; selected: string | null; label: (d: string) => string }) {
+  const { href } = usePopulation()
+  return (
+    <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
+      {[...dates].reverse().map((d) => {
+        const current = d === selected
+        return (
+          <li key={d}>
+            <Link
+              to={href('/newspaper', { date: d })}
+              aria-current={current ? 'page' : undefined}
+              className={`flex min-h-11 flex-col border px-2.5 py-2 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-line bg-panel hover:border-ink'}`}
+            >
+              <span className="num text-[10px] uppercase tracking-wider opacity-70">{label(d)}</span>
+              <span className="font-display text-[15px] leading-tight">{shortDate(d)}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
