@@ -57,21 +57,32 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
   )
 }
 
+/** A bar of counts with the numbers inside and the labels in a legend
+ *  under it, so no label is cut on a phone. */
 function Split({ parts, total }: { parts: { label: string; n: number; bg: string; fg: string }[]; total: number }) {
+  const shown = parts.filter((p) => p.n > 0)
   return (
-    <span className="flex h-[34px] overflow-hidden rounded-lg">
-      {parts
-        .filter((p) => p.n > 0)
-        .map((p) => (
+    <div className="flex flex-col gap-2">
+      <span className="flex h-[34px] overflow-hidden rounded-lg">
+        {shown.map((p) => (
           <span
             key={p.label}
-            className="num flex items-center overflow-hidden whitespace-nowrap px-2.5 text-xs font-semibold"
+            className="num flex items-center justify-center overflow-hidden whitespace-nowrap text-xs font-semibold"
             style={{ width: `${(p.n / total) * 100}%`, backgroundColor: p.bg, color: p.fg }}
           >
-            {p.n / total >= 0.12 ? `${p.label} ${p.n}` : p.n}
+            {p.n / total >= 0.05 ? p.n : ''}
           </span>
         ))}
-    </span>
+      </span>
+      <span className="flex flex-wrap gap-x-4 gap-y-1">
+        {shown.map((p) => (
+          <span key={p.label} className="inline-flex items-center gap-1.5 text-[13px] text-ink-dim">
+            <span className="size-2.5 shrink-0 rounded-sm border border-line" style={{ backgroundColor: p.bg }} aria-hidden />
+            {p.label} <b className="num font-semibold text-ink">{p.n}</b>
+          </span>
+        ))}
+      </span>
+    </div>
   )
 }
 
@@ -276,7 +287,7 @@ function SaidDidCard({ day }: { day: CrowdDay }) {
   )
 }
 
-const SOURCE_LABEL: Record<string, string> = { decision: 'judgement', reflex: 'a stop or target they set', schedule: 'a schedule' }
+const SOURCE_LABEL: Record<string, string> = { decision: 'their judgement', reflex: 'a stop or target they set', schedule: 'a schedule' }
 const SOURCE_BG: Record<string, string> = { decision: '#17120e', reflex: '#a8441f', schedule: '#6e7238' }
 
 function LedgerCard({ day }: { day: CrowdDay }) {
@@ -309,9 +320,6 @@ function LedgerCard({ day }: { day: CrowdDay }) {
             total={orders.length}
             parts={[...bySource.entries()].map(([k, n]) => ({ label: SOURCE_LABEL[k] ?? k, n, bg: SOURCE_BG[k] ?? '#6b5f53', fg: '#f2e9d8' }))}
           />
-          <span className="num text-xs text-ink-dim">
-            {[...bySource.entries()].map(([k, n]) => `${SOURCE_LABEL[k] ?? k} ${n}`).join(' · ')}
-          </span>
         </div>
       )}
       <span className="text-[13px] text-ink-faint">
