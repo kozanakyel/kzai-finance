@@ -13,7 +13,7 @@ from app.crowd.simulation_record import SimulationRunRecord
 from app.infra.db.base import Base
 from app.infra.db.session import engine
 from app.infra.db.uow import SqlAlchemyUnitOfWork
-from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
+from app.market.models import DailyNewspaper, DailyPrice, DailySentiment, NewspaperHeadline
 from app.people.models import (
     Persona,
     PersonaBelief,
@@ -120,6 +120,23 @@ class DataStore(IDataStore):
                 return rows
             globals_ = await uow.newspapers.fetch_range(GLOBAL_SYMBOL, start_date, end_date)
         return merge_rows(symbol, rows, globals_)
+
+    async def append_newspaper_headlines(self, rows: Iterable[NewspaperHeadline]) -> None:
+        await self._ensure_initialized()
+        items = list(rows)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.newspapers is not None
+            await uow.newspapers.append_headlines(items)
+
+    async def fetch_newspaper_headlines(self, symbol: str, paper_date: date) -> list[NewspaperHeadline]:
+        from app.market.newspaper.sections import GLOBAL_SYMBOL
+
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.newspapers is not None
+            return await uow.newspapers.fetch_headlines(sorted({GLOBAL_SYMBOL, symbol}), paper_date)
 
     async def upsert_simulations(
         self,

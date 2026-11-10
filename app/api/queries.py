@@ -523,5 +523,16 @@ async def load_people(store, population_id: str, symbol: str) -> list[dict]:
 
 
 async def load_newspaper(store, symbol: str, day: date) -> dict[str, Any] | None:
+    from app.market.newspaper.sections import headlines_view
+
     papers = await store.fetch_newspapers(symbol, day, day)
-    return newspaper_view(papers[-1]) if papers else None
+    if not papers:
+        return None
+    view = newspaper_view(papers[-1])
+    # Headlines are presentation only: a failed read shows the paper without them.
+    try:
+        rows = await store.fetch_newspaper_headlines(symbol, day)
+    except Exception:  # noqa: BLE001 - an older store, schema or a database error
+        rows = []
+    view["headlines"] = headlines_view(rows, symbol)
+    return view

@@ -196,6 +196,29 @@ async def run_paper_one(symbol: str, target_date: date, store: DataStore) -> str
     return "ok"
 
 
+@traceable(run_type="chain", name="headlines", tags=["daily_run"], process_inputs=drop_store)
+async def run_headlines_one(symbol: str, target_date: date, store: DataStore) -> str:
+    """Front-page headlines for the stored global edition and the coin's desk. Never raises.
+
+    Presentation only and after the paper is stored: nobody in the crowd reads them. Its
+    status is logged, not mailed, so a failure here never turns the day's mail into FAILED;
+    the paper and the run publish either way."""
+    from app.market.newspaper.headlines import headline_edition
+    from app.market.newspaper.sections import GLOBAL_SYMBOL
+
+    statuses = []
+    for edition in (GLOBAL_SYMBOL, symbol):
+        try:
+            status, batch = await headline_edition(store, edition, target_date)
+        except Exception as exc:  # noqa: BLE001 - belt and braces; headline_edition never raises
+            status, batch = "failed", None
+            logger.warning("headlines %s %s failed: %r", edition, target_date, exc)
+        cost = batch.cost_usd if batch else 0.0
+        logger.info("%s %s:headlines %s %s ($%.4f)", status, symbol, edition, target_date, cost)
+        statuses.append(status)
+    return "failed" if "failed" in statuses else ("ok" if "ok" in statuses else statuses[-1])
+
+
 @traceable(run_type="chain", name="prices", tags=["daily_run"], process_inputs=drop_store)
 async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> str:
     """Refresh the price window through ``target_date``. Never raises.
@@ -335,13 +358,19 @@ async def run_symbol_one(
         span.add_tags([_trigger(), symbol])
     results: dict[str, str] = {}
     results["prices"] = await run_prices_one(symbol, target_date, store)
+    headlines = None
     if paper_enabled:
         results["paper"] = await run_paper_one(symbol, target_date, store)
+        # Headlines are written from the stored paper beside sentiment and the crowd; they
+        # change nothing either reads, and their status stays out of the mailed results.
+        headlines = asyncio.create_task(run_headlines_one(symbol, target_date, store))
     # Sentiment is scored from the stored paper, so it may run for past dates too.
     results["sentiment"] = await run_sentiment_one(symbol, target_date, store)
     results["crowd"] = await run_crowd_one(
         symbol, target_date, store, population_id, seed, skip_if_exists
     )
+    if headlines is not None:
+        await headlines
     return results
 
 

@@ -17,7 +17,9 @@ The global edition may use up to 10 so a desk always has its five planned search
 """
 from __future__ import annotations
 
-from app.market.models import DailyNewspaper
+from typing import Iterable
+
+from app.market.models import DailyNewspaper, NewspaperHeadline
 
 GLOBAL_SYMBOL = "GLOBAL"
 
@@ -91,7 +93,27 @@ def merge_rows(symbol: str, desks: list[DailyNewspaper], globals_: list[DailyNew
     return [p for p in out if p is not None]
 
 
+def headlines_view(rows: Iterable[NewspaperHeadline], symbol: str) -> dict[str, dict[str, str | None] | None] | None:
+    """The API shape: section → ``{headline, deck}`` or ``None``; the global edition's sections
+    first, then the coin's desk. ``rows`` are the current papers' rows; the newest row per
+    section wins. ``None`` when the day has no headlines at all."""
+    newest: dict[tuple[str, str], NewspaperHeadline] = {}
+    for r in sorted(rows, key=lambda r: r.generated_at):
+        if r.symbol in (GLOBAL_SYMBOL, symbol):
+            newest[(r.symbol, r.section)] = r
+    if not newest:
+        return None
+    out: dict[str, dict[str, str | None] | None] = {}
+    for edition in ((GLOBAL_SYMBOL,) if symbol == GLOBAL_SYMBOL else (GLOBAL_SYMBOL, symbol)):
+        mine = [(section, r) for (sym, section), r in newest.items() if sym == edition]
+        # the paper's own order (front page first), then any section it does not know
+        mine.sort(key=lambda item: PAPER_SECTIONS.index(item[0]) if item[0] in PAPER_SECTIONS else len(PAPER_SECTIONS))
+        for section, r in mine:
+            out[section] = {"headline": r.headline, "deck": r.deck} if r.headline else None
+    return out
+
+
 __all__ = [
     "DESK_PLANNED", "DESK_SECTIONS", "GLOBAL_LIMIT", "GLOBAL_SECTIONS", "GLOBAL_SYMBOL",
-    "PAPER_SECTIONS", "SEARCH_LIMIT", "SearchBudget", "merge_editions", "merge_rows",
+    "PAPER_SECTIONS", "SEARCH_LIMIT", "SearchBudget", "headlines_view", "merge_editions", "merge_rows",
 ]
