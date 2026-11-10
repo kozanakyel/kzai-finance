@@ -22,7 +22,7 @@ export type PipelineStage = {
 
 export const STAGES: Record<string, PipelineStage> = {
   prices: { id: 'prices', label: 'Prices', sub: 'daily bar · key-free', kind: 'data' },
-  newspaper: { id: 'newspaper', label: 'Daily newspaper', sub: 'six themes · six sources', kind: 'data' },
+  newspaper: { id: 'newspaper', label: 'Daily newspaper', sub: 'global edition · coin desk', kind: 'data' },
   sentiment: { id: 'sentiment', label: 'Sentiment', sub: 'five scores over the digest', kind: 'data' },
   wake: { id: 'wake', label: 'Wake', sub: 'mark · reflexes · attention', kind: 'math' },
   roundA: { id: 'roundA', label: 'Round A', sub: 'early movers · post · DM', kind: 'llm' },

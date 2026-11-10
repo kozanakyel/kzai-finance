@@ -8,7 +8,7 @@ import type { Person } from '../../lib/api'
  * The crowd chain for /technology, plan 019: prices, paper and sentiment
  * feed a wake step that marks wallets, fires reflexes and decides who looks
  * (no model); Round A (the early movers) and Round B (everyone else awake)
- * decide with up to four read-only tools and a validator; the ledger fills;
+ * decide with up to six read-only tools and a validator; the ledger fills;
  * aggregation computes flows, the book and the payoff matrix; the verdict
  * is arithmetic with the belief balance beside it; the analyst note
  * explains afterwards. After the close, the evening groups write
@@ -140,7 +140,7 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
       viewBox="0 0 1340 580"
       className={`h-auto w-full ${className}`}
       role="img"
-      aria-label="The crowd chain: prices, the daily newspaper and sentiment feed a wake step that marks wallets to market, fires reflexes and decides who looks, with no model call; Round A, the early movers, decide and post; Round B, everyone else awake, read them and decide with up to four read-only tools and a validator; the ledger fills under caps and fees; aggregation computes dollar flows, the market-maker book and the payoff matrix; the verdict is net flow against a margin with no model voting and the belief balance beside it; an analyst note explains afterwards; after the close the evening groups write tomorrow's feed, Sunday writes next week's beliefs and a checklist audit compares the day with the old rule table; everything is stored append-only"
+      aria-label="The crowd chain: prices, the daily newspaper and sentiment feed a wake step that marks wallets to market, fires reflexes and decides who looks, with no model call; Round A, the early movers, decide and post; Round B, everyone else awake, read them and decide with up to six read-only tools and a validator; the ledger fills under caps and fees; aggregation computes dollar flows, the market-maker book and the payoff matrix; the verdict is net flow against a margin with no model voting and the belief balance beside it; an analyst note explains afterwards; after the close the evening groups write tomorrow's feed, Sunday writes next week's beliefs and a checklist audit compares the day with the old rule table; everything is stored append-only"
     >
       {/* inputs */}
       <Box x={IN_X} y={84} w={IN_W} h={52} stage={STAGES.prices} />
@@ -193,7 +193,7 @@ export function PipelineFlow({ people, className = '' }: { people?: Person[]; cl
           </Note>
         )}
         <Note x={12} y={104}>reads A the same day</Note>
-        <Note x={12} y={118}>own voice · ≤ 4 read-only tools</Note>
+        <Note x={12} y={118}>own voice · ≤ 6 read-only tools</Note>
         <Note x={12} y={138} dim>
           validator: quotes · numbers
         </Note>
