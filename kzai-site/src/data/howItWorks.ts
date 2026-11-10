@@ -123,14 +123,3 @@ export const MONEY_LAYERS: { title: string; plain: string; group: 'crowd' | 'per
   { title: 'Reflexes', plain: 'stop · target · band · DCA', group: 'person' },
   { title: 'Wallet', plain: 'cash · coins · entry · P&L', group: 'person' },
 ]
-
-/** app/ in the backend, top down: imports only go down. */
-export const CODE_LAYERS: { name: string; plain: string; side?: boolean }[] = [
-  { name: 'app/api · scripts', plain: 'endpoints, commands, the daily cron' },
-  { name: 'app/crowd', plain: 'one day: joins everything' },
-  { name: 'app/society', plain: 'ties · feed · rounds · memory' },
-  { name: 'app/people', plain: 'agent · prompts · tools · memory · lives' },
-  { name: 'app/finance', plain: 'wallet · ledger · verdict', side: true },
-  { name: 'app/market', plain: 'coins · prices · paper', side: true },
-  { name: 'app/infra', plain: 'db · llm · prices · mail · services' },
-]

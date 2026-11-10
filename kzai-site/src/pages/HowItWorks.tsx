@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Container } from '../components/layout/Container'
 import { Section } from '../components/layout/Section'
 import { RouteButton } from '../components/ui/Button'
 import { Loading } from '../components/ui/DataState'
 import { Reveal } from '../components/ui/Reveal'
 import { DayRing, FeedNetwork, PersonLayers, WorldsVenn } from '../components/diagrams/HowItWorksArt'
-import { PipelineFlow } from '../components/diagrams/PipelineFlow'
 import {
-  CODE_LAYERS,
   DAY_STEPS,
   DOMAIN_HEX,
   DOMAIN_LABEL,
@@ -25,7 +22,7 @@ import {
 import { ENGINEERING_RULES } from '../data/technology'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
-import type { CrowdLatest, People } from '../lib/api'
+import type { CrowdLatest } from '../lib/api'
 import { SYMBOL } from '../lib/api'
 
 const JUMP = [
@@ -36,7 +33,6 @@ const JUMP = [
   ['paper', 'The paper'],
   ['money', 'The money'],
   ['rules', 'The rules'],
-  ['builders', 'For builders'],
 ] as const
 
 /** A text column beside an illustration; they stack on a phone. */
@@ -69,7 +65,6 @@ export function HowItWorks() {
     'How it works',
     'One day in the KZAI simulation: named people with wallets read the day’s paper, talk to each other and place one order each; a ledger does the rest and no model votes.',
   )
-  const people = useApi<People>(`/crowd/people/${SYMBOL}`)
   const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
 
   return (
@@ -344,8 +339,8 @@ export function HowItWorks() {
         lede="Each rule exists for the same reason: a system that grades itself in public cannot afford a single place where a result could be nudged."
         className="border-t border-line"
       >
-        <div className="flex flex-wrap items-start gap-10">
-          <div className="grid min-w-0 flex-[2_1_560px] gap-3 sm:grid-cols-2">
+        <div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ENGINEERING_RULES.map((r, i) => (
               <Reveal key={r.id} delay={i * 0.04} className="h-full">
                 <details className="group h-full rounded-2xl border-[1.5px] border-line bg-panel p-5 open:border-ink">
@@ -363,48 +358,6 @@ export function HowItWorks() {
               </Reveal>
             ))}
           </div>
-          <Reveal className="min-w-0 flex-[1_1_320px]">
-            <CodeLayers />
-          </Reveal>
-        </div>
-      </Section>
-
-      {/* for builders */}
-      <Section id="builders" eyebrow="For builders" className="border-t border-line">
-        <Reveal>
-          <details className="group overflow-hidden rounded-2xl border-2 border-ink">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel px-5 py-4 sm:px-6">
-              <span className="font-display text-2xl font-semibold">Every step of one daily run</span>
-              <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <div className="border-t border-line p-4 sm:p-7">
-              <p className="max-w-4xl text-[15px] leading-relaxed text-ink-dim">
-                The whole chain: prices, the paper and sentiment feed a wake step that marks wallets, fires reflexes and decides who
-                looks; the early movers decide and post; everyone else awake reads them and decides with their read-only tools and a
-                validator; the ledger fills; aggregation computes the flows, the book and the payoff matrix; the verdict is arithmetic
-                with belief beside it; the analyst note explains afterwards; and after the close the groups, the Sunday reflection
-                and the checklist audit write what tomorrow starts from — one way, never back.
-              </p>
-              <div className="mt-6 overflow-x-auto">
-                <div className="min-w-[1040px]">
-                  <PipelineFlow people={people.status === 'ok' ? people.data.people : undefined} />
-                </div>
-              </div>
-              <p className="num mt-3 text-center text-xs text-ink-faint">
-                Terracotta LLM tags mark where a language model is called: the two rounds of judgement, the evening groups and the
-                Sunday reflection (words only), and the analyst note. Sea MATH tags mark deterministic stages — the same stored inputs
-                always give the same numbers, so a stored day replays at $0 and never searches the web again. Dashed lines are
-                tomorrow. The dots are the live population, one per person.
-              </p>
-            </div>
-          </details>
-        </Reveal>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <span className="num rounded-full bg-sea px-3 py-1.5 text-xs text-paper">Read-only API today</span>
-          <span className="num rounded-full bg-terracotta-deep px-3 py-1.5 text-xs text-paper">MCP server next</span>
-          <Link to="/kirke" className="num inline-flex min-h-11 items-center px-2 text-xs text-ink hover:text-terracotta">
-            API &amp; MCP →
-          </Link>
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <RouteButton to="/today" variant="ghost">
@@ -415,8 +368,13 @@ export function HowItWorks() {
             Why it is built this way
             <ArrowRight size={15} />
           </RouteButton>
+          <RouteButton to="/kirke" variant="ghost">
+            Build on it: API &amp; MCP
+            <ArrowRight size={15} />
+          </RouteButton>
         </div>
       </Section>
+
     </>
   )
 }
@@ -487,29 +445,6 @@ function MoneyStack() {
       {crowd.map(row)}
       <span className="num pt-1.5 text-[11px] uppercase tracking-[0.08em] text-ink-faint">each person</span>
       {person.map(row)}
-    </div>
-  )
-}
-
-function CodeLayers() {
-  const top = CODE_LAYERS.filter((l) => !l.side && l.name !== 'app/infra')
-  const side = CODE_LAYERS.filter((l) => l.side)
-  const infra = CODE_LAYERS.find((l) => l.name === 'app/infra')
-  const box = (l: (typeof CODE_LAYERS)[number], bg: string) => (
-    <div key={l.name} className="rounded-[10px] border-[1.5px] border-ink px-3.5 py-2.5" style={{ background: bg }}>
-      <span className="num text-[13px] font-semibold">{l.name}</span>
-      <br />
-      <span className="text-[13px] text-ink-dim">{l.plain}</span>
-    </div>
-  )
-  const tops = ['#e9dfcb', '#f1dfb2', '#ecd3bf', '#ead0c2']
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="num text-[11px] uppercase tracking-[0.08em] text-ink-faint">The code, top down</p>
-      {top.map((l, i) => box(l, tops[i]))}
-      <div className="grid grid-cols-2 gap-2">{side.map((l, i) => box(l, i === 0 ? '#e3e4cf' : '#d5dee2'))}</div>
-      {infra && box(infra, '#e9dfcb')}
-      <p className="num text-xs leading-relaxed text-ink-faint">Imports only go down; a test fails the build when one points the wrong way.</p>
     </div>
   )
 }
