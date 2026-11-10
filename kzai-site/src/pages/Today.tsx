@@ -17,7 +17,8 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, ORDER_SOURCE_LABEL, PAPER_EDITION_LABEL, PIPELINE_TIME, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
+import { MESSAGE_ROUND_LABEL, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
+import { citationsBySection, frontPageItems, quoters, splitSection } from '../lib/newspaper'
 import {
   coins,
   num,
@@ -189,45 +190,7 @@ function WhatTheyRead({ date, day }: { date: string; day: CrowdDay }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
       <ApiBoundary state={paper} what="the day's newspaper" lines={6}>
-        {(p) => (
-          <div className="space-y-3">
-            <p className="num text-[11px] uppercase tracking-wider text-ink-faint">
-              {p.sources_ok} of {p.sources_total} sources answered · {p.sections_present.length} of{' '}
-              {paperSections(p.digest).length} sections present
-            </p>
-            {paperSections(p.digest).map((s, i, all) => {
-              const text = p.digest[s.id]
-              const split = 'front_page' in p.digest && (i === 0 || all[i - 1].edition !== s.edition)
-              return (
-                <div key={s.id}>
-                {split && (
-                  <p className="num pt-2 text-[10px] uppercase tracking-[0.18em] text-ink-faint">
-                    {s.edition === 'desk' ? `${PAPER_EDITION_LABEL.desk} · ${SYMBOL.replace('USDT', '')}` : PAPER_EDITION_LABEL.global}
-                  </p>
-                )}
-                <details className="panel group">
-                  <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm font-medium text-ink">
-                    {s.label}
-                    <span className="num text-[10px] uppercase tracking-wider text-ink-faint">
-                      {text ? 'open' : 'empty'}
-                    </span>
-                  </summary>
-                  <p className="whitespace-pre-line border-t border-line/60 px-5 py-4 text-sm leading-relaxed text-ink-dim">
-                    {text ?? 'This section was empty on the stored paper — the people who read it saw a labeled empty page.'}
-                  </p>
-                </details>
-                </div>
-              )
-            })}
-            {p.warnings.length > 0 && (
-              <ul className="num space-y-1 text-xs text-warn">
-                {p.warnings.map((w) => (
-                  <li key={w}>warning · {w}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        {(p) => <PaperTeaser paper={p} day={day} date={date} />}
       </ApiBoundary>
 
       <div className="space-y-4">
@@ -253,6 +216,57 @@ function WhatTheyRead({ date, day }: { date: string; day: CrowdDay }) {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** The front of the day's paper, linking to the whole edition on /newspaper. */
+function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; date: string }) {
+  const { href } = usePopulation()
+  const cites = citationsBySection(day)
+  const order = paperSections(paper.digest).map((s) => s.id)
+  const lead = order
+    .filter((id) => id !== 'front_page' && paper.digest[id])
+    .sort((a, b) => quoters(cites.get(b)).length - quoters(cites.get(a)).length || order.indexOf(a) - order.indexOf(b))[0]
+  const front = paper.digest.front_page ? frontPageItems(paper.digest.front_page).slice(0, 4) : []
+  const n = lead ? quoters(cites.get(lead)).length : 0
+  return (
+    <div className="panel flex flex-col gap-5 self-start p-6 sm:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-double border-ink pb-3">
+        <p className="font-display text-3xl font-bold leading-none sm:text-4xl">
+          <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
+        </p>
+        <p className="num text-[11px] uppercase tracking-wider text-ink-faint">
+          {date} · {paper.sources_ok} of {paper.sources_total} sources · {paper.sections_present.length} sections
+        </p>
+      </div>
+      {lead && (
+        <div>
+          <p className="num text-[11px] font-semibold uppercase tracking-[0.08em] text-signature">
+            {SECTION_LABEL[lead] ?? lead}
+            {n > 0 && ` · quoted by ${n} ${n === 1 ? 'reader' : 'readers'}`}
+          </p>
+          <p className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+            {splitSection(paper.digest[lead] ?? '').headline.replace(/\*\*/g, '')}
+          </p>
+        </div>
+      )}
+      {front.length > 0 && (
+        <ul className="grid gap-x-6 gap-y-2 border-t border-line pt-4 sm:grid-cols-2">
+          {front.map((f, i) => (
+            <li key={i} className="font-display text-[15px] leading-snug text-ink-dim">
+              {f.headline}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        to={href('/newspaper', { date })}
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper hover:bg-terracotta"
+      >
+        Read the paper they read
+        <ChevronRight size={16} />
+      </Link>
     </div>
   )
 }
@@ -816,7 +830,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What they read</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          The paper written on {date}. Since 9 November it is a global edition shared by every coin plus the coin’s own desk; older days keep their six sections. Each person read only their own sections at their own depth.
+          The paper written on {date}. Since 9 November it is a global edition shared by every coin plus the coin’s own desk; older days keep their six sections. Each person read only their own sections at their own depth. The whole edition, with who read each section and their notes in the margin, is on its own page.
         </p>
         <div className="mt-5">
           <WhatTheyRead date={date} day={day} />

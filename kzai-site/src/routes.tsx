@@ -31,6 +31,7 @@ export const ROUTES = [
   { path: '/', slug: 'home', src: 'src/pages/Home.tsx', ...page(() => import('./pages/Home').then((m) => ({ default: m.Home }))) },
   { path: '/how-it-works', slug: 'how-it-works', src: 'src/pages/HowItWorks.tsx', ...page(() => import('./pages/HowItWorks').then((m) => ({ default: m.HowItWorks }))) },
   { path: '/today', slug: 'today', src: 'src/pages/Today.tsx', ...page(() => import('./pages/Today').then((m) => ({ default: m.Today }))) },
+  { path: '/newspaper', slug: 'newspaper', src: 'src/pages/Newspaper.tsx', ...page(() => import('./pages/Newspaper').then((m) => ({ default: m.Newspaper }))) },
   { path: '/record', slug: 'record', src: 'src/pages/Record.tsx', ...page(() => import('./pages/Record').then((m) => ({ default: m.Record }))) },
   { path: '/population', slug: 'population', src: 'src/pages/Population.tsx', ...page(() => import('./pages/Population').then((m) => ({ default: m.Population }))) },
   { path: '/research', slug: 'research', src: 'src/pages/Research.tsx', ...page(() => import('./pages/Research').then((m) => ({ default: m.Research }))) },

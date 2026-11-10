@@ -21,6 +21,7 @@ export const NAV = [
   { to: '/how-it-works', label: 'How it works' },
   { to: '/#arenas', label: 'Arenas' },
   { to: '/today', label: 'Today' },
+  { to: '/newspaper', label: 'Newspaper' },
   { to: '/record', label: 'Record' },
   { to: '/population', label: 'Population' },
   { to: '/research', label: 'Research' },

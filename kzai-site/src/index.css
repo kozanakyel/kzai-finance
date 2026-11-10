@@ -6,6 +6,8 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
 @import '@fontsource/marcellus/latin.css';
+/* Caveat is the margin-note hand on the Newspaper page only. */
+@import '@fontsource/caveat/500.css';
 
 @import 'tailwindcss';
 
@@ -54,6 +56,7 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-wordmark: 'Marcellus', Georgia, serif;
+  --font-hand: 'Caveat', 'Bradley Hand', cursive;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -111,6 +114,17 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-sea);
+  }
+
+  /* The newspaper's opening letter. */
+  .drop-cap::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 4.4em;
+    line-height: 0.8;
+    padding: 0.06em 0.12em 0 0;
+    color: var(--color-signature);
   }
 
   /* Greek key band above the footer. */

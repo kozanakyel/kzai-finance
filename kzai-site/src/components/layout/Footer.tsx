@@ -32,6 +32,7 @@ export function Footer() {
             <Column title="Pages">
               <Link to="/how-it-works" className={link}>How it works</Link>
               <Link to="/today" className={link}>Today</Link>
+              <Link to="/newspaper" className={link}>Newspaper</Link>
               <Link to="/record" className={link}>Record</Link>
               <Link to="/population" className={link}>Population</Link>
               <Link to="/research" className={link}>Research</Link>
