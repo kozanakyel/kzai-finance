@@ -113,6 +113,16 @@ def build_parser() -> argparse.ArgumentParser:
         "date is hindsight (no-backfill rule).",
     )
 
+    headlines_parser = subparsers.add_parser(
+        "newspaper-headlines",
+        help="Headlines and decks for a stored paper (global edition + the coin's desk). "
+        "Dry run by default: prints, writes nothing. One Haiku call per edition (~$0.001-0.002).",
+    )
+    headlines_parser.add_argument("--symbol", default=settings.default_symbol)
+    headlines_parser.add_argument("--date", type=_parse_date, default=settled_day())
+    headlines_parser.add_argument("--write", action="store_true",
+                                  help="store the rows (source=backfill) instead of printing only")
+
     metrics_parser = subparsers.add_parser(
         "metrics",
         help="Stylized-facts statistics for a symbol (zero LLM cost).",
@@ -262,6 +272,32 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.print_help()
         raise SystemExit(2)
     return args
+
+
+async def handle_headlines_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
+    """Write (or, by default, only print) the headlines of a stored paper."""
+    from app.market.newspaper.headlines import headline_edition
+    from app.market.newspaper.sections import GLOBAL_SYMBOL
+
+    store = store or DataStore()
+    await store.initialize()
+    total = 0.0
+    for edition in (GLOBAL_SYMBOL, args.symbol):
+        status, batch = await headline_edition(store, edition, args.date, source="backfill", write=args.write)
+        _sep()
+        print(f"  {edition} {args.date}: {status}{'' if args.write else ' (dry run, nothing stored)'}")
+        if batch is None:
+            continue
+        total += batch.cost_usd
+        for row in batch.rows:
+            print(f"\n  [{row.section}]")
+            if row.headline:
+                print(f"  {row.headline}")
+                print(f"  {row.deck or ''}")
+            else:
+                print(f"  null - {row.warning}")
+    _sep()
+    print(f"  cost ${total:.4f}")
 
 
 async def handle_newspaper_command(args: argparse.Namespace, store: DataStore | None = None) -> None:
@@ -903,6 +939,8 @@ async def main_async(argv: Sequence[str] | None = None):
     args = parse_args(argv)
     if args.command == "newspaper":
         return await handle_newspaper_command(args)
+    if args.command == "newspaper-headlines":
+        return await handle_headlines_command(args)
     if args.command == "metrics":
         return await handle_metrics_command(args)
     if args.command == "evaluate":

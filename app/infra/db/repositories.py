@@ -27,6 +27,7 @@ from app.infra.db.models import (
     CrowdRunAuditORM,
     CrowdRunORM,
     DailyNewspaperORM,
+    NewspaperHeadlineORM,
     PersonaBeliefORM,
     PersonaDayORM,
     PersonaMessageORM,
@@ -40,7 +41,7 @@ from app.infra.db.models import (
     SimulationORM,
     SocietyMemoryORM,
 )
-from app.market.models import DailyNewspaper, DailyPrice, DailySentiment
+from app.market.models import DailyNewspaper, DailyPrice, DailySentiment, NewspaperHeadline
 from app.market.ports import (
     INewspaperRepository,
     IPriceRepository,
@@ -281,6 +282,24 @@ class NewspaperRepository(INewspaperRepository):
             },
         )
         await self._session.execute(stmt)
+
+    async def append_headlines(self, rows: Iterable[NewspaperHeadline]) -> None:
+        values = [newspaper_mapper.headline_domain_to_orm_dict(r) for r in rows]
+        if not values:
+            return
+        stmt = insert(NewspaperHeadlineORM).values(values)
+        await self._session.execute(stmt.on_conflict_do_nothing(index_elements=[NewspaperHeadlineORM.id]))
+
+    async def fetch_headlines(self, symbols: list[str], paper_date: date) -> list[NewspaperHeadline]:
+        h, p = NewspaperHeadlineORM, DailyNewspaperORM
+        stmt = (
+            select(h)
+            .join(p, and_(p.symbol == h.symbol, p.date == h.paper_date, p.generated_at == h.paper_generated_at))
+            .where(and_(h.symbol.in_(symbols), h.paper_date == paper_date))
+            .order_by(h.generated_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [newspaper_mapper.headline_orm_to_domain(r) for r in result.scalars().all()]
 
     async def fetch_by_date(self, symbol: str, target_date: date) -> DailyNewspaper | None:
         stmt = select(DailyNewspaperORM).where(

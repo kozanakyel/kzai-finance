@@ -105,6 +105,11 @@ class ToolCallsOut(BaseModel):
     tool_calls: list[dict[str, Any]]
 
 
+class HeadlineOut(BaseModel):
+    headline: str
+    deck: Optional[str] = None
+
+
 class NewspaperOut(BaseModel):
     date: date
     generated_at: datetime
@@ -113,3 +118,6 @@ class NewspaperOut(BaseModel):
     sources_ok: int
     sources_total: int
     warnings: list[str]
+    # Per section: the headline and deck written from this paper, None for a section without
+    # one (empty, or the check failed). None for a day with no headlines (before 2026-11-09).
+    headlines: Optional[dict[str, Optional[HeadlineOut]]] = None

@@ -79,6 +79,28 @@ class DailyNewspaperORM(Base):
     __table_args__ = (Index("ix_daily_newspapers_symbol_date", "symbol", "date"),)
 
 
+class NewspaperHeadlineORM(Base):
+    """Append-only headlines for the sections of a stored paper. Presentation only."""
+
+    __tablename__ = "newspaper_headlines"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    paper_date: Mapped[date] = mapped_column(Date, nullable=False)
+    section: Mapped[str] = mapped_column(String(40), nullable=False)
+    headline: Mapped[str | None] = mapped_column(Text, nullable=True)
+    deck: Mapped[str | None] = mapped_column(Text, nullable=True)
+    warning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    paper_generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    prompt_version: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="daily_run")
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (Index("ix_newspaper_headlines_day", "symbol", "paper_date"),)
+
+
 class SimulationORM(Base):
     """Append-only simulation run log.
 
