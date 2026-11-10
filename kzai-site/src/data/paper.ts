@@ -30,6 +30,8 @@ export type Paper = {
   pdfUrl: string
   /** One paragraph for the paper's card. */
   summary: string
+  /** Two sentences for a card; the PDF has the rest. */
+  brief: string
   headline: readonly PaperStat[]
 }
 
@@ -67,6 +69,8 @@ export const PAPER_V1: Paper = {
     `Six capital-weighted LLM investor archetypes, an adversarial market maker and a game theorist, reasoning daily over a curated six-source newspaper — audited against realized closes after ${PAPER_NUMBERS.runs} runs. ` +
     `Directional accuracy ${PAPER_NUMBERS.hitRate} at one day against ${PAPER_NUMBERS.neutralBaseline} for an always-NEUTRAL baseline, ${PAPER_NUMBERS.correlations} signal correlations significant, confidence anti-calibrated. ` +
     'The paper argues the honestly instrumented negative result is the actual contribution: the apparatus that falsified the product’s central claim is the only component that unambiguously worked.',
+  brief:
+    'Six LLM investor archetypes, a market maker and a game theorist, voting daily over a curated newspaper. It finished last against doing nothing; the apparatus that measured it was the one part that worked.',
   headline: [
     { stat: PAPER_NUMBERS.hitRate, label: `${PAPER_NUMBERS.hitRateDetail}, against ${PAPER_NUMBERS.neutralBaseline} for always-NEUTRAL` },
     { stat: PAPER_NUMBERS.correlations, label: 'signal-to-forward-return correlations significant' },
@@ -90,6 +94,8 @@ export const PAPER_V2: Paper = {
     'The ledgered crowd that replaced v1: 36 named personas with wallets, each returning one order a day from an ordered list of numeric triggers, every order filled by an arithmetic ledger and the verdict computed from dollar flow with no model voting — audited over 17 live days. ' +
     'It again lost to always-NEUTRAL (6 of 17 against 11 of 17), and a plain transcription of its prompts reproduced every decision it made: the models were executing a checklist, not deciding. ' +
     'The paper separates making people different from letting them decide, and is why the crowd that runs today keeps risk mechanics in code and leaves the judgement to the person.',
+  brief:
+    'Thirty-six personas with wallets and a verdict from dollar flow, audited over 17 live days. A plain transcription of their prompts reproduced every decision: the models were running a checklist, not deciding.',
   headline: [
     { stat: '611 of 611', label: 'decisions reproduced by the prompts’ own rule table, on four model families' },
     { stat: '33 of 33', label: 'risk trims sized at exactly the worked example’s 15%' },
@@ -113,6 +119,8 @@ export const PAPER_V3: Paper = {
     'The 38 persona agents ran live for 36 days while Bitcoin fell 12.5%. The rule table that reproduced every decision of the checklist crowd now reproduces 61.8% of theirs, and when a cohort traded its members almost never acted as one. But the people still read as cards, their follows never changed, they existed once a day, and the newspaper copied a Bitcoin example for months and missed a story that moved the whole market. ' +
     'The paper describes the society layer that replaced them: 38 people with written life histories and no type label, memory in layers, a follow ledger, two wake-ups a day decided by a choice model and voiced only when words are needed, and a newspaper split into a global edition and a coin desk. ' +
     'Its 36-day backfill is labelled as artificial; the society went live on these mechanics on 2026-11-09.',
+  brief:
+    'The persona agents ran 36 live days while Bitcoin fell 12.5%; their decisions no longer followed a rule table, but they still read as cards and their follows never changed. The paper sets out the society layer that replaced them.',
   headline: [
     { stat: '8 of 13', label: 'directional calls on the right side of the next close (written lives, 36-day backfill)' },
     { stat: '11 of 163', label: 'trading cohort-days on which everyone acted alike, against 20 of 26 for the checklist crowd' },

@@ -23,7 +23,7 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
 | `/record`     | `/crowd/record`, `/crowd/days/{date}` (the replay → live boundary only) | the record as one sentence with four numbers, crowd vs holding by day (replayed days shaded when the boundary checks out, hover or arrow keys for a day, table view), the market-maker book, cohorts ranked against holding with the full tables folded, correlations and verdict vs always-neutral in plain words, model line, scoring rules folded, archive links at the foot |
 | `/population` | `/crowd/people`, `/crowd/record`        | the crowd's make-up only, never one person's life, rules or words: heads against money by temperament, sub-type counts, loss tolerance / patience / leverage as unlabelled dots, follows counted temperament by temperament, evening groups, mood, coins vs cash and position P&L across the crowd |
 | `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
-| `/history`    | —                                       | both post-mortem papers (v1, v2) from `src/data/paper.ts`, the v1 audit, the second window, what the audit pointed to and what shipped |
+| `/research`  | `/crowd/record?population=` for each crowd | every version of the crowd side by side (the first from its paper, the rest from the record today): what it was, money against holding, direction against always-neutral, its lesson; the three papers with two-sentence briefs and PDFs; what actually worked; the log one line per step; the v1 post-mortem folded in full |
 
 `/science` → `/history` and `/roadmap` → `/history#next` are 301 redirects in
 `public/_redirects`.
