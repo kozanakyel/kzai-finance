@@ -45,7 +45,7 @@ export function Footer() {
               ))}
             </Column>
             <Column title="Builders">
-              <Link to="/kirke#mcp" className={link}>MCP server</Link>
+              <Link to="/kirke#ways" className={link}>MCP server</Link>
               {PAPERS.map((p) => (
                 <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
                   {p.shortTitle} (PDF)
@@ -54,7 +54,7 @@ export function Footer() {
             </Column>
             <Column title="Family">
               <a href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" className={link}>Kirke · kirkeai.org</a>
-              <Link to="/kirke#family" className={link}>Tiresias</Link>
+              <Link to="/kirke#fit" className={link}>Tiresias</Link>
               <a href={`mailto:${SITE.contactEmail}`} className={link}>Get in touch</a>
             </Column>
           </nav>
