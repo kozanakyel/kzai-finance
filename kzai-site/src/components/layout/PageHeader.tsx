@@ -14,9 +14,9 @@ export function PageHeader({
   aside?: ReactNode
 }) {
   return (
-    <section>
+    <section data-page-header>
       <Container>
-        <div className="flex flex-wrap items-center gap-10 py-14 sm:py-20">
+        <div className="flex flex-wrap items-center gap-10 pb-6 pt-14 sm:pb-8 sm:pt-20">
           <div className="max-w-4xl flex-[1_1_560px]">
             <p className="eyebrow mb-4">{eyebrow}</p>
             <h1 className="text-[38px] leading-[1.04] text-ink sm:text-6xl lg:text-[76px]">{title}</h1>

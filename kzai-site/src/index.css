@@ -161,3 +161,15 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* The first section under a page header sits close to it: the header's own
+   bottom padding is the gap, not the header's plus the section's. Unlayered,
+   so it wins over the section's padding utility. */
+[data-page-header] + section {
+  padding-top: 1.5rem;
+}
+@media (min-width: 640px) {
+  [data-page-header] + section {
+    padding-top: 2rem;
+  }
+}
