@@ -18,7 +18,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
 import { MESSAGE_ROUND_LABEL, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
-import { citationsBySection, frontPageItems, quoters, splitSection } from '../lib/newspaper'
+import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
 import {
   coins,
   num,
@@ -247,7 +247,7 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
             {n > 0 && ` · quoted by ${n} ${n === 1 ? 'reader' : 'readers'}`}
           </p>
           <p className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
-            {splitSection(paper.digest[lead] ?? '').headline.replace(/\*\*/g, '')}
+            {sectionLayout(paper.digest[lead] ?? '', paper.headlines?.[lead]).headline.replace(/\*\*/g, '')}
           </p>
         </div>
       )}

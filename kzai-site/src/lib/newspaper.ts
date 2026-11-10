@@ -5,7 +5,7 @@
  * evidence for their own decision, and margin notes are the people's own
  * stored reasons, picked by a fixed rule.
  */
-import type { Action, CrowdDay, PersonDay } from './api'
+import type { Action, CrowdDay, PersonDay, SectionHeadline } from './api'
 
 const PAGE_PREFIX = 'my_pages.'
 /** Things a person's pages hold that are not the paper. */
@@ -114,6 +114,20 @@ export function splitSection(text: string): { headline: string; body: string[] }
   const [lead, ...rest] = sentences(first)
   const remainder = rest.join(' ').trim()
   return { headline: lead, body: remainder ? [remainder, ...paras.slice(1)] : paras.slice(1) }
+}
+
+/**
+ * What a section prints as: its stored headline and deck when the paper has
+ * one, with the whole text under it; otherwise its own first line or
+ * sentence as the headline (splitSection) and no deck.
+ */
+export function sectionLayout(
+  text: string,
+  stored: SectionHeadline | null | undefined,
+): { headline: string; deck: string | null; body: string[]; stored: boolean } {
+  if (stored?.headline) return { headline: stored.headline, deck: stored.deck, body: paragraphs(text), stored: true }
+  const { headline, body } = splitSection(text)
+  return { headline, deck: null, body, stored: false }
 }
 
 /** Front-page items: a headline line, then its text, one item per block. */

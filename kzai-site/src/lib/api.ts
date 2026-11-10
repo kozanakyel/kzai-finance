@@ -455,6 +455,10 @@ export type ToolCalls = {
   tool_calls: ToolCall[]
 }
 
+/** A stored headline for one section, written after the paper was frozen,
+ *  from that section's text only; the people never see it. */
+export type SectionHeadline = { headline: string; deck: string | null }
+
 export type Newspaper = {
   date: string
   generated_at: string
@@ -463,6 +467,9 @@ export type Newspaper = {
   sources_ok: number
   sources_total: number
   warnings: string[]
+  /** Null for papers stored before headlines existed; a section is null when
+   *  its headline failed the check against the text or the section was empty. */
+  headlines?: Record<string, SectionHeadline | null> | null
 }
 
 /** Which part of the paper a section belongs to. Since 2026-11-09 a day's paper is a

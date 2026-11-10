@@ -8,7 +8,7 @@ import { ARCHETYPES, ARCHETYPE_BY_ID, archetypeHex, archetypeLabel, type Tone } 
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CrowdDay, CrowdRecord, Newspaper as Paper, People, Person } from '../lib/api'
+import type { CrowdDay, CrowdRecord, Newspaper as Paper, People, Person, SectionHeadline } from '../lib/api'
 import { SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
 import { numSigned, pctSigned, usd } from '../lib/format'
 import {
@@ -19,7 +19,7 @@ import {
   mostQuotedSentence,
   quoters,
   readersSummary,
-  splitSection,
+  sectionLayout,
 } from '../lib/newspaper'
 
 const FRONT = 'front_page'
@@ -158,9 +158,11 @@ export function Newspaper() {
       {dates.length > 0 && <BackIssues dates={dates} selected={selected} />}
 
       <p className="mt-6 max-w-4xl text-xs leading-relaxed text-ink-faint">
-        Every section is printed as it was stored for that day. A section’s headline is its own first line or sentence; the
-        order is how many readers quoted each section as evidence, not an editor’s choice; margin notes are the readers’ own
-        stored reasons — people who traded first, then the others who quoted it. Simulated research, not investment advice.
+        Every section is printed as it was stored for that day. Headlines and decks were written after the paper was frozen,
+        from each section’s text only, and the readers never saw them; where none was stored, the headline is the section’s
+        own first line or sentence. The order is how many readers quoted each section as evidence, not an editor’s choice;
+        margin notes are the readers’ own stored reasons — people who traded first, then the others who quoted it.
+        Simulated research, not investment advice.
       </p>
     </Container>
   )
@@ -222,7 +224,10 @@ function Barometer({ day }: { day: CrowdDay }) {
 
 /* ---------- one edition ---------- */
 
-type Story = { id: string; text: string; cites: Citation[]; quoters: string[] }
+type Story = { id: string; text: string; stored: SectionHeadline | null; cites: Citation[]; quoters: string[] }
+
+/** A paragraph that is only a bold line is a sub-heading in the stored text. */
+const isSubhead = (para: string) => /^\*\*[^*]+\*\*$/.test(para.trim())
 
 function Edition({ paper, day, people }: { paper: Paper; day: CrowdDay; people: People | null }) {
   const cites = useMemo(() => citationsBySection(day), [day])
@@ -234,7 +239,13 @@ function Edition({ paper, day, people }: { paper: Paper; day: CrowdDay; people: 
     const order = paperSections(paper.digest).map((s) => s.id)
     return order
       .filter((id) => id !== FRONT && paper.digest[id])
-      .map((id) => ({ id, text: paper.digest[id] as string, cites: cites.get(id) ?? [], quoters: quoters(cites.get(id)) }))
+      .map((id) => ({
+        id,
+        text: paper.digest[id] as string,
+        stored: paper.headlines?.[id] ?? null,
+        cites: cites.get(id) ?? [],
+        quoters: quoters(cites.get(id)),
+      }))
       .sort((a, b) => b.quoters.length - a.quoters.length || order.indexOf(a.id) - order.indexOf(b.id))
   }, [paper, cites])
 
@@ -301,7 +312,8 @@ function Kicker({ id, extra }: { id: string; extra?: string }) {
 }
 
 function LeadStory({ story, roster }: { story: Story; roster: Person[] | null }) {
-  const { headline, body } = splitSection(story.text)
+  const { headline, deck, body } = sectionLayout(story.text, story.stored)
+  const dropAt = body.findIndex((p) => !isSubhead(p))
   const top = mostQuotedSentence(story.text, story.cites)
   const notes = marginNotes(story.cites, 3)
   const shown = body.slice(0, 3)
@@ -317,6 +329,7 @@ function LeadStory({ story, roster }: { story: Story; roster: Person[] | null })
       >
         <Inline text={headline} />
       </h2>
+      {deck && <p className="font-display text-xl leading-snug text-ink sm:text-[22px]">{deck}</p>}
       {story.quoters.length > 0 && (
         <p className="font-display text-lg italic leading-snug text-ink-dim sm:text-xl">
           {story.quoters.length} {story.quoters.length === 1 ? 'reader' : 'readers'} quoted this section as a reason.{' '}
@@ -325,11 +338,17 @@ function LeadStory({ story, roster }: { story: Story; roster: Person[] | null })
       )}
       <div className="flex flex-wrap items-start gap-6">
         <div className="min-w-0 flex-[3_1_380px] font-display text-[15.5px] leading-[1.6] [font-variation-settings:'opsz'_12] md:columns-2 md:gap-6 md:[column-rule:1px_solid_var(--color-line)]">
-          {shown.map((para, i) => (
-            <p key={i} className={`mb-2.5 hyphens-auto ${i === 0 ? 'drop-cap' : ''}`}>
-              <Marked text={para} sentence={top?.sentence ?? null} badge={badge} />
-            </p>
-          ))}
+          {shown.map((para, i) =>
+            isSubhead(para) ? (
+              <p key={i} className="mb-1.5 break-after-avoid font-semibold">
+                <Inline text={para} />
+              </p>
+            ) : (
+              <p key={i} className={`mb-2.5 hyphens-auto ${i === dropAt ? 'drop-cap' : ''}`}>
+                <Marked text={para} sentence={top?.sentence ?? null} badge={badge} />
+              </p>
+            ),
+          )}
           {more.length > 0 && (
             <details className="break-inside-avoid">
               <summary className="num cursor-pointer py-2 text-[11px] uppercase tracking-wider text-signature">
@@ -387,7 +406,8 @@ function MarginNote({ c }: { c: Citation }) {
 }
 
 function SecondaryStory({ story, roster }: { story: Story; roster: Person[] | null }) {
-  const { headline, body } = splitSection(story.text)
+  const { headline, deck, body } = sectionLayout(story.text, story.stored)
+  const preview = deck ?? body.find((p) => !isSubhead(p)) ?? null
   const [note] = marginNotes(story.cites, 1)
   return (
     <article id={story.id} className="flex min-w-0 scroll-mt-28 flex-col gap-2.5 border-b border-line py-5">
@@ -395,9 +415,9 @@ function SecondaryStory({ story, roster }: { story: Story; roster: Person[] | nu
       <h3 className="text-[23px] font-bold leading-[1.1]">
         <Inline text={headline} />
       </h3>
-      {body[0] && (
+      {preview && (
         <p className="line-clamp-4 font-display text-[15px] leading-normal">
-          <Inline text={body[0]} />
+          <Inline text={preview} />
         </p>
       )}
       {note && (
