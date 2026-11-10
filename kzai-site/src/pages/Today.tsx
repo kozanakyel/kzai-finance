@@ -1,24 +1,26 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { DayStory } from '../components/sections/DayStory'
-import { Badge } from '../components/ui/Badge'
+import { Channels } from '../components/today/Channels'
+import { DayLine } from '../components/today/DayLine'
+import { WhoTraded } from '../components/today/WhoTraded'
 import { ApiBoundary, Caption, ErrorNote, Loading } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
-import { Row, Stat } from '../components/ui/Stat'
-import { ActionBadge, ModeBadge, TrapBadge, VerdictBadge } from '../components/ui/VerdictBadge'
+import { Row } from '../components/ui/Stat'
+import { ActionBadge } from '../components/ui/VerdictBadge'
 import { METRICS } from '../data/metrics'
 import { archetypeLabel } from '../data/personalities'
 import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CrowdDay, CrowdRecord, Message, MessageRound, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MESSAGE_ROUND_LABEL, MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
-import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
+import type { CrowdDay, CrowdRecord, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
+import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
+import { citationsBySection, frontPageItems, quoters, sectionLayout, sentences } from '../lib/newspaper'
 import {
   coins,
   num,
@@ -133,6 +135,7 @@ function PayoffMatrix({ day }: { day: CrowdDay }) {
 }
 
 function AnalystNote({ day }: { day: CrowdDay }) {
+  const [open, setOpen] = useState(false)
   const n = day.narrative
   if (!day.has_note) {
     return (
@@ -142,44 +145,55 @@ function AnalystNote({ day }: { day: CrowdDay }) {
       />
     )
   }
-  const parts: { title: string; text?: string }[] = [
+  const read = sentences(n.crowd_read?.trim() ?? '')
+  const lead = read.slice(0, 3).join(' ')
+  const rest = read.slice(3).join(' ')
+  const reads: { title: string; text?: string }[] = [
+    { title: 'What changed', text: n.what_changed },
     { title: 'The market maker', text: n.market_maker_read },
     { title: 'The payoff matrix', text: n.game_theory_read },
-    { title: 'The crowd', text: n.crowd_read },
-    { title: 'What changed', text: n.what_changed },
   ]
   return (
-    <article className="panel p-6 sm:p-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <Badge tone="signature">analyst note</Badge>
-        <span className="num text-[11px] uppercase tracking-wider text-ink-faint">
-          {n.model ?? 'model n/a'} · explains, never votes{n.is_fallback ? ' · fallback' : ''}
+    <article className="panel flex flex-col gap-4 p-6 sm:p-8">
+      <p className="font-display text-[19px] leading-normal text-ink sm:text-[21px]">“{lead || 'n/a'}”</p>
+      {open && (
+        <>
+          {rest && <p className="text-[15px] leading-relaxed text-ink-dim">{rest}</p>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {reads.map((p) => (
+              <div key={p.title} className="rounded-[14px] border border-line bg-bg p-4">
+                <h3 className="num text-[11.5px] uppercase tracking-[0.08em] text-signature">{p.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-dim">{p.text?.trim() || 'n/a'}</p>
+              </div>
+            ))}
+            {n.watch_tomorrow && n.watch_tomorrow.length > 0 && (
+              <div className="rounded-[14px] border border-line bg-bg p-4">
+                <h3 className="num text-[11.5px] uppercase tracking-[0.08em] text-signature">Watch tomorrow</h3>
+                <ul className="mt-2 space-y-2">
+                  {n.watch_tomorrow.map((w) => (
+                    <li key={w} className="text-sm leading-relaxed text-ink-dim">
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="min-h-11 rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+        >
+          {open ? 'Fold the note' : 'Read the whole note'}
+        </button>
+        <span className="num text-[11.5px] text-ink-faint">
+          {n.model ?? 'model n/a'} · explains, never votes{n.is_fallback ? ' · fallback' : ''} · {n.disclaimer || SITE.noteDisclaimer}
         </span>
       </div>
-      <div className="mt-5 grid gap-6 sm:grid-cols-2">
-        {parts.map((p) => (
-          <div key={p.title}>
-            <h3 className="num text-xs uppercase tracking-[0.16em] text-signature">{p.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-dim">{p.text?.trim() || 'n/a'}</p>
-          </div>
-        ))}
-      </div>
-      {n.watch_tomorrow && n.watch_tomorrow.length > 0 && (
-        <div className="mt-6 border-t border-line/60 pt-5">
-          <h3 className="num text-xs uppercase tracking-[0.16em] text-signature">Watch tomorrow</h3>
-          <ul className="mt-3 space-y-2.5">
-            {n.watch_tomorrow.map((w) => (
-              <li key={w} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-dim">
-                <span className="mt-1.5 inline-block size-1.5 shrink-0 rounded-full bg-accent" />
-                {w}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <p className="num mt-6 border-t border-line/60 pt-4 text-xs font-medium uppercase tracking-wider text-warn">
-        {n.disclaimer || SITE.noteDisclaimer}
-      </p>
     </article>
   )
 }
@@ -276,66 +290,6 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
 }
 
 /* ---------- what they said ---------- */
-
-function KindBadge({ m }: { m: Message }) {
-  const tone = m.kind === 'post' ? 'accent' : m.kind === 'dm' ? 'neutral' : 'signature'
-  return (
-    <Badge tone={tone}>
-      {m.kind}
-      {m.kind !== 'post' && m.to ? ` → ${m.to}` : ''}
-    </Badge>
-  )
-}
-
-function Feed({ messages, archetypeOf }: { messages: Message[]; archetypeOf: Map<string, string> }) {
-  const { href } = usePopulation()
-  if (messages.length === 0) {
-    return (
-      <p className="panel px-5 py-4 text-sm text-ink-dim">
-        No messages are stored for this day. This population did not talk; the people decided alone.
-      </p>
-    )
-  }
-  const rounds: MessageRound[] = ['A', 'B', 'evening']
-  return (
-    <div className="space-y-4">
-      {rounds.map((round) => {
-        const rows = messages.filter((m) => m.round === round)
-        if (rows.length === 0) return null
-        const speakers = new Set(rows.map((m) => m.from)).size
-        return (
-          <details key={round} open className="panel">
-            <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <span className="text-sm font-medium text-ink">{MESSAGE_ROUND_LABEL[round]}</span>
-              <span className="num text-[10px] uppercase tracking-wider text-ink-faint">
-                {rows.length} {rows.length === 1 ? 'message' : 'messages'} · {speakers} {speakers === 1 ? 'person' : 'people'}
-              </span>
-            </summary>
-            <ol className="border-t border-line/60">
-              {rows.map((m, i) => (
-                <li key={`${m.from}-${i}`} className="flex flex-col gap-2 border-b border-line/40 px-5 py-3 last:border-0 sm:flex-row sm:gap-5">
-                  <div className="num flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:w-60">
-                    <Link to={href('/population') + `#${m.from}`} className="font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
-                      {m.from}
-                    </Link>
-                    <span className="text-[11px] text-ink-faint">{archetypeLabel(archetypeOf.get(m.from) ?? '')}</span>
-                    <KindBadge m={m} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm leading-relaxed text-ink">{m.text}</p>
-                    {!m.grounded && (
-                      <p className="num mt-1 text-[10px] uppercase tracking-wider text-warn">not grounded · the validator could not place its quotes</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </details>
-        )
-      })}
-    </div>
-  )
-}
 
 /* ---------- the people ---------- */
 
@@ -630,7 +584,6 @@ export function Today() {
 function DayView({ day, date }: { day: CrowdDay; date: string }) {
   const { withPop } = usePopulation()
   const r = day.run
-  const verdictTone = r.verdict === 'bullish' ? 'bullish' : r.verdict === 'bearish' ? 'bearish' : 'dim'
   const archetypeOf = useMemo(() => new Map(day.people.map((p) => [p.code, p.archetype])), [day.people])
   const anyToolCalls = day.people.some((p) => p.n_tool_calls > 0)
   // One call for the whole day; a 404 means the population stores no tool calls.
@@ -645,99 +598,102 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
   const spoke = new Set(day.messages.map((m) => m.from)).size
   const isJudgement = day.people.some((p) => p.prompt_version === '019')
 
+  const memory = (Array.isArray(r.payload.society_memory) ? r.payload.society_memory : [])
+    .map((m) => (m && typeof m === 'object' && 'text' in m ? String((m as { text: unknown }).text) : null))
+    .filter((t): t is string => !!t)
+
   return (
     <div className="space-y-16">
-      {/* verdict card */}
+      {/* the day in one line */}
       <Reveal>
-        <div className="panel p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="num text-xs uppercase tracking-[0.16em] text-ink-faint">{r.simulation_date}</span>
-            <ModeBadge mode={r.mode} />
-            <VerdictBadge verdict={r.verdict} />
-            <TrapBadge side={r.trap_side} />
-            <span className="num text-xs text-ink-faint">
-              {r.symbol} · close {usd(r.close)}
-            </span>
-          </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="verdict" value={r.verdict} tone={verdictTone} sub={`margin ±${ratioPct(r.verdict_margin, 0)} of equity · arithmetic over filled orders`} />
-            <Stat
-              label="net flow · share of equity"
-              value={ratioPctSigned(r.flow_ratio)}
-              sub={`${usdSigned(r.net_flow_usd)} on ${usd(r.crowd_equity_usd)} of equity`}
-              tone={r.flow_ratio > 0 ? 'bullish' : r.flow_ratio < 0 ? 'bearish' : 'dim'}
-            />
-            <Stat
-              label={r.heads_asleep > 0 ? 'heads · buy / sell / hold / asleep' : 'heads · buy / sell / hold'}
-              value={
-                r.heads_asleep > 0
-                  ? `${r.heads_buy} / ${r.heads_sell} / ${r.heads_hold - r.heads_asleep} / ${r.heads_asleep}`
-                  : `${r.heads_buy} / ${r.heads_sell} / ${r.heads_hold}`
-              }
-              sub={`of ${r.n_personas} people · ${ofN(r.n_fallback, r.n_personas)} fallbacks${r.heads_asleep > 0 ? ' · asleep is counted in hold' : ''}`}
-            />
-            <Stat label="crowd-implied move" value={pctSigned(r.crowd_implied_move_pct)} sub="what the net flow implies at the stored impact coefficient" size="md" />
-          </div>
+        <DayLine day={day} />
+        {day.n_runs_stored > 1 && (
+          <Caption>this day was run {day.n_runs_stored} times — the newest run is shown; the others stay in the record</Caption>
+        )}
+      </Reveal>
 
-          {/* belief beside the verdict */}
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            <div className="border border-line/70 bg-panel-2/40 p-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">what they said · belief</p>
-                <p className="text-[11px] italic text-signature">opinion, not money · never counted in the verdict</p>
-              </div>
-              {day.belief_line ? (
-                <>
-                  <p className="mt-2 text-sm leading-relaxed text-ink">{day.belief_line}</p>
-                  <p className="num mt-2 text-[11px] text-ink-dim">
-                    belief balance {numSigned(r.belief_balance, 2)} · pent-up buy {usd(r.pent_up_buy_usd)} · pent-up sell{' '}
-                    {usd(r.pent_up_sell_usd)}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-ink-dim">
-                  No belief read is stored for this population: its people answered a checklist, not a question.
-                </p>
-              )}
-            </div>
-            <div className="border border-line/70 bg-panel-2/40 p-5">
-              <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">checklist audit · rule table {day.rule_check?.rule_version ?? 'n/a'}</p>
-              {day.rule_check ? (
-                <>
-                  <p className="mt-2 text-sm leading-relaxed text-ink">{day.rule_check.summary ?? 'summary n/a'}</p>
-                  <p className="num mt-2 text-[11px] text-ink-dim">
-                    same order {ofN(day.rule_check.n_match, day.rule_check.n_evaluated)}
-                    {day.rule_check.match_share !== null ? ` (${ratioPct(day.rule_check.match_share, 0)})` : ''} · rule trades{' '}
-                    {day.rule_check.n_rule_trades} · judgement trades {day.rule_check.n_llm_trades} · could buy {day.rule_check.n_can_buy} · could sell{' '}
-                    {day.rule_check.n_can_sell}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-ink-dim">
-                  {isJudgement ? 'No audit stored for this day.' : 'This population is the rule table; there is nothing to compare it against.'}
-                </p>
-              )}
-            </div>
-          </div>
-          {day.n_runs_stored > 1 && (
-            <Caption>this day was run {day.n_runs_stored} times — the newest run is shown; the others stay in the record</Caption>
-          )}
+      <DayStory date={date} changed={day.narrative.what_changed ?? null} memory={memory} />
+
+      {/* analyst note */}
+      <Reveal>
+        <h2 className="text-2xl text-ink sm:text-3xl">The analyst note</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+          Written after the numbers, from the numbers only. It may not contain a figure that is not in its input,
+          and it makes no forecast.
+        </p>
+        <div className="mt-5">
+          <AnalystNote day={day} />
         </div>
       </Reveal>
 
-      <DayStory date={date} />
-
-      {/* flows, herding, book */}
+      {/* what they said */}
       <Reveal>
-        <div className="grid gap-5 lg:grid-cols-3">
+        <h2 className="text-2xl text-ink sm:text-3xl">What they said</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+          Round A is the early movers posting first; Round B is everyone else awake, reading them and replying the
+          same day; after the close the groups write tomorrow’s feed. Words are published beside the money and
+          never counted as money.
+          {day.messages.length > 0 ? ` ${day.messages.length} messages from ${spoke} people today.` : ''}
+        </p>
+        <div className="mt-5">
+          <Channels messages={day.messages} archetypeOf={archetypeOf} />
+        </div>
+      </Reveal>
+
+      {/* who traded, then everyone */}
+      <Reveal>
+        <h2 className="text-2xl text-ink sm:text-3xl">Who traded</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+          Everyone who bought or sold today, grouped by why: their own judgement, a rule they set beforehand, or a
+          schedule. The note under each is their own stored reason.
+        </p>
+        <div className="mt-5">
+          <WhoTraded people={day.people} />
+        </div>
+        <details className="group mt-6 overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
+            <span>All {day.people.length} people · read, conviction, evidence, tool calls</span>
+            <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-line bg-bg p-4 sm:p-5">
+            <p className="max-w-3xl text-sm leading-relaxed text-ink-dim">
+              One row per person: where the order came from (a judgement, a reflex they set, a schedule, or asleep), the
+              round they decided in, how they read the day and with what conviction, and the wallet after the fill. Click a
+              code for the journal line, the evidence the validator checked, their standing orders and their tool calls.
+              {nSearches !== null ? ` ${toolCalls.status === 'ok' ? toolCalls.data.tool_calls.length : 0} tool calls today, ${nSearches} of them web searches.` : ''}
+            </p>
+            {toolCalls.status === 'error' && toolCalls.httpStatus !== 404 && (
+              <ErrorNote what="the day's tool calls" detail={toolCalls.detail} httpStatus={toolCalls.httpStatus} className="mt-4" />
+            )}
+            <div className="mt-5">
+              <PeopleTable people={day.people} toolsByCode={toolsByCode} />
+            </div>
+            <Caption>
+              n/a in a judgement column means no judgement is stored for that row — a checklist population, a reflex order
+              or a person asleep — never a neutral one.
+            </Caption>
+          </div>
+        </details>
+      </Reveal>
+
+      {/* the numbers */}
+      <Reveal>
+        <h2 className="text-2xl text-ink sm:text-3xl">What the ledger filled</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+          The verdict is net flow against a margin of equity: {r.verdict}, with {ratioPctSigned(r.flow_ratio)} of equity
+          against ±{ratioPct(r.verdict_margin, 0)}. What the crowd believed is never counted in it.
+        </p>
+        <div className="mt-5 grid gap-5 lg:grid-cols-3">
           <div className="panel p-5">
             <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">flows</p>
             <div className="mt-2">
               <Row label="bought">{usd(r.buy_usd)}</Row>
               <Row label="sold">{usd(r.sell_usd)}</Row>
               <Row label="net flow">{usdSigned(r.net_flow_usd)}</Row>
+              <Row label="net flow · share of equity">{ratioPctSigned(r.flow_ratio)}</Row>
               <Row label="gross flow">{usd(r.gross_flow_usd)}</Row>
               <Row label="activity · gross ÷ equity">{ratioPct(r.activity_ratio)}</Row>
+              <Row label="crowd-implied move">{pctSigned(r.crowd_implied_move_pct)}</Row>
               <Row label="deposits · not flow">{usd(r.deposits_usd)}</Row>
               <Row label="fee">{r.payload.fee_bps !== undefined ? `${r.payload.fee_bps} bps` : 'n/a'}</Row>
             </div>
@@ -745,11 +701,17 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           <div className="panel p-5">
             <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">who moved</p>
             <div className="mt-2">
+              <Row label={r.heads_asleep > 0 ? 'buy / sell / hold / asleep' : 'buy / sell / hold'}>
+                {r.heads_asleep > 0
+                  ? `${r.heads_buy} / ${r.heads_sell} / ${r.heads_hold - r.heads_asleep} / ${r.heads_asleep}`
+                  : `${r.heads_buy} / ${r.heads_sell} / ${r.heads_hold}`}
+              </Row>
               <Row label="headcount herding">{num(r.headcount_herding, 3)}</Row>
               <Row label="capital herding">{num(r.capital_herding, 3)}</Row>
+              <Row label="belief balance">{numSigned(r.belief_balance, 2)}</Row>
+              <Row label="pent-up buy · sell">{`${usd(r.pent_up_buy_usd)} · ${usd(r.pent_up_sell_usd)}`}</Row>
               <Row label="model calls">{ofN(r.n_called, r.n_personas)}</Row>
               <Row label="reflex orders · code">{r.n_reflex_orders}</Row>
-              <Row label="asleep">{ofN(r.heads_asleep, r.n_personas)}</Row>
               <Row label="fallbacks">{ofN(r.n_fallback, r.n_personas)}</Row>
             </div>
             <p className="mt-4 text-xs leading-relaxed text-ink-faint">
@@ -769,64 +731,13 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
             </p>
           </div>
         </div>
-      </Reveal>
-
-      {/* what they said */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">What they said</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          Round A is the early movers posting first; Round B is everyone else awake, reading them and replying the
-          same day; the evening round is the groups writing tomorrow’s feed. Words are published beside the money and
-          never counted as money.
-          {day.messages.length > 0 ? ` ${day.messages.length} messages from ${spoke} people today.` : ''}
-        </p>
-        <div className="mt-5">
-          <Feed messages={day.messages} archetypeOf={archetypeOf} />
-        </div>
-      </Reveal>
-
-      {/* people */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">The {day.people.length} people</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          One row per person: where the order came from (a judgement, a reflex they set, a schedule, or asleep), the
-          round they decided in, how they read the day and with what conviction, and the wallet after the fill. Click a
-          code for the journal line, the evidence the validator checked, their standing orders and their tool calls.
-          {nSearches !== null ? ` ${toolCalls.status === 'ok' ? toolCalls.data.tool_calls.length : 0} tool calls today, ${nSearches} of them web searches.` : ''}
-        </p>
-        {toolCalls.status === 'error' && toolCalls.httpStatus !== 404 && (
-          <ErrorNote what="the day's tool calls" detail={toolCalls.detail} httpStatus={toolCalls.httpStatus} className="mt-4" />
-        )}
-        <div className="mt-5">
-          <PeopleTable people={day.people} toolsByCode={toolsByCode} />
-        </div>
-        <Caption>
-          n/a in a judgement column means no judgement is stored for that row — a checklist population, a reflex order
-          or a person asleep — never a neutral one.
-        </Caption>
-      </Reveal>
-
-      {/* payoff matrix */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">Payoff matrix · trap side {TRAP_LABEL[r.trap_side]}</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        <h3 className="mt-8 text-xl text-ink">Payoff matrix · trap side {TRAP_LABEL[r.trap_side]}</h3>
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-dim">
           What the crowd’s own stops would force at each shock, computed from the wallets after today’s fills. The
           exposed side is the one carrying more forced flow.
         </p>
-        <div className="mt-5">
+        <div className="mt-4">
           <PayoffMatrix day={day} />
-        </div>
-      </Reveal>
-
-      {/* analyst note */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">The analyst note</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          Written after the numbers, from the numbers only. It may not contain a figure that is not in its input,
-          and it makes no forecast.
-        </p>
-        <div className="mt-5">
-          <AnalystNote day={day} />
         </div>
       </Reveal>
 
@@ -841,46 +752,41 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
         </div>
       </Reveal>
 
-      {/* warnings and cost */}
+      {/* small print */}
       <Reveal>
-        <div className="panel p-5">
-          <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">warnings</p>
-          {r.warnings.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-dim">none stored for this run</p>
-          ) : (
-            <ul className="num mt-2 space-y-1 text-sm text-warn">
-              {r.warnings.map((w) => (
-                <li key={w}>{w}</li>
+        <div className="flex flex-col gap-4 border-t border-line pt-8">
+          <p className="text-sm leading-relaxed text-ink-dim">
+            <b className="text-ink">Checklist audit.</b>{' '}
+            {day.rule_check
+              ? `The old rule table${day.rule_check.rule_version ? ` (${day.rule_check.rule_version})` : ''} would have given the same order for ${ofN(day.rule_check.n_match, day.rule_check.n_evaluated)} decisions${day.rule_check.match_share !== null ? ` (${ratioPct(day.rule_check.match_share, 0)})` : ''}.`
+              : isJudgement
+                ? 'No audit stored for this day.'
+                : 'This population is the rule table; there is nothing to compare it against.'}
+          </p>
+          <p className="num text-xs text-ink-faint">
+            warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
+          </p>
+          <details className="group overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
+              <span>Reading the numbers · every number on this page, decoded</span>
+              <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-5 border-t border-line bg-bg p-4 sm:grid-cols-2 sm:p-5">
+              {METRICS.map((m) => (
+                <article key={m.id} className="panel flex h-full flex-col p-6">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="num text-xs uppercase tracking-[0.16em] text-ink-faint">{m.label}</h3>
+                    <span className={`num text-right text-base font-bold ${TONE_TEXT[m.tone]}`}>{m.sample(r)}</span>
+                  </div>
+                  <p className="mt-4 text-sm leading-relaxed text-ink-dim">{m.plain}</p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-ink">
+                    <span className="num mr-2 text-[10px] uppercase tracking-wider text-signature">why it matters</span>
+                    {m.why}
+                  </p>
+                </article>
               ))}
-            </ul>
-          )}
-          <Caption>
-            run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
-          </Caption>
-        </div>
-      </Reveal>
-
-      {/* explainers */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">Reading the numbers</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          Every number on this page, decoded — with today’s value as the example. If a number cannot be explained,
-          it does not ship.
-        </p>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {METRICS.map((m) => (
-            <article key={m.id} className="panel flex h-full flex-col p-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="num text-xs uppercase tracking-[0.16em] text-ink-faint">{m.label}</h3>
-                <span className={`num text-right text-base font-bold ${TONE_TEXT[m.tone]}`}>{m.sample(r)}</span>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-ink-dim">{m.plain}</p>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-ink">
-                <span className="num mr-2 text-[10px] uppercase tracking-wider text-signature">why it matters</span>
-                {m.why}
-              </p>
-            </article>
-          ))}
+            </div>
+          </details>
         </div>
       </Reveal>
     </div>
