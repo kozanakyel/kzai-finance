@@ -3,12 +3,13 @@ import { ArrowRight, FileText, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
+import { CallLegend, CallStrip } from '../ui/CallStrip'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
 import { PAPERS } from '../../data/paper'
 import { SITE } from '../../data/site'
 import type { ApiState } from '../../hooks/useApi'
-import type { CrowdDay, CrowdRecord, Newspaper, People } from '../../lib/api'
+import type { CrowdDay, CrowdRecord, Newspaper, People, Scorecard } from '../../lib/api'
 import { MORNING_PAPER_SINCE, NEWSPAPER_SECTIONS } from '../../lib/api'
 import { pctSigned, usd, usdSigned } from '../../lib/format'
 import { citationsBySection, quoters, readersSummary, splitSection } from '../../lib/newspaper'
@@ -410,41 +411,53 @@ export function DayTour({ day, paper, record }: { day: ApiState<CrowdDay>; paper
 
 /* ---------- the honest number ---------- */
 
-export function HonestNumber({ record }: { record: ApiState<CrowdRecord> }) {
-  if (record.status !== 'ok') return null
+export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
+  if (record.status !== 'ok' || score.status !== 'ok') return null
   const r = record.data.record
-  if (r.crowd_pnl_pct === null || r.buy_and_hold_pct === null || r.verdict_hit_rate === null || r.neutral_baseline === null) return null
-  const hits = Math.round(r.verdict_hit_rate * r.verdict_n)
-  const base = Math.round(r.neutral_baseline * r.verdict_n)
-  const better = r.crowd_pnl_pct > r.buy_and_hold_pct
-  const title = better && hits <= base ? 'Losing less is not predicting.' : better ? 'Ahead of holding, on these days.' : 'Behind holding, and we print it.'
+  const c = score.data.crowds.find((x) => x.population_id === r.population_id)
+  if (!c || c.directional.n === 0 || r.crowd_pnl_pct === null || r.buy_and_hold_pct === null) return null
+  const d = c.directional
+  const crowd = r.crowd_pnl_pct
+  const hold = r.buy_and_hold_pct
+  const times = `${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}`
+  const title = `Right ${times}, and still ${crowd < 0 ? 'down' : 'up'}.`
   const verb = (v: number) => (v < 0 ? 'lost' : 'made')
   return (
     <section className="bg-ink py-16 text-paper sm:py-24">
       <Container>
         <Reveal className="flex flex-wrap items-center gap-x-14 gap-y-8">
-          <div className="flex flex-[1_1_420px] flex-col gap-4">
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
             <Eyebrow tone="text-saffron">The honest number</Eyebrow>
-            <h2 className="font-display text-[34px] font-semibold leading-[1.04] text-paper sm:text-[58px]">{title}</h2>
+            <h2 className="font-display text-[34px] font-semibold leading-[1.04] text-paper sm:text-[56px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
-              Over {r.n_days_scored} days the crowd {verb(r.crowd_pnl_pct)} {Math.abs(r.crowd_pnl_pct).toFixed(1)}% while holding Bitcoin{' '}
-              {verb(r.buy_and_hold_pct)} {Math.abs(r.buy_and_hold_pct).toFixed(1)}%. Its daily call was right {hits} times in {r.verdict_n}; saying
-              “neutral” every day would have been right {base} times. We print both.
+              When the crowd picks a side, the next close has gone its way {times}. Over the same {r.n_days_scored} days it {verb(crowd)}{' '}
+              {Math.abs(crowd).toFixed(1)}% while simply holding Bitcoin {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
+              print all of it.
             </p>
+            <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-saffron hover:underline">
+              Every day on the record <ArrowRight size={14} aria-hidden />
+            </Link>
           </div>
-          <div className="grid flex-[1_1_360px] grid-cols-2 gap-3">
-            {[
-              ['the crowd', pctSigned(r.crowd_pnl_pct, 1), 'net of deposits'],
-              ['holding', pctSigned(r.buy_and_hold_pct, 1), `the same ${r.n_days_scored} days`],
-              ['its daily call', `${hits}/${r.verdict_n}`, 'right at the next close'],
-              ['“neutral” every day', `${base}/${r.verdict_n}`, 'the baseline it is printed beside'],
-            ].map(([k, v, s]) => (
-              <div key={k} className="flex flex-col gap-1 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-5">
-                <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">{k}</span>
-                <span className="font-display text-[30px] font-semibold leading-none text-paper sm:text-[38px]">{v}</span>
-                <span className="text-[12.5px] text-paper-dim">{s}</span>
-              </div>
-            ))}
+          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3">
+            <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-5">
+              <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">every call, oldest first</span>
+              <CallStrip days={c.days} size={22} />
+              <CallLegend dark />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ['its calls', `${d.hits}/${d.n}`, 'right at the next close'],
+                ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'],
+                ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
+                ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
+              ].map(([k, v, s]) => (
+                <div key={k} className="flex flex-col gap-1 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-5">
+                  <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">{k}</span>
+                  <span className="font-display text-[30px] font-semibold leading-none text-paper sm:text-[36px]">{v}</span>
+                  <span className="text-[12.5px] text-paper-dim">{s}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </Reveal>
       </Container>
@@ -622,7 +635,7 @@ export function FamilyRow() {
 /* ---------- first questions ---------- */
 
 const FAQ = [
-  ['Is this a trading signal?', 'No. KZAI publishes what a simulated crowd did and how it scored. Its own record prints the crowd’s daily call beside the score of simply saying “neutral” every day.'],
+  ['Is this a trading signal?', 'No. KZAI publishes what a simulated crowd did and how it scored. Its own record prints how often the crowd’s daily call was right, neutral days left out, beside the money against simply holding.'],
   ['Are the people real?', 'No. They are AI agents. Each one is written once, with a temperament, a wallet and limits of its own, and then lives day by day with a memory of what happened.'],
   ['Is the news real?', 'Yes. Each morning’s paper is built from real headlines of that day. Nobody sees tomorrow’s news, and a past day replays the paper stored on that day.'],
   ['Is the money real?', 'No. Wallets are simulated and orders fill at the real daily close, so the gains and losses follow the real price.'],

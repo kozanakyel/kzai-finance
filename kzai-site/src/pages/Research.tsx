@@ -12,7 +12,8 @@ import { APPARATUS, CAUSES, FINDINGS, HIT_RATES, REMOVED } from '../data/science
 import { TRACK_RECORD } from '../data/trackRecord'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
-import type { CrowdRecord } from '../lib/api'
+import { CallLegend, CallStrip, cardFor } from '../components/ui/CallStrip'
+import type { CrowdScorecard, Scorecard } from '../lib/api'
 import { SYMBOL } from '../lib/api'
 
 /** Every version of the crowd, oldest first. The first ran before wallets
@@ -62,100 +63,98 @@ function pct(v: number): string {
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`
 }
 
-function Bar({ k, n, color }: { k: number; n: number; color: string }) {
+/** A short window in a strongly rising (or falling) market makes calls in
+ *  that direction easy; say so on the card rather than let the count shine. */
+function windowCaveat(c: CrowdScorecard): string | null {
+  const hold = c.money.hold_pct
+  const d = c.directional
+  if (hold === null || Math.abs(hold) < 5 || d.n >= 10) return null
+  const rising = hold > 0
+  const easy = rising ? d.bullish : d.bearish
+  const hard = rising ? d.bearish : d.bullish
+  const moved = c.days.filter((x) => (rising ? x.next_move_pct > 0 : x.next_move_pct < 0)).length
   return (
-    <span className="block h-2.5 overflow-hidden rounded-full bg-panel-2" aria-hidden>
-      <span className="block h-full" style={{ width: `${n ? (k / n) * 100 : 0}%`, backgroundColor: color }} />
-    </span>
+    `Read with care: only ${d.n} calls, in a ${rising ? 'rising' : 'falling'} market. Bitcoin ${rising ? 'gained' : 'lost'} about ${Math.abs(hold).toFixed(0)}% ` +
+    `over these days and closed ${rising ? 'higher' : 'lower'} on ${moved} of ${c.days_scored}, so the “${rising ? 'up' : 'down'}” calls went ${easy.hits} of ${easy.n}; ` +
+    `the “${rising ? 'down' : 'up'}” calls went ${hard.hits} of ${hard.n}.`
   )
 }
 
-function Scores({ crowd, hold, hits, base, n, moneyNote }: { crowd: number | null; hold: number | null; hits: number | null; base: number | null; n: number; moneyNote: string }) {
+function Calls({ c, live }: { c: CrowdScorecard; live: boolean }) {
+  const d = c.directional
+  const sub = live ? 'text-paper-dim' : 'text-ink-faint'
+  const caveat = windowCaveat(c)
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-bg p-3.5 text-ink">
-      <div className="flex flex-col gap-1">
-        <span className="num text-[10.5px] uppercase tracking-[0.06em] text-ink-faint">money{moneyNote ? ` · ${moneyNote}` : ''}</span>
-        {crowd === null || hold === null ? (
-          <span className="text-sm text-ink-faint">no wallets yet</span>
-        ) : (
-          <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-            <span>
-              <span className="font-display text-[22px] font-semibold text-signature">{pct(crowd)}</span>
-              <span className="text-xs text-ink-faint"> crowd</span>
-            </span>
-            <span>
-              <span className="font-display text-[22px] font-semibold">{pct(hold)}</span>
-              <span className="text-xs text-ink-faint"> holding</span>
-            </span>
-          </div>
-        )}
-      </div>
+    <>
       <div className="flex flex-col gap-1.5">
-        <span className="num text-[10.5px] uppercase tracking-[0.06em] text-ink-faint">direction, next close</span>
-        {hits === null || base === null ? (
-          <span className="text-sm text-ink-faint">n/a (n={n})</span>
+        <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${sub}`}>when it picked a side</span>
+        {d.n === 0 ? (
+          <span className={`text-sm ${sub}`}>no calls yet</span>
         ) : (
           <>
-            <div className="flex justify-between text-[13px]">
-              <span>its call</span>
-              <b className="num">
-                {hits} of {n}
-              </b>
+            <div className="flex flex-wrap items-baseline gap-x-2.5">
+              <span className="font-display text-[44px] font-semibold leading-[0.95]">
+                {d.hits}
+                <span className={`text-[24px] ${sub}`}> of {d.n}</span>
+              </span>
+              <span className={`num text-[13px] ${sub}`}>{Math.round((d.hits / d.n) * 100)}% right</span>
             </div>
-            <Bar k={hits} n={n} color="#c2552b" />
-            <div className="flex justify-between text-[13px]">
-              <span>“neutral” every day</span>
-              <b className="num">
-                {base} of {n}
-              </b>
-            </div>
-            <Bar k={base} n={n} color="#17120e" />
+            <CallStrip days={c.days} size={13} />
+            <span className={`num text-xs ${sub}`}>
+              up {d.bullish.hits} of {d.bullish.n} · down {d.bearish.hits} of {d.bearish.n}
+            </span>
           </>
         )}
       </div>
-    </div>
+      {caveat && <p className={`text-[13px] leading-relaxed ${sub}`}>{caveat}</p>}
+      <div className={`num flex flex-col gap-1 border-t pt-3 text-xs ${live ? 'border-[#3a322a]' : 'border-line'} ${sub}`}>
+        {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
+          <span>
+            money · crowd <b className={live ? 'text-paper' : 'text-ink'}>{pct(c.money.crowd_pnl_pct)}</b> · holding{' '}
+            <b className={live ? 'text-paper' : 'text-ink'}>{pct(c.money.hold_pct)}</b>
+          </span>
+        )}
+        <span>
+          said nothing on {c.neutral.n} day{c.neutral.n === 1 ? '' : 's'} · {c.neutral.flat} of them flat (±{c.neutral.band_pct}%)
+        </span>
+        <span>
+          {c.days_scored} days
+          {Object.keys(c.mode_counts).length > 1 &&
+            ` · ${Object.entries(c.mode_counts)
+              .map(([m, n]) => `${n} ${m === 'replay' ? 'replayed' : m}`)
+              .join(', ')}`}
+        </span>
+      </div>
+    </>
   )
 }
 
-function VersionCard({ v }: { v: (typeof VERSIONS)[number] }) {
-  const rec = useApi<CrowdRecord>(v.population ? `/crowd/record/${SYMBOL}?population=${v.population}` : null)
+function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: CrowdScorecard | null; failed: boolean }) {
   const live = 'live' in v && v.live
-  const r = rec.status === 'ok' ? rec.data.record : null
-  const credible = rec.status === 'ok' ? rec.data.is_credible : true
-  let body
+  const paper = PAPERS.find((p) => p.id === v.paper)
   if (!v.population) {
     const [k, n] = PAPER_NUMBERS.hitRateDetail.split(' ').filter((x) => /^\d+$/.test(x)).map(Number)
     const base = Math.round((parseFloat(PAPER_NUMBERS.neutralBaseline) / 100) * n)
-    body = (
-      <>
-        <span className="num text-xs opacity-75">{PAPER_NUMBERS.runs} runs · from its paper</span>
-        <Scores crowd={null} hold={null} hits={k} base={base} n={n} moneyNote="" />
-      </>
-    )
-  } else if (r) {
-    const modes = Object.entries(r.mode_counts)
-      .map(([m, c]) => `${c} ${m === 'replay' ? 'replayed' : m}`)
-      .join(', ')
-    body = (
-      <>
-        <span className="num text-xs opacity-75">
-          {r.n_days_scored} days{Object.keys(r.mode_counts).length > 1 ? ` · ${modes}` : ''}
-          {!credible && ' · not a credible sample'}
+    return (
+      <article className="flex min-w-0 flex-col gap-3 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-ink-dim">
+        <span className="num text-xs font-semibold text-ink-faint">
+          {VERSIONS.indexOf(v) + 1} · {v.dates}
         </span>
-        <Scores
-          crowd={r.crowd_pnl_pct}
-          hold={r.buy_and_hold_pct}
-          hits={r.verdict_hit_rate === null ? null : Math.round(r.verdict_hit_rate * r.verdict_n)}
-          base={r.neutral_baseline === null ? null : Math.round(r.neutral_baseline * r.verdict_n)}
-          n={r.verdict_n}
-          moneyNote={r.buy_and_hold_pct === null ? '' : r.buy_and_hold_pct >= 0 ? 'a rising window' : 'a falling window'}
-        />
-      </>
+        <h3 className="font-display text-[22px] font-semibold leading-tight text-ink">{v.name}</h3>
+        <p className="text-[13.5px] leading-relaxed">{v.what}</p>
+        <p className="text-[13.5px] leading-relaxed">
+          Ran before wallets and before the day-by-day record. Its calls live only in its paper: {k} of {n} one-day calls inside the ±1% band, against {base} for
+          always-neutral.
+        </p>
+        <p className="font-display text-base italic leading-snug text-ink">{v.lesson}</p>
+        {paper && (
+          <a href={paper.pdfUrl} target="_blank" rel="noopener noreferrer" className="num mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-signature hover:underline">
+            <FileText size={14} aria-hidden /> The {paper.id} paper
+          </a>
+        )}
+      </article>
     )
-  } else {
-    body = <span aria-busy="true" className="block h-40 animate-pulse rounded-xl bg-panel-2" />
   }
-  const paper = PAPERS.find((p) => p.id === v.paper)
   return (
     <article className={`flex min-w-0 flex-col gap-3.5 rounded-[18px] border-[1.5px] p-5 ${live ? 'border-ink bg-ink text-paper' : 'border-line bg-panel text-ink'}`}>
       <div className="flex items-center justify-between gap-2">
@@ -166,7 +165,13 @@ function VersionCard({ v }: { v: (typeof VERSIONS)[number] }) {
       </div>
       <h3 className="font-display text-[22px] font-semibold leading-tight">{v.name}</h3>
       <p className="text-[13.5px] leading-relaxed opacity-85">{v.what}</p>
-      {body}
+      {card ? (
+        <Calls c={card} live={!!live} />
+      ) : failed ? (
+        <span className="text-sm opacity-75">The scored record is not reachable right now.</span>
+      ) : (
+        <span aria-busy="true" className={`block h-40 animate-pulse rounded-xl ${live ? 'bg-[#241d17]' : 'bg-panel-2'}`} />
+      )}
       <p className="font-display text-base italic leading-snug">{v.lesson}</p>
       {live ? (
         <RouteButton to="/record" variant="ghostLight" className="mt-auto self-start !min-h-10 !px-4 text-sm">
@@ -204,6 +209,8 @@ export function Research() {
     'Research',
     'Every version of the KZAI crowd is audited against real closes and written up, including the versions that lost to doing nothing.',
   )
+  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
+  const crowds = score.status === 'ok' ? score.data.crowds : undefined
   return (
     <>
       <PageHeader
@@ -215,18 +222,22 @@ export function Research() {
       <Section
         id="versions"
         eyebrow="Every version, side by side"
-        title="Each version lost something. Each one taught the next."
-        lede="The same question each time: does the crowd’s behaviour add up to something the market then does? Money is marked to real closes; direction is scored at the next close against simply saying “neutral”."
+        title="Each version, scored the way you would ask it."
+        lede="When the crowd picked a side, did the next close go that way? A call is right when it did, by any amount. Days it said “neutral” are not calls and are not counted. Money against simply holding sits underneath, smaller."
       >
+        <div className="mb-4">
+          <CallLegend />
+        </div>
         <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {VERSIONS.map((v, i) => (
             <Reveal key={v.id} delay={i * 0.05} className="h-full">
-              <VersionCard v={v} />
+              <VersionCard v={v} card={cardFor(crowds, v.population)} failed={score.status === 'error'} />
             </Reveal>
           ))}
         </div>
         <p className="num mt-4 text-xs leading-relaxed text-ink-faint">
-          Versions 2 to 4 come from the record as it stands today. Version 1 ran before wallets existed; its numbers are from its paper.
+          Each square is one day the crowd picked a side, oldest first. Versions 2 to 4 come from the record as it stands today; version 1 ran before wallets
+          and the day-by-day record existed, so its numbers are from its paper.
         </p>
       </Section>
 

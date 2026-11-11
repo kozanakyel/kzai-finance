@@ -8,7 +8,7 @@ import { dayLine } from '../components/today/DayLine'
 import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
-import type { CrowdDay, CrowdLatest, CrowdRecord, Newspaper, People } from '../lib/api'
+import type { CrowdDay, CrowdLatest, CrowdRecord, Newspaper, People, Scorecard } from '../lib/api'
 import { NEWSPAPER_SECTIONS, SYMBOL } from '../lib/api'
 import { pctSigned, usdSigned } from '../lib/format'
 import { citationsBySection, quoters, splitSection } from '../lib/newspaper'
@@ -66,7 +66,7 @@ const SNIPPET = `{
 const FAQ = [
   ['How do I get access?', 'Access is by key. Write and say what you are building; the answer comes from a person.'],
   ['What can’t I read?', 'Any one person’s life story, rules, beliefs or private words. The crowd is published as a crowd.'],
-  ['Is it a trading signal?', 'No. The record prints the crowd’s daily call beside the score of simply saying “neutral” every day. Read it as research.'],
+  ['Is it a trading signal?', 'No. The record prints how often the crowd’s daily call was right, neutral days left out, beside the money against simply holding. Read it as research.'],
   ['When is the MCP server live?', 'It is next. Write and you will hear when it is.'],
 ] as const
 
@@ -99,6 +99,7 @@ export function Kirke() {
   const paper = useApi<Newspaper>(date ? `/newspaper/${SYMBOL}/${date}` : null)
   const record = useApi<CrowdRecord>(`/crowd/record/${SYMBOL}`)
   const people = useApi<People>(`/crowd/people/${SYMBOL}`)
+  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
   const [open, setOpen] = useState(0)
 
   // yesterday's lead story, ranked the way the newspaper page ranks it
@@ -113,6 +114,7 @@ export function Kirke() {
     if (top) lead = { label: NEWSPAPER_SECTIONS.find((s) => s.id === top.id)?.label ?? top.id, headline: top.headline, n: top.n }
   }
   const rec = record.status === 'ok' ? record.data.record : null
+  const calls = rec && score.status === 'ok' ? (score.data.crowds.find((c) => c.population_id === rec.population_id)?.directional ?? null) : null
   const crowd = people.status === 'ok' ? people.data.people : null
   const whales = crowd?.filter((p) => p.archetype === 'whale_accumulator') ?? []
   const total = crowd?.reduce((s, p) => s + (p.equity_usd ?? 0), 0) ?? 0
@@ -175,13 +177,13 @@ export function Kirke() {
           </Reveal>
           <Reveal delay={0.08} className="h-full">
             <ReadCard title="The record" body="Every day marked to the real close that followed, per crowd version, with every rate beside its n.">
-              {rec && rec.verdict_hit_rate !== null && rec.neutral_baseline !== null && (
+              {rec && (
                 <Sample>
                   <span className="font-display text-base font-semibold leading-snug text-ink">
                     Crowd {pctSigned(rec.crowd_pnl_pct)} · holding {pctSigned(rec.buy_and_hold_pct)}
                   </span>
                   <span className="num text-[11.5px] text-ink-faint">
-                    daily call {Math.round(rec.verdict_hit_rate * rec.verdict_n)} of {rec.verdict_n} · “neutral” {Math.round(rec.neutral_baseline * rec.verdict_n)} of {rec.verdict_n}
+                    {calls && calls.n > 0 ? `right on ${calls.hits} of ${calls.n} calls · neutral days not counted` : `${rec.n_days_scored} days scored`}
                   </span>
                 </Sample>
               )}

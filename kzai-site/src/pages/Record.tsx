@@ -5,6 +5,7 @@ import { SYMBOL } from '../lib/api'
 import { BookSpark, EquityChart, shortDate } from '../components/diagrams/EquityChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
+import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -14,7 +15,7 @@ import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CohortPnL, CrowdDay, CrowdRecord } from '../lib/api'
+import type { CohortPnL, CrowdDay, CrowdRecord, CrowdScorecard, ScoredDay, Scorecard } from '../lib/api'
 import { num, ofN, pctSigned, ratioPct, titleCase, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
@@ -248,23 +249,135 @@ function CorrRow({ label, plain, v }: { label: string; plain: string; v: number 
   )
 }
 
-function RateBar({ label, value, n, color, sub }: { label: string; value: number | null; n: number; color: string; sub: string }) {
-  const k = value === null ? null : Math.round(value * n)
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap justify-between gap-2">
-        <span className="text-[14.5px] font-semibold text-ink">{label}</span>
-        <span className="num text-sm font-semibold text-ink">{k === null ? `n/a (n=${n})` : `${ofN(k, n)} · ${ratioPct(value, 1)}`}</span>
-      </div>
-      <span className="block h-3.5 overflow-hidden rounded-full bg-panel-2" aria-hidden>
-        <span className="block h-full" style={{ width: value === null ? 0 : `${value * 100}%`, backgroundColor: color }} />
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+function DayCell({ d, band }: { d: ScoredDay; band: number }) {
+  const label = <span className="num text-[9px] text-[#a89d8f]">{dayOfMonth(d.date)}</span>
+  if (d.verdict === 'neutral') {
+    const flat = Math.abs(d.next_move_pct) <= band
+    return (
+      <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}`}>
+        <span className={`size-5 rounded-full border-[1.5px] bg-[#3a322a] ${flat ? 'border-solid border-[#a89d8f]' : 'border-dashed border-terracotta'}`} />
+        {label}
       </span>
-      <span className="text-[12.5px] text-ink-faint">{sub}</span>
+    )
+  }
+  return (
+    <span
+      className="flex w-[26px] flex-col items-center gap-[3px]"
+      title={`${d.date}: said ${d.verdict === 'bullish' ? 'up' : 'down'}, next close ${signedPct(d.next_move_pct)}, ${d.hit ? 'right' : 'wrong'}`}
+    >
+      <span className="inline-flex size-6 items-center justify-center rounded-md text-[13px] text-white" style={{ backgroundColor: d.hit ? RIGHT : WRONG }}>
+        {d.verdict === 'bullish' ? '▲' : '▼'}
+      </span>
+      {label}
+    </span>
+  )
+}
+
+function Tile({ k, v, sub, lead = false, quiet = false }: { k: string; v: string; sub: string; lead?: boolean; quiet?: boolean }) {
+  return (
+    <div
+      className={`flex min-w-0 flex-col gap-0.5 rounded-[14px] px-4 py-3.5 sm:px-[18px] sm:py-4 ${
+        lead ? 'bg-paper text-ink' : `border bg-[#241d17] ${quiet ? 'border-dashed border-[#3a322a] text-paper-dim' : 'border-[#3a322a] text-paper'}`
+      }`}
+    >
+      <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${lead ? 'text-ink-dim' : 'text-paper-dim'}`}>{k}</span>
+      <span className={`font-display font-semibold leading-[1.05] ${lead ? 'text-[34px] sm:text-[40px]' : quiet ? 'text-[22px]' : 'text-[24px] sm:text-[26px]'}`}>{v}</span>
+      <span className={`text-[12.5px] leading-snug ${lead ? 'text-ink-dim' : 'text-paper-dim'}`}>{sub}</span>
     </div>
   )
 }
 
-function RecordView({ data }: { data: CrowdRecord }) {
+/** Did the crowd see it coming: its calls scored by sign at the next close,
+ *  neutral days shown but not counted. Dark band, so it reads as the turn
+ *  from money to foresight. */
+function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: CrowdRecord['record'] }) {
+  const d = c.directional
+  const band = c.neutral.band_pct
+  const months = c.days.reduce<{ key: string; name: string; days: ScoredDay[] }[]>((acc, day) => {
+    const key = day.date.slice(0, 7)
+    const last = acc[acc.length - 1]
+    if (last && last.key === key) last.days.push(day)
+    else acc.push({ key, name: MONTHS[Number(day.date.slice(5, 7)) - 1], days: [day] })
+    return acc
+  }, [])
+  const title = d.n === 0 ? 'It has not picked a side yet.' : `When it picked a side, it was right ${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}.`
+  const sizes = d.avg_move_when_right_pct !== null && d.avg_move_when_wrong_pct !== null
+  const smallRight = sizes && d.avg_move_when_right_pct! < d.avg_move_when_wrong_pct!
+  const hits = r.verdict_hit_rate === null ? null : Math.round(r.verdict_hit_rate * r.verdict_n)
+  const base = r.neutral_baseline === null ? null : Math.round(r.neutral_baseline * r.verdict_n)
+  return (
+    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-[20px] bg-ink p-5 text-paper sm:gap-6 sm:p-8">
+      <div className="flex flex-col gap-3">
+        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">Did the crowd see it coming?</p>
+        <h2 className="max-w-4xl font-display text-[28px] font-semibold leading-[1.08] sm:text-[42px]">{title}</h2>
+        <p className="max-w-3xl text-[15.5px] leading-relaxed text-paper-dim">
+          A call is right when the next close moved its way, by any amount. Days the crowd said “neutral” are not calls and are not counted.
+          {smallRight && ' It was right on smaller moves and wrong on bigger ones, so read the count with that in mind.'}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-stretch gap-4">
+        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-[18px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-[22px]">
+          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">
+            Every day of {label} · {c.days_scored}
+          </span>
+          {months.map((m) => (
+            <div key={m.key} className="flex flex-col gap-2">
+              <span className="num text-[11px] uppercase tracking-[0.06em] text-[#a89d8f]">{m.name}</span>
+              <div className="flex flex-wrap gap-x-1 gap-y-1.5">
+                {m.days.map((day) => (
+                  <DayCell key={day.date} d={day} band={band} />
+                ))}
+              </div>
+            </div>
+          ))}
+          <span className="flex flex-col gap-1.5">
+            <CallLegend dark />
+            <span className="num flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-paper-dim">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-[11px] rounded-full border-[1.5px] border-[#a89d8f] bg-[#3a322a]" />
+                said nothing, price within {band}%
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#3a322a]" />
+                said nothing, price moved more
+              </span>
+            </span>
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-3">
+          <Tile lead k="calls right" v={d.n === 0 ? 'none yet' : `${d.hits} of ${d.n}`} sub={`up ${d.bullish.hits} of ${d.bullish.n} · down ${d.bearish.hits} of ${d.bearish.n}`} />
+          {sizes && (
+            <Tile
+              k="size of the move"
+              v={`${d.avg_move_when_right_pct!.toFixed(2)}% · ${d.avg_move_when_wrong_pct!.toFixed(2)}%`}
+              sub="average next-day move when right · when wrong"
+            />
+          )}
+          {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
+            <Tile k="money, same days" v={`${signedPct(c.money.crowd_pnl_pct)} · ${signedPct(c.money.hold_pct)}`} sub="the crowd · holding Bitcoin" />
+          )}
+          <Tile quiet k="said nothing" v={`${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`} sub={`not counted · ${c.neutral.flat} of them the price stayed within ${band}%`} />
+        </div>
+      </div>
+      {hits !== null && base !== null && (
+        <details className="group rounded-xl border border-[#3a322a] bg-[#241d17] px-4 py-3">
+          <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
+            The ±1% scoring, for the record
+            <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="mt-2.5 text-[13.5px] leading-relaxed text-paper-dim">
+            Scored as three boxes (up more than 1%, down more than 1%, within 1%), every day counted: {ofN(hits, r.verdict_n)} right, against {base} for saying
+            “neutral” every day. Kept for continuity with the papers.
+          </p>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | null }) {
   const { requested } = usePopulation()
   const { record: r, is_credible, min_credible_sample, equity } = data
   const modes = useDayModes(data)
@@ -282,20 +395,7 @@ function RecordView({ data }: { data: CrowdRecord }) {
 
   const corrs = [r.corr_activity_absret, r.corr_flow_nextret, r.corr_implied_real].filter((v): v is number => v !== null)
   const weak = corrs.length > 0 && corrs.every((v) => Math.abs(v) < 0.2)
-  const under = r.verdict_hit_rate !== null && r.neutral_baseline !== null && r.verdict_hit_rate <= r.neutral_baseline
-  const foresightTitle = corrs.length === 0 ? 'Not enough days to say yet.' : weak && under ? 'No — and the page says so first.' : weak || under ? 'Not reliably.' : 'On these days, partly.'
-  const vsNeutral =
-    r.verdict_hit_rate === null || r.neutral_baseline === null
-      ? null
-      : r.verdict_hit_rate < r.neutral_baseline
-        ? 'better than'
-        : r.verdict_hit_rate > r.neutral_baseline
-          ? 'worse than'
-          : 'as well as'
-  const spread = Object.entries(r.verdict_spread)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `${k} ${v}`)
-    .join(', ')
+  const popLabel = POPULATIONS.find((p) => p.id === r.population_id)?.label ?? r.population_id
 
   return (
     <div className="space-y-16 sm:space-y-20">
@@ -412,30 +512,11 @@ function RecordView({ data }: { data: CrowdRecord }) {
       )}
 
       {/* did they see it coming */}
-      <Reveal>
-        <Head eyebrow="Did the crowd see it coming?" title={foresightTitle}>
-          A crowd that loses less is not a crowd that predicts.
-          {corrs.length > 0 && ` Over ${r.n_corr} day pairs its trading ${weak ? 'did not lead' : 'showed some link to'} the next move`}
-          {vsNeutral && `${corrs.length > 0 ? ', and' : ''} saying “neutral” every day would have scored ${vsNeutral} its verdict`}
-          {corrs.length > 0 || vsNeutral ? '. ' : ' '}
-          KZAI watches how behaviour adds up; it is not a forecast.
-        </Head>
-        <div className="mt-6 flex flex-wrap gap-5">
-          <div className="flex min-w-0 flex-[3_1_300px] flex-col rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-4 sm:px-6">
-            <p className="num pb-1 text-[11.5px] uppercase tracking-[0.08em] text-sea">Correlations · n = {r.n_corr} · 0 means no link</p>
-            <CorrRow label="Busy days vs big moves" plain="did they trade more before the market moved a lot?" v={r.corr_activity_absret} />
-            <CorrRow label="Net buying vs next day" plain="did their buying lead the next close?" v={r.corr_flow_nextret} />
-            <CorrRow label="Their implied move vs the real one" plain="did the size of their bet match the move?" v={r.corr_implied_real} />
-            <p className="pt-3 text-xs leading-relaxed text-ink-faint">n/a until enough day pairs exist; a correlation is never invented from fewer points than it needs.</p>
-          </div>
-          <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-5 rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-4 sm:px-6">
-            <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea">Direction · secondary</p>
-            <RateBar label="The crowd’s verdict" value={r.verdict_hit_rate} n={r.verdict_n} color="#c2552b" sub={`called ${spread || 'nothing yet'} · scored at the next close, ±1%`} />
-            <RateBar label="Saying “neutral” every day" value={r.neutral_baseline} n={r.verdict_n} color="#17120e" sub="the baseline every verdict is printed beside" />
-            <p className="text-xs leading-relaxed text-ink-faint">A verdict is scored only once its next real close exists, so n lags the days stored by one.</p>
-          </div>
-        </div>
-      </Reveal>
+      {card && (
+        <Reveal>
+          <Foresight c={card} label={popLabel} r={r} />
+        </Reveal>
+      )}
 
       {/* small print */}
       <Reveal>
@@ -450,6 +531,18 @@ function RecordView({ data }: { data: CrowdRecord }) {
           <p>total model cost over the record ${num(r.total_cost_usd, 2)}</p>
         </div>
         <div className="mt-5 flex flex-col gap-4">
+          <Fold title={`Does their trading lead the move? · correlations, n = ${r.n_corr}`}>
+            <p className="text-sm leading-relaxed text-ink-dim">
+              {corrs.length === 0
+                ? 'Not enough day pairs yet; a correlation is never invented from fewer points than it needs.'
+                : `Over ${r.n_corr} day pairs the crowd’s trading ${weak ? 'did not lead' : 'showed some link to'} the next move. 0 means no link.`}
+            </p>
+            <div className="mt-3">
+              <CorrRow label="Busy days vs big moves" plain="did they trade more before the market moved a lot?" v={r.corr_activity_absret} />
+              <CorrRow label="Net buying vs next day" plain="did their buying lead the next close?" v={r.corr_flow_nextret} />
+              <CorrRow label="Their implied move vs the real one" plain="did the size of their bet match the move?" v={r.corr_implied_real} />
+            </div>
+          </Fold>
           <Fold title={`How this page is scored · ${SCORING_RULES.length} rules`}>
             <ul className="space-y-3">
               {SCORING_RULES.map((rule) => (
@@ -504,6 +597,7 @@ export function Record() {
   usePageMeta('Record', 'Every KZAI run scored against the real closes that followed, with every rate shown as x of n and the misses kept.')
   const { requested, withPop } = usePopulation()
   const rec = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
+  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
   return (
     <>
       <PageHeader
@@ -518,7 +612,7 @@ export function Record() {
           </div>
         )}
         <ApiBoundary state={rec} what={requested ? 'the archived record' : 'the scored record'} lines={8}>
-          {(data) => <RecordView data={data} />}
+          {(data) => <RecordView data={data} card={cardFor(score.status === 'ok' ? score.data.crowds : undefined, data.record.population_id)} />}
         </ApiBoundary>
       </Section>
     </>
