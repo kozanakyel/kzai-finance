@@ -430,7 +430,7 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
             <Eyebrow tone="text-saffron">The honest number</Eyebrow>
             <h2 className="font-display text-[34px] font-semibold leading-[1.04] text-paper sm:text-[56px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
-              When the crowd picks a side, the next close has gone its way {times}. Over the same {r.n_days_scored} days it {verb(crowd)}{' '}
+              When the crowd picks a side, the next close has gone its way {times}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
               {Math.abs(crowd).toFixed(1)}% while simply holding Bitcoin {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
               print all of it.
             </p>
