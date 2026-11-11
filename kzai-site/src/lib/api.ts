@@ -548,3 +548,45 @@ export const MESSAGE_ROUND_LABEL: Record<MessageRound, string> = {
   B: 'round B · everyone awake',
   evening: 'evening · groups',
 }
+
+/** `/crowd/scorecard/{symbol}`: every stored crowd, oldest first, scored the
+ *  way a reader asks it — when the crowd picked a side, did the next close go
+ *  that way (by sign, no band). Neutral days are not calls. */
+export type ScoredDay = {
+  date: string
+  verdict: 'bullish' | 'bearish' | 'neutral'
+  mode: string
+  day_move_pct: number | null
+  next_move_pct: number
+  hit: boolean | null
+}
+
+export type CrowdScorecard = {
+  population_id: string
+  symbol: string
+  first_day: string | null
+  last_day: string | null
+  days_scored: number
+  mode_counts: Record<string, number>
+  calls: Record<string, number>
+  directional: {
+    n: number
+    hits: number
+    bullish: { n: number; hits: number }
+    bearish: { n: number; hits: number }
+    followed_the_day: number
+    against_the_day: number
+    against_the_day_hits: number
+    avg_move_when_right_pct: number | null
+    avg_move_when_wrong_pct: number | null
+  }
+  neutral: { n: number; flat: number; band_pct: number }
+  money: { crowd_pnl_pct: number | null; hold_pct: number | null; mm_pnl_usd: number | null }
+  days: ScoredDay[]
+}
+
+export type Scorecard = {
+  symbol: string
+  live_population: string
+  crowds: CrowdScorecard[]
+}
