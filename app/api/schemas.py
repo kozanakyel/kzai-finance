@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.crowd.models import CrowdRunRecord
 from app.evaluation.crowd_record import CrowdTrackRecord
+from app.evaluation.scorecard import CrowdScorecard
 
 
 class Health(BaseModel):
@@ -57,6 +58,14 @@ class CrowdRecordOut(BaseModel):
     is_credible: bool
     min_credible_sample: int
     equity: EquitySeriesOut
+
+
+class ScorecardOut(BaseModel):
+    """Every stored crowd, oldest first, scored the way a reader asks it:
+    when the crowd picked a side, did the next close go that way."""
+    symbol: str
+    live_population: str                 # the crowd the daily pipeline writes now
+    crowds: list[CrowdScorecard]
 
 
 class PeopleOut(BaseModel):
