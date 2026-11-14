@@ -21,7 +21,7 @@ export function Home() {
     <>
       <Hero latest={latest} people={people} day={day} />
       <YesterdayBand day={day} record={record} />
-      <DayTour day={day} paper={paper} record={record} />
+      <DayTour day={day} paper={paper} record={record} score={score} />
       <HonestNumber record={record} score={score} />
       <CrowdTeaser people={people} />
       <ResearchRow />

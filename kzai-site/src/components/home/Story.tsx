@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
 import { CallLegend, CallStrip } from '../ui/CallStrip'
+import { FollowCompare } from '../record/FollowCompare'
+import { LINE, followLines, pctOf } from '../../lib/follow'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
 import { PAPERS } from '../../data/paper'
@@ -330,48 +332,103 @@ function LedgerCard({ day }: { day: CrowdDay }) {
   )
 }
 
-function RecordCard({ record }: { record: CrowdRecord }) {
+function RecordCard({ record, score }: { record: CrowdRecord; score: ApiState<Scorecard> }) {
   const { record: r, equity } = record
   const n = equity.dates.length
   if (n < 2) return null
-  const W = 520
-  const H = 200
-  const all = [...equity.crowd_equity, ...equity.buy_and_hold_equity]
-  const lo = Math.min(...all)
-  const hi = Math.max(...all)
-  const x = (i: number) => 10 + ((W - 70) * i) / (n - 1)
-  const y = (v: number) => 10 + ((H - 30) * (hi - v)) / (hi - lo || 1)
-  const cp = equity.crowd_equity.map((v, i) => `${x(i)},${y(v)}`)
-  const hp = equity.buy_and_hold_equity.map((v, i) => `${x(i)},${y(v)}`)
+  const card = score.status === 'ok' ? (score.data.crowds.find((c) => c.population_id === r.population_id) ?? null) : null
+  const lines = followLines(equity.dates, equity.buy_and_hold_equity, card)
+  const asPct = (vs: number[]) => vs.map((v) => (vs[0] ? (v / vs[0] - 1) * 100 : 0))
+  const series = [
+    { key: 'hold', color: LINE.hold, width: 2.5, values: asPct(equity.buy_and_hold_equity), label: r.buy_and_hold_pct },
+    ...(lines ? [{ key: 'every', color: LINE.every, width: 3, values: asPct(lines.every.values), label: pctOf(lines.every.values) }] : []),
+    { key: 'crowd', color: LINE.crowd, width: 3, values: asPct(equity.crowd_equity), label: r.crowd_pnl_pct },
+    ...(lines ? [{ key: 'up', color: LINE.upOnly, width: 4, values: asPct(lines.upOnly.values), label: pctOf(lines.upOnly.values) }] : []),
+  ]
+  const W = 540
+  const H = 300
+  const all = series.flatMap((s) => s.values)
+  const lo = Math.min(...all, 0)
+  const hi = Math.max(...all, 0) + 0.5
+  const x = (i: number) => 8 + ((W - 104) * i) / (n - 1)
+  const y = (v: number) => 12 + ((H - 36) * (hi - v)) / (hi - lo || 1)
+  const pts = (vs: number[]) => vs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+  const step = (hi - lo) > 24 ? 10 : 5
+  const ticks: number[] = []
+  for (let t = 0; t >= lo; t -= step) ticks.push(t)
+  for (let t = step; t <= hi; t += step) ticks.push(t)
+  // End pills: keep them at least 24px apart so they never overlap.
+  const ends = series
+    .map((s) => ({ ...s, y: y(s.values[n - 1]) }))
+    .sort((a, b) => a.y - b.y)
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 28)
+  const upLine = series.find((s) => s.key === 'up')
+  const holdLine = series[0]
   return (
-    <Card>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Crowd equity against holding Bitcoin over ${n} days`}>
-        <polygon points={[...cp, ...hp.slice().reverse()].join(' ')} fill="#c2552b" opacity={0.13} />
-        <polyline points={hp.join(' ')} fill="none" stroke="#17120e" strokeWidth={2} strokeLinejoin="round" />
-        <polyline points={cp.join(' ')} fill="none" stroke="#c2552b" strokeWidth={2.75} strokeLinejoin="round" />
-        <text x={x(n - 1) + 6} y={y(equity.crowd_equity[n - 1]) + 4} fontSize={12} fontWeight={600} fill="#a8441f">
-          {pctSigned(r.crowd_pnl_pct, 1)}
-        </text>
-        <text x={x(n - 1) + 6} y={y(equity.buy_and_hold_equity[n - 1]) + 4} fontSize={12} fontWeight={600} fill="#17120e">
-          {pctSigned(r.buy_and_hold_pct, 1)}
-        </text>
-      </svg>
-      <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink">
-        <span>
-          <b className="text-signature">crowd</b> {pctSigned(r.crowd_pnl_pct)}
+    <Card className="gap-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+        <span className="num text-[11.5px] uppercase tracking-[0.08em] text-ink-faint">
+          Same {n} days, {series.length === 4 ? 'four' : 'two'} ways
         </span>
-        <span>
-          <b>holding</b> {pctSigned(r.buy_and_hold_pct)}
-        </span>
-        <span className="text-ink-faint">
-          {shortDay(equity.dates[0])} → {shortDay(equity.dates[n - 1])} · {r.n_days_scored} days
+        <span className="num text-[11.5px] text-ink-faint">
+          {shortDay(equity.dates[0])} → {shortDay(equity.dates[n - 1])}
         </span>
       </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full"
+        role="img"
+        aria-label={`${series.length} lines over ${n} days, ending at ${series.map((s) => `${s.key} ${pctSigned(s.label, 1)}`).join(', ')}`}
+      >
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={8} x2={W - 96} y1={y(t)} y2={y(t)} stroke="#d8cdb8" />
+            <text x={W - 92} y={y(t) + 4} fontSize={12} fill="#6b5f53" fontFamily="IBM Plex Mono, monospace">
+              {t === 0 ? '0%' : `${t > 0 ? '+' : '−'}${Math.abs(t)}%`}
+            </text>
+          </g>
+        ))}
+        {upLine && <polygon points={[...pts(upLine.values), ...pts(holdLine.values).reverse()].join(' ')} fill={LINE.upOnly} opacity={0.1} />}
+        {series.map((s) => (
+          <polyline key={s.key} points={pts(s.values).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {series.map((s) => (
+          <circle key={s.key} cx={x(n - 1)} cy={y(s.values[n - 1])} r={4.5} fill={s.color} />
+        ))}
+        {ends.map((s) => (
+          <g key={s.key}>
+            <rect x={x(n - 1) + 8} y={s.y - 13} width={68} height={26} rx={13} fill={s.color} />
+            <text x={x(n - 1) + 42} y={s.y + 5} textAnchor="middle" fontSize={14} fontWeight={600} fill="#fff" fontFamily="IBM Plex Mono, monospace">
+              {pctSigned(s.label, 1)}
+            </text>
+          </g>
+        ))}
+      </svg>
+      {lines && r.crowd_pnl_pct !== null && r.buy_and_hold_pct !== null ? (
+        <FollowCompare
+          lines={lines}
+          crowdPct={r.crowd_pnl_pct}
+          holdPct={r.buy_and_hold_pct}
+          replayed={card ? (card.mode_counts.replay ?? 0) : null}
+          startLabel={shortDay(equity.dates[0]).replace(/^\w+ /, '')}
+        />
+      ) : (
+        <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink">
+          <span>
+            <b className="text-signature">crowd</b> {pctSigned(r.crowd_pnl_pct)}
+          </span>
+          <span>
+            <b>holding</b> {pctSigned(r.buy_and_hold_pct)}
+          </span>
+          <span className="text-ink-faint">{r.n_days_scored} days</span>
+        </div>
+      )}
     </Card>
   )
 }
 
-export function DayTour({ day, paper, record }: { day: ApiState<CrowdDay>; paper: ApiState<Newspaper>; record: ApiState<CrowdRecord> }) {
+
+export function DayTour({ day, paper, record, score }: { day: ApiState<CrowdDay>; paper: ApiState<Newspaper>; record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
   if (day.status !== 'ok') return null
   const d = day.data
   const r = readersSummary(d)
@@ -400,8 +457,14 @@ export function DayTour({ day, paper, record }: { day: ApiState<CrowdDay>; paper
           <LedgerCard day={d} />
         </Step>
         {record.status === 'ok' && (
-          <Step n={5} title="Every day is scored. Misses stay." text="One run a day, appended, never rewritten. Each day is marked to the real close that followed, and the misses stay in the record." cta="The full record" to="/record">
-            <RecordCard record={record.data} />
+          <Step
+            n={5}
+            title="Every day is scored. Misses stay."
+            text="One run a day, appended, never rewritten. Each day is marked to the real close that followed, and the misses stay in the record. The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the crowd’s daily call, each with one simple rule."
+            cta="The full record"
+            to="/record"
+          >
+            <RecordCard record={record.data} score={score} />
           </Step>
         )}
       </div>

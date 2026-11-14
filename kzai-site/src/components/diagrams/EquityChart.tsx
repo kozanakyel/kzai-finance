@@ -10,7 +10,7 @@ import { pctSigned, usd } from '../../lib/format'
 
 const W = 720
 const H = 330
-const PAD = { l: 64, r: 52, t: 30, b: 40 }
+const PAD = { l: 64, r: 78, t: 30, b: 40 }
 const MONO = 'IBM Plex Mono, monospace'
 
 export function shortDate(iso: string, weekday = true): string {
@@ -35,6 +35,7 @@ export function EquityChart({
   start,
   modes,
   deposits = 0,
+  followers = [],
 }: {
   dates: string[]
   crowd: number[]
@@ -46,6 +47,8 @@ export function EquityChart({
   modes: (string | null)[]
   /** New cash added over the window: in the crowd line, never in its P&L. */
   deposits?: number
+  /** Hypothetical lines on the same money as the hold line, drawn solid. */
+  followers?: { key: string; label: string; color: string; values: number[] }[]
 }) {
   const [table, setTable] = useState(false)
   const n = dates.length
@@ -65,7 +68,7 @@ export function EquityChart({
     return <p className="num text-sm text-ink-faint">no stored days to draw</p>
   }
 
-  const all = [...crowd, ...hold]
+  const all = [...crowd, ...hold, ...followers.flatMap((f) => f.values)]
   let lo = Math.min(...all)
   let hi = Math.max(...all)
   const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1
@@ -89,6 +92,13 @@ export function EquityChart({
       ? firstLive
       : null
   const split = replayUntil !== null ? (x(replayUntil - 1) + x(replayUntil)) / 2 : null
+
+  const endLabels = [
+    { key: 'crowd', text: 'crowd', color: '#a8441f', y: y(crowd[n - 1]) },
+    { key: 'hold', text: 'hold', color: '#17120e', y: y(hold[n - 1]) },
+    ...followers.map((f) => ({ key: f.key, text: f.key === 'up' ? 'up only' : 'every call', color: f.color, y: y(f.values[n - 1]) })),
+  ].sort((a, b) => a.y - b.y)
+  for (let i = 1; i < endLabels.length; i++) endLabels[i].y = Math.max(endLabels[i].y, endLabels[i - 1].y + 14)
 
   const mode = (i: number) => modes[i] ?? null
   const change = (v: number) => pctSigned(((v - start) / start) * 100)
@@ -119,6 +129,11 @@ export function EquityChart({
           <span>
             <b>hold</b> {millions(hold[at])} ({change(hold[at])})
           </span>
+          {followers.map((f) => (
+            <span key={f.key}>
+              <b style={{ color: f.color }}>{f.label}</b> {millions(f.values[at])} ({change(f.values[at])})
+            </span>
+          ))}
           {closes[at] !== null && closes[at] !== undefined && <span className="text-ink-faint">close {usd(closes[at])}</span>}
         </p>
         <button
@@ -172,16 +187,28 @@ export function EquityChart({
             ))}
             <polygon points={gap} fill="#c2552b" opacity={0.13} />
             <polyline points={hp.join(' ')} fill="none" stroke="#17120e" strokeWidth={2} strokeLinejoin="round" />
+            {followers.map((f) => (
+              <polyline
+                key={f.key}
+                points={f.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+                fill="none"
+                stroke={f.color}
+                strokeWidth={f.key === 'up' ? 3.25 : 2.5}
+                strokeLinejoin="round"
+              />
+            ))}
             <polyline points={cp.join(' ')} fill="none" stroke="#c2552b" strokeWidth={2.75} strokeLinejoin="round" />
             <line x1={x(at)} x2={x(at)} y1={PAD.t} y2={PAD.t + plotH} stroke="#17120e" strokeOpacity={0.45} />
             <circle cx={x(at)} cy={y(crowd[at])} r={4.5} fill="#c2552b" stroke="#f7f0e2" strokeWidth={1.5} />
             <circle cx={x(at)} cy={y(hold[at])} r={4.5} fill="#17120e" stroke="#f7f0e2" strokeWidth={1.5} />
-            <text x={x(n - 1) + 8} y={y(crowd[n - 1]) + 4} fill="#a8441f" fontSize={11.5} fontWeight={600}>
-              crowd
-            </text>
-            <text x={x(n - 1) + 8} y={y(hold[n - 1]) + 4} fill="#17120e" fontSize={11.5} fontWeight={600}>
-              hold
-            </text>
+            {followers.map((f) => (
+              <circle key={f.key} cx={x(at)} cy={y(f.values[at])} r={4.5} fill={f.color} stroke="#f7f0e2" strokeWidth={1.5} />
+            ))}
+            {endLabels.map((l) => (
+              <text key={l.key} x={x(n - 1) + 8} y={l.y + 4} fill={l.color} fontSize={11.5} fontWeight={600}>
+                {l.text}
+              </text>
+            ))}
           </svg>
         </div>
       )}
@@ -191,7 +218,7 @@ export function EquityChart({
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead>
               <tr className="border-b border-line text-ink-faint">
-                {['date', 'run', 'crowd', 'hold', 'close'].map((h, i) => (
+                {['date', 'run', 'crowd', 'hold', ...followers.map((f) => f.label), 'close'].map((h, i) => (
                   <th key={h} className={`num px-3 py-2 text-[10px] font-medium uppercase tracking-wider ${i > 1 ? 'text-right' : ''}`}>
                     {h}
                   </th>
@@ -205,6 +232,11 @@ export function EquityChart({
                   <td className="num px-3 py-2 text-ink-dim">{mode(i) ?? 'n/a'}</td>
                   <td className="num px-3 py-2 text-right text-ink">{usd(crowd[i])}</td>
                   <td className="num px-3 py-2 text-right text-ink-dim">{usd(hold[i])}</td>
+                  {followers.map((f) => (
+                    <td key={f.key} className="num px-3 py-2 text-right text-ink-dim">
+                      {usd(f.values[i])}
+                    </td>
+                  ))}
                   <td className="num px-3 py-2 text-right text-ink-dim">{closes[i] === null ? 'n/a' : usd(closes[i])}</td>
                 </tr>
               ))}
@@ -216,6 +248,7 @@ export function EquityChart({
       <p className="text-[13px] leading-relaxed text-ink-faint">
         Both lines start at {usd(start)}. The hold line is the close, scaled to the crowd’s starting money, so it is also
         the price chart. Shaded between them: the gap.
+        {followers.length > 0 && ' The green and blue lines start from the same money and only act on the crowd’s daily call; they are explained below the chart.'}
         {deposits > 0 && ` The crowd line includes ${usd(deposits)} of new cash; the P&L above is net of it.`}
       </p>
     </figure>
