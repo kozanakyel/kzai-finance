@@ -6,7 +6,7 @@ import { BookSpark, EquityChart, shortDate } from '../components/diagrams/Equity
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
-import { FollowCompare } from '../components/record/FollowCompare'
+import { FollowHeadline, FollowKey, FollowNote } from '../components/record/FollowCompare'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -490,17 +490,19 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
         {follow && crowd !== null && hold !== null && (
           <div className="mt-5 rounded-[16px] border-[1.5px] border-line bg-panel p-4 sm:p-6">
             <p className="num mb-1.5 text-[11.5px] uppercase tracking-[0.08em] text-sea">What if someone only followed the calls?</p>
-            <p className="mb-5 max-w-3xl text-[15px] leading-relaxed text-ink-dim">
+            <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">
               The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the
               crowd’s daily call, each with one simple rule.
             </p>
-            <FollowCompare
-              lines={follow}
-              crowdPct={crowd}
-              holdPct={hold}
-              replayed={modes.filter((m) => m === 'replay').length || null}
-              startLabel={shortDate(equity.dates[0], false)}
-            />
+            <div className="flex flex-wrap items-stretch gap-x-9 gap-y-5">
+              <div className="min-w-0 flex-[1.5_1_420px]">
+                <FollowKey lines={follow} crowdPct={crowd} holdPct={hold} people={r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null} />
+              </div>
+              <FollowHeadline lines={follow} holdPct={hold} className="flex-[1_1_280px]" />
+            </div>
+            <div className="mt-4">
+              <FollowNote days={equity.dates.length} live={modes.filter((m) => m === 'live').length || null} holdPct={hold} shaded={false} />
+            </div>
           </div>
         )}
       </Reveal>
