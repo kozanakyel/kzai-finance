@@ -96,6 +96,9 @@ def check_output(state: RunState, output: LeadOutput) -> tuple[list[str], list[s
         written = [s for s in publication.sections if s.id in state.sections]
         if len(written) < rule.sections[0]:
             hard.append(f"{state.tier} needs at least {rule.sections[0]} written sections; section_order places {len(written)}.")
+        if state.sections and state.edit_rounds == 0:
+            hard.append("Run the editor round first: call edit with your title and dek, then fix what it finds with "
+                        "rewrite_section or in your own parts.")
         if not rule.words[0] <= words <= rule.words[1]:
             soft.append(f"length {words} words, outside {rule.words[0]}-{rule.words[1]}")
     placed = {cid for s in publication.sections for cid in s.charts}
