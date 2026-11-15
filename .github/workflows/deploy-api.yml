@@ -1,12 +1,13 @@
 name: deploy-api
 
-# Build the image once on GitHub (the 1 GB droplet never builds), push it to
-# GHCR, then ssh in, hand the server a short-lived pull token, `docker compose
-# pull && up -d`, and check /health. Runs on pushes to main that touch the API
-# or anything it imports, and by hand.
+# Build the image once on GitHub (the server never builds), push it to GHCR, then
+# ssh in, hand the server a short-lived pull token, `docker compose pull && up -d`,
+# and check /health. The same image runs the API (kzai-api) and the scheduled jobs
+# (kzai-jobs), so a deploy restarts both; the database (kzai-pg) is left alone.
+# Runs on pushes to main that touch the app or the deploy files, and by hand.
 #
 # Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY (dedicated ed25519 key, only in
-# root's authorized_keys on the droplet). The app's own secrets live in
+# root's authorized_keys on the server). The app's own secrets live in
 # /srv/kzai/.env on the server, written once by hand, never by this workflow.
 
 on:
@@ -14,6 +15,8 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "scripts/**"
+      - "main.py"
       - "requirements.txt"
       - "Dockerfile"
       - ".dockerignore"
@@ -72,7 +75,7 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes root@$HOST"
-          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes deploy/docker-compose.yml deploy/Caddyfile "root@$HOST:/srv/kzai/"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes deploy/docker-compose.yml deploy/Caddyfile deploy/crontab "root@$HOST:/srv/kzai/"
           $SSH "set -e; cd /srv/kzai; test -f .env || { echo 'missing /srv/kzai/.env' >&2; exit 1; }
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q

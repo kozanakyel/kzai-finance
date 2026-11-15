@@ -1,34 +1,27 @@
-# KZAI read-only API on the droplet (plan 016 stage 4).
+# KZAI on one server: the API, the scheduled jobs and their own Postgres.
 #
-# Lives at /srv/kzai on the server next to `.env` and `Caddyfile`; the deploy
-# workflow copies this file there, pulls the image GitHub Actions built, and
-# restarts. Caddy terminates TLS for api.kzai.org and forwards to uvicorn on
-# the internal network; nothing but 80/443 (and ssh) is open on the host.
+# Lives at /srv/kzai on the server next to `.env`, `Caddyfile` and `crontab`; the deploy
+# workflow copies these files there, pulls the image GitHub Actions built, and restarts.
+# Only caddy publishes ports (80/443). Postgres is never exposed on the host: the API and
+# the jobs reach it over the `kzai` network as kzai-pg:5432.
 #
 #   docker compose pull && docker compose up -d      # what the workflow runs
-#   docker compose logs -f api                       # tail the API
-services:
-  api:
-    image: ${KZAI_IMAGE:-ghcr.io/kozanakyel/kzai-finance:latest}
-    container_name: kzai-api
-    env_file: .env
-    restart: unless-stopped
-    expose:
-      - "8000"
-    mem_limit: 512m
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
-      interval: 60s
-      timeout: 5s
-      start_period: 30s
-      retries: 3
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+#   docker compose logs -f kzai-api                  # tail the API
+#   docker compose logs -f kzai-jobs                 # tail the scheduler and its runs
+#   docker compose exec kzai-pg psql -U kzai kzai    # a shell on the record
+#
+# `.env` holds the app's keys plus KZAI_PG_PASSWORD and
+# DATABASE_URL=postgresql://kzai:<that password>@kzai-pg:5432/kzai
+name: kzai
 
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
   caddy:
     image: caddy:2-alpine
-    container_name: kzai-caddy
+    container_name: caddy
     restart: unless-stopped
     ports:
       - "80:80"
@@ -38,11 +31,78 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - api
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      - kzai-api
+    networks: [edge]
+    mem_limit: 64m
+    logging: *logging
+
+  kzai-api:
+    image: ${KZAI_IMAGE:-ghcr.io/kozanakyel/kzai-finance:latest}
+    container_name: kzai-api
+    env_file: .env
+    restart: unless-stopped
+    expose:
+      - "8000"
+    depends_on:
+      kzai-pg:
+        condition: service_healthy
+    networks: [edge, kzai]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # The scheduler. Same image as the API; supercronic reads ./crontab (UTC) and runs the
+  # close, its retry and the two wake-ups. Output goes to `docker compose logs kzai-jobs`.
+  kzai-jobs:
+    image: ${KZAI_IMAGE:-ghcr.io/kozanakyel/kzai-finance:latest}
+    container_name: kzai-jobs
+    env_file: .env
+    environment:
+      PRICE_PROVIDER_ORDER: '["yfinance","treg_tiingo","treg_twelvedata"]'
+      CROWD_SYMBOLS: '["BTCUSDT"]'
+    command: ["supercronic", "/etc/kzai/crontab"]
+    restart: unless-stopped
+    volumes:
+      - ./crontab:/etc/kzai/crontab:ro
+    depends_on:
+      kzai-pg:
+        condition: service_healthy
+    networks: [kzai]
+    mem_limit: 512m
+    healthcheck:
+      disable: true
+    logging: *logging
+
+  kzai-pg:
+    image: pgvector/pgvector:0.8.7-pg17
+    container_name: kzai-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kzai
+      POSTGRES_PASSWORD: ${KZAI_PG_PASSWORD:?set KZAI_PG_PASSWORD in .env}
+      POSTGRES_DB: kzai
+    volumes:
+      - kzai_pgdata:/var/lib/postgresql/data
+    networks: [kzai]
+    mem_limit: 1g
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kzai -d kzai"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *logging
+
+networks:
+  edge:
+  kzai:
 
 volumes:
   caddy_data:
   caddy_config:
+  kzai_pgdata:

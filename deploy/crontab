@@ -1,0 +1,19 @@
+# KZAI scheduled jobs, read by supercronic in the kzai-jobs container.
+#
+# The schedule is in UTC (CRON_TZ), whatever the server or the image says about its own
+# clock: the host runs on Europe/Berlin, the image on Europe/Istanbul, and GitHub's cron,
+# where these jobs ran before, counts in UTC.
+#
+# The daily bar closes at 00:00 UTC. 00:17 runs the day that just closed; 01:17 is the
+# retry, and --skip-if-exists makes it free on a clean day. The crowd wakes up twice
+# between closes, at 08:17 and 16:17. Same commands, same hours and same time limits as
+# the GitHub workflows (daily-crowd.yml, wake-crowd.yml).
+#
+# Each line names the clock its workflow ran under, so a job sees the same local time it
+# saw on the GitHub runner: the close under Europe/Istanbul, the wake-ups under UTC.
+CRON_TZ=UTC
+
+17 0 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
+17 1 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
+17 8 * * *  TZ=UTC timeout 20m python main.py wake --slot 0800
+17 16 * * * TZ=UTC timeout 20m python main.py wake --slot 1600
