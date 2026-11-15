@@ -22,7 +22,13 @@ services:
   kirke-api:
     image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
     container_name: kirke-api
-    env_file: .env
+    # The API faces the internet, so it gets only what it reads: no model, search, mail or
+    # KZAI key. The worker keeps the whole .env. When the intake flow starts sending
+    # confirmation mails from here, add RESEND_API_KEY and PUBLIC_BASE_URL to this list.
+    environment:
+      KIRKE_DATABASE_URL: ${KIRKE_DATABASE_URL:?set KIRKE_DATABASE_URL in .env}
+      KIRKE_API_KEY: ${KIRKE_API_KEY:?set KIRKE_API_KEY in .env}
+      INTAKE_OPEN: ${INTAKE_OPEN:-false}
     restart: unless-stopped
     expose:
       - "8100"
