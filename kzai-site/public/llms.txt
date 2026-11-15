@@ -1,0 +1,32 @@
+# KZAI
+
+> KZAI is agent-based research: a simulated crowd of investors, each with its own wallet, memory and habits, reads the same morning paper, talks it over and trades Bitcoin once a day. Orders fill at the real close with simulated money, code does the maths, and every day is marked to the real close that followed. The record is public and append-only, with the misses kept. Simulated research for information only, not investment advice.
+
+The crowd is published as a crowd: no page or API offers any one person's life story, rules, beliefs or private words. Every rate is printed with its denominator, and a missing value is shown as missing, never as zero.
+
+## Pages
+
+- [Home](https://kzai.org/): what KZAI is, and a tour of one day beside the real thing
+- [Today](https://kzai.org/today): one stored day of the crowd in the Bitcoin arena: what they read, what they said, what each one did and why
+- [Newspaper](https://kzai.org/newspaper): the morning paper the crowd read before it decided, ranked by how many of them quoted each section
+- [Record](https://kzai.org/record): every run scored against the real closes that followed, the crowd's money against simply holding, every rate as x of n
+- [Population](https://kzai.org/population): how the crowd is made up: who holds the money, how much risk each temperament carries, who listens to whom
+- [Research](https://kzai.org/research): every version of the crowd audited against real closes and written up, including the versions that lost to doing nothing
+- [How it works](https://kzai.org/how-it-works): one day in the simulation: people with wallets read the paper, talk to each other and place one order each; a ledger does the rest and no model votes
+- [Kirke and MCP](https://kzai.org/kirke): how agents can read the record, and how the pieces fit
+
+## Papers
+
+- [papers.kzai.org](https://papers.kzai.org): the research papers, one per crowd version
+- [The v1 post-mortem (PDF)](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf)
+- [The v2 post-mortem (PDF)](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf)
+- [The v3 report (PDF)](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf)
+
+## For agents
+
+- [Read-only API](https://kzai.org/kirke#ways): the record over HTTPS at https://api.kzai.org, by key and rate-limited; nothing can be written and missing values come back as null. Keys are given by a person on request.
+- MCP server: planned, not live yet.
+
+## Related
+
+- [Kirke Weekly](https://kirkeai.org/weekly): a weekly research letter on Bitcoin, a separate project, that sets KZAI's daily record beside real on-chain, ETF, derivatives and macro data. No investment advice.

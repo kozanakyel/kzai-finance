@@ -12,6 +12,7 @@
  * The HTML holds skeletons where the live numbers go: useApi starts every
  * request as loading and no effect runs in a server render.
  */
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -61,6 +62,35 @@ const meander = svgUri(
     Array.from({ length: 19 }, (_, i) => `<path transform="translate(${i * 44} 0)" d="M2 20H34V6H16V14H26" fill="none" stroke="${C.bone}" stroke-width="3"/>`).join('') +
     `</svg>`,
 )
+
+// Who publishes the site, for search engines and agents: schema.org
+// Organization and WebSite as JSON-LD in every prerendered page's head. It is
+// data, not code, and needs no JavaScript; the CSP still names its hash in
+// script-src (added to dist/_headers below), so no browser flags it.
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE.origin}/#organization`,
+      name: SITE.name,
+      url: `${SITE.origin}/`,
+      logo: `${SITE.origin}/brand/crew-app-icon-sea-512.png`,
+      description: SITE.description,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE.origin}/#website`,
+      name: SITE.name,
+      url: `${SITE.origin}/`,
+      description: SITE.description,
+      inLanguage: 'en',
+      publisher: { '@id': `${SITE.origin}/#organization` },
+    },
+  ],
+}).replace(/</g, '\\u003c')
+const jsonLdTag = `<script type="application/ld+json">${jsonLd}</script>`
+const jsonLdHash = `'sha256-${createHash('sha256').update(jsonLd, 'utf8').digest('base64')}'`
 
 const h = (type, style, children) => ({ type, props: { style, children } })
 
@@ -115,7 +145,7 @@ function page(route, html, head) {
   out = setTag(
     out,
     '</head>',
-    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${preload}\n  </head>`,
+    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${jsonLdTag}\n    ${preload}\n  </head>`,
   )
   out = setTag(out, '<div id="root"></div>', `<div id="root" data-route="${route.path}">${html}</div>`)
   return out
@@ -148,6 +178,13 @@ await writeFile(
   join(dist, 'sitemap.xml'),
   ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n'),
 )
+
+// public/_headers is copied to dist as is: allow the JSON-LD block by its hash.
+const headersFile = join(dist, '_headers')
+const headers = await readFile(headersFile, 'utf8')
+if ((headers.match(/script-src 'self'/g) ?? []).length !== 1) throw new Error("prerender: _headers needs exactly one script-src 'self'")
+await writeFile(headersFile, headers.replace("script-src 'self'", () => `script-src 'self' ${jsonLdHash}`))
+console.log(`added the JSON-LD hash ${jsonLdHash} to dist/_headers`)
 
 // The manifest was only for this step; it should not ship as an asset.
 await rm(join(dist, '.vite'), { recursive: true, force: true })

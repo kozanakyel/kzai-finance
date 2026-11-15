@@ -25,8 +25,12 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
 | `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
 | `/research`  | `/crowd/record?population=` for each crowd | every version of the crowd side by side (the first from its paper, the rest from the record today): what it was, money against holding, direction against always-neutral, its lesson; the three papers with two-sentence briefs and PDFs; what actually worked; the log one line per step; the v1 post-mortem folded in full |
 
-`/science` → `/history` and `/roadmap` → `/history#next` are 301 redirects in
-`public/_redirects`.
+Old paths are 301 redirects in `public/_redirects` (`/history` and `/science`
+→ `/research`, `/tiresias` → `/kirke#fit`, `/ask` → `https://kirkeai.org/#ask`,
+and others). `public/robots.txt` allows every crawler, AI crawlers named;
+`public/llms.txt` is the plain-text summary for agents. The prerender step puts
+schema.org Organization and WebSite JSON-LD in every page's head and adds its
+sha256 to the CSP's `script-src` in `dist/_headers`.
 
 ## Populations
 
