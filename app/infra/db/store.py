@@ -39,9 +39,12 @@ class DataStore(IDataStore, IAnchorStore):
         self._initialized = False
         self._logger = get_logger("app.infra.db.store")
 
-    async def initialize(self) -> None:
-        async with self.engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+    async def initialize(self, create_tables: bool = True) -> None:
+        """Make any table the models have and the database lacks. The read-only API passes
+        ``create_tables=False``: its database role can only SELECT, and the jobs make the tables."""
+        if create_tables:
+            async with self.engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
         self._initialized = True
         self._logger.info("db_init backend=postgresql url=%s", self.engine.url)
 

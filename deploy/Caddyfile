@@ -1,12 +1,16 @@
-# api.kzai.org -> uvicorn. Caddy fetches and renews the Let's Encrypt cert on its
-# own once the A record points here; until then the plain-HTTP block on the IP
-# lets us check the deployment without a certificate.
+# api.kzai.org -> uvicorn. Caddy fetches and renews the Let's Encrypt certs on its own.
+# Both APIs take small requests only (1 MB at most) and every request is logged; the
+# Authorization header is never written to the log.
 {
 	email kozanakyel@gmail.com
 }
 
 api.kzai.org {
 	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	log
 	reverse_proxy kzai-api:8000
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -19,6 +23,10 @@ api.kzai.org {
 # Kirke's API lives in its own compose project (/srv/kirke) and joins the edge network.
 api.kirkeai.org {
 	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	log
 	reverse_proxy kirke-api:8100
 	header {
 		Strict-Transport-Security "max-age=31536000"
@@ -28,6 +36,12 @@ api.kirkeai.org {
 	}
 }
 
+# Plain HTTP on the address: only the deploy workflow's health check comes this way.
 http://169.58.211.216 {
-	reverse_proxy kzai-api:8000
+	handle /health {
+		reverse_proxy kzai-api:8000
+	}
+	handle {
+		respond 404
+	}
 }

@@ -134,7 +134,9 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             from app.infra.db.store import DataStore
 
             store = DataStore(db_engine=_engine)
-            await store.initialize()
+            # The API never makes a table: on the server it connects as kzai_api, which can
+            # only SELECT. The jobs (and the migrations) own the schema.
+            await store.initialize(create_tables=False)
             app.state.store = store
             engine = _engine
         app.state.cache = TTLCache(settings.api_cache_seconds)
