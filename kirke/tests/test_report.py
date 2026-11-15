@@ -31,11 +31,11 @@ async def test_validator_passes_a_sound_draft_and_names_what_is_wrong():
     assert check_draft(draft, run) == []
 
     broken = draft.model_copy(deep=True)
-    broken.short_answer = "36 kişi düşüş okudu."                       # a figure with no evidence
+    broken.short_answer = "36 people read the day bearish."                       # a figure with no evidence
     broken.findings[0].evidence = ["E999999"]                           # evidence that does not exist
     broken.crowd_charts[1].chart = "said_vs_did"                        # the same chart twice
     broken.title = "x" * 90                                             # longer than the page
-    broken.traces_note = "CAUT-10 sattı [E999999]."                     # one person named
+    broken.traces_note = "CAUT-10 sold [E999999]."                     # one person named
     broken.news = broken.news[:2]                                       # a section short of items
     problems = "\n".join(check_draft(broken, run))
     for expected in ("no [E..] marker", "E999999", "two different charts", "title is 90 characters",
@@ -70,6 +70,6 @@ async def test_the_fullest_valid_draft_still_fits_three_pages():
     draft = longest_draft(run)
     assert check_draft(draft, run) == []
     assert await fit_problems(run, draft) == []
-    draft.similar_days_note += " " + "Bu cümle sayfaya sığmaz. " * 12 + f"[{run.pack['similar_days'].key}]"
+    draft.similar_days_note += " " + "This sentence does not fit on the page. " * 12 + f"[{run.pack['similar_days'].key}]"
     problems = await fit_problems(run, draft)
     assert problems and "page 2" in problems[0]

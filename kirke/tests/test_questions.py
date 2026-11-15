@@ -81,15 +81,15 @@ async def test_the_desk_takes_a_set_number_a_day(desk, monkeypatch):
 
 
 async def test_the_worker_reads_and_acknowledges_but_answers_nothing(desk, monkeypatch):
-    request = await questions.receive("reader-tr@example.test", "Kalabalık bu hafta panikledi mi?", "tr")
+    request = await questions.receive("reader-tr@example.test", "Kalabalık bu hafta panikledi mi?", "tr")    # asked in Turkish, answered in English
     assert await questions.handle_received() == {"read": 1, "acknowledged": 1}
     async with session() as db:
         row = await db.get(Request, request.id)
         assert row.status == "received" and row.guard["kind"] == "event" and row.ack_sent_at is not None
         assert not await db.scalar(select(func.count()).select_from(Report).where(Report.request_id == request.id))
     (mail,) = desk.sent
-    assert mail["to"] == ["reader-tr@example.test"] and mail["subject"] == "Sorunu aldık"
-    assert "İki gün içinde" in mail["html"] and "Kalabalık bu hafta panikledi mi?" in mail["html"] and "/unsubscribe?token=" in mail["html"]
+    assert mail["to"] == ["reader-tr@example.test"] and mail["subject"] == "We have your question"
+    assert "within two days" in mail["html"] and "Kalabalık bu hafta panikledi mi?" in mail["html"] and "/unsubscribe?token=" in mail["html"]
     assert await questions.handle_received() == {"read": 0, "acknowledged": 0}, "a second round does nothing twice"
 
     async def cannot(question: str) -> dict:
@@ -111,9 +111,9 @@ async def test_the_owner_gets_one_list_a_day_and_only_when_there_is_something(de
     desk.sent.clear()
     assert await questions.send_digest_if_due() == 1
     (mail,) = desk.sent
-    assert mail["to"] == ["owner@example.test"] and "1 yeni soru" in mail["subject"]
+    assert mail["to"] == ["owner@example.test"] and "1 new question" in mail["subject"]
     assert "list-one@example.test" in mail["html"] and "How often has the crowd been right?" in mail["html"]
-    assert "emin değil: tür" in mail["html"] and "kısa cevap yeter" in mail["html"]
+    assert "unsure: kind" in mail["html"] and "a short answer would do" in mail["html"]
 
     await questions.receive("list-two@example.test", "A question that arrives later the same day?", "en")
     assert await questions.send_digest_if_due() == 0, "one list a day"

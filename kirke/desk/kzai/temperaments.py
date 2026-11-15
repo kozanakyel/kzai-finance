@@ -13,14 +13,9 @@ TEMPERAMENTS = ("cautious_investor", "methodical_investor", "fomo_trader", "pani
 _PREFIX = {"CAUT": "cautious_investor", "METH": "methodical_investor", "FOMO": "fomo_trader",
            "PANIC": "panic_seller", "SPEC": "speculator", "WHALE": "whale_accumulator"}
 
-LABELS = {
-    "en": {"cautious_investor": "cautious investors", "methodical_investor": "methodical investors",
+LABELS = {"cautious_investor": "cautious investors", "methodical_investor": "methodical investors",
            "fomo_trader": "FOMO traders", "panic_seller": "panic sellers", "speculator": "speculators",
-           "whale_accumulator": "whales"},
-    "tr": {"cautious_investor": "temkinli yatırımcılar", "methodical_investor": "metodik yatırımcılar",
-           "fomo_trader": "FOMO'cular", "panic_seller": "panik satıcıları", "speculator": "spekülatörler",
-           "whale_accumulator": "balinalar"},
-}
+           "whale_accumulator": "whales"}
 
 _ONE = {"cautious_investor": "a cautious investor", "methodical_investor": "a methodical investor",
         "fomo_trader": "a FOMO trader", "panic_seller": "a panic seller", "speculator": "a speculator",
@@ -47,5 +42,5 @@ def has_persona_code(text: str) -> bool:
     return bool(PERSONA_CODE.search(text or ""))
 
 
-def label(temperament: str, lang: str) -> str:
-    return LABELS.get(lang, LABELS["en"]).get(temperament, temperament.replace("_", " "))
+def label(temperament: str) -> str:
+    return LABELS.get(temperament, temperament.replace("_", " "))

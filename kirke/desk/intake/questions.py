@@ -82,7 +82,7 @@ async def handle_received() -> dict[str, int]:
                     (await db.get(Request, request_id)).guard = reading
                 done["read"] += 1
         if ack_sent_at is None and mailer.configured:
-            message = mail.acknowledgement(question, lang, token)
+            message = mail.acknowledgement(question, token)
             try:
                 await mailer.send(to=[email], subject=message["subject"], html=message["html"], text=message["text"],
                                   from_=settings.mail_from, tags={"kind": "question_received"})

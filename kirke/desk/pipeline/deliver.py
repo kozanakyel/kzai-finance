@@ -95,8 +95,7 @@ async def redraw_pngs(stored: StoredReport, log: EvidenceLog, days: list[dict]) 
             first, last = date.fromisoformat(rows[0]["date"]), date.fromisoformat(rows[-1]["date"])
             window = [d for d in days if d["run"]["simulation_date"] <= str(last)]
             image, _ = catalogue.render(kind, window, start=date.fromisoformat(filed.data.get("start") or str(first)),
-                                        end=date.fromisoformat(filed.data.get("end") or str(last)),
-                                        lang=stored.sheet.lang, side=filed.data.get("side"))
+                                        end=date.fromisoformat(filed.data.get("end") or str(last)), side=filed.data.get("side"))
             pngs[kind] = image.png
         return pngs
 

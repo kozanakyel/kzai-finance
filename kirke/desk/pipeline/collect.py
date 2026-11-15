@@ -84,7 +84,7 @@ async def _traced(name: str, fetch: Awaitable[Datum]) -> Datum:
 
 
 def draw(run: ReportRun, kind: str, start: date, end: date, side: str | None = None):
-    return catalogue.render(kind, run.days, start=start, end=end, lang=run.lang, side=side)
+    return catalogue.render(kind, run.days, start=start, end=end, side=side)
 
 
 async def file_chart(run: ReportRun, kind: str, start: date, end: date, side: str | None = None) -> Filed:

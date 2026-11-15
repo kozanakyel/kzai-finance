@@ -92,7 +92,7 @@ docker compose up -d
 ```
 
 ```bash
-./venv/Scripts/python.exe main.py report "BTC bir haftada %10 düştü. Kalabalık panikledi mi?" --email you@example.com --lang tr
+./venv/Scripts/python.exe main.py report "BTC fell 10% in a week. Did the crowd panic?" --email you@example.com
 ```
 
 | Command | Does |

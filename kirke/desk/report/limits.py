@@ -16,7 +16,7 @@ LIMITS: dict[str, int] = {
     "reading_changes_if": 115,
     "crowd_charts.title": 46,
     "traces_note": 75,
-    "similar_days_note": 150,
+    "similar_days_note": 130,
     "news.headline": 62,
     "news.source": 44,
     "falsifiers": 78,

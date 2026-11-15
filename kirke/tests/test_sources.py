@@ -49,20 +49,20 @@ async def test_web_search_and_page_reading():
     print("search cost usd:", search_cost, "| page chars:", len(page.data["text"]), "via", page.data["provider"])
 
 
-async def test_every_catalogue_chart_draws_in_both_languages():
+async def test_every_catalogue_chart_draws():
     await sync_days()
     days = await load_days()
     start, end = days[-6]["run"]["simulation_date"], days[-1]["run"]["simulation_date"]
     from datetime import date
 
-    for lang in ("tr", "en"):
+    if True:
         for kind in catalogue.KINDS:
-            image, data = catalogue.render(kind, days, start=date.fromisoformat(start), end=date.fromisoformat(end), lang=lang)
+            image, data = catalogue.render(kind, days, start=date.fromisoformat(start), end=date.fromisoformat(end))
             assert image.svg.startswith("<svg") and "viewBox" in image.svg and "<text" in image.svg
             assert image.png[:8] == b"\x89PNG\r\n\x1a\n" and len(image.png) > 5000
             assert data
     try:
-        catalogue.render("candles", days, start=date.fromisoformat(start), end=date.fromisoformat(end), lang="en")
+        catalogue.render("candles", days, start=date.fromisoformat(start), end=date.fromisoformat(end))
         raise AssertionError("a chart outside the catalogue was drawn")
     except ValueError:
         pass
