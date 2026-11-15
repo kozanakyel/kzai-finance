@@ -78,7 +78,7 @@ jobs:
           scp -r -i ~/.ssh/deploy -o StrictHostKeyChecking=yes deploy/docker-compose.yml deploy/Caddyfile deploy/crontab deploy/backup "root@$HOST:/srv/kzai/"
           $SSH "set -e; cd /srv/kzai; test -f .env || { echo 'missing /srv/kzai/.env' >&2; exit 1; }
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
-            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
             docker logout ghcr.io >/dev/null
             docker image prune -f >/dev/null"
