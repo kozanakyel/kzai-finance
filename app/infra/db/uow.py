@@ -6,6 +6,7 @@ from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.infra.db.repositories import (
+    AnchorRepository,
     CrowdRunRepository,
     NewspaperRepository,
     PersonaRepository,
@@ -27,6 +28,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.simulations: SimulationRepository | None = None
         self.personas: PersonaRepository | None = None
         self.crowd_runs: CrowdRunRepository | None = None
+        self.anchors: AnchorRepository | None = None
 
     async def __aenter__(self) -> "SqlAlchemyUnitOfWork":
         self.session = self.session_factory()
@@ -36,6 +38,7 @@ class SqlAlchemyUnitOfWork(IUnitOfWork):
         self.simulations = SimulationRepository(self.session)
         self.personas = PersonaRepository(self.session)
         self.crowd_runs = CrowdRunRepository(self.session)
+        self.anchors = AnchorRepository(self.session)
         return self
 
     async def __aexit__(self, exc_type, exc_value, traceback) -> None:

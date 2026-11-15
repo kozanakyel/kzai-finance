@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
 )
@@ -512,3 +513,27 @@ class PersonaBeliefORM(Base):
         Index("ix_persona_beliefs_run", "run_id"),
         Index("ix_persona_beliefs_persona_date", "population_id", "persona_code", "simulation_date"),
     )
+
+
+class AnchorORM(Base):
+    """Tamper evidence: one row per crowd day, chained to the row before it and
+    timestamped on Bitcoin through OpenTimestamps. Append-only: the hashes of a row are
+    never rewritten; only the proof columns (``ots_*``, ``bitcoin_height``) move, once,
+    from pending to confirmed."""
+
+    __tablename__ = "anchors"
+
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    public_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    full_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    prev_root: Mapped[str] = mapped_column(String(64), nullable=False)
+    root: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    # The serialized .ots file for ``root``. NULL while no calendar could be reached.
+    ots_proof: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    ots_status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending", server_default="pending")
+    ots_upgraded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    bitcoin_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
