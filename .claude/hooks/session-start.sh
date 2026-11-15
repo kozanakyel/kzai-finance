@@ -1,10 +1,10 @@
 #!/bin/bash
 # kzai-finance — SessionStart hook for Claude Code on the web.
 #
-# Cloud sessions cannot open raw TCP to Supabase (only HTTPS leaves the container), so
-# tests (`pytest --run-db`) and `alembic upgrade head` run against a throw-away local
-# PostgreSQL 16 + pgvector on port 5433. Production reads go through the Supabase MCP /
-# Management API and production migrations through scripts/alembic_via_https.py.
+# Cloud sessions cannot reach the production database (it is not exposed outside its
+# server), so tests (`pytest --run-db`) and `alembic upgrade head` run against a throw-away
+# local PostgreSQL 16 + pgvector on port 5433. Production migrations run on the server:
+# `docker exec kzai-jobs alembic upgrade head`.
 #
 #
 # Idempotent. The environment setup script may already have installed pgvector and run
@@ -58,11 +58,11 @@ $PSQL -d "$DB" -c "create extension if not exists vector" >/dev/null 2>&1
 # Point the app at the local DB for this session. Written last so a session without
 # a working local DB keeps whatever the environment provides.
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
-  echo "export SUPABASE_CONNECTION_STRING=\"${LOCAL_URL}\"" >> "$CLAUDE_ENV_FILE"
+  echo "export DATABASE_URL=\"${LOCAL_URL}\"" >> "$CLAUDE_ENV_FILE"
 fi
 
 cd "${CLAUDE_PROJECT_DIR:-/home/user/kzai-finance}" || exit 0
-if ! out=$(SUPABASE_CONNECTION_STRING="$LOCAL_URL" alembic -q upgrade head 2>&1); then
+if ! out=$(DATABASE_URL="$LOCAL_URL" alembic -q upgrade head 2>&1); then
   echo "session-start: WARN alembic upgrade head failed:" >&2
   echo "$out" | tail -5 >&2
 fi

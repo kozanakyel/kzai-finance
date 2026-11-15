@@ -281,7 +281,7 @@ async def _close_ai_settings_clients():
 # you opt in:
 #
 #   pytest                    # free only  — no network, no DB, $0 (default)
-#   pytest --run-db           # + real Supabase tests (no money)
+#   pytest --run-db           # + real database tests (no money)
 #   pytest --run-net          # + free external APIs that need internet
 #   pytest --run-cost         # + PAID LLM / scraper / embedding tests (real money)
 #   pytest --run-all          # everything
@@ -331,7 +331,7 @@ def pytest_addoption(parser):
     group.addoption("--run-cost", action="store_true", default=False,
                     help="run tests that call PAID external APIs (LLM/scrapers/embeddings) - real money")
     group.addoption("--run-db", action="store_true", default=False,
-                    help="run tests that need the real Supabase database (no money)")
+                    help="run tests that need the real database (no money)")
     group.addoption("--run-net", action="store_true", default=False,
                     help="run tests that call free external APIs but need internet (yfinance/ccxt)")
     group.addoption("--run-all", action="store_true", default=False,
@@ -347,7 +347,7 @@ def pytest_collection_modifyitems(config, items):
         "cost": run_all or config.getoption("--run-cost") or "cost" in _DEFAULT_ON,
     }
     skip_reason = {
-        "db": "needs --run-db (real Supabase database)",
+        "db": "needs --run-db (real database)",
         "network": "needs --run-net (free external API, internet required)",
         "cost": "needs --run-cost (PAID external API - real money)",
     }
