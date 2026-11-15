@@ -37,10 +37,15 @@ class Request(Base):
     subscriber_id: Mapped[int] = mapped_column(ForeignKey("subscribers.id", ondelete="CASCADE"), index=True)
     question: Mapped[str] = mapped_column(Text)
     lang: Mapped[str] = mapped_column(String(8))
-    # pending_confirm | queued | running | done | rejected | failed
+    # A question left on the site is `received` and waits for a person: nothing is written for it by
+    # itself. The owner closes it (`closed`) or files it for a report (`queued`).
+    # received | closed | pending_confirm | queued | running | done | rejected | failed
     status: Mapped[str] = mapped_column(String(24), index=True)
     queued_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     scheduled_for: Mapped[Optional[date]] = mapped_column(Date)
+    guard: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)                      # the guard's reading of the question
+    ack_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))    # "we have your question" mail
+    digested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))    # listed in the owner's daily mail
 
     subscriber: Mapped[Subscriber] = relationship(back_populates="requests")
     reports: Mapped[list["Report"]] = relationship(back_populates="request")

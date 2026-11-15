@@ -4,12 +4,14 @@
 
     GET  /health      liveness, no database, no key
     GET  /capacity    today's capacity and whether requests are being taken     (bearer key)
-    POST /requests    take a question into the queue                             (bearer key)
+    POST /requests    store a question left on the site                          (bearer key)
+    POST /unsubscribe the link under every mail                                  (bearer key)
 
 One shared bearer key (``KIRKE_API_KEY``) guards everything but ``/health``; with no key set
 the API is closed. Taking requests is a switch (``INTAKE_OPEN``): while it is off, ``POST
-/requests`` answers 503 ``coming_soon`` and writes nothing. No endpoint here runs a model or
-writes a report; the worker does that from the queue.
+/requests`` answers 503 ``coming_soon`` and writes nothing. No endpoint here runs a model, sends
+a mail or writes a report: a question is stored and waits; the worker reads it with the guard,
+acknowledges it and lists it for the owner (``desk/intake/questions.py``).
 """
 from __future__ import annotations
 
@@ -24,7 +26,9 @@ from pydantic import BaseModel, Field
 
 from desk.config.settings import settings
 from desk.infra.db import session as db
+from desk.intake import questions
 from desk.intake import service as intake
+from desk.shared.errors import QueueRuleError
 from desk.shared.clock import utcnow
 
 _bearer = HTTPBearer(auto_error=False)
@@ -80,10 +84,31 @@ async def capacity() -> Capacity:
     return Capacity(intake_open=settings.intake_open, **await intake.capacity())
 
 
-@app.post("/requests", dependencies=[Depends(require_key)])
+class Unsubscribe(BaseModel):
+    token: str = Field(min_length=16, max_length=128)
+
+
+@app.post("/requests", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_key)])
 async def take_request(ask: Ask) -> dict[str, str]:
-    """Closed for now. When it opens, this is where the guard, the confirmation mail and the
-    queue entry go; until then nothing is stored."""
+    """Store a question and its email. Nothing is answered here, or later by itself."""
     if not settings.intake_open:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "coming_soon")
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "intake is switched on but its flow is not built yet")
+    if not ask.consent:
+        raise HTTPException(422, "consent_required")
+    try:
+        await questions.receive(ask.email, ask.question, ask.lang, weekly_opt_in=ask.weekly_opt_in)
+    except QueueRuleError as exc:
+        reason = str(exc)
+        if "open question" in reason:
+            raise HTTPException(status.HTTP_409_CONFLICT, "open_question") from exc
+        if "for today" in reason:
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "full_today") from exc
+        raise HTTPException(422, "invalid_question") from exc
+    return {"status": "received"}
+
+
+@app.post("/unsubscribe", dependencies=[Depends(require_key)])
+async def unsubscribe(body: Unsubscribe) -> dict[str, str]:
+    if not await questions.unsubscribe(body.token):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown_token")
+    return {"status": "unsubscribed"}

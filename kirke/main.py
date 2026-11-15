@@ -8,6 +8,9 @@
     python main.py render 1             print a stored report again from its row and evidence
     python main.py send 1               mail an approved report (the only command that sends mail)
     python main.py worker               stay up and run the queue every few minutes (the server runs this)
+    python main.py questions            the questions left on the site that wait for a person
+    python main.py close 7              a question has been dealt with
+    python main.py digest               mail the owner the new questions now (the worker does it once a day)
 """
 from __future__ import annotations
 
@@ -19,6 +22,7 @@ from desk.agents.prompts import prompt_version
 from desk.config.settings import settings
 from desk.infra import http
 from desk.infra.db import session as db
+from desk.intake import questions
 from desk.intake import service as intake
 from desk.pipeline import run as pipeline
 from desk.pipeline.deliver import send_report
@@ -73,11 +77,40 @@ async def cmd_worker(args: argparse.Namespace) -> None:
     say(f"worker up: every {settings.worker_every_seconds}s, {settings.reports_per_day} reports a day")
     while True:
         try:
+            handled = await questions.handle_received()
+            if any(handled.values()):
+                say(f"questions: {handled['read']} read by the guard, {handled['acknowledged']} acknowledged")
+            listed = await questions.send_digest_if_due()
+            if listed:
+                say(f"questions: the owner was mailed a list of {listed}")
             for outcome in await pipeline.work():
                 show(outcome)
         except Exception as exc:  # noqa: BLE001 - the worker outlives a bad round
             say("worker round failed:", type(exc).__name__, exc)
         await asyncio.sleep(settings.worker_every_seconds)
+
+
+async def cmd_questions(args: argparse.Namespace) -> None:
+    rows = await questions.open_questions()
+    if not rows:
+        say("no question is waiting")
+    for row in rows:
+        guard = row["guard"]
+        reading = f"{guard.get('in_scope')}/{guard.get('kind')}/{guard.get('answer_size')}" if guard.get("ok") else "not read yet"
+        say(f"{row['id']:>4}  {row['received_at']:%Y-%m-%d %H:%M}  {row['lang']}  {row['email']}  [{reading}]"
+            f"{'' if row['acknowledged'] else '  (not acknowledged yet)'}")
+        say("      ", row["question"])
+
+
+async def cmd_close(args: argparse.Namespace) -> None:
+    request = await questions.close(args.request)
+    say(f"request {request.id} closed")
+
+
+async def cmd_digest(args: argparse.Namespace) -> None:
+    handled = await questions.handle_received()
+    listed = await questions.send_digest_if_due(force=True)
+    say(f"{handled['read']} read, {handled['acknowledged']} acknowledged; " + (f"a list of {listed} was mailed" if listed else "nothing new to mail"))
 
 
 async def cmd_list(args: argparse.Namespace) -> None:
@@ -125,6 +158,11 @@ def parser() -> argparse.ArgumentParser:
 
     commands.add_parser("list", help="reports and their status").set_defaults(run=cmd_list)
     commands.add_parser("worker", help="stay up and run the queue").set_defaults(run=cmd_worker)
+    commands.add_parser("questions", help="questions that wait for a person").set_defaults(run=cmd_questions)
+    commands.add_parser("digest", help="mail the owner the new questions now").set_defaults(run=cmd_digest)
+    close = commands.add_parser("close", help="a question has been dealt with")
+    close.add_argument("request", type=int)
+    close.set_defaults(run=cmd_close)
     for name, handler, text in (("approve", cmd_approve, "approve a report"), ("render", cmd_render, "print a report again"),
                                 ("send", cmd_send, "mail an approved report")):
         command = commands.add_parser(name, help=text)

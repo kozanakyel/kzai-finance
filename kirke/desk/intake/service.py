@@ -6,8 +6,9 @@ Rules (numbers live in settings):
 - the owner files like everyone else but has no daily cap and no one-open rule
 - the first twenty reports wait for a manual approval before they may be sent
 
-Double opt-in belongs to the web form, which lives in another repo. A request made from the
-command line is the operator's own, so it is confirmed and queued at once.
+A request made from the command line is the operator's own, so it is confirmed and queued at
+once. A question left on the site takes another road (``desk/intake/questions.py``): it is
+stored as ``received`` and waits for a person; nothing here writes a report for it by itself.
 """
 from __future__ import annotations
 
@@ -25,14 +26,14 @@ from desk.report.draft import LANGUAGES
 from desk.shared.clock import today, utcnow
 from desk.shared.errors import QueueRuleError
 
-OPEN_REQUEST = ("pending_confirm", "queued", "running")
+OPEN_REQUEST = ("received", "pending_confirm", "queued", "running")
 
 
-async def _subscriber(db: AsyncSession, email: str, lang: str, role: str) -> Subscriber:
+async def _subscriber(db: AsyncSession, email: str, lang: str, role: str, *, confirmed: bool = True) -> Subscriber:
     email = email.strip().lower()
     subscriber = (await db.execute(select(Subscriber).where(Subscriber.email == email))).scalar_one_or_none()
     if subscriber is None:
-        subscriber = Subscriber(code=new_code(), email=email, role=role, lang=lang, confirmed_at=utcnow(),
+        subscriber = Subscriber(code=new_code(), email=email, role=role, lang=lang, confirmed_at=utcnow() if confirmed else None,
                                 weekly_opt_in=False, unsub_token=secrets.token_urlsafe(24))
         db.add(subscriber)
         await db.flush()

@@ -29,6 +29,16 @@ class Settings(BaseSettings):
     max_searches: int = 8
     output_retries: int = 3
 
+    # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with probabilities).
+    guard_model: str = "typesafe/jev-1.14"
+    open_router_api_key: str = ""
+
+    # Questions left on the site. Nothing is answered by itself: the asker gets an acknowledgement and the
+    # owner gets one mail a day, when there is something new, at or after this hour (UTC).
+    questions_per_day: int = 5
+    digest_hour_utc: int = 6
+    digest_to: str = ""              # where the daily list goes; empty = every subscriber with the owner role
+
     # The desk
     reports_per_day: int = 5
     intake_open: bool = False        # the site may take questions; off until the intake flow is built

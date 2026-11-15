@@ -36,6 +36,22 @@ flowchart TB
     cls -.-> D
 ```
 
+## Questions left on the site
+
+Nothing is answered by itself. A question and an email are stored and wait for a person.
+
+```mermaid
+flowchart LR
+    F([form on kirkeai.org]) --> API[kirke-api<br/>stores it: received]
+    API --> W[kirke-worker]
+    W --> J[guard · Jev<br/>scope, kind, size]
+    W --> A([mail to the asker:<br/>we have your question])
+    W --> D([one mail a day to the owner:<br/>new questions and emails])
+    D --> O{{the owner decides}}
+```
+
+Five questions a day, one open question per email. `main.py questions` lists what waits, `main.py close N` marks one as dealt with.
+
 | Page | Holds | Colour |
 |---|---|---|
 | 1 Answer | question, thesis, short answer, three findings, market strip, price with the crowd's verdicts | |
@@ -87,7 +103,10 @@ docker compose up -d
 | `main.py list` | reports and their status |
 | `main.py approve N` | approves report N |
 | `main.py render N` | prints report N again from its row |
-| `main.py send N` | mails an approved report; nothing else sends mail |
+| `main.py send N` | mails an approved report |
+| `main.py questions` | questions from the site that wait for a person |
+| `main.py close N` | a question has been dealt with |
+| `main.py digest` | mails the owner the new questions now (the worker does it once a day) |
 
 Files land in `storage/kirke-reports/u/{code}/{yymmdd}-{rid}/` (`index.html`, `report.pdf`,
 `c1..cN.png`, `meta.json`), the unsent mail summary in `storage/mail/`.
