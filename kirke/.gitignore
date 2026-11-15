@@ -2,25 +2,24 @@
 .env
 .env.*
 !.env.example
-.dev.vars
 
-# Dependencies and build output
-node_modules/
-dist/
-.mastra/
-coverage/
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
 
-# Prompts live in the database; `npm run prompts:pull` copies them to .prompts/ for local reading
-seed/
+# Old local copies of the prompts that lived in the database (Mastra days)
 .prompts/
 
-# Local data and logs
+# Reports and logs written while running locally
+storage/
+logs/
 *.log
-data/
-exports/
 
 # Editor and OS
 .vscode/*
-!.vscode/extensions.json
 .idea/
 .DS_Store
