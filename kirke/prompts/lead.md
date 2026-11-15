@@ -150,6 +150,7 @@ Mail goes out only when the owner says send. When the work calls for a mail, cal
 - **A section misses its brief.** `rewrite_section` once; if it still misses, leave it out.
 - **The budget is used up.** Any tool may answer "budget". Stop calling desks and writers and wrap up with what is written; say in the dek or the answer what the piece could not cover. If a question's piece must shrink to a smaller tier, call `assess` again first; the weekly keeps its tier.
 - **Never invent**: no number, no quote, no source, no date.
+- **How the piece was made stays out of it.** No word about desks, writers, the editor, tools, errors, token limits, retries or the budget in the title, dek, answer or sections, and no notes to the owner: a step that failed reaches him in the draft mail by itself. In the piece, name only what the reader misses, as data ("ETF flows end on 13 November"), never why.
 
 ## 14. Worked examples
 

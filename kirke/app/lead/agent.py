@@ -15,6 +15,7 @@ PDF, R2 and the owner's mail are code that runs after it (app/runs/common.py).
 """
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from pydantic_ai import Agent, ModelRetry, RunContext
@@ -41,6 +42,20 @@ def _basic_problems(publication: Publication, state: RunState) -> list[str]:
     problems += [f"key number {k.value!r} cites {e}, which is not in this run" for k in publication.key_numbers
                  for e in k.evidence if not state.log.has(e)]
     return problems
+
+
+BACKSTAGE = re.compile(r"\b(token[- ]limit|output limit|the editor(?:'s)? (?:round|tool|check)|editor tool|tool (?:failed|call|error)"
+                       r"|the owner should|desks? (?:failed|could not|returned)|writers? (?:failed|could not)"
+                       r"|(?:spending|run's) (?:budget|cap))\b",
+                       re.IGNORECASE)
+
+
+def backstage_problems(publication: Publication) -> list[str]:
+    """Sentences about how the piece was made (tools, errors, the editor, the budget): never for readers."""
+    texts = [("title", publication.title), ("dek", publication.dek), ("answer", publication.answer or "")]
+    texts += [(s.id, p) for s in publication.sections for p in [s.title, *s.paragraphs]]
+    return [f"{where} talks about how the piece was made ({m.group(0)!r}); take that out: failures reach the owner "
+            f"in the draft mail by themselves" for where, text in texts if (m := BACKSTAGE.search(text))]
 
 
 def page_problems(publication: Publication, state: RunState) -> list[str]:
@@ -87,6 +102,7 @@ def check_output(state: RunState, output: LeadOutput) -> tuple[list[str], list[s
     if not rule.charts[0] <= len(placed) <= max(rule.charts[1], 0):
         soft.append(f"{len(placed)} charts placed, outside {rule.charts[0]}-{rule.charts[1]}")
     hard += page_problems(publication, state)
+    hard += backstage_problems(publication)
     return hard, soft
 
 

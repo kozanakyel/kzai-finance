@@ -118,6 +118,16 @@ def test_assembly_and_the_size_rules():
     assert TIER_RULES["short_answer"].words[1] == 150 and TIER_RULES["weekly_issue"].charts == (10, 14)
 
 
+def test_how_a_piece_was_made_stays_out_of_it():
+    from app.documents.types import Publication, Section
+
+    leaked = Publication(tier="weekly_issue", title="T", dek="D", answer="The editor round could not run: the editor tool "
+                         "failed twice with a token-limit error. The owner should read the draft with that in mind.",
+                         sections=[Section(id="s1", title="A", paragraphs=["The US budget deficit widened [E1]."])])
+    problems = lead.backstage_problems(leaked)
+    assert len(problems) == 1 and problems[0].startswith("answer"), "the budget deficit is fine; the editor note is not"
+
+
 def test_the_weekly_window_is_the_last_full_sunday_to_saturday_week():
     assert last_full_week(date(2026, 11, 15)) == (date(2026, 11, 8), date(2026, 11, 14))     # a Sunday
     assert last_full_week(date(2026, 11, 16)) == (date(2026, 11, 8), date(2026, 11, 14))     # the Monday after
