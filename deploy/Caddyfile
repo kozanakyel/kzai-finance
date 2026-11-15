@@ -16,6 +16,18 @@ api.kzai.org {
 	}
 }
 
+# Kirke's API lives in its own compose project (/srv/kirke) and joins the edge network.
+api.kirkeai.org {
+	encode zstd gzip
+	reverse_proxy kirke-api:8100
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
 http://169.58.211.216 {
 	reverse_proxy kzai-api:8000
 }

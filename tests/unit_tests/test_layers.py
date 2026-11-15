@@ -28,6 +28,7 @@ ALLOWED: dict[str, tuple[str, ...]] = {
         "app.market.market_day", "app.market.models", "app.market.ports",
     ),
     "evaluation": ("app.shared", "app.config", "app.finance", "app.people", "app.society", "app.crowd", "app.market.models"),
+    "anchors": ("app.shared", "app.crowd.models", "app.infra.services"),
 }
 
 # Pure code: no language model, no database, no network, not even the logger's handlers.
@@ -38,6 +39,7 @@ PURE = (
     "market/assets.py", "market/market_day.py", "market/calendar.py", "market/models.py", "market/analytics",
     "people/models.py", "people/memory.py", "people/experience.py", "people/life.py",
     "crowd/models.py", "crowd/spec.py", "crowd/wallets.py", "crowd/attention.py",
+    "anchors/models.py", "anchors/hashing.py",
 )
 FORBIDDEN_IN_PURE = ("app.infra", "app.config", "openai", "anthropic", "httpx", "sqlalchemy", "langsmith", "langfuse", "asyncpg")
 

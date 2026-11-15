@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Iterable
+from typing import Any, Iterable
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.anchors.models import Anchor
+from app.anchors.ports import IAnchorStore
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.ports import IDataStore
 from app.crowd.simulation_record import SimulationRunRecord
@@ -30,7 +32,7 @@ from app.society.models import (
 )
 
 
-class DataStore(IDataStore):
+class DataStore(IDataStore, IAnchorStore):
     def __init__(self, uow_factory=SqlAlchemyUnitOfWork, db_engine: AsyncEngine = engine):
         self.uow_factory = uow_factory
         self.engine = db_engine
@@ -407,3 +409,41 @@ class DataStore(IDataStore):
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_beliefs(population_id, symbol, start_date, end_date)
         return rows
+
+    # ── anchors ───────────────────────────────────────────
+
+    async def fetch_day_columns(self) -> dict[str, list[str]]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            columns = await uow.anchors.fetch_day_columns()
+        return columns
+
+    async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            rows = await uow.anchors.fetch_day_rows(population_id, symbol, day)
+        return rows
+
+    async def fetch_anchors(self, population_id: str, symbol: str) -> list[Anchor]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            rows = await uow.anchors.fetch_chain(population_id, symbol)
+        return rows
+
+    async def append_anchors(self, anchors: Iterable[Anchor]) -> None:
+        await self._ensure_initialized()
+        items = list(anchors)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            await uow.anchors.append(items)
+
+    async def set_anchor_proof(self, anchor: Anchor) -> None:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            await uow.anchors.set_proof(anchor)

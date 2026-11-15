@@ -99,7 +99,7 @@ services:
     logging: *logging
 
   # Nightly pg_dump to Cloudflare R2 (03:30 UTC). R2 always holds exactly one backup:
-  # daily/<date>/kzai.dump for the latest night. `docker compose exec backup
+  # daily/<date>/<name>.dump for the latest night. `docker compose exec backup
   # restore-drill.sh` restores it into a scratch database and compares it with the live one.
   backup:
     build: ./backup
@@ -107,7 +107,10 @@ services:
     container_name: backup
     restart: unless-stopped
     environment:
-      BACKUP_TARGETS: "kzai=postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai"
+      # kirke-pg belongs to the kirke project (/srv/kirke) and joins the kzai network.
+      BACKUP_TARGETS: >-
+        kzai=postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai
+        kirke=postgresql://kirke:${KIRKE_PG_PASSWORD:?set KIRKE_PG_PASSWORD in .env}@kirke-pg:5432/kirke
       R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
       R2_BACKUP_BUCKET: ${R2_BACKUP_BUCKET:-kzai-backups}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}

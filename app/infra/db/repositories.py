@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Iterable
+from typing import Any, Iterable
 from uuid import UUID
 
-from sqlalchemy import and_, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import and_, bindparam, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.anchors.models import Anchor
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.ports import (
     ICrowdRunRepository,
@@ -17,6 +18,7 @@ from app.crowd.ports import (
 )
 from app.crowd.simulation_record import SimulationRunRecord
 from app.infra.db.mappers import (
+    anchor_mapper,
     crowd_mapper,
     newspaper_mapper,
     price_mapper,
@@ -24,6 +26,7 @@ from app.infra.db.mappers import (
     simulation_mapper,
 )
 from app.infra.db.models import (
+    AnchorORM,
     CrowdRunAuditORM,
     CrowdRunORM,
     DailyNewspaperORM,
@@ -877,3 +880,82 @@ class CrowdRunRepository(ICrowdRunRepository):
             else:
                 latest[b.persona_code] = [b]
         return latest
+
+
+class AnchorRepository:
+    """The anchor chain of a crowd, and the stored rows of a day that an anchor fingerprints."""
+
+    # Keyed by (population_id, symbol, simulation_date): everything written for a crowd day.
+    DAY_TABLES = (
+        CrowdRunORM, CrowdRunAuditORM, PersonaDayORM, PersonaMessageORM, PersonaWakeORM,
+        PersonaToolCallORM, PersonaBeliefORM, PersonaRelationORM,
+    )
+    # Keyed by a period, not a day: they belong to the day of the run that wrote them.
+    RUN_TABLES = (PersonMemoryORM, SocietyMemoryORM)
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def fetch_chain(self, population_id: str, symbol: str) -> list[Anchor]:
+        stmt = (
+            select(AnchorORM)
+            .where(and_(AnchorORM.population_id == population_id, AnchorORM.symbol == symbol))
+            .order_by(AnchorORM.day.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [anchor_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def append(self, anchors: Iterable[Anchor]) -> None:
+        """Append-only: a row that exists is never touched, so its hashes cannot be rewritten here."""
+        rows = [anchor_mapper.domain_to_orm_dict(a) for a in anchors]
+        if not rows:
+            return
+        stmt = insert(AnchorORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[AnchorORM.symbol, AnchorORM.population_id, AnchorORM.day])
+        await self._session.execute(stmt)
+
+    async def set_proof(self, anchor: Anchor) -> None:
+        """The only update the table takes: the proof columns of one row."""
+        stmt = (
+            update(AnchorORM)
+            .where(and_(AnchorORM.symbol == anchor.symbol, AnchorORM.population_id == anchor.population_id,
+                        AnchorORM.day == anchor.day))
+            .values(ots_proof=anchor.ots_proof, ots_status=anchor.ots_status,
+                    ots_upgraded_at=anchor.ots_upgraded_at, bitcoin_height=anchor.bitcoin_height)
+        )
+        await self._session.execute(stmt)
+
+    async def fetch_day_columns(self) -> dict[str, list[str]]:
+        """``{table name: [column name]}`` as the database has them now, which is what an
+        anchor written now covers. Asked of the catalog, not of the ORM, so a column the
+        code does not map is still fingerprinted."""
+        stmt = text(
+            "select table_name, column_name from information_schema.columns "
+            "where table_schema = current_schema() and table_name in :tables"
+        ).bindparams(bindparam("tables", expanding=True))
+        tables = [m.__tablename__ for m in (*self.DAY_TABLES, *self.RUN_TABLES)]
+        columns: dict[str, list[str]] = {}
+        for table, column in (await self._session.execute(stmt, {"tables": tables})).all():
+            columns.setdefault(table, []).append(column)
+        return columns
+
+    async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
+        """``{table name: [row]}`` for one crowd day: every run of the day, its audits, the
+        people's rows, messages, wake-ups, tool calls, beliefs and follow changes dated that
+        day, and the memories the day's runs wrote. Each row is Postgres' own ``to_jsonb(row)``:
+        every column the table has, in one rendering that does not depend on this code.
+        Unordered; the hash orders them and keeps the columns its manifest names."""
+        same_day = "population_id = :population_id and symbol = :symbol and simulation_date = :day"
+        of_the_days_runs = f"run_id in (select run_id from {CrowdRunORM.__tablename__} where {same_day})"
+        params = {"population_id": population_id, "symbol": symbol, "day": day}
+        # A float prints with as many digits as this setting says, and a server or a role can
+        # change it (Supabase ran with 0). Pin it for this transaction so a day always hashes
+        # the same: 1 is Postgres' own default, the shortest text that reads back exactly.
+        await self._session.execute(text("set local extra_float_digits = 1"))
+        rows: dict[str, list[dict[str, Any]]] = {}
+        for models, where in ((self.DAY_TABLES, same_day), (self.RUN_TABLES, of_the_days_runs)):
+            for model in models:
+                table = model.__tablename__                    # one of the constants above, never input
+                stmt = text(f"select to_jsonb(t) as row from {table} t where {where}").columns(row=JSONB)
+                rows[table] = list((await self._session.execute(stmt, params)).scalars().all())
+        return rows
