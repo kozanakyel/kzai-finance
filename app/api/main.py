@@ -21,9 +21,11 @@ GET /crowd/beliefs/{symbol}             current beliefs per person, or a date ra
 GET /crowd/tool-calls/{symbol}/{date}   who looked what up behind the day's run, without the result text
 GET /crowd/story/{symbol}/{date}        the day's patterns: chased candles, round trips, who copied whom
 GET /newspaper/{symbol}/{date}          digest sections, sources_ok, warnings (no raw payload)
+GET /anchors/{symbol}                   the tamper-evidence chain: each day's hashes, root and proof status
+GET /anchors/{symbol}/{date}/proof      that day's OpenTimestamps proof, the raw .ots file
 
 ``symbol`` is a registered Binance-style pair (``BTCUSDT``); an unknown one is a 404.
-``population`` is an optional query parameter on the crowd endpoints.
+``population`` is an optional query parameter on the crowd and anchor endpoints.
 The schema pages are off unless ``API_DOCS_ENABLED`` is set.
 """
 from __future__ import annotations
@@ -51,6 +53,8 @@ from app.api.queries import (
     DEFAULT_POPULATION,
     belief_line,
     is_credible,
+    load_anchor_proof,
+    load_anchors,
     load_beliefs,
     load_crowd_day,
     load_day_story,
@@ -68,6 +72,7 @@ from app.api.queries import (
     verdict_line,
 )
 from app.api.schemas import (
+    AnchorsOut,
     BeliefsOut,
     CrowdDayOut,
     CrowdLatest,
@@ -285,6 +290,28 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
         if view is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no newspaper stored for {symbol} on {day}")
         return NewspaperOut(**view)
+
+    # ── anchors ───────────────────────────────────────────────────────────────
+    @app.get("/anchors/{symbol}", response_model=AnchorsOut, dependencies=[Depends(require_key)], tags=["anchors"])
+    async def anchors(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
+                      store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> AnchorsOut:
+        population = await _population(store, cache, symbol, population)
+        rows = await cache.get_or_compute(
+            f"anchors:{population}:{symbol}", lambda: load_anchors(store, population, symbol)
+        )
+        return AnchorsOut(population=population, symbol=symbol, anchors=rows)
+
+    @app.get("/anchors/{symbol}/{day}/proof", dependencies=[Depends(require_key)], tags=["anchors"],
+             response_class=Response, responses={200: {"content": {"application/octet-stream": {}}}})
+    async def anchor_proof(day: date, symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
+                           store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> Response:
+        population = await _population(store, cache, symbol, population)
+        proof = await cache.get_or_compute(
+            f"anchor-proof:{population}:{symbol}:{day}", lambda: load_anchor_proof(store, population, symbol, day)
+        )
+        if proof is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no proof stored for {symbol}/{population} on {day}")
+        return Response(content=proof, media_type="application/octet-stream")
 
     return app
 

@@ -105,6 +105,27 @@ class ToolCallsOut(BaseModel):
     tool_calls: list[dict[str, Any]]
 
 
+class AnchorOut(BaseModel):
+    """One row of the tamper-evidence chain. ``root`` is sha256 of ``prev_root|public_hash|full_hash``
+    and is the digest the row's OpenTimestamps proof timestamps."""
+
+    day: date                            # a genesis row carries the last day it covers
+    public_hash: str                     # over the day's ``run`` object as /crowd/days returns it
+    full_hash: str                       # over every row stored for the day
+    prev_root: str                       # the row before's root; 64 zeros for the first row
+    root: str
+    ots_status: str                      # "pending" until a Bitcoin attestation is in the proof, then "confirmed"
+    bitcoin_height: int | None = None
+    created_at: datetime
+    note: str | None = None
+
+
+class AnchorsOut(BaseModel):
+    population: str
+    symbol: str
+    anchors: list[AnchorOut]             # oldest first
+
+
 class HeadlineOut(BaseModel):
     headline: str
     deck: Optional[str] = None

@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
+from app.anchors.models import Anchor
 from app.config.settings import settings
 from app.crowd.config import DEFAULT_POPULATION_ID
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
@@ -177,6 +178,18 @@ def beliefs_view(beliefs: list[PersonaBelief]) -> list[dict]:
     return [
         {"code": b.persona_code, "date": b.simulation_date, "text": b.text, "from_fact": b.from_fact, "note": b.note}
         for b in beliefs
+    ]
+
+
+def anchors_view(anchors: list[Anchor]) -> list[dict]:
+    """The chain, oldest first, without the proof bytes (the proof endpoint serves those)."""
+    return [
+        {
+            "day": a.day, "public_hash": a.public_hash, "full_hash": a.full_hash, "prev_root": a.prev_root,
+            "root": a.root, "ots_status": a.ots_status, "bitcoin_height": a.bitcoin_height,
+            "created_at": a.created_at, "note": a.note,
+        }
+        for a in anchors
     ]
 
 
@@ -520,6 +533,16 @@ async def load_people(store, population_id: str, symbol: str) -> list[dict]:
     relations = await _optional(lambda: store.fetch_persona_relations(population_id, symbol, date.max), [])
     seed = {p.persona_code: list(getattr(social_from_traits(p.traits), "follows", None) or []) for p in personas}
     return people_rows(personas, latest, beliefs, messages, current_follows(seed, relations))
+
+
+async def load_anchors(store, population_id: str, symbol: str) -> list[dict]:
+    """The anchor chain of one crowd, oldest first."""
+    return anchors_view(await store.fetch_anchors(population_id, symbol))
+
+
+async def load_anchor_proof(store, population_id: str, symbol: str, day: date) -> bytes | None:
+    """The ``.ots`` file of the row anchored on ``day``. None when there is no row or no proof yet."""
+    return next((a.ots_proof for a in await store.fetch_anchors(population_id, symbol) if a.day == day), None)
 
 
 async def load_newspaper(store, symbol: str, day: date) -> dict[str, Any] | None:
