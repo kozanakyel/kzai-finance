@@ -56,8 +56,8 @@ async def mail_owner(mail: dict[str, str], tag: str) -> str | None:
         logger.warning("owner mail not sent (%s): no address or no RESEND_API_KEY", tag)
         return None
     try:
-        return await service.send(to=to, subject=mail["subject"], html=mail["html"], text=plain_text(mail["html"]),
-                                  from_=settings.mail_from, tags={"kind": tag})
+        return await service.send(to=to, subject=mail["subject"], html=mail["html"],
+                                  text=mail.get("text") or plain_text(mail["html"]), from_=settings.mail_from, tags={"kind": tag})
     except Exception as exc:  # noqa: BLE001
         logger.warning("owner mail failed (%s): %s", tag, exc)
         return None
@@ -91,10 +91,10 @@ async def run_secret(run_id: int) -> str:
 
 async def execute(state: RunState, task: str, *, code: str | None = None) -> dict[str, Any]:
     """Run the main agent on ``task`` and turn its piece into a stored draft the owner is told about."""
-    from app.documents import mail as mails
+    from app.documents.mail import owner_draft_mail
     from app.documents.pdf import print_pdf
     from app.documents.render import render_page
-    from app.documents.store import store_draft
+    from app.documents.store import draft_links, next_issue_number, store_draft
 
     token = current_run.set(state)
     instrument_agents()
@@ -107,19 +107,23 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
                              inputs={"task": task, "window": f"{state.window_start}..{state.window_end}"}) as span:
                 trace_id = current_trace_id()
                 output, publication = await run_lead(state, task)
+                number = await next_issue_number(state.store) if state.kind == "weekly" else None
+                printed = publication.tier in PRINTED_TIERS
+                links = draft_links(state, secret, code)
                 async with trace("render", run_type="chain") as step:
-                    html = render_page(publication, state)
-                    pdf = await print_pdf(html) if publication.tier in PRINTED_TIERS else None
-                    step.set(outputs={"html_bytes": len(html), "pdf_bytes": len(pdf) if pdf else 0})
+                    html = render_page(publication, state, number=number, pdf_url=links["pdf_link"] if printed else None)
+                    pdf = await print_pdf(html) if printed else None
+                    step.set(outputs={"html_bytes": len(html), "pdf_bytes": len(pdf) if pdf else 0, "issue": number})
                 async with trace("store", run_type="chain") as step:
                     stored = await store_draft(state, publication, html, pdf, secret=secret, code=code)
                     step.set(outputs=stored)
                 outcome.update(status="draft", tier=publication.tier, title=publication.title, stored=stored,
                                cost=state.cost.as_dict(), notes=list(state.notes), trace_id=trace_id)
-                await _finish(state, status="draft", publication=publication, stored=stored, trace_id=trace_id)
-                await mail_owner(mails.owner_draft_mail(run_id=state.run_id, kind=state.kind, publication=publication,
-                                                        stored=stored, cost=state.cost.as_dict(), notes=state.notes,
-                                                        question=state.question), tag=f"{state.kind}-draft")
+                await _finish(state, status="draft", publication=publication, stored=stored, trace_id=trace_id, number=number)
+                mail = owner_draft_mail(state, publication, stored, number=number)
+                if state.kind == "weekly" and (state.mail or {}).get("subject"):
+                    mail["subject"] = f"Kirke weekly draft: {state.mail['subject']}"
+                await mail_owner(mail, tag=f"{state.kind}-draft")
                 span.set(outputs={"status": "draft", "tier": publication.tier, "title": publication.title,
                                   "cost_usd": state.cost.total_usd})
     except Exception as exc:  # noqa: BLE001 - a failed run is recorded and reported, never silent
@@ -137,7 +141,8 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
 
 
 async def _finish(state: RunState, *, status: str, publication: Publication | None = None,
-                  stored: dict[str, Any] | None = None, trace_id: str | None = None, error: str | None = None) -> None:
+                  stored: dict[str, Any] | None = None, trace_id: str | None = None, error: str | None = None,
+                  number: int | None = None) -> None:
     async with session() as db:
         row = await db.get(Run, state.run_id)
         row.status = status
@@ -150,10 +155,11 @@ async def _finish(state: RunState, *, status: str, publication: Publication | No
         if publication is not None:
             row.title = publication.title
             row.output = {"publication": publication.model_dump(mode="json"), "notes": state.notes,
-                          "assessment": state.assessment, "mail": state.mail,
+                          "assessment": state.assessment, "mail": state.mail, "number": number,
+                          "links": {k: stored.get(k) for k in ("link", "pdf_link")} if stored else None,
                           "charts": {cid: c.model_dump(mode="json") for cid, c in state.charts.items()}}
         if stored:
-            row.draft_key = stored.get("prefix") or stored.get("draft_prefix")
+            row.draft_key = stored.get("prefix")
         if row.request_id and state.kind == "answer":
             request = await db.get(Request, row.request_id)
             if request is not None:

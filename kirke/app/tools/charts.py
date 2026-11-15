@@ -75,4 +75,5 @@ async def draw_chart(ctx: Ctx, kind: ChartKind, title: str, reading: str, start:
     summary = datum.data.get("summary") if isinstance(datum.data, dict) else None
     return {"ok": True, "chart": cid, "kind": kind, "evidence": row.key, "window": f"{start_day}..{end_day}",
             "source": datum.source, "summary": summary,
-            "note": f"Place '{cid}' in your section's charts list. Cite {row.key} for figures you read off this chart."}
+            "note": f"Place '{cid}' in your section's charts list. The figures in your text still come from the fact pool "
+                    "with their evidence ids; the chart shows them."}

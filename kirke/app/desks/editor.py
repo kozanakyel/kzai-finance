@@ -40,6 +40,9 @@ async def review(state: RunState, *, tier: str, title: str, dek: str, sections: 
         f"The tier is {tier}; its length is {length[0]} to {length[1]} words; the draft has {words(sections)}.",
         "The outline the sections were written from:\n" + json.dumps([b.model_dump(mode="json") for b in outline], ensure_ascii=False),
         "The draft:\n" + json.dumps(draft, ensure_ascii=False, indent=1),
+        "The charts placed in it (check that each title is a claim the fact pool supports and each reading line "
+        "matches the chart):\n" + "\n".join(f"- {c.id} ({c.kind}): title \"{c.title}\"; reading \"{c.reading}\""
+                                              for c in state.charts.values()),
         "The fact pool (the only figures the draft may print, with their evidence ids):\n" + pool_text(state),
         "Return your EditorNotes."])
     async with trace("editor", run_type="agent", inputs={"tier": tier, "sections": [s.id for s in sections]}) as span:

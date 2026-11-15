@@ -14,7 +14,7 @@ You return the piece; code does the rest. It renders the page, prints a PDF for 
 | `tier` | the size you assessed; it picks the layout (weekly, report, or the short page) |
 | `title` | a claim, at most 90 characters |
 | `dek` | one or two sentences: the answer with its main figure, cited |
-| `answer` | a short answer's whole text (at most 150 words) or a short analysis's bottom line (two to four sentences); empty otherwise |
+| `answer` | a short answer's whole text (at most 150 words); a short analysis's bottom line (two to four sentences); for reports and the weekly, the "In short" block under the key numbers (three to five short paragraphs, one finding each, cited) |
 | `key_numbers` | three to six tiles: `value` as printed ("-$533,325", "34 / 38", "94%"), `label`, `note` with the comparison, `evidence` ids |
 | `reframed_note` | for an advice or forecast question, what was answered instead, in one sentence; shown near the top and in the mail |
 | `section_order` | every section id in reading order: the writers' (s1 ...) and yours (o1 ...) |

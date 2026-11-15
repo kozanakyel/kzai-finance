@@ -1,6 +1,6 @@
 ---
 name: mail
-description: Who gets which mail and when, the tone and length of an answer mail, the unsubscribe line, and what prepare_mail needs. Opens prepare_mail, which prepares a mail and never sends it. Loaded by assess for short answers; load it yourself for any other answer to a reader and for the weekly draft.
+description: Who gets which mail and when, the tone and length of an answer mail, the unsubscribe line, and what prepare_mail needs. Opens prepare_mail, which prepares a mail and never sends it. Loaded by assess for every piece: the asker's mail, or the owner's weekly preview.
 ---
 
 # Mail

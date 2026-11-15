@@ -43,8 +43,8 @@ def over_budget(ctx: Ctx) -> dict[str, Any] | None:
 async def assess(ctx: Ctx, tier: Tier, reasons: str, window_start: str, window_end: str, desks: list[DeskName],
                  in_scope: bool = True, advice_or_forecast: Literal["none", "advice", "forecast"] = "none") -> dict[str, Any]:
     """Your first call, every time: record the size of the answer you chose and why. It opens the skills that
-    size needs (the tier skill, research-craft, documents, and kzai-crowd, charts, the writing tools or mail
-    when the size calls for them) and tells you the size's limits.
+    size needs (the tier skill, research-craft, documents and mail, plus kzai-crowd, charts and the writing
+    tools when the size calls for them) and tells you the size's limits.
 
     tier: short_answer, short_analysis, medium_report, long_report or weekly_issue (a weekly run is always weekly_issue).
     reasons: two or three sentences: the shape of the question, the data it needs, why this size and not the next.
@@ -79,8 +79,7 @@ async def assess(ctx: Ctx, tier: Tier, reasons: str, window_start: str, window_e
         wanted.append("charts")
     if rule.writers:
         wanted.append(WRITING)
-    if tier == "short_answer" and state.kind == "answer":
-        wanted.append("mail")
+    wanted.append("mail")        # every piece ends in a mail: the asker's, or the owner's weekly preview
     loaded = [name for name in wanted if ctx.load_capability(name)]
     return {"ok": True, "tier": tier, "window": f"{state.window_start}..{state.window_end}",
             "limits": {"desks": rule.max_desks, "tool_calls_per_desk": rule.max_tool_calls, "words": list(rule.words),

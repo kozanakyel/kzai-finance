@@ -39,7 +39,9 @@ class LeadOutput(BaseModel):
     title: str = Field(description="The headline: a claim the piece supports, at most 90 characters")
     dek: str = Field(description="One or two sentences under the title")
     answer: str | None = Field(default=None, description="short_answer: the whole answer, at most 150 words, every figure "
-                                                         "cited [E..]. short_analysis: the bottom line in two or three sentences")
+                                                         "cited [E..]. short_analysis: the bottom line in two or three sentences. "
+                                                         "Reports and the weekly: the 'In short' block, three to five short "
+                                                         "paragraphs (one finding each, cited), separated by blank lines")
     key_numbers: list[KeyNumber] = Field(default_factory=list, max_length=6,
                                          description="Up to six figures from the fact pool, each with its evidence ids")
     section_order: list[str] = Field(default_factory=list,

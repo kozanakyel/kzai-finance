@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a8441f">
+<meta name="description" content="{{ description }}">
+{% if number %}<meta name="kirke:issue" content="{{ number }}">
+{% endif %}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>{{ doc_title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>{{ css | safe }}</style>
+<style>@page{@bottom-left{content:{{ running_title | safe }}}}</style>
+</head>
+<body>
+<div class="{{ layout }}">
+<nav class="site-nav top" aria-label="Kirke"><a href="/">← Home</a><a href="/weekly">All issues</a>{% if pdf_url %}<a href="{{ pdf_url }}">PDF</a>{% endif %}</nav>
+<div class="page"><article class="sheet {{ layout }}">
+<header class="band"><div class="brand">{{ seal | safe }}<div><b>KIRKE</b><span>{{ tag }}</span></div></div>
+<div class="meta">{{ meta_top }}<br>{{ meta_bottom }}</div></header>
+<div class="body">
+<header class="lead">
+{% if layout == "weekly" %}
+<p class="eyebrow">{{ eyebrow }}</p>
+<p class="question">What happened in Bitcoin, what did the simulated crowd do, and where did the two part ways?</p>
+{% elif question %}
+<p class="eyebrow">Question</p>
+<p class="question">“{{ question }}”</p>
+{% endif %}
+{% if pub.reframed_note %}<p class="reframed">{{ pub.reframed_note | cite }}</p>{% endif %}
+<h1>{{ title }}</h1>
+{% if pub.dek %}<p class="standfirst">{{ pub.dek | cite }}</p>{% endif %}
+</header>
+{% if pub.tier == "short_answer" and answer %}
+<section class="answer">{% for p in answer %}<p>{{ p | cite }}</p>{% endfor %}</section>
+{% endif %}
+{% if key_numbers %}
+<div class="strip c{{ columns }}">{% for k in key_numbers %}<div><b class="{{ k.side }}">{{ k.value }}</b><span>{{ k.label }}{{ k.evidence | refs }}</span>{% if k.note %}<i>{{ k.note }}</i>{% endif %}</div>{% endfor %}</div>
+{% endif %}
+{% if pub.tier != "short_answer" and answer %}
+<section class="in-short"><h2 class="label">In short</h2>{% for p in answer %}<p>{{ p | cite }}</p>{% endfor %}</section>
+{% endif %}
+{% for s in sections %}
+<section class="sec {{ s.side }}">
+{% if s.kicker %}<p class="kicker {{ s.side }}">{{ s.kicker }}</p>{% endif %}
+<h2>{{ s.title }}</h2>
+{% for block in s.blocks %}
+{% if block.chart %}
+<figure><h3>{{ block.chart.title }}</h3>
+{{ block.svg | safe }}
+<figcaption><span class="reading">{{ block.chart.reading | cite }}</span><span class="from">Source: {{ block.source }}.{{ block.chart.evidence | refs }}</span></figcaption></figure>
+{% else %}
+<p>{{ block.text | cite }}</p>
+{% endif %}
+{% endfor %}
+{% if s.pull_quote %}<blockquote><p>{{ s.pull_quote | cite }}</p></blockquote>{% endif %}
+</section>
+{% endfor %}
+{% if pub.watch %}
+<section class="watch"><h2 class="label">{{ watch_label }}</h2><ol>{% for w in pub.watch %}<li><span>{{ w | cite }}</span></li>{% endfor %}</ol></section>
+{% endif %}
+{% set listed = sources() %}
+{% if listed %}
+<section class="sources"><h2 class="label">Sources</h2>
+<p class="legend"><span class="crowd">Blue</span>: the record of KZAI’s simulated crowd. <span class="market">Terracotta</span>: market data Kirke gathered. Times are UTC, when the data were retrieved.</p>
+<ol>{% for s in listed %}<li id="src{{ s.n }}" class="{{ s.side }}"><b>{{ s.n }}</b><span>{% if s.url %}<a href="{{ s.url }}" rel="noopener noreferrer nofollow">{{ s.source }}</a>{% else %}{{ s.source }}{% endif %}</span><i>{{ s.retrieved_at }}</i></li>{% endfor %}</ol></section>
+{% endif %}
+<section class="method"><h2 class="label">How to read this {{ "issue" if layout == "weekly" else "page" }}</h2>
+<p>{{ about_kirke }}</p>
+<p>{{ about_crowd }}</p>
+<p>{{ method_note }}</p>
+<p class="fine">This is simulated research; it describes a record. It is not investment advice and contains no personal recommendation.</p></section>
+</div>
+<footer class="foot"><span>kirkeai.org · kzai.org</span><span>{{ foot_record }}</span></footer>
+</article></div>
+<nav class="site-nav bottom" aria-label="Kirke"><a href="/">← Home</a><a href="/weekly">All issues</a><a href="/#ask">Leave a question</a></nav>
+</div>
+</body>
+</html>

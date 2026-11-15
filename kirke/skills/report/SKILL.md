@@ -24,7 +24,7 @@ You direct and the Haiku writers write. Your parts are the plan, the desk briefs
 5. **`write_sections(thesis, outline)`**, once.
 6. **Your parts**, written from the sections so they match: the title, the dek, three to six `key_numbers` and up to five `watch` conditions. An opening section o1 of your own is optional; a report usually opens straight on s1.
 7. **`edit(title, dek)`**, then fix with `rewrite_section` (below).
-8. **Return** `section_order` (every id in reading order), `own_sections`, the title, dek, key numbers, watch list and `reframed_note`. Leave `answer` empty. The documents skill says how it renders.
+8. **Return** `section_order` (every id in reading order), `own_sections`, the title, dek, key numbers, watch list and `reframed_note`, and `answer` as the "In short" block: three to five short paragraphs, one finding each, every figure cited, written last from the finished sections. The documents skill says how it renders.
 9. **Answering a reader**: load the mail skill and call `prepare_mail`.
 
 If a tool answers that the budget is spent, stop asking for work and return the piece with what you have, saying in it what could not be covered.

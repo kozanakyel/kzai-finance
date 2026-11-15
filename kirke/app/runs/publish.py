@@ -3,23 +3,20 @@
 The owner reads the draft from the link in his mail and tells his Claude session; the session runs
 one of these on the server:
 
-    python main.py publish 12      the weekly draft of run 12 becomes the next issue on kirkeai.org/weekly
+    python main.py publish 12      the weekly draft of run 12 becomes its issue on kirkeai.org/weekly
     python main.py send 15         the answer of run 15 is mailed to the person who asked
     python main.py discard 15      the draft is dropped (an answered question goes back to waiting)
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from sqlalchemy import func, select
-
 from app.config.settings import settings
-from app.documents.types import Publication
+from app.documents.types import PRINTED_TIERS, Publication
 from app.infra.db.models import Request, Run, Subscriber
 from app.infra.db.session import session
 from app.infra.mail.resend import ResendService
-from app.infra.storage.base import WEEKLY_INDEX, public_link, report_storage, weekly_issue_prefix
+from app.infra.storage.base import public_link, report_storage, weekly_issue_prefix
 from app.runs.common import plain_text
 from app.shared.clock import utcnow
 from app.shared.errors import QueueRuleError
@@ -37,33 +34,26 @@ async def _draft(run_id: int, kind: str) -> Run:
     return row
 
 
-async def next_issue_number(store) -> int:
-    async with session() as db:
-        in_db = await db.scalar(select(func.max(Run.issue_number)))
-    try:
-        index = json.loads(await store.get(WEEKLY_INDEX))
-        listed = max((int(e.get("number", 0)) for e in (index if isinstance(index, list) else index.get("issues", []))), default=0)
-    except Exception:  # noqa: BLE001 - no index yet
-        listed = 0
-    return max(in_db or 0, listed) + 1
-
-
 async def publish(run_id: int, *, store=None) -> dict[str, Any]:
-    """The weekly draft of ``run_id`` becomes the next issue."""
-    from app.documents.store import publish_issue
+    """The weekly draft of ``run_id`` becomes the issue its page was printed as."""
+    from app.documents.render import plain
+    from app.documents.store import next_issue_number, publish_issue
 
     store = store or report_storage()
     row = await _draft(run_id, "weekly")
     publication = Publication(**row.output["publication"])
-    number = await next_issue_number(store)
+    number = row.output.get("number") or await next_issue_number(store)
     now = utcnow()
-    entry = {"number": number, "title": publication.title, "dek": publication.dek,
-             "window_start": str(row.window_start), "window_end": str(row.window_end), "published_at": now.isoformat()}
-    url = await publish_issue(store, row.draft_key, number, entry)
+    entry = {"title": plain(publication.title), "dek": plain(publication.dek), "window_start": str(row.window_start),
+             "window_end": str(row.window_end), "published_at": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    try:
+        url = await publish_issue(store, row.draft_key, int(number), entry)
+    except ValueError as exc:
+        raise QueueRuleError(f"run {run_id} cannot be published: {exc}") from exc
     async with session() as db:
         saved = await db.get(Run, run_id)
-        saved.status, saved.issue_number, saved.public_key, saved.published_at = "published", number, weekly_issue_prefix(number), now
-    return {"run_id": run_id, "issue": number, "url": url}
+        saved.status, saved.issue_number, saved.public_key, saved.published_at = "published", int(number), weekly_issue_prefix(int(number)), now
+    return {"run_id": run_id, "issue": int(number), "url": url}
 
 
 async def send(run_id: int) -> dict[str, Any]:
@@ -78,13 +68,14 @@ async def send(run_id: int) -> dict[str, Any]:
         raise QueueRuleError(f"run {run_id} has no question or no address to send to")
     publication = Publication(**row.output["publication"])
     link = public_link(row.draft_key)
-    unsubscribe = f"{settings.public_base_url.rstrip('/')}/unsubscribe?token={subscriber.unsub_token}"
-    mail = answer_mail(publication, link, unsubscribe)
     prepared = row.output.get("mail") or {}
-    if prepared.get("subject"):
-        mail["subject"] = prepared["subject"]
+    unsubscribe = f"{settings.public_base_url.rstrip('/')}/unsubscribe?token={subscriber.unsub_token}"
+    mail = answer_mail(publication, link, unsubscribe, question=request.question,
+                       pdf_link=f"{link}/report.pdf" if publication.tier in PRINTED_TIERS else None,
+                       subject=prepared.get("subject"), note=prepared.get("note"))
     message_id = await ResendService().send(to=[subscriber.email], subject=mail["subject"], html=mail["html"],
-                                            text=plain_text(mail["html"]), from_=settings.mail_from, tags={"kind": "answer"})
+                                            text=mail.get("text") or plain_text(mail["html"]), from_=settings.mail_from,
+                                            tags={"kind": "answer"})
     async with session() as db:
         saved = await db.get(Run, run_id)
         saved.status, saved.public_key, saved.published_at = "sent", row.draft_key, utcnow()
