@@ -15,8 +15,8 @@ __pycache__/
 .prompts/
 
 # Reports and logs written while running locally
-storage/
-logs/
+/storage/
+/logs/
 *.log
 
 # Editor and OS
