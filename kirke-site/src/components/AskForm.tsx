@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import type { Copy } from '../copy';
-import { LATEST } from '../issues';
+import { LATEST_HREF } from '../issues';
 
 const MIN_QUESTION = 10;
 const MAX_QUESTION = 600;
@@ -97,7 +97,7 @@ export function AskForm({ t }: { t: Copy }) {
           <div style={label}>{t.labelQuestion}</div>
           <p style={{ margin: 0, font: 'italic 500 18px/1.4 var(--serif)', color: '#4a4038', overflowWrap: 'anywhere' }}>“{question.trim()}”</p>
           <p style={{ margin: 0, background: '#23465a', color: '#f2e9d8', borderRadius: 12, padding: '14px 16px', fontSize: 16, lineHeight: 1.5 }}>{t.askOk}</p>
-          <a href={LATEST.href} style={{ fontWeight: 600 }}>{t.readLatest}</a>
+          <a href={LATEST_HREF} style={{ fontWeight: 600 }}>{t.readLatest}</a>
         </div>
       ) : (
         <>

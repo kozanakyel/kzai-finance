@@ -1,27 +1,35 @@
 // The only script on kirkeai.org. Everything else on the site is a static file.
 //
 // The browser never sees the desk's server. This Worker:
-//   - serves a finished report from the R2 bucket            GET  /r/:code/:id[/report.pdf | /cN.png]
-//   - takes the desk's report files into the bucket           PUT  /api/files/<key>        (desk key)
+//   - serves the weekly from the R2 bucket                    GET  /weekly/index.json, /weekly/latest,
+//                                                                  /weekly/:n[/report.pdf]
+//   - serves an unlisted draft or answer from the bucket      GET  /weekly/drafts/:secret[/report.pdf],
+//                                                                  /a/:code/:secret[/report.pdf]
+//   - serves an old report from the bucket                    GET  /r/:code/:id[/report.pdf | /cN.png]
+//   - takes the desk's files into the bucket                  PUT  /api/files/<key>        (desk key)
 //     and lets the desk read or remove them                   GET, HEAD /api/files/<key>, DELETE /api/files?prefix=
 //   - checks the question form and forwards it to the desk    POST /api/requests
 //   - forwards the "stop these mails" button to the desk      POST /api/unsubscribe
 //   - asks the desk how full the day is                       GET  /api/capacity
 //
-// The weekly issues (/weekly/1, ...) are static files; /weekly and /unsubscribe are pages of the app.
+// /, /weekly (the list of issues, read from /weekly/index.json) and /unsubscribe are pages of the app.
+// Nothing under runs/ is ever served: that is the desk's record of each run.
 //
 // One shared key (KIRKE_API_KEY, a secret) is used both ways: the Worker sends it to the desk's
-// API, and the desk sends it when it stores report files here.
+// API, and the desk sends it when it stores files here.
 
-interface R2Object {
-  body: ReadableStream;
+interface R2Head {
   size: number;
   httpEtag: string;
   httpMetadata?: { contentType?: string };
 }
+interface R2Object extends R2Head {
+  body: ReadableStream;
+  text(): Promise<string>;
+}
 interface R2Bucket {
   get(key: string): Promise<R2Object | null>;
-  head(key: string): Promise<{ size: number } | null>;
+  head(key: string): Promise<R2Head | null>;
   put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   delete(keys: string | string[]): Promise<void>;
   list(options: { prefix: string; cursor?: string }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
@@ -40,16 +48,53 @@ const MIN_QUESTION = 10;
 const MAX_BODY = 4096; // a 600-character question as JSON, with room to spare
 const UNSUB_TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-// u/{code}/{yymmdd}-{rid}/{file}: the bucket layout. Nothing else is ever read or written.
-const FOLDER = '[a-z2-7]{8}/\\d{6}-[a-z2-7]{6}';
-const FILE_KEY = new RegExp(`^u/${FOLDER}/[A-Za-z0-9._-]{1,64}$`);
-const PREFIX = new RegExp(`^u/${FOLDER}/$`);
-const REPORT_PATH = new RegExp(`^/r/(${FOLDER})(?:/(report\\.pdf|c\\d{1,2}\\.png))?/?$`);
 
-const json = (body: unknown, status = 200): Response =>
+// The bucket layout (the desk's app/infra/storage/base.py):
+//   weekly/index.json, weekly/{n}/..., weekly/drafts/{secret}/...   the weekly and its drafts
+//   answers/{code}/{secret}/...                                      the answer to one question
+//   runs/{run_id}/...                                                the desk's record; never served
+//   u/{code}/{yymmdd}-{rid}/...                                      the old per-reader reports
+// {code} is a reader's eight base32 characters, {secret} 24 (120 bits).
+const CODE = '[a-z2-7]{8}';
+const SECRET = '[a-z2-7]{24}';
+const ISSUE = '[1-9]\\d{0,5}';
+const OLD = `${CODE}/\\d{6}-[a-z2-7]{6}`;
+const INDEX = 'weekly/index.json';
+
+const ISSUE_PATH = new RegExp(`^/weekly/(${ISSUE})(?:/(report\\.pdf))?/?$`);
+const OLD_ISSUE_PATH = new RegExp(`^/weekly/(${ISSUE})\\.html$`);
+const DRAFT_PATH = new RegExp(`^/weekly/drafts/(${SECRET})(?:/(report\\.pdf))?/?$`);
+const ANSWER_PATH = new RegExp(`^/a/(${CODE})/(${SECRET})(?:/(report\\.pdf))?/?$`);
+const REPORT_PATH = new RegExp(`^/r/(${OLD})(?:/(report\\.pdf|c\\d{1,2}\\.png))?/?$`);
+
+// What the desk may write: these four top folders, plain names, nothing that climbs. The old
+// per-reader layout keeps its exact shape.
+const TOP = new Set(['weekly', 'answers', 'runs', 'u']);
+const SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,128}$/;
+const OLD_FILE = new RegExp(`^u/${OLD}/[A-Za-z0-9._-]{1,64}$`);
+// What the desk may delete at once: one folder, never a whole top folder.
+const PREFIXES = [
+  new RegExp(`^u/${OLD}/$`),
+  new RegExp(`^weekly/(${ISSUE}|drafts/${SECRET})/$`),
+  new RegExp(`^answers/${CODE}/${SECRET}/$`),
+  /^runs\/\d{1,12}\/$/,
+];
+
+function storable(key: string): boolean {
+  if (key.length > 512 || key.includes('..')) return false;
+  const parts = key.split('/');
+  if (parts.length < 2 || parts.length > 6 || !TOP.has(parts[0]) || !parts.every((part) => SEGMENT.test(part))) return false;
+  return parts[0] !== 'u' || OLD_FILE.test(key);
+}
+
+function deletable(prefix: string): boolean {
+  return !prefix.includes('..') && PREFIXES.some((pattern) => pattern.test(prefix));
+}
+
+const json = (body: unknown, status = 200, cache = 'no-store'): Response =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache },
   });
 
 function sameKey(given: string, expected: string): boolean {
@@ -64,7 +109,83 @@ function fromDesk(request: Request, env: Env): boolean {
   return Boolean(env.KIRKE_API_KEY) && header.startsWith('Bearer ') && sameKey(header.slice(7), env.KIRKE_API_KEY!);
 }
 
-// ── finished reports, straight from the bucket ──────────────────────────────
+// ── pages and PDFs, straight from the bucket ────────────────────────────────
+
+// Public: the issues. Unlisted: drafts and answers, which only their link opens; they are never
+// indexed, never cached on the way, and send no referrer to the sources they link.
+const PUBLIC = { 'cache-control': 'public, max-age=300' };
+const UNLISTED = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' };
+
+function notFound(unlisted: boolean): Response {
+  const page = `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Kirke · Not found</title></head>
+<body style="margin:0;background:#f2e9d8;color:#17120e;font:17px/1.55 Inter,system-ui,sans-serif">
+<main style="max-width:640px;margin:0 auto;padding:72px 28px">
+<p style="font:500 13px ui-monospace,monospace;letter-spacing:.14em;color:#a8441f;margin:0">KIRKE</p>
+<h1 style="font:600 34px/1.1 Georgia,serif;margin:16px 0 0">This page is not here.</h1>
+<p style="color:#4a4038">The address may be mistyped, or the page was taken down.</p>
+<p><a href="/weekly" style="color:#17120e;font-weight:600">Every issue of the weekly</a> · <a href="/" style="color:#17120e">Home</a></p>
+</main></body></html>`;
+  return new Response(page, {
+    status: 404,
+    headers: { 'content-type': 'text/html; charset=utf-8', ...(unlisted ? UNLISTED : { 'cache-control': 'public, max-age=60' }) },
+  });
+}
+
+// A page or its PDF from the bucket, public or unlisted; the PDF opens in the browser under a plain name.
+async function serve(request: Request, env: Env, key: string, unlisted: boolean, pdfName: string): Promise<Response> {
+  const head = request.method === 'HEAD';
+  const object: R2Head | null = head ? await env.REPORTS.head(key) : await env.REPORTS.get(key);
+  if (!object) return notFound(unlisted);
+  return new Response(head ? null : (object as R2Object).body, {
+    headers: {
+      'content-type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+      'x-content-type-options': 'nosniff',
+      etag: object.httpEtag,
+      ...(unlisted ? UNLISTED : PUBLIC),
+      ...(key.endsWith('.pdf') ? { 'content-disposition': `inline; filename="${pdfName}"` } : {}),
+    },
+  });
+}
+
+async function issues(env: Env): Promise<{ number: number }[]> {
+  const object = await env.REPORTS.get(INDEX);
+  if (!object) return [];
+  try {
+    const data = JSON.parse(await object.text()) as { issues?: { number: number }[] };
+    return Array.isArray(data.issues) ? data.issues : [];
+  } catch {
+    return [];
+  }
+}
+
+// The weekly: the list's data, the newest issue, an issue and its PDF, a draft. Anything else under
+// /weekly/ that is not one of these is not found; /weekly itself is the app's list page.
+async function weekly(request: Request, url: URL, env: Env): Promise<Response> {
+  const { pathname } = url;
+  if (pathname === '/weekly' || pathname === '/weekly/') return env.ASSETS.fetch(request);
+  if (pathname === '/weekly/index.json') {
+    const object = await env.REPORTS.get(INDEX);
+    if (!object) return json({ issues: [] }, 200, 'public, max-age=60');
+    return new Response(request.method === 'HEAD' ? null : object.body, {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', etag: object.httpEtag },
+    });
+  }
+  if (pathname === '/weekly/latest' || pathname === '/weekly/latest/') {
+    const newest = (await issues(env))[0];
+    return new Response(null, {
+      status: 302,
+      headers: { location: newest ? `/weekly/${newest.number}` : '/weekly', 'cache-control': 'public, max-age=60' },
+    });
+  }
+  const old = pathname.match(OLD_ISSUE_PATH);
+  if (old) return Response.redirect(new URL(`/weekly/${old[1]}`, url).toString(), 301);
+  const issue = pathname.match(ISSUE_PATH);
+  if (issue) return serve(request, env, `weekly/${issue[1]}/${issue[2] ?? 'index.html'}`, false, `kirke-weekly-${issue[1]}.pdf`);
+  const draft = pathname.match(DRAFT_PATH);
+  if (draft) return serve(request, env, `weekly/drafts/${draft[1]}/${draft[2] ?? 'index.html'}`, true, 'kirke-weekly-draft.pdf');
+  return notFound(pathname.startsWith('/weekly/drafts'));
+}
 
 async function report(folder: string, file: string | undefined, env: Env): Promise<Response> {
   const object = await env.REPORTS.get(`u/${folder}/${file ?? 'index.html'}`);
@@ -80,13 +201,13 @@ async function report(folder: string, file: string | undefined, env: Env): Promi
   });
 }
 
-// ── the desk's report files ─────────────────────────────────────────────────
+// ── the desk's files ────────────────────────────────────────────────────────
 
 async function files(request: Request, url: URL, env: Env): Promise<Response> {
   if (!fromDesk(request, env)) return json({ error: 'unauthorized' }, 401);
   if (request.method === 'DELETE') {
     const prefix = url.searchParams.get('prefix') ?? '';
-    if (!PREFIX.test(prefix)) return json({ error: 'bad_prefix' }, 400);
+    if (!deletable(prefix)) return json({ error: 'bad_prefix' }, 400);
     let deleted = 0;
     let cursor: string | undefined;
     do {
@@ -97,8 +218,13 @@ async function files(request: Request, url: URL, env: Env): Promise<Response> {
     } while (cursor);
     return json({ deleted });
   }
-  const key = decodeURIComponent(url.pathname.slice('/api/files/'.length));
-  if (!FILE_KEY.test(key)) return json({ error: 'bad_key' }, 400);
+  let key: string;
+  try {
+    key = decodeURIComponent(url.pathname.slice('/api/files/'.length));
+  } catch {
+    return json({ error: 'bad_key' }, 400);
+  }
+  if (!storable(key)) return json({ error: 'bad_key' }, 400);
   if (request.method === 'PUT') {
     const contentType = request.headers.get('content-type') ?? 'application/octet-stream';
     await env.REPORTS.put(key, await request.arrayBuffer(), { httpMetadata: { contentType } });
@@ -202,9 +328,21 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+    const reading = request.method === 'GET' || request.method === 'HEAD';
+
+    if (pathname === '/weekly' || pathname.startsWith('/weekly/')) {
+      return reading ? weekly(request, url, env) : json({ error: 'method' }, 405);
+    }
+    if (pathname.startsWith('/a/')) {
+      const answer = pathname.match(ANSWER_PATH);
+      if (answer && reading) {
+        return serve(request, env, `answers/${answer[1]}/${answer[2]}/${answer[3] ?? 'index.html'}`, true, 'kirke-answer.pdf');
+      }
+      return notFound(true);
+    }
 
     const shown = pathname.match(REPORT_PATH);
-    if (shown && (request.method === 'GET' || request.method === 'HEAD')) return report(shown[1], shown[2], env);
+    if (shown && reading) return report(shown[1], shown[2], env);
     if (pathname.startsWith('/r/')) return new Response('Not found', { status: 404 });
 
     if (pathname === '/api/files' || pathname.startsWith('/api/files/')) return files(request, url, env);

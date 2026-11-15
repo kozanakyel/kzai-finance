@@ -1,13 +1,17 @@
 import type { CSSProperties } from 'react';
 import type { Copy } from '../copy';
-import { LATEST } from '../issues';
+import { issueHref, useIssues, weekOf } from '../issues';
 
 const row: CSSProperties = { display: 'flex', gap: 14, alignItems: 'baseline' };
 const number = (color: string): CSSProperties => ({ font: '600 13px var(--mono)', color, flex: 'none' });
 
-// The newest issue of the weekly: its cover as it is printed, and what an issue holds.
+// The newest issue of the weekly: its cover as it is printed, and what an issue holds. Shown once
+// the list has come from the bucket; before the first issue there is nothing to show.
 export function LatestIssue({ t }: { t: Copy }) {
-  const issue = LATEST;
+  const list = useIssues();
+  if (list.state !== 'ready' || list.issues.length === 0) return null;
+  const newest = list.issues[0];
+  const issue = { n: newest.number, href: issueHref(newest), dates: weekOf(newest), title: newest.title };
   return (
     <section id="weekly" style={{ background: '#f2e9d8' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '90px 28px', display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>

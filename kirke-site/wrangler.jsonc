@@ -1,4 +1,4 @@
-// Cloudflare Workers config for kirkeai.org: static assets (the app and the weekly issues), the report pages from R2, and the /api proxy.
+// Cloudflare Workers config for kirkeai.org: static assets (the app), the weekly and the report pages from R2, and the /api proxy.
 // Build: `npm run build` -> ./dist. Deploy: `npx wrangler deploy`.
 // Secrets are never in this file:
 //   npx wrangler secret put KIRKE_API_KEY       the key shared with the desk (its API, and its file uploads)
@@ -16,13 +16,15 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The app answers /, /weekly and /unsubscribe; a weekly issue is a real file (dist/weekly/1.html at /weekly/1).
+    // The app answers /, /weekly and /unsubscribe. The issues, drafts and answers live in R2 and the script
+    // serves them (/weekly/{n}, /weekly/drafts/{secret}, /a/{code}/{secret}); /weekly/index.json is the list.
     // The old /haftalik addresses redirect to /weekly (public/_redirects).
     "not_found_handling": "single-page-application",
-    // The script runs for the API and for report pages; every other request is a free static hit.
-    "run_worker_first": ["/api/*", "/r/*"]
+    // The script runs for the API and for pages from R2; every other request is a free static hit.
+    "run_worker_first": ["/api/*", "/r/*", "/a/*", "/weekly/*"]
   },
-  // Report files: u/{code}/{yymmdd}-{rid}/index.html, report.pdf, c1..cN.png, meta.json
+  // The bucket: weekly/index.json, weekly/{n}/ and weekly/drafts/{secret}/ (index.html, report.pdf),
+  // answers/{code}/{secret}/, runs/{run_id}/ (the desk's record, never served), u/{code}/{yymmdd}-{rid}/ (old reports).
   "r2_buckets": [
     { "binding": "REPORTS", "bucket_name": "kirke-reports" }
   ],
