@@ -1,25 +1,17 @@
 name: daily-crowd
 
-# The daily pipeline (prices -> paper -> sentiment -> crowd + analyst note) on a
-# fresh Ubuntu runner, so the record no longer depends on a laptop being awake.
+# The daily pipeline (prices -> paper -> sentiment -> crowd + analyst note) runs on the
+# server now: the kzai-jobs container starts it at 00:17 UTC, right after the daily bar
+# closes, and retries at 01:17 (deploy/crontab). The database sits next to it and cannot
+# be reached from outside, so a GitHub runner can no longer do this work itself.
 #
-# Two scheduled attempts a day, right after the daily bar closes: Binance and
-# yfinance cut the daily candle at 00:00 UTC (03:00 Europe/Istanbul, UTC+3 all
-# year), so 00:17 and 01:17 UTC = 03:17 and 04:17 Istanbul. The runner targets
-# the day that just closed (app/market/calendar.py::settled_day), so the crowd
-# prices the settled close, not an intraday bar (until 2026-09-30 it ran at
-# 18:07/21:07 Istanbul, ~63% into the day). GitHub drops or delays top-of-the-hour
-# crons most, so never schedule at :00. The second is a retry: --skip-if-exists
-# finds what the first stored and skips it, so a clean day costs nothing twice.
-# GitHub cron is best-effort and may start a few minutes late.
+# What is left here is the hand trigger. It logs in to the server and runs the same
+# command inside kzai-jobs: for a missed day, or for another symbol.
 #
-# Scheduled workflows run only from the default branch (main). Keys come from
-# repository secrets (Settings -> Secrets and variables -> Actions).
+# Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY (the same pair deploy-api.yml uses). The app's
+# keys live in /srv/kzai/.env on the server.
 
 on:
-  schedule:
-    - cron: "17 0 * * *"
-    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -27,7 +19,7 @@ on:
         required: false
         default: ""
       symbols:
-        description: "Comma-separated symbols. Empty = CROWD_SYMBOLS below."
+        description: "Comma-separated symbols. Empty = CROWD_SYMBOLS on the server."
         required: false
         default: ""
 
@@ -38,57 +30,21 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      TZ: Europe/Istanbul
-      KZAI_TZ: Europe/Istanbul
-      PYTHONUTF8: "1"
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-      # Treg gateway for the newspaper's fallback rungs (TinyFish, Keenable, Exa). Unset = those
-      # rungs answer "TREG_API_KEY is not set" at once and the ladder moves on.
-      TREG_API_KEY: ${{ secrets.TREG_API_KEY }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-      OPEN_ROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}   # Jev: "did you open the paper today?" at the close
-      PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
-      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-      SUPABASE_CONNECTION_STRING: ${{ secrets.SUPABASE_CONNECTION_STRING }}
-      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
-      LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      DAILY_MAIL_TO: ${{ secrets.DAILY_MAIL_TO }}
-      PRICE_PROVIDER_ORDER: '["yfinance","treg_tiingo","treg_twelvedata"]'
-      CROWD_SYMBOLS: '["BTCUSDT"]'
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-
-      - name: Install
+      - name: Daily run on the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DATE: ${{ github.event.inputs.date }}
+          SYMBOLS: ${{ github.event.inputs.symbols }}
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Dry run (what would happen, $0)
-        run: python scripts/daily_run.py --dry-run
-
-      - name: Daily run
-        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           ARGS="--skip-if-exists"
-          if [ -n "${{ github.event.inputs.symbols }}" ]; then ARGS="$ARGS --symbols ${{ github.event.inputs.symbols }}"; fi
-          if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date ${{ github.event.inputs.date }}"; fi
-          python scripts/daily_run.py $ARGS
-
-      - name: Upload run log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: daily-run-log-${{ github.run_id }}
-          path: logs/daily_run.log
-          if-no-files-found: ignore
-          retention-days: 30
+          if [ -n "$SYMBOLS" ]; then ARGS="$ARGS --symbols $SYMBOLS"; fi
+          if [ -n "$DATE" ]; then ARGS="$ARGS --date $DATE"; fi
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "root@$HOST" \
+            "docker exec -e TZ=Europe/Istanbul kzai-jobs timeout 25m python scripts/daily_run.py $ARGS"

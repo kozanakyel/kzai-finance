@@ -1,0 +1,31 @@
+name: record-check
+
+# One look from outside, once a day: did the server write the day that just closed?
+#
+# The close runs on the server at 00:17 UTC with a retry at 01:17 (deploy/crontab). This
+# asks the public API at 02:37 UTC for the latest stored day. If it is not yesterday
+# (UTC), or the API does not answer, the job fails and GitHub mails the repository owner.
+# It reads only; it never starts a run.
+
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Latest stored day
+        env:
+          KZAI_API_KEY: ${{ secrets.KZAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          want=$(date -u -d "yesterday" +%F)
+          got=$(curl -fsS --retry 3 --retry-delay 20 --max-time 30 \
+                  -H "Authorization: Bearer $KZAI_API_KEY" \
+                  https://api.kzai.org/crowd/latest/BTCUSDT \
+                | python3 -c "import sys, json; print(json.load(sys.stdin)['run']['simulation_date'])")
+          echo "expected $want, the record has $got"
+          [ "$got" = "$want" ]

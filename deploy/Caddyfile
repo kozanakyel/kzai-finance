@@ -7,7 +7,7 @@
 
 api.kzai.org {
 	encode zstd gzip
-	reverse_proxy api:8000
+	reverse_proxy kzai-api:8000
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
@@ -16,6 +16,6 @@ api.kzai.org {
 	}
 }
 
-http://46.101.234.130 {
-	reverse_proxy api:8000
+http://169.58.211.216 {
+	reverse_proxy kzai-api:8000
 }
