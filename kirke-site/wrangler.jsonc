@@ -16,7 +16,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The app answers /, /haftalik and /unsubscribe; a weekly issue is a real file (dist/haftalik/1.html at /haftalik/1).
+    // The app answers /, /weekly and /unsubscribe; a weekly issue is a real file (dist/weekly/1.html at /weekly/1).
+    // The old /haftalik addresses redirect to /weekly (public/_redirects).
     "not_found_handling": "single-page-application",
     // The script runs for the API and for report pages; every other request is a free static hit.
     "run_worker_first": ["/api/*", "/r/*"]

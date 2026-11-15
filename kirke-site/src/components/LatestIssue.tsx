@@ -1,40 +1,37 @@
 import type { CSSProperties } from 'react';
-import type { Copy, Lang } from '../copy';
+import type { Copy } from '../copy';
 import { LATEST } from '../issues';
 
 const row: CSSProperties = { display: 'flex', gap: 14, alignItems: 'baseline' };
 const number = (color: string): CSSProperties => ({ font: '600 13px var(--mono)', color, flex: 'none' });
 
-// The newest issue of the weekly: its cover as it is printed (in Turkish), and what an issue holds.
-export function LatestIssue({ t, lang }: { t: Copy; lang: Lang }) {
+// The newest issue of the weekly: its cover as it is printed, and what an issue holds.
+export function LatestIssue({ t }: { t: Copy }) {
   const issue = LATEST;
   return (
     <section id="weekly" style={{ background: '#f2e9d8' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '90px 28px', display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
         <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', justifyContent: 'center', padding: '10px 0' }}>
-          <a href={issue.href} className="k-cover" lang="tr" style={{ display: 'block', width: '100%', maxWidth: 460, background: '#f7f0e2', color: '#17120e', textDecoration: 'none', border: '1px solid #d8cdb8', boxShadow: '0 14px 34px rgba(23,18,14,.22)', transform: 'rotate(-2deg)' }}>
+          <a href={issue.href} className="k-cover" style={{ display: 'block', width: '100%', maxWidth: 460, background: '#f7f0e2', color: '#17120e', textDecoration: 'none', border: '1px solid #d8cdb8', boxShadow: '0 14px 34px rgba(23,18,14,.22)', transform: 'rotate(-2deg)' }}>
             <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 16px', background: '#a8441f', color: '#f2e9d8', padding: '14px 22px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <img src="/brand/kirke.svg" alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: '50%' }} />
                 <span>
                   <b style={{ display: 'block', font: '600 19px/1.1 var(--serif)', letterSpacing: '0.18em' }}>KIRKE</b>
-                  <span style={{ display: 'block', fontSize: 13 }}>haftalık</span>
+                  <span style={{ display: 'block', fontSize: 13 }}>weekly</span>
                 </span>
               </span>
-              <span style={{ font: '12.5px/1.5 var(--mono)' }}>Sayı {issue.n} · {issue.dates.tr}</span>
+              <span style={{ font: '12.5px/1.5 var(--mono)' }}>Issue {issue.n} · {issue.dates}</span>
             </span>
             <span style={{ display: 'block', padding: '30px 22px 40px' }}>
-              <span style={{ display: 'block', font: '500 12.5px var(--mono)', letterSpacing: '0.1em', color: '#a8441f' }}>BITCOIN · BU HAFTA</span>
+              <span style={{ display: 'block', font: '500 12.5px var(--mono)', letterSpacing: '0.1em', color: '#a8441f' }}>BITCOIN · THIS WEEK</span>
               <span style={{ display: 'block', font: '700 clamp(28px, 3.6vw, 40px)/1.1 var(--serif)', letterSpacing: '-0.012em', marginTop: 14, textWrap: 'balance' }}>{issue.title}</span>
             </span>
           </a>
         </div>
         <div style={{ flex: '1 1 380px', minWidth: 0 }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', color: '#a8441f' }}>{t.weeklyName} · {t.latest}</div>
-          <h2 style={{ font: '600 clamp(30px, 3.6vw, 46px)/1.08 var(--serif)', letterSpacing: '-0.01em', margin: '14px 0 0', textWrap: 'balance' }}>{t.issueWord} {issue.n} · {issue.dates[lang]}</h2>
-          {lang === 'en' && (
-            <p style={{ font: 'italic 500 19px/1.4 var(--serif)', color: '#4a4038', margin: '18px 0 0' }}>“{issue.titleEn}.” {t.issueLanguage}</p>
-          )}
+          <h2 style={{ font: '600 clamp(30px, 3.6vw, 46px)/1.08 var(--serif)', letterSpacing: '-0.01em', margin: '14px 0 0', textWrap: 'balance' }}>{t.issueWord} {issue.n} · {issue.dates}</h2>
           <p style={{ margin: '18px 0 0', color: '#4a4038', fontSize: 17, maxWidth: '32em' }}>{t.weeklyBody}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
             <div style={row}><span style={number('#23465a')}>I</span><span><b>{t.partA}</b> {t.partAText}</span></div>
@@ -43,7 +40,7 @@ export function LatestIssue({ t, lang }: { t: Copy; lang: Lang }) {
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 22px', marginTop: 28 }}>
             <a href={issue.href} style={{ display: 'inline-block', background: '#a8441f', color: '#f2e9d8', textDecoration: 'none', fontWeight: 600, borderRadius: 999, padding: '13px 22px' }}>{t.readIssue}</a>
-            <a href="/haftalik">{t.allIssues}</a>
+            <a href="/weekly">{t.allIssues}</a>
           </div>
         </div>
       </div>

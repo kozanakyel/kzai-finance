@@ -1,8 +1,8 @@
-import type { Copy, Lang } from '../copy';
+import type { Copy } from '../copy';
 import { ISSUES } from '../issues';
 
-// /haftalik: every issue of the weekly, newest first. An issue itself is a static page.
-export function Weekly({ t, lang }: { t: Copy; lang: Lang }) {
+// /weekly: every issue of the weekly, newest first. An issue itself is a static page.
+export function Weekly({ t }: { t: Copy }) {
   return (
     <main style={{ background: '#f2e9d8' }}>
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '72px 28px 96px' }}>
@@ -13,11 +13,8 @@ export function Weekly({ t, lang }: { t: Copy; lang: Lang }) {
           {ISSUES.map((issue) => (
             <li key={issue.n} style={{ borderTop: '2px solid #17120e' }}>
               <a href={issue.href} className="k-issue" style={{ display: 'block', padding: '22px 0 24px', textDecoration: 'none', color: '#17120e' }}>
-                <span style={{ font: '500 13.5px var(--mono)', color: '#a8441f' }}>{t.issueWord} {issue.n} · {issue.dates[lang]}</span>
-                <span className="k-issue-title" lang="tr" style={{ display: 'block', font: '600 clamp(24px, 3vw, 32px)/1.15 var(--serif)', marginTop: 6, textWrap: 'balance' }}>{issue.title}</span>
-                {lang === 'en' && (
-                  <span style={{ display: 'block', font: 'italic 500 17px/1.4 var(--serif)', color: '#4a4038', marginTop: 6 }}>“{issue.titleEn}.” {t.issueLanguage}</span>
-                )}
+                <span style={{ font: '500 13.5px var(--mono)', color: '#a8441f' }}>{t.issueWord} {issue.n} · {issue.dates}</span>
+                <span className="k-issue-title" style={{ display: 'block', font: '600 clamp(24px, 3vw, 32px)/1.15 var(--serif)', marginTop: 6, textWrap: 'balance' }}>{issue.title}</span>
               </a>
             </li>
           ))}

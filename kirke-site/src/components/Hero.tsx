@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
-import type { Copy, Lang } from '../copy';
+import type { Copy } from '../copy';
 import { LATEST } from '../issues';
 import { AskForm } from './AskForm';
 import { PriceLine } from './PriceLine';
 
 const statNumber: CSSProperties = { display: 'block', fontSize: 30, fontWeight: 600, color: '#f2e9d8', lineHeight: 1.1 };
 
-export function Hero({ t, lang }: { t: Copy; lang: Lang }) {
+export function Hero({ t }: { t: Copy }) {
   return (
     <section id="top" style={{ background: '#a8441f', color: '#f2e9d8', position: 'relative', overflow: 'hidden' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '44px 28px 0', display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}>
@@ -17,7 +17,7 @@ export function Hero({ t, lang }: { t: Copy; lang: Lang }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px 22px', marginTop: 28 }}>
             <a href={LATEST.href} className="k-cta" style={{ background: '#f2e9d8', color: '#17120e', textDecoration: 'none', fontWeight: 600, fontSize: 16.5, borderRadius: 999, padding: '14px 24px', minHeight: 52, display: 'inline-flex', alignItems: 'center' }}>{t.readLatest}</a>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: '#fbe9dc' }}>
-              {t.issueWord} {LATEST.n} · {LATEST.dates[lang]} · <a href="/haftalik" style={{ color: '#f2e9d8' }}>{t.allIssues}</a>
+              {t.issueWord} {LATEST.n} · {LATEST.dates} · <a href="/weekly" style={{ color: '#f2e9d8' }}>{t.allIssues}</a>
             </span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 26, marginTop: 30, fontFamily: 'var(--mono)', fontSize: 13, color: '#fbe9dc' }}>
@@ -26,7 +26,7 @@ export function Hero({ t, lang }: { t: Copy; lang: Lang }) {
             <span><b style={statNumber}>5</b>{t.statDay}</span>
           </div>
         </div>
-        <AskForm t={t} lang={lang} />
+        <AskForm t={t} />
       </div>
       <PriceLine t={t} />
     </section>

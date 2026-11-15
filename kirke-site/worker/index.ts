@@ -8,7 +8,7 @@
 //   - forwards the "stop these mails" button to the desk      POST /api/unsubscribe
 //   - asks the desk how full the day is                       GET  /api/capacity
 //
-// The weekly issues (/haftalik/1, ...) are static files; /haftalik and /unsubscribe are pages of the app.
+// The weekly issues (/weekly/1, ...) are static files; /weekly and /unsubscribe are pages of the app.
 //
 // One shared key (KIRKE_API_KEY, a secret) is used both ways: the Worker sends it to the desk's
 // API, and the desk sends it when it stores report files here.

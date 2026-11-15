@@ -68,7 +68,7 @@ a:hover { color: #a8441f; }
 .k-issue:hover .k-issue-title { color: #a8441f; }
 .k-field:focus { outline: 2px solid #e8a93b; outline-offset: 2px; }
 
-/* Header: brand left, links and language toggle right */
+/* Header: brand left, links right */
 .k-head { max-width: 1200px; margin: 0 auto; padding: 18px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
 .k-brand { margin-right: auto; }
 .k-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 14.5px; }

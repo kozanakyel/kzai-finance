@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
-import type { Copy, Lang } from '../copy';
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import type { Copy } from '../copy';
 import { LATEST } from '../issues';
 
 const MIN_QUESTION = 10;
@@ -24,6 +24,9 @@ const langChoice = (active: boolean): CSSProperties => ({
 // What the desk said about the question, or why it never got there.
 type Refusal = 'open' | 'full' | 'busy' | 'closed' | 'invalid' | 'failed' | 'network';
 type State = 'idle' | 'sending' | 'ok' | Refusal;
+
+// The site is in English, but a question may be written in English or Turkish: the form says which.
+type QuestionLang = 'en' | 'tr';
 
 const SENTENCE = {
   open: 'askOpen',
@@ -50,17 +53,14 @@ async function outcome(answer: Response): Promise<State> {
 
 // The question card. It posts to the site's own Worker (/api/requests), which checks the fields
 // and hands the question to the desk. Nothing is answered automatically: a person reads it.
-export function AskForm({ t, lang }: { t: Copy; lang: Lang }) {
+export function AskForm({ t }: { t: Copy }) {
   const [question, setQuestion] = useState('');
   const [email, setEmail] = useState('');
-  const [asked, setAsked] = useState<Lang>(lang);
+  const [asked, setAsked] = useState<QuestionLang>('en');
   const [weekly, setWeekly] = useState(false);
   const [consent, setConsent] = useState(false);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>('idle');
-
-  // The language of the question follows the site language until it is picked by hand.
-  useEffect(() => setAsked(lang), [lang]);
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
@@ -151,7 +151,7 @@ export function AskForm({ t, lang }: { t: Copy; lang: Lang }) {
               <div role="group" aria-labelledby="ask-language" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <span id="ask-language" style={label}>{t.labelLang}</span>
                 <button type="button" onClick={() => setAsked('en')} aria-pressed={asked === 'en'} style={langChoice(asked === 'en')}>English</button>
-                <button type="button" onClick={() => setAsked('tr')} aria-pressed={asked === 'tr'} style={langChoice(asked === 'tr')}>Türkçe</button>
+                <button type="button" onClick={() => setAsked('tr')} aria-pressed={asked === 'tr'} style={langChoice(asked === 'tr')}>Turkish</button>
               </div>
               <label style={check}><input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} style={checkBox} /><span>{t.weekly}</span></label>
               <label style={check}><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} style={checkBox} /><span>{t.consent}</span></label>
