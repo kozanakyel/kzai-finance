@@ -25,9 +25,9 @@ _ENV = Environment(loader=FileSystemLoader(_HERE / "templates"), autoescape=sele
                    trim_blocks=True, lstrip_blocks=True)
 
 _SOURCE_WORDS = {
-    "tr": [(r"^KZAI record, computed by Kirke: (.*)$", r"KZAI kaydı · Kirke hesabı: \1"),
+    "tr": [(r"^KZAI record, computed by Kirke: (.*)$", r"KZAI kaydı · hesap: \1"),
            (r"^KZAI record, charted by Kirke: (.*)$", r"KZAI kaydı · grafik: \1"),
-           (r"^KZAI story (\S+), counted by Kirke$", r"KZAI gün hikâyesi \1 · Kirke sayımı"),
+           (r"^KZAI story (\S+), counted by Kirke$", r"KZAI gün hikâyesi \1 · sayım"),
            (r"^KZAI day (\S+)$", r"KZAI günü \1"), (r"^KZAI story (\S+)$", r"KZAI gün hikâyesi \1"),
            (r"^KZAI newspaper (\S+)$", r"KZAI gazetesi \1"), (r"^KZAI messages (\S+)$", r"KZAI mesajları \1"),
            (r"^KZAI tool-calls (\S+)$", r"KZAI araç çağrıları \1"), (r"^KZAI latest$", "KZAI son gün"),
@@ -35,11 +35,12 @@ _SOURCE_WORDS = {
            (r"^KZAI record: calendar$", "KZAI kaydı · gün takvimi"),
            (r"^Web search via Treg( \(news\))?$", "Web araması"), (r"^Web page via .*$", "Web sayfası"),
            (r"^News RSS .*$", "Haber akışları (CoinDesk, The Block, Decrypt)"),
-           (r"^Binance, calculated by Kirke$", "Binance · Kirke hesabı"),
+           (r"^Binance, calculated by Kirke$", "Binance · hesap"),
            (r"^Alternative.me Fear and Greed$", "Alternative.me Korku-Açgözlülük")],
-    "en": [(r"^KZAI record, computed by Kirke: (.*)$", r"KZAI record · computed: "),
-           (r"^KZAI record, charted by Kirke: (.*)$", r"KZAI record · chart: "),
-           (r"^KZAI story (\S+), counted by Kirke$", r"KZAI story  · counted"),
+    "en": [(r"^KZAI record, computed by Kirke: (.*)$", r"KZAI record · computed: \1"),
+           (r"^KZAI record, charted by Kirke: (.*)$", r"KZAI record · chart: \1"),
+           (r"^KZAI story (\S+), counted by Kirke$", r"KZAI story \1 · counted"),
+           (r"^Binance, calculated by Kirke$", "Binance · computed"),
            (r"^Web search via Treg( \(news\))?$", "Web search"), (r"^Web page via .*$", "Web page")],
 }
 _NAMES = {"tr": {"said vs did": "söylenen ve yapılan", "net flow": "net akış", "flow by temperament": "mizaç bazında akış",
@@ -96,8 +97,8 @@ class Citations:
         for evidence_id in dict.fromkeys(ids):
             n = self.number(evidence_id)
             if n is not None:
-                marks.append(f'<sup class="src {tone(self.evidence[evidence_id])}"><a href="#s{n}">{n}</a></sup>')
-        return Markup("".join(marks))
+                marks.append(f'<a class="{tone(self.evidence[evidence_id])}" href="#s{n}">{n}</a>')
+        return Markup(f'<sup class="src">{",".join(marks)}</sup>') if marks else Markup("")
 
     def cite(self, text: str | None) -> Markup:
         """Prose with ``[E12]`` markers -> escaped prose with numbered source marks."""

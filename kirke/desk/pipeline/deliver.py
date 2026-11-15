@@ -11,8 +11,10 @@ import asyncio
 import base64
 import json
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
+from desk.charts import catalogue
 from desk.config.settings import settings
 from desk.evidence.log import EvidenceLog
 from desk.infra.db.models import Report, Request, Subscriber
@@ -76,6 +78,26 @@ async def render_and_store(stored: StoredReport, log: EvidenceLog, *, prompt_ver
 
 def chart_pngs(run: ReportRun) -> dict[str, bytes]:
     return {kind: image.png for kind, (image, _) in run.charts.items()}
+
+
+async def redraw_pngs(stored: StoredReport, log: EvidenceLog, days: list[dict]) -> dict[str, bytes]:
+    """The mail PNGs of a stored report, drawn again from the rows each chart's evidence holds."""
+    def draw() -> dict[str, bytes]:
+        pngs = {}
+        for kind, chart in stored.sheet.charts.items():
+            filed = log.get(chart.evidence)
+            if filed is None:
+                continue
+            rows = filed.data.get("days") or []
+            first, last = date.fromisoformat(rows[0]["date"]), date.fromisoformat(rows[-1]["date"])
+            window = [d for d in days if d["run"]["simulation_date"] <= str(last)]
+            image, _ = catalogue.render(kind, window, start=date.fromisoformat(filed.data.get("start") or str(first)),
+                                        end=date.fromisoformat(filed.data.get("end") or str(last)),
+                                        lang=stored.sheet.lang, side=filed.data.get("side"))
+            pngs[kind] = image.png
+        return pngs
+
+    return await asyncio.to_thread(draw)
 
 
 async def send_report(report_id: int, storage: ReportStorage | None = None) -> str:

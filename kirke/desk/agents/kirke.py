@@ -30,6 +30,7 @@ from desk.infra.tracing import report_generation, trace
 from desk.kzai.days import calendar
 from desk.pipeline.state import ReportRun
 from desk.report.draft import ReportDraft
+from desk.report.fit import fit_problems
 
 
 class ResearchFinding(BaseModel):
@@ -116,7 +117,7 @@ def kirke_agent() -> Agent[ReportRun, ReportDraft]:
 
     @agent.output_validator
     async def gate(ctx: RunContext[ReportRun], draft: ReportDraft) -> ReportDraft:
-        problems = check_draft(draft, ctx.deps)
+        problems = check_draft(draft, ctx.deps) or await fit_problems(ctx.deps, draft)
         if problems:
             raise ModelRetry("The draft cannot be printed yet. Fix every point and return the whole draft again:\n- "
                              + "\n- ".join(problems))

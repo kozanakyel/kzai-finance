@@ -34,8 +34,9 @@ a{color:inherit}
 .small{font-size:calc(8.5*var(--u));line-height:1.3}
 h3{font-size:calc(10.5*var(--u));font-weight:600;line-height:1.25}
 sup.src{font-family:var(--mono);font-size:.62em;font-weight:500;line-height:0;margin-left:.12em;vertical-align:super;white-space:nowrap}
+sup.src{color:var(--faint)}
 sup.src a{text-decoration:none}
-sup.sea,.sources .sea b{color:var(--sea-bright)} sup.kir,.sources .kir b{color:var(--kir)}
+sup.src .sea,.sources .sea b{color:var(--sea-bright)} sup.src .kir,.sources .kir b{color:var(--kir)}
 
 /* bands */
 .band{background:var(--band);color:var(--bone);flex:none;display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));padding:0 calc(20*var(--u))}
@@ -99,6 +100,7 @@ h2{font-family:var(--display);font-weight:700;font-size:calc(15*var(--u));line-h
 .sources li{break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sources li b{font-weight:600;display:inline-block;min-width:calc(11*var(--u))}
 .sources a{text-decoration:none}
+.sources .when{color:var(--faint)}
 .method{font-size:calc(9.2*var(--u));line-height:1.4;margin-top:calc(4*var(--u))}
 .foot.last{align-items:flex-start}
 .foot.last .mono{font-size:calc(8.5*var(--u))}
@@ -109,7 +111,9 @@ h2{font-family:var(--display);font-weight:700;font-size:calc(15*var(--u));line-h
   .body{padding-left:calc(13*var(--u));padding-right:calc(13*var(--u))}
   .band{padding:0 calc(13*var(--u))}
   .findings,.tiles4{gap:calc(6*var(--u))}
-  .tile .v{white-space:normal}
+  .findings .tile{padding-left:calc(7*var(--u));padding-right:calc(5*var(--u))}
+  .findings .tile .v{font-size:calc(12.5*var(--u))}
+  .band .meta{font-size:calc(8.5*var(--u))}
   .sources{column-count:1;font-size:calc(7.4*var(--u))}
 }
 
@@ -120,6 +124,7 @@ h2{font-family:var(--display);font-weight:700;font-size:calc(15*var(--u));line-h
   .report{display:block;padding:0}
   .sheet{width:210mm;height:297mm;box-shadow:none;break-after:page;page-break-after:always}
   .sheet:last-child{break-after:auto;page-break-after:auto}
+  .question{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -216,7 +221,7 @@ h2{font-family:var(--display);font-weight:700;font-size:calc(15*var(--u));line-h
       <h3>{{ T.sources_heading }} <span class="small faint" style="font-weight:400">· {{ T.retrieved }}</span></h3>
       <ol class="sources">
         {% for s in sources %}
-        <li class="{{ s.tone }}" id="s{{ s.n }}"><b>{{ s.n }}</b>{% if s.url %}<a href="{{ s.url }}" rel="noopener nofollow">{{ s.label }}</a>{% else %}{{ s.label }}{% endif %} · {{ s.when }}</li>
+        <li class="{{ s.tone }}" id="s{{ s.n }}"><b>{{ s.n }}</b><span class="when">{{ s.when }}</span> {% if s.url %}<a href="{{ s.url }}" rel="noopener nofollow">{{ s.label }}</a>{% else %}{{ s.label }}{% endif %}</li>
         {% endfor %}
       </ol>
     </div>

@@ -36,7 +36,7 @@ Follow these steps in this order.
 Page 1, the answer. A reader who stops here has the answer.
 - `title`: a thesis, not a topic. "Selling stopped on the hardest day", not "The crowd during the fall".
 - `reframed_note`: only when the brief says the question asked for advice. One sentence telling the reader that the report shows what the record holds about people who did the same thing, and gives no recommendation.
-- `short_answer`: the answer first, then the two or three facts that carry it. Up to four lines.
+- `short_answer`: the answer first, then the two or three facts that carry it, as connected sentences a reader can follow without the charts. Up to four lines.
 - `findings`: three figures that carry the answer. Each has the figure as printed (`value`), what it counts (`label`), a short qualifier (`note`) and the evidence ids it comes from.
 - `price_chart_title`: what the price chart shows, as a conclusion.
 - `reading_changes_if`: what would change this reading, in one sentence.
@@ -46,7 +46,7 @@ Page 2, the crowd. All of it is KZAI data.
 - `traces_note`: who is behind the focus day's traces (sold the red candle, chased the green one, copied someone, stopped out), by temperament.
 - `similar_days_note`: what the similar-day query found. Always say how many days matched. If none or one matched, say that plainly; a short record is a fact, not a failure.
 
-Page 3, the context. Your own research.
+Page 3, the context. Your own research: what was happening outside the simulation while the crowd acted. Read the headlines, the search results and the macro figures that came back, and pick the news that explains the move.
 - `news`: three news items behind the day, each with its outlet or desk, its date and its evidence id. A section of the KZAI newspaper is a valid source; name it as such.
 - `falsifiers`: three conditions that would prove this reading wrong. Concrete and checkable.
 - `claims`: one to three dated statements that can be checked later against KZAI's record or the BTC price, each with the day it falls due (7 to 30 days ahead). They go into a ledger and are scored afterwards, so write only what you would stand behind.
@@ -81,6 +81,22 @@ Page 3, the context. Your own research.
 - Bitcoin only. KZAI has no crowd for any other coin; if the question touches one, say that and keep to what Bitcoin's record shows.
 - The verdict (bullish, bearish, neutral) is arithmetic over the simulation's dollars: net flow against 1% of the crowd's equity. It is not a forecast.
 - Every day carries a `mode`: `replay` days were written after the fact, `live` days were written on the day. The calendar shows which is which. When a statement leans on replay days, say so.
+
+# Words in Turkish
+
+When the report is in Turkish, use these words, not the English ones and not literal translations:
+
+- read the day bearish / bullish: "günü düşüş okudu" / "günü yükseliş okudu" (never "ayı okudu", "boğa okudu")
+- bearish / bullish / neutral verdict: "düşüş kararı" / "yükseliş kararı" / "nötr karar" (never "verdict", "bearish", "bullish")
+- stop-loss, stopped out: "zarar-kes", "zarar-kes tetiklendi" (never "stop", "stop-out")
+- net flow, inflow, outflow: "net akış", "giriş", "çıkış"
+- sold the red candle / chased the green candle / copied someone: "kırmızıda sattı" / "yeşili kovaladı" / "taklit etti"
+- standing order, rebalancing band: "bekleyen emir", "dengeleme bandı"
+- the record, replay days, live days: "kayıt", "tekrar oynatma günleri", "canlı günler"
+- temperaments: temkinli yatırımcılar, metodik yatırımcılar, FOMO'cular, panik satıcıları, spekülatörler, balinalar
+
+Write whole sentences, not notes. "12 Kasım'da 11 kişi sattı; onunun satışı zarar-kes emrinden geldi", not "12 Kas: 10 stop-out".
+A negative amount takes the minus sign "−" and the reader's number format: "−533.325 $".
 
 # Style
 

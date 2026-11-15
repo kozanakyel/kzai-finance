@@ -60,3 +60,16 @@ async def test_report_renders_to_three_pages_and_files(out_dir):
     assert stored.written.title in mail and "unsubscribe?token=" in mail
     print("pdf:", delivered.pdf_path)
     print("mail preview:", delivered.mail_preview_path)
+
+
+async def test_the_fullest_valid_draft_still_fits_three_pages():
+    from desk.report.fit import fit_problems
+    from tests.sample import longest_draft
+
+    run, _, _ = await sample_run("fit@example.test")
+    draft = longest_draft(run)
+    assert check_draft(draft, run) == []
+    assert await fit_problems(run, draft) == []
+    draft.similar_days_note += " " + "Bu cümle sayfaya sığmaz. " * 12 + f"[{run.pack['similar_days'].key}]"
+    problems = await fit_problems(run, draft)
+    assert problems and "page 2" in problems[0]

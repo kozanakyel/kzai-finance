@@ -16,7 +16,7 @@ from desk.evidence.log import cited_ids, strip_citations
 from desk.kzai.temperaments import has_persona_code
 from desk.pipeline.state import ReportRun
 from desk.report.draft import CHART_CATALOGUE, ReportDraft
-from desk.report.limits import COUNTS, FIELDS_WITH_CITATIONS, MAX_CITED_SOURCES, limit_for
+from desk.report.limits import COUNTS, FIELDS_WITH_CITATIONS, MAX_FINDING_EVIDENCE, MAX_SOURCES, limit_for
 
 _DIGIT = re.compile(r"\d")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
@@ -25,6 +25,19 @@ _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 def _id(text: str) -> int | None:
     match = re.fullmatch(r"\[?E(\d+)\]?", text.strip())
     return int(match.group(1)) if match else None
+
+
+def page_cited(draft: ReportDraft, run: ReportRun) -> set[int]:
+    """Evidence the page cites by itself: the market strip of the focus day, the charts, the
+    traces, the similar days and the macro strip."""
+    names = ["traces", "similar_days", "fear_greed", "macro"]
+    if run.plan is not None:
+        names.append(f"kzai_day:{run.plan.focus_day}")
+    ids = {run.pack[name].id for name in names if name in run.pack}
+    for kind in ["price_verdicts", *[slot.chart for slot in draft.crowd_charts]]:
+        if kind in run.charts:
+            ids.add(run.charts[kind][1].id)
+    return ids
 
 
 def check_draft(draft: ReportDraft, run: ReportRun) -> list[str]:
@@ -68,6 +81,8 @@ def check_draft(draft: ReportDraft, run: ReportRun) -> list[str]:
         ids = [_id(e) for e in finding.evidence]
         if not ids or None in ids:
             problems.append(f"findings[{i}].evidence must list evidence ids like E12.")
+        if len(ids) > MAX_FINDING_EVIDENCE:
+            problems.append(f"findings[{i}].evidence takes at most {MAX_FINDING_EVIDENCE} ids.")
         cited.update(e for e in ids if e is not None)
     for i, item in enumerate(draft.news, 1):
         evidence_id = _id(item.evidence)
@@ -81,8 +96,10 @@ def check_draft(draft: ReportDraft, run: ReportRun) -> list[str]:
     if unknown:
         problems.append("These evidence ids do not exist in this report: " + ", ".join(f"E{e}" for e in unknown)
                         + ". Cite only ids a tool returned in this run.")
-    if len(cited) > MAX_CITED_SOURCES:
-        problems.append(f"The draft cites {len(cited)} different evidence ids; the sources block holds {MAX_CITED_SOURCES}.")
+    total = cited | page_cited(draft, run)
+    if len(total) > MAX_SOURCES:
+        problems.append(f"The report would list {len(total)} different sources; the sources block holds {MAX_SOURCES}. "
+                        f"Cite {len(total) - MAX_SOURCES} fewer different evidence ids.")
 
     # Charts only from the catalogue, and drawn in this run.
     kinds = [slot.chart for slot in draft.crowd_charts]

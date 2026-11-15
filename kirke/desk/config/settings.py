@@ -15,8 +15,11 @@ class Settings(BaseSettings):
     kirke_model: str = "anthropic:claude-sonnet-5-5"
     researcher_model: str = "anthropic:claude-haiku-5-5"
     crowd_analyst_model: str = "anthropic:claude-haiku-5-5"
+    # Every agent on Claude falls back to this one model when Claude cannot answer
+    # (rate limit, overload, outage). Empty, or no DEEPSEEK_API_KEY, means no fallback.
+    fallback_model: str = "deepseek:deepseek-flash"
     anthropic_api_key: str = ""
-    deepseek_api_key: str = ""      # DeepSeek Flash answers when Claude cannot
+    deepseek_api_key: str = ""
     openai_api_key: str = ""
 
     # Limits of one report run (PydanticAI UsageLimits and the search budget).
@@ -32,7 +35,7 @@ class Settings(BaseSettings):
     symbol: str = "BTCUSDT"
 
     # Kirke's own database
-    kirke_database_url: str = "postgresql://kirke:kirke@localhost:5443/kirke"
+    kirke_database_url: str = "postgresql://kirke:kirke@127.0.0.1:5443/kirke"
 
     # KZAI, read-only, through its API only
     kzai_api_base: str = "https://api.kzai.org"

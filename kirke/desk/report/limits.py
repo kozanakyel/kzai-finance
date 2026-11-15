@@ -6,17 +6,17 @@ agent's instructions print them, so the two can never disagree.
 from __future__ import annotations
 
 LIMITS: dict[str, int] = {
-    "title": 62,
-    "reframed_note": 150,
-    "short_answer": 300,
+    "title": 60,
+    "reframed_note": 80,
+    "short_answer": 260,
     "findings.value": 9,
-    "findings.label": 24,
-    "findings.note": 26,
+    "findings.label": 20,
+    "findings.note": 22,
     "price_chart_title": 58,
     "reading_changes_if": 115,
     "crowd_charts.title": 46,
-    "traces_note": 100,
-    "similar_days_note": 230,
+    "traces_note": 75,
+    "similar_days_note": 150,
     "news.headline": 62,
     "news.source": 44,
     "falsifiers": 78,
@@ -24,7 +24,8 @@ LIMITS: dict[str, int] = {
 }
 
 COUNTS: dict[str, int] = {"findings": 3, "crowd_charts": 2, "news": 3, "falsifiers": 3}
-MAX_CITED_SOURCES = 22          # the sources block on page 3 has two columns of eleven lines
+MAX_SOURCES = 22                # the sources block on page 3 has two columns of eleven lines
+MAX_FINDING_EVIDENCE = 2        # source marks that fit beside the label of a finding
 FIELDS_WITH_CITATIONS = ("short_answer", "traces_note", "similar_days_note")
 
 
@@ -40,6 +41,9 @@ def limit_for(field: str) -> int | None:
 def limits_for_prompt() -> str:
     lines = [f"- {name}: at most {n} characters" for name, n in LIMITS.items()]
     lines += [f"- {name}: exactly {n} items" for name, n in COUNTS.items()]
-    lines.append(f"- at most {MAX_CITED_SOURCES} different evidence ids cited in the whole draft")
+    lines.append(f"- findings.evidence: at most {MAX_FINDING_EVIDENCE} ids per finding")
+    lines.append(f"- at most {MAX_SOURCES} different sources on the whole report; the page itself cites about eight "
+                 "(the focus day, the charts, the traces, the similar days, the macro strip), so cite at most "
+                 "fourteen others, and reuse the ids you already cited")
     lines.append("- [E..] markers go only in: " + ", ".join(FIELDS_WITH_CITATIONS) + "; they do not count as characters")
     return "\n".join(lines)

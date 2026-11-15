@@ -37,16 +37,18 @@ for _font in _FONTS.glob("*.ttf"):
     font_manager.fontManager.addfont(str(_font))
 
 RC = {
-    "font.family": SANS, "font.size": 8.5, "text.color": INK, "axes.labelcolor": FAINT,
+    "font.family": SANS, "font.size": 11.5, "text.color": INK, "axes.labelcolor": FAINT,
     "axes.edgecolor": LINE, "axes.facecolor": "none", "figure.facecolor": "none", "savefig.facecolor": "none",
     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False, "axes.spines.bottom": False,
     "xtick.color": FAINT, "ytick.color": FAINT, "xtick.major.size": 0, "ytick.major.size": 0,
-    "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.frameon": False, "legend.fontsize": 8,
+    "xtick.labelsize": 11, "ytick.labelsize": 11, "legend.frameon": False, "legend.fontsize": 11,
     "svg.fonttype": "none", "svg.hashsalt": "kirke", "axes.unicode_minus": False,
 }
 
-# Page charts span the text column of an A4 page (170 mm).
-WIDTH_IN = 6.7
+# Every chart is drawn at the width of the text column (190 mm of an A4 sheet) and saved at
+# exactly that size, so a point of chart text is a point on the printed page.
+WIDTH_IN = 7.48
+SMALL = 10.5
 
 
 @dataclass(frozen=True)
@@ -58,17 +60,25 @@ class ChartImage:
 
 def new_figure(height_in: float) -> tuple[Figure, plt.Axes]:
     with plt.rc_context(RC):
-        figure, axes = plt.subplots(figsize=(WIDTH_IN, height_in))
+        figure, axes = plt.subplots(figsize=(WIDTH_IN, height_in), layout="constrained")
+        figure.get_layout_engine().set(w_pad=0.02, h_pad=0.02)
     return figure, axes
+
+
+def legend_below(figure: Figure, entries: list[tuple[object, str]], ncol: int) -> None:
+    """A legend under the plot, inside the figure, so the saved size never changes."""
+    handles, labels = zip(*entries)
+    figure.legend(handles, labels, loc="outside lower left", ncol=ncol, handlelength=1.0, handletextpad=0.5,
+                  columnspacing=1.6, borderaxespad=0.1)
 
 
 def finish(figure: Figure, kind: str) -> ChartImage:
     """Save the figure as a responsive inline SVG and as a PNG on paper colour."""
     with plt.rc_context(RC):
         svg_buffer = io.StringIO()
-        figure.savefig(svg_buffer, format="svg", bbox_inches="tight", pad_inches=0.02, metadata={"Date": None})
+        figure.savefig(svg_buffer, format="svg", metadata={"Date": None})
         png_buffer = io.BytesIO()
-        figure.savefig(png_buffer, format="png", dpi=200, bbox_inches="tight", pad_inches=0.08, facecolor=PAPER)
+        figure.savefig(png_buffer, format="png", dpi=160, facecolor=PAPER)
     plt.close(figure)
     svg = svg_buffer.getvalue()
     svg = svg[svg.index("<svg"):]

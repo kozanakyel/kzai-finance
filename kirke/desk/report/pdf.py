@@ -18,19 +18,36 @@ _MEASURE = """() => [...document.querySelectorAll('.sheet')].map(sheet => {
 })"""
 
 
+async def _open(browser, html: str):
+    page = await browser.new_page()
+    await page.emulate_media(media="print")
+    await page.set_content(html, wait_until="networkidle")
+    await page.evaluate("() => document.fonts.ready")
+    return page
+
+
+async def overflow(html: str) -> dict[str, int]:
+    """How many CSS pixels each sheet's content is taller than its A4 page, by sheet id
+    (p1, p2, p3). Empty when everything fits. One line of body text is about 26 px."""
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await _open(browser, html)
+            return {s["id"]: s["over"] for s in await page.evaluate(_MEASURE) if s["over"] > 1}
+        finally:
+            await browser.close()
+
+
 async def print_pdf(html: str) -> bytes:
     """Print the report page to an A4 PDF of exactly three pages."""
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
-            page = await browser.new_page()
-            await page.emulate_media(media="print")
-            await page.set_content(html, wait_until="networkidle")
-            await page.evaluate("() => document.fonts.ready")
-            overflow = [s for s in await page.evaluate(_MEASURE) if s["over"] > 1]
-            if overflow:
+            page = await _open(browser, html)
+            too_tall = {s["id"]: s["over"] for s in await page.evaluate(_MEASURE) if s["over"] > 1}
+            if too_tall:
                 raise RenderError("content does not fit its page: " + ", ".join(
-                    f"{s['id']} is {s['over']}px too tall" for s in overflow))
+                    f"{sheet} is {over}px too tall" for sheet, over in too_tall.items()))
             pdf = await page.pdf(format="A4", print_background=True, prefer_css_page_size=True,
                                  margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
         finally:

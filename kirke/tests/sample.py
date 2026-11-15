@@ -59,7 +59,7 @@ def sample_draft(run: ReportRun) -> ReportDraft:
                       ChartSlot(chart="net_flow", title="Para beş günün üçünde çıktı")],
         traces_note=f"Satan iki kişi: bir temkinli, bir metodik yatırımcı [{traces}].",
         similar_days_note=(f"Koşulu sağlayan tek gün 14 Kasım; sonraki haftası henüz kayıtta değil [{similar}]. "
-                           "Tek coin ve kısa bir kayıtla örnek küçük; bu kutu kayıt büyüdükçe anlam kazanır."),
+                           "Örnek küçük; bu kutu kayıt büyüdükçe anlam kazanır."),
         news=[NewsItem(headline="ETF çıkışları ve MSCI kararıyla BTC üç ayın en düşüğünde",
                        source="KZAI gazetesi · coin masası", published=FOCUS, evidence=paper),
               NewsItem(headline="Kaldıraç temizliği: 1,64 milyar $'lık tasfiye",
@@ -78,3 +78,37 @@ async def subscriber_of(request_id: int) -> Subscriber:
     async with session() as db:
         request = await db.get(Request, request_id)
         return await db.get(Subscriber, request.subscriber_id)
+
+
+def longest_draft(run: ReportRun) -> ReportDraft:
+    """The sample draft with every text stretched to its limit, the two tallest charts and as
+    many different sources as the template allows: the fullest pages a valid draft can make."""
+    from desk.report.limits import LIMITS, MAX_SOURCES
+
+    def fill(text: str, name: str, marker: str = "") -> str:
+        room = LIMITS[name] - len(text)
+        words = ("kalabalık bekledi ve satış azaldı " * 20)[:max(room - 1, 0)].rstrip()
+        return f"{text} {words}".strip()[:LIMITS[name]] + marker
+
+    draft = sample_draft(run)
+    from desk.agents.validator import page_cited
+
+    page = page_cited(draft, run) | {run.charts["flow_by_temperament"][1].id}
+    ids = ([f"E{i}" for i in sorted(page)] + [f.key for f in run.log.rows.values() if f.id not in page])[:MAX_SOURCES]
+    marker = " " + "".join(f"[{i}]" for i in ids[6:])
+    draft.title = fill(draft.title, "title")
+    draft.reframed_note = fill("Soru bir öneri istiyordu; rapor kayıttaki benzer kararları gösterir.", "reframed_note")
+    draft.short_answer = fill("Hayır.", "short_answer", marker)
+    draft.price_chart_title = fill(draft.price_chart_title, "price_chart_title")
+    draft.reading_changes_if = fill(draft.reading_changes_if, "reading_changes_if")
+    draft.traces_note = fill("Satanlar temkinli ve metodik.", "traces_note", f" [{ids[0]}]")
+    draft.similar_days_note = fill("Koşulu sağlayan gün yok.", "similar_days_note", f" [{ids[1]}]")
+    draft.crowd_charts = [ChartSlot(chart="said_vs_did", title=fill("Düşüş okuyan çok", "crowd_charts.title")),
+                          ChartSlot(chart="flow_by_temperament", title=fill("Satış FOMO'culardan", "crowd_charts.title"))]
+    for i, finding in enumerate(draft.findings):
+        finding.value, finding.label, finding.note = "36 / 38 %", fill("günü", "findings.label"), fill("13", "findings.note")
+        finding.evidence = ids[i * 2:(i + 1) * 2]
+    for item in draft.news:
+        item.headline, item.source = fill(item.headline, "news.headline"), fill(item.source, "news.source")
+    draft.falsifiers = [fill(text, "falsifiers") for text in draft.falsifiers]
+    return draft

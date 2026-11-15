@@ -30,7 +30,7 @@ from desk.infra.storage.base import new_rid
 from desk.intake.service import due_requests, needs_manual_approval
 from desk.kzai.client import kzai_url
 from desk.kzai.days import calendar, load_days, sync_days
-from desk.pipeline.deliver import Delivered, chart_pngs, render_and_store
+from desk.pipeline.deliver import Delivered, chart_pngs, redraw_pngs, render_and_store
 from desk.pipeline.review import review
 from desk.pipeline.state import ReportRun
 from desk.report.draft import Classification, ReportDraft
@@ -86,10 +86,13 @@ async def _close(request_id: int, report_id: int, *, request_status: str, report
 
 
 async def finish(run: ReportRun, draft: ReportDraft, *, code: str, unsub_token: str, storage=None) -> tuple[StoredReport, Delivered]:
-    """Steps 10 and 11 without the mail: build the stored report, render and file it."""
+    """Steps 10 and 11 without the mail: build the stored report, save it, render and file it.
+    The row is written first, so a draft is never lost to a printing error."""
     stored = StoredReport(
         written=draft, classification=run.classification, cost=run.cost.as_dict(),
         sheet=build_sheet(run, number=run.report_id, rid=new_rid(), code=code, created_at=utcnow()))
+    async with session() as db:
+        (await db.get(Report, run.report_id)).draft = stored.model_dump(mode="json")
     delivered = await render_and_store(stored, run.log, prompt_version=prompt_version(), unsub_token=unsub_token,
                                        chart_pngs=chart_pngs(run), storage=storage)
     return stored, delivered
@@ -151,8 +154,9 @@ async def rerender(report_id: int) -> Delivered:
         subscriber = await db.get(Subscriber, request.subscriber_id)
         stored = StoredReport.model_validate(report.draft)
         version, token = report.prompt_version, subscriber.unsub_token
-    return await render_and_store(stored, await EvidenceLog.load(report_id), prompt_version=version, unsub_token=token,
-                                  chart_pngs={})
+    log = await EvidenceLog.load(report_id)
+    return await render_and_store(stored, log, prompt_version=version, unsub_token=token,
+                                  chart_pngs=await redraw_pngs(stored, log, await load_days()))
 
 
 async def list_reports() -> list[dict[str, Any]]:

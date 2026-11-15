@@ -1,7 +1,8 @@
 """PydanticAI models for the desk's agents: Claude first, DeepSeek Flash when Claude cannot.
 
 Copied from KZAI's persona agent (app/infra/llm/persona_agent.py): the Anthropic SDK retries a
-passing failure itself, then the same call goes to DeepSeek Flash. ``answered_by`` says who
+passing failure itself, then the same call goes to DeepSeek Flash, the single fallback of
+every agent (``settings.fallback_model``). ``answered_by`` says who
 wrote an answer, and ``RunCost`` prices every run of a report with the table in ``pricing.py``.
 """
 from __future__ import annotations
@@ -23,8 +24,6 @@ from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
 from desk.config.settings import settings  # noqa: E402
 from desk.infra.llm.pricing import estimate_cost_usd  # noqa: E402
 
-DEEPSEEK_MODEL = "deepseek-flash"
-
 _MODELS: dict[str, Model] = {}
 
 
@@ -35,8 +34,8 @@ def build_model(model_key: str) -> Model:
     provider, name = model_key.split(":", 1)
     if provider == "anthropic":
         model: Model = AnthropicModel(name, provider=AnthropicProvider(api_key=settings.anthropic_api_key or None))
-        if settings.deepseek_api_key:
-            backup = OpenAIChatModel(DEEPSEEK_MODEL, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
+        backup = fallback()
+        if backup is not None:
             model = FallbackModel(model, backup)
     elif provider == "openai":
         model = OpenAIChatModel(name, provider=OpenAIProvider(api_key=settings.openai_api_key or None))
@@ -46,6 +45,16 @@ def build_model(model_key: str) -> Model:
         raise ValueError(f"unknown model provider in {model_key!r}")
     _MODELS[model_key] = model
     return model
+
+
+def fallback() -> Model | None:
+    """The one model every Claude agent falls back to (``settings.fallback_model``)."""
+    if not settings.fallback_model or not settings.deepseek_api_key:
+        return None
+    provider, name = settings.fallback_model.split(":", 1)
+    if provider != "deepseek":
+        raise ValueError(f"the fallback model must be a DeepSeek model, got {settings.fallback_model!r}")
+    return OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
 
 
 def cached_settings(max_tokens: int | None = None) -> AnthropicModelSettings:
@@ -69,8 +78,8 @@ def answered_by(response: Any, fallback: str) -> str:
 
 
 def usage_of(result: Any) -> Any:
-    usage = result.usage
-    return usage() if callable(usage) else usage
+    """The run's usage (a property in PydanticAI 2)."""
+    return result.usage
 
 
 @dataclass
