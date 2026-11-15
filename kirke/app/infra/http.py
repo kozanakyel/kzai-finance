@@ -1,6 +1,7 @@
 """Plain HTTP for the public data APIs: one shared client, readable errors, no keys in messages."""
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -31,10 +32,16 @@ async def _send(method: str, url: str, *, params: dict | None, headers: dict | N
     # Origin and path only in errors: query strings can hold API keys.
     parts = urlsplit(url)
     where = f"{parts.scheme}://{parts.netloc}{parts.path}"
-    try:
-        response = await client().request(method, url, params=params, headers=headers, json=json, timeout=timeout_s)
-    except httpx.HTTPError as exc:
-        raise ExternalAPIError(f"{where} did not answer: {type(exc).__name__}") from exc
+    for attempt in (1, 2):
+        try:
+            response = await client().request(method, url, params=params, headers=headers, json=json, timeout=timeout_s)
+            break
+        except httpx.TransportError as exc:          # a passing network fault (DNS, reset): one more try
+            if attempt == 2:
+                raise ExternalAPIError(f"{where} did not answer: {type(exc).__name__}") from exc
+            await asyncio.sleep(1.0)
+        except httpx.HTTPError as exc:
+            raise ExternalAPIError(f"{where} did not answer: {type(exc).__name__}") from exc
     if response.status_code >= 400:
         raise ExternalAPIError(f"{where} returned HTTP {response.status_code}")
     return response

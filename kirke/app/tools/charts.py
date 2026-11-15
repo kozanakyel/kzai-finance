@@ -39,7 +39,9 @@ async def draw_chart(ctx: Ctx, kind: ChartKind, title: str, reading: str, start:
     title: the claim the chart shows, at most 80 characters, e.g. "Stop-loss orders did most of the selling".
     reading: one line telling the reader how to read it, e.g. "Bars: dollars sold each day; terracotta = stop-loss orders".
     start, end: YYYY-MM-DD; by default the kind's usual window ending on the run's last day.
-    variant: only for kinds that have one (said_vs_did: bearish or bullish; crowd_vs_market: price or etf).
+    variant: only for kinds that have one: said_vs_did bearish|bullish; crowd_vs_market price|etf;
+             price_vs_cost_basis mvrv; exchange_flows balance; stablecoin_supply weekly_change|all_chains;
+             etf_flows cumulative.
     Returns the chart id (c1, c2, ...), the evidence id of the rows it drew, and the data's summary."""
     state = ctx.deps
     spec = spec_of(kind)

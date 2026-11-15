@@ -37,13 +37,13 @@ def _test_url() -> str:
 
 
 def pytest_addoption(parser):
-    parser.addoption("--paid", action="store_true", default=False, help="also run tests that call paid model APIs")
+    parser.addoption("--paid", action="store_true", default=False, help="also run tests that call paid APIs (models, paid data)")
 
 
 def pytest_collection_modifyitems(config, items):
     if config.getoption("--paid"):
         return
-    skip = pytest.mark.skip(reason="calls a paid model API; run with --paid")
+    skip = pytest.mark.skip(reason="calls a paid API; run with --paid")
     for item in items:
         if "paid" in item.keywords:
             item.add_marker(skip)

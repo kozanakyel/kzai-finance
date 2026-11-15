@@ -14,7 +14,7 @@ A chart is evidence for one claim. Code draws it from the data this run's desks 
 - `kind`: one of the 21 below. Nothing else can be drawn.
 - `title`: the claim, at most 80 characters. `reading`: one line on how to read the chart.
 - `start`, `end`: YYYY-MM-DD. Left empty, the kind's usual window ending on the run's last day: seven days for the day-by-day crowd charts, two weeks for `crowd_vs_market`, about sixty days for `price_verdicts`, `scorecard` and `similar_days`.
-- `variant`: only `said_vs_did` (`bearish`, `bullish`) and `crowd_vs_market` (`price`, `etf`).
+- `variant`: `said_vs_did` (`bearish`, `bullish`), `crowd_vs_market` (`price`, `etf`), `price_vs_cost_basis` (`mvrv`), `exchange_flows` (`balance`), `stablecoin_supply` (`weekly_change`, `all_chains`), `etf_flows` (`cumulative`); no other kind has one.
 
 It returns the chart id (c1, c2 ...), the evidence id of the rows it drew and a summary. Put the id in your section's `charts`. The page sets a section's first chart after its first paragraph and its second after the second, with your title above and your reading line and the source under it; so the paragraph before a chart makes the claim the chart shows. The figures in your text come from the fact pool and cite its evidence ids; the chart shows them, it is not a new source, and a figure only the chart's summary gives stays out of the text. If the call returns `ok: false`, drop the chart, keep the claim in the text, and never describe a chart that was not drawn. Draw a kind only when its desk ran in this run; the desks' chart ideas say which kinds their data supports.
 
@@ -60,19 +60,19 @@ Title: "ETF outflows ran six sessions; the crowd's money left on three days" · 
 
 ### The market
 
-**`price_vs_cost_basis`** (bitcoin_chain): BTC's price against the realized price (the average price paid for all coins) and the short-term holders' cost, which runs seven days late. Carries who is in profit, who is under water, and which level the price crossed. Use: the weekly; a price near or across a cost basis. Not: as a target.
+**`price_vs_cost_basis`** (bitcoin_chain): BTC's price against the realized price (the average price paid for all coins) and the short-term holders' cost, which runs seven days late. Carries who is in profit, who is under water, and which level the price crossed. Variant `mvrv`: the MVRV ratio itself (price over realized price). Use: the weekly; a price near or across a cost basis. Not: as a target.
 Title: "Recent buyers are under water; the average holder is still 19% in profit" · Reading: "BTC's price, the realized price and the short-term holders' cost (seven days late)."
 
-**`exchange_flows`** (bitcoin_chain): BTC moving onto and off exchanges, and the BTC held on them. Carries whether coins are heading to be sold or leaving for custody. Use: selling-pressure questions. Not: as proof of selling. Both series rest on labelled addresses and can disagree; when they do, the title says so.
+**`exchange_flows`** (bitcoin_chain): BTC moving onto and off exchanges, and the BTC held on them. Carries whether coins are heading to be sold or leaving for custody. Variant `balance`: the BTC held on exchanges alone. Use: selling-pressure questions. Not: as proof of selling. Both series rest on labelled addresses and can disagree; when they do, the title says so.
 Title: "Coins left exchanges on net, yet the exchange balance rose 19,828 BTC" · Reading: "Net BTC moved onto exchanges each day, beside the BTC held on exchanges."
 
-**`stablecoin_supply`** (ethereum): USDT and USDC supply on Ethereum and its weekly change. Carries whether the dollars waiting on Ethereum grow or drain. Use: liquidity. Not: for supply on all chains, a flows-desk figure with no chart; the title says "on Ethereum".
+**`stablecoin_supply`** (ethereum): USDT and USDC supply on Ethereum and its weekly change. Carries whether the dollars waiting on Ethereum grow or drain. Use: liquidity. Variant `weekly_change`: the week-by-week change as bars; variant `all_chains`: dollar stablecoins on every chain (the flows desk's figure), so the title says which. Not: without saying "on Ethereum" or "on every chain".
 Title: "Stablecoins on Ethereum fell $[x] billion this week, the most since [month]" · Reading: "USDT and USDC on Ethereum in billion dollars, with the change each week."
 
 **`eth_btc`** (ethereum): the price of one ETH in BTC. Carries appetite for risk inside crypto: ETH gaining on BTC means money reaching further out. Use: risk appetite or rotation. Not: as a driver of Bitcoin's price on its own.
 Title: "ETH lost ground to BTC for a [third] straight week" · Reading: "The price of one ETH in BTC, day by day."
 
-**`etf_flows`** (flows): the daily net flow of the US spot bitcoin ETFs. Carries US demand through the funds and its streaks. Use: the weekly; US demand. Not: without the data's last date, a day or two before the week ends.
+**`etf_flows`** (flows): the daily net flow of the US spot bitcoin ETFs. Carries US demand through the funds and its streaks. Variant `cumulative`: the running total over the window. Use: the weekly; US demand. Not: without the data's last date, a day or two before the week ends.
 Title: "ETF outflows ran six sessions in a row to 12 November" · Reading: "Net flow of the US spot bitcoin ETFs each trading day, in million dollars; the data end on 12 November."
 
 **`coinbase_premium`** (flows): the Coinbase price over the Binance price, a gauge of US buying. Carries whether US buyers pay up or stand aside. Use: US demand, often beside `etf_flows`. Not: one day's reading, which is noise.
@@ -84,7 +84,7 @@ Title: "Longs still pay funding, but open interest fell to its lowest since 17 O
 **`long_short`** (derivatives): the share of futures accounts that are long, for all accounts and for the largest. Carries how real traders are placed, and whether the big accounts agree. Use: positioning, beside the crowd's cash share in the divergence section. Not: as size; it counts accounts, not dollars.
 Title: "Three in four futures accounts are long while large accounts cut theirs" · Reading: "The share of futures accounts that are long, all accounts and the largest, in percent."
 
-**`liquidations`** (derivatives): forced closes of longs and shorts on the venues the desk reads. Carries whether a sharp move was forced, and on which side. Use: around sharp moves. Not: a quiet week; never set beside a market-wide total from the news as if they were one measure.
+**`liquidations`** (derivatives): forced closes of longs and shorts per day on one venue (Gate.io; OKX keeps only the last day), so the title and reading line say "on one exchange". Carries whether a sharp move was forced, and on which side. Use: around sharp moves. Not: a quiet week; never set beside a market-wide total from the news as if they were one measure.
 Title: "Long liquidations on [13 November] were the largest of the month" · Reading: "Dollars of long and short positions closed by force each day, on the venues in the source line."
 
 **`btc_vs_assets`** (macro): BTC, the S&P 500, gold and the dollar, each set to 100 on one start day. Carries whether Bitcoin moved with other assets or alone. Use: weekly context; "is this a flight from risk". Not: with a start day picked to flatter a claim; name the day.
