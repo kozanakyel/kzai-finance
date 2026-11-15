@@ -948,6 +948,10 @@ class AnchorRepository:
         same_day = "population_id = :population_id and symbol = :symbol and simulation_date = :day"
         of_the_days_runs = f"run_id in (select run_id from {CrowdRunORM.__tablename__} where {same_day})"
         params = {"population_id": population_id, "symbol": symbol, "day": day}
+        # A float prints with as many digits as this setting says, and a server or a role can
+        # change it (Supabase ran with 0). Pin it for this transaction so a day always hashes
+        # the same: 1 is Postgres' own default, the shortest text that reads back exactly.
+        await self._session.execute(text("set local extra_float_digits = 1"))
         rows: dict[str, list[dict[str, Any]]] = {}
         for models, where in ((self.DAY_TABLES, same_day), (self.RUN_TABLES, of_the_days_runs)):
             for model in models:
