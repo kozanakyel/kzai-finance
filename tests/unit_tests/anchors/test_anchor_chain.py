@@ -10,11 +10,15 @@ import json
 from datetime import date
 
 import pytest
+from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
+from opentimestamps.core.op import OpSHA256
+from opentimestamps.core.serialize import BytesSerializationContext
+from opentimestamps.core.timestamp import DetachedTimestampFile, Timestamp
 from sqlalchemy import text
 
 from app.anchors.hashing import chain_root, public_hash
-from app.anchors.models import PENDING, ZERO_ROOT
-from app.anchors.service import anchor_day, verify_chain
+from app.anchors.models import CONFIRMED, PENDING, ZERO_ROOT
+from app.anchors.service import anchor_day, upgrade_pending, verify_chain
 from tests.unit_tests.anchors.conftest import NO_CALENDARS, POP, SYM
 
 pytestmark = pytest.mark.db
@@ -87,6 +91,29 @@ async def test_a_stored_row_keeps_its_hashes_and_only_the_proof_fields_move(anch
     await anchor_store.set_anchor_proof(forged.model_copy(update={"ots_proof": b"proof", "bitcoin_height": 1}))
     stored = (await anchor_store.fetch_anchors(POP, SYM))[-1]
     assert stored == today.model_copy(update={"ots_proof": b"proof", "bitcoin_height": 1})
+
+
+async def test_a_proof_with_a_bitcoin_attestation_confirms_its_row_once(anchor_store, stored_days):
+    """A real attestation exists only hours after stamping, so this proof is built by hand:
+    a well-formed .ots file for the row's root that carries a Bitcoin block-header attestation."""
+    genesis, today = await anchor_day(anchor_store, SYM, POP, stored_days[-1], NO_CALENDARS)
+    timestamp = Timestamp(bytes.fromhex(today.root))
+    timestamp.attestations.add(BitcoinBlockHeaderAttestation(871_234))
+    ctx = BytesSerializationContext()
+    DetachedTimestampFile(OpSHA256(), timestamp).serialize(ctx)
+    await anchor_store.set_anchor_proof(today.model_copy(update={"ots_proof": ctx.getbytes()}))
+
+    changed = await upgrade_pending(anchor_store, SYM, POP, NO_CALENDARS)
+    assert [a.day for a in changed] == [today.day]          # the genesis row still has no proof: no calendar
+    stored_genesis, stored = await anchor_store.fetch_anchors(POP, SYM)
+    assert stored_genesis == genesis
+    assert stored.ots_status == CONFIRMED and stored.bitcoin_height == 871_234 and stored.ots_upgraded_at
+    assert stored.ots_proof == ctx.getbytes()
+    assert stored.model_copy(update={"ots_proof": None, "ots_status": PENDING, "bitcoin_height": None,
+                                     "ots_upgraded_at": None}) == today
+
+    assert await upgrade_pending(anchor_store, SYM, POP, NO_CALENDARS) == []
+    assert (await anchor_store.fetch_anchors(POP, SYM))[-1] == stored
 
 
 # ── the verifier ─────────────────────────────────────────────────────────────
