@@ -19,8 +19,10 @@ def api(monkeypatch):
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://kirke-api")
 
 
-async def test_health_is_open_and_says_intake_is_closed(api):
+async def test_health_is_open_and_says_intake_is_closed(api, monkeypatch):
+    monkeypatch.setenv("GIT_SHA", "0123456789abcdef0123")
     answer = await api.get("/health")
+    assert answer.json()["version"] == "0123456789ab"
     assert answer.status_code == 200 and answer.json()["status"] == "ok" and answer.json()["intake_open"] is False
 
 

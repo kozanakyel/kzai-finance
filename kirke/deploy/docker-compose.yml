@@ -1,11 +1,11 @@
 # Kirke on the server, beside KZAI. Its own compose project, its own Postgres.
 #
-# Lives at /srv/kirke next to `.env` and `src/` (a copy of this repository). The image is
-# built on the server. Nothing here publishes a port: the shared caddy container reaches
+# Lives at /srv/kirke next to `.env`; the deploy workflow copies this file there, pulls the
+# image GitHub Actions built, runs the migrations and restarts. Nothing here publishes a port: the shared caddy container reaches
 # kirke-api over KZAI's edge network, and the worker reaches KZAI's read-only API over KZAI's
 # internal network as http://kzai-api:8000.
 #
-#   docker compose up -d --build                       # build and start
+#   docker compose pull && docker compose up -d        # what the workflow runs (after migrating)
 #   docker compose logs -f kirke-worker                # the queue
 #   docker compose exec kirke-pg psql -U kirke kirke   # a shell on Kirke's rows
 #
@@ -20,11 +20,9 @@ x-logging: &logging
 
 services:
   kirke-api:
-    build: ./src
-    image: kirke-desk:local
+    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
     container_name: kirke-api
     env_file: .env
-    command: ["sh", "-c", "python -m alembic upgrade head && uvicorn desk.api.main:app --host 0.0.0.0 --port 8100"]
     restart: unless-stopped
     expose:
       - "8100"
@@ -43,7 +41,7 @@ services:
 
   # The queue runner: every few minutes it writes the reports whose day has come, one at a time.
   kirke-worker:
-    image: kirke-desk:local
+    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
     container_name: kirke-worker
     env_file: .env
     environment:

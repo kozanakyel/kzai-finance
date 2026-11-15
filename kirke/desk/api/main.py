@@ -13,6 +13,7 @@ writes a report; the worker does that from the queue.
 """
 from __future__ import annotations
 
+import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -39,6 +40,7 @@ async def require_key(credentials: HTTPAuthorizationCredentials | None = Depends
 
 class Health(BaseModel):
     status: str
+    version: str | None = None      # the commit the running image was built from
     server_time: datetime
     intake_open: bool
 
@@ -69,7 +71,8 @@ app = FastAPI(title="Kirke desk API", version="0.1.0", lifespan=lifespan, docs_u
 
 @app.get("/health", response_model=Health)
 async def health() -> Health:
-    return Health(status="ok", server_time=utcnow(), intake_open=settings.intake_open)
+    return Health(status="ok", version=(os.getenv("GIT_SHA") or "")[:12] or None, server_time=utcnow(),
+                  intake_open=settings.intake_open)
 
 
 @app.get("/capacity", response_model=Capacity, dependencies=[Depends(require_key)])

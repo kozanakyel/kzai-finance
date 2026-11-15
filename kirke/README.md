@@ -92,6 +92,12 @@ docker compose up -d
 Files land in `storage/kirke-reports/u/{code}/{yymmdd}-{rid}/` (`index.html`, `report.pdf`,
 `c1..cN.png`, `meta.json`), the unsent mail summary in `storage/mail/`.
 
+## Deploy
+
+A push to `main` builds the image, pushes it to GHCR, runs the migrations on the server and restarts
+`kirke-api` and `kirke-worker` (`.github/workflows/deploy.yml`). The server keeps only `/srv/kirke/.env`
+and the compose file; report files live in R2, written through the site.
+
 ## Test
 
 ```bash

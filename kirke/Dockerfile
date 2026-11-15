@@ -1,6 +1,6 @@
 # Kirke desk: one image for the API and the queue worker.
 #
-#   docker build -t kirke-desk .
+#   docker build -t kirke-desk --build-arg GIT_SHA=$(git rev-parse HEAD) .
 #   docker run --env-file .env -p 8100:8100 kirke-desk                 # kirke-api
 #   docker run --env-file .env kirke-desk python main.py worker        # kirke-worker
 #
@@ -31,6 +31,10 @@ RUN pip install --upgrade pip \
 
 COPY . .
 RUN mkdir -p logs storage && chown -R kirke:kirke /srv/kirke /ms-playwright
+
+# The commit this image was built from; /health reports it, and the deploy checks it.
+ARG GIT_SHA=""
+ENV GIT_SHA=${GIT_SHA}
 
 USER kirke
 EXPOSE 8100
