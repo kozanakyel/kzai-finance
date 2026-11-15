@@ -73,8 +73,7 @@ services:
       kzai-pg:
         condition: service_healthy
     networks: [kzai]
-    # The 08:17 wake-up peaked at 387 MB on its first night here; the close does more.
-    mem_limit: 1g
+    # No memory limit on purpose: the jobs may use whatever the server has.
     healthcheck:
       disable: true
     logging: *logging
