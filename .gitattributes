@@ -1,0 +1,7 @@
+# Shell scripts and server config must keep Unix line endings, also on a Windows checkout:
+# bash and cron on the server (and Git Bash here) break on CRLF.
+*.sh text eol=lf
+deploy/crontab text eol=lf
+deploy/backup/crontab text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/docker-compose.yml text eol=lf
