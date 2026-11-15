@@ -1,0 +1,109 @@
+/* Base */
+:root {
+  --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
+  --sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #f2e9d8; }
+a { color: inherit; }
+a:hover { color: #a8441f; }
+
+.k-page {
+  background: #f2e9d8;
+  color: #17120e;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+/* Keyframes */
+/* The price line is revealed left to right. A dash offset would not do here: with
+   vector-effect: non-scaling-stroke Chrome measures dashes in screen pixels, so
+   the line broke into pieces on wide screens. */
+@keyframes k-draw {
+  from { clip-path: inset(-12px 100% -12px -12px); }
+  to { clip-path: inset(-12px -12px -12px -12px); }
+}
+@keyframes k-pop {
+  0%, 8% { opacity: 0; transform: scale(.2); }
+  16%, 88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes k-breathe {
+  0%, 100% { transform: translateY(0); opacity: .55; }
+  50% { transform: translateY(-7px); opacity: 1; }
+}
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@keyframes k-spin-back { to { transform: rotate(-360deg); } }
+@keyframes k-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 169, 59, .55); }
+  60% { box-shadow: 0 0 0 12px rgba(232, 169, 59, 0); }
+}
+@keyframes k-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes k-open { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* Motion */
+.k-line { animation: k-draw 9s cubic-bezier(.4, 0, .2, 1) infinite; }
+/* backwards: a marker stays hidden until its own delay has passed */
+.k-mark { transform-box: fill-box; transform-origin: center; animation: k-pop 9s linear infinite backwards; }
+.k-dot { animation: k-breathe 3.2s ease-in-out infinite; }
+.k-rise { animation: k-rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+.k-open { animation: k-open .35s ease-out both; }
+.k-orbit { animation: k-spin 36s linear infinite; }
+.k-ring { animation: k-spin-back 60s linear infinite; }
+.k-soon { animation: k-spin 48s linear infinite; }
+.k-live { animation: k-pulse 2.4s ease-out infinite; }
+
+/* Hover and focus */
+.k-sheet { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.k-fan:hover .k-s1 { transform: rotate(-2deg) translate(-26px, 0) !important; }
+.k-fan:hover .k-s2 { transform: rotate(0deg) translate(0, -18px) !important; }
+.k-fan:hover .k-s3 { transform: rotate(2deg) translate(26px, 0) !important; }
+.k-chip:hover { background: #17120e !important; color: #f2e9d8 !important; }
+.k-btn:not(:disabled):hover { background: #a8441f !important; }
+.k-btn:disabled { cursor: not-allowed; }
+.k-field:focus { outline: 2px solid #e8a93b; outline-offset: 2px; }
+
+/* Header: brand left, links and language toggle right */
+.k-head { max-width: 1200px; margin: 0 auto; padding: 18px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.k-brand { margin-right: auto; }
+.k-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 14.5px; }
+
+/* Under the price line: first day, legend, last day */
+.k-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0 14px; font-family: var(--mono); font-size: 12px; color: #fbe9dc; }
+.k-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+/* The crowd: 38 dots in one row, two rows of 19 on a phone */
+.k-crowd { display: flex; justify-content: space-between; gap: 4px; padding: 6px 0 26px; }
+.k-crowd > span { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+
+/* The four coming coins */
+.k-coin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 100%; }
+
+/* Responsive */
+@media (max-width: 680px) {
+  /* brand and toggle share the first row, the links take the second */
+  .k-nav { order: 1; width: 100%; }
+  /* the two dates share a row, the legend goes under them */
+  .k-legend { order: 1; width: 100%; }
+  /* the chart is a third of its desktop size here: a lighter line keeps the markers readable */
+  .k-line polyline { stroke-width: 2px; }
+  .k-crowd {
+    display: grid;
+    grid-template-columns: repeat(19, 12px);
+    row-gap: 12px;
+    column-gap: 0;
+    padding-top: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .k-coin-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-line, .k-mark, .k-dot, .k-orbit, .k-ring, .k-soon, .k-live, .k-rise, .k-open { animation: none; }
+  .k-sheet { transition: none; }
+}
