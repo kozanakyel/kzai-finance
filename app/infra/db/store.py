@@ -412,6 +412,13 @@ class DataStore(IDataStore, IAnchorStore):
 
     # ── anchors ───────────────────────────────────────────
 
+    async def fetch_day_columns(self) -> dict[str, list[str]]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchors is not None
+            columns = await uow.anchors.fetch_day_columns()
+        return columns
+
     async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
         await self._ensure_initialized()
         async with self.uow_factory() as uow:

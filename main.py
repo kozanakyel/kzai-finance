@@ -843,16 +843,18 @@ async def handle_anchor_command(args: argparse.Namespace, store: DataStore | Non
         _sep("-")
         for c in checks:
             print(f"  {c.day}  {'genesis' if c.is_genesis else 'day':9}chain {mark[c.chain_ok]:6}"
-                  f"public_hash {mark[c.public_ok]:6}full_hash {mark[c.full_ok]}")
+                  f"public_hash {mark[c.public_ok]:6}full_hash {mark[c.full_ok]}"
+                  + (f"   {c.unverifiable}" if c.unverifiable else ""))
         bad = [str(c.day) for c in checks if not c.ok]
-        recomputed = sum(1 for c in checks if c.public_ok is not None)
+        recomputed = sum(1 for c in checks if c.public_ok is not None or c.unverifiable)
         _sep("-")
         if not checks:
             print("  no anchors stored for this crowd")
         elif not recomputed:
             print(f"  no anchor covers {args.date}")
         elif bad:
-            print(f"  FAILED: {', '.join(bad)}")
+            changed = any(False in (c.chain_ok, c.public_ok, c.full_ok) for c in checks)
+            print(f"  {'FAILED' if changed else 'NOT VERIFIED'}: {', '.join(bad)}")
         else:
             print(f"  OK: {len(checks)} row(s) chained, {recomputed} recomputed from the database")
         _sep()

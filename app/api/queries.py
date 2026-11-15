@@ -186,8 +186,8 @@ def anchors_view(anchors: list[Anchor]) -> list[dict]:
     return [
         {
             "day": a.day, "public_hash": a.public_hash, "full_hash": a.full_hash, "prev_root": a.prev_root,
-            "root": a.root, "ots_status": a.ots_status, "bitcoin_height": a.bitcoin_height,
-            "created_at": a.created_at, "note": a.note,
+            "root": a.root, "manifest": a.manifest, "ots_status": a.ots_status,
+            "bitcoin_height": a.bitcoin_height, "created_at": a.created_at, "note": a.note,
         }
         for a in anchors
     ]

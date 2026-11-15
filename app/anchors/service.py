@@ -8,14 +8,26 @@ later. ``verify_chain`` recomputes the fingerprints from the database and walks 
 The chain of a crowd is ordered by day and only ever grows at its end. The first time
 the step runs for a crowd, the days stored before it cannot be proven one by one any
 more: one genesis row covers them all, and the daily rows start after it.
+
+Every row records its manifest (which tables, columns and run fields were hashed) and is
+verified with it, so the schema may grow without breaking the days already anchored.
 """
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
-from app.anchors.hashing import chain_root, full_hash, genesis_hashes, public_hash
+from app.anchors.hashing import (
+    ManifestError,
+    build_manifest,
+    chain_root,
+    full_hash,
+    genesis_hashes,
+    public_hash,
+    run_object,
+)
 from app.anchors.models import (
     CONFIRMED,
     GENESIS_NOTE,
@@ -36,30 +48,24 @@ DayHashes = tuple[date, str, str]            # day, public_hash, full_hash
 
 async def _newest_runs(
     store: IAnchorStore, population_id: str, symbol: str, start: date, end: date
-) -> dict[date, CrowdRunRecord]:
-    """The run the API shows for each stored day in the range: the newest one."""
+) -> list[CrowdRunRecord]:
+    """The run the API shows for each stored day in the range (the newest one), oldest day first."""
     runs = await store.fetch_crowd_runs(population_id, symbol, start, end)
-    return {r.simulation_date: r for r in sorted(runs, key=lambda r: r.generated_at)}
+    newest = {r.simulation_date: r for r in sorted(runs, key=lambda r: r.generated_at)}
+    return [newest[day] for day in sorted(newest)]
 
 
-async def _day_hashes(store: IAnchorStore, run: CrowdRunRecord) -> DayHashes:
+async def _day_hashes(store: IAnchorStore, run: CrowdRunRecord, manifest: Mapping[str, Any]) -> DayHashes:
     rows = await store.fetch_day_rows(run.population_id, run.symbol, run.simulation_date)
-    return run.simulation_date, public_hash(run), full_hash(rows)
-
-
-async def _range_hashes(
-    store: IAnchorStore, population_id: str, symbol: str, start: date, end: date
-) -> list[DayHashes]:
-    """Both fingerprints of every stored day in the range, oldest first."""
-    runs = await _newest_runs(store, population_id, symbol, start, end)
-    return sorted(await asyncio.gather(*(_day_hashes(store, run) for run in runs.values())))
+    return run.simulation_date, public_hash(run_object(run), manifest), full_hash(rows, manifest)
 
 
 def _genesis_note(covered: list[DayHashes]) -> str:
     return (
         f"{GENESIS_NOTE}: covers the {len(covered)} day(s) stored before anchoring began, "
         f"{covered[0][0]} to {covered[-1][0]}; they cannot be proven day by day. full_hash is the hash of "
-        "the ordered list of each covered day's [day, public_hash, full_hash], public_hash of [day, public_hash]."
+        "the ordered list of each covered day's [day, public_hash, full_hash], public_hash of [day, public_hash], "
+        "every day hashed with this row's manifest."
     )
 
 
@@ -70,19 +76,22 @@ async def anchor_day(
 
     Idempotent: a day that has its row (or lies before the end of the chain) writes
     nothing. On an empty chain the days before the newest one go into the genesis row.
-    A row is written even when no calendar answered; ``upgrade_pending``, which runs
-    first here, stamps it on a later night.
+    The rows written now share one manifest, taken from the schema and the run object as
+    they are now. A row is written even when no calendar answered; ``upgrade_pending``,
+    which runs first here, stamps it on a later night.
     """
     await upgrade_pending(store, symbol, population_id, calendars)
     chain = await store.fetch_anchors(population_id, symbol)
     head = chain[-1] if chain else None
     start = head.day + timedelta(days=1) if head else date.min
-    days = await _range_hashes(store, population_id, symbol, start, day) if start <= day else []
-    if not days:
+    runs = await _newest_runs(store, population_id, symbol, start, day) if start <= day else []
+    if not runs:
         logger.info("anchor_nothing_new symbol=%s population=%s day=%s chain_end=%s",
                     symbol, population_id, day, head.day if head else None)
         return []
 
+    manifest = build_manifest(await store.fetch_day_columns(), run_object(runs[-1]))
+    days = list(await asyncio.gather(*(_day_hashes(store, run, manifest) for run in runs)))
     entries: list[tuple[date, str, str, str | None]] = [(*hashes, None) for hashes in days]
     if head is None and len(days) > 1:
         covered = days[:-1]
@@ -91,9 +100,9 @@ async def anchor_day(
     anchors: list[Anchor] = []
     prev_root = head.root if head else ZERO_ROOT
     for row_day, public, full, note in entries:
-        root = chain_root(prev_root, public, full)
+        root = chain_root(prev_root, public, full, manifest)
         anchors.append(Anchor(symbol=symbol, population_id=population_id, day=row_day, public_hash=public,
-                              full_hash=full, prev_root=prev_root, root=root, note=note))
+                              full_hash=full, prev_root=prev_root, root=root, manifest=manifest, note=note))
         prev_root = root
 
     proofs = await asyncio.gather(*(stamp(a.root, calendars) for a in anchors))
@@ -143,14 +152,19 @@ async def upgrade_pending(
     return changed
 
 
-async def _stored_hashes(store: IAnchorStore, anchor: Anchor) -> tuple[str | None, str | None]:
-    """The two hashes of a row, recomputed from what the database holds now.
-    (None, None) when the day has no stored run any more."""
+async def _recheck(store: IAnchorStore, anchor: Anchor) -> tuple[bool | None, bool | None, str | None]:
+    """Hash what the database holds now with the row's own manifest and compare:
+    (public_ok, full_ok, why it cannot be verified). A day whose run is gone matches nothing."""
     start = date.min if anchor.is_genesis else anchor.day
-    days = await _range_hashes(store, anchor.population_id, anchor.symbol, start, anchor.day)
+    runs = await _newest_runs(store, anchor.population_id, anchor.symbol, start, anchor.day)
+    try:
+        days = list(await asyncio.gather(*(_day_hashes(store, run, anchor.manifest) for run in runs)))
+    except ManifestError as exc:
+        return None, None, f"cannot verify: {exc}"
     if not days:
-        return None, None
-    return genesis_hashes(days) if anchor.is_genesis else days[0][1:]
+        return False, False, None
+    public, full = genesis_hashes(days) if anchor.is_genesis else days[0][1:]
+    return public == anchor.public_hash, full == anchor.full_hash, None
 
 
 async def verify_chain(
@@ -168,19 +182,19 @@ async def verify_chain(
         recompute = [a for a in chain if a.day == day] or [
             a for a in chain[:1] if a.is_genesis and day <= a.day
         ]
-    stored = dict(zip(
-        (a.day for a in recompute), await asyncio.gather(*(_stored_hashes(store, a) for a in recompute))
+    rechecked = dict(zip(
+        (a.day for a in recompute), await asyncio.gather(*(_recheck(store, a) for a in recompute))
     ))
 
     checks: list[AnchorCheck] = []
     prev_root = ZERO_ROOT
     for a in chain:
-        hashes = stored.get(a.day)
+        public_ok, full_ok, unverifiable = rechecked.get(a.day, (None, None, None))
         checks.append(AnchorCheck(
             day=a.day, is_genesis=a.is_genesis,
-            chain_ok=a.prev_root == prev_root and a.root == chain_root(a.prev_root, a.public_hash, a.full_hash),
-            public_ok=None if hashes is None else hashes[0] == a.public_hash,
-            full_ok=None if hashes is None else hashes[1] == a.full_hash,
+            chain_ok=(a.prev_root == prev_root
+                      and a.root == chain_root(a.prev_root, a.public_hash, a.full_hash, a.manifest)),
+            public_ok=public_ok, full_ok=full_ok, unverifiable=unverifiable,
         ))
         prev_root = a.root
     return checks

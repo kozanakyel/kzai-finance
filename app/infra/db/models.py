@@ -530,6 +530,8 @@ class AnchorORM(Base):
     full_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     prev_root: Mapped[str] = mapped_column(String(64), nullable=False)
     root: Mapped[str] = mapped_column(String(64), nullable=False)
+    # What was hashed (tables, columns, run keys), so an old day is verified with its own recipe.
+    manifest = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     # The serialized .ots file for ``root``. NULL while no calendar could be reached.
     ots_proof: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)

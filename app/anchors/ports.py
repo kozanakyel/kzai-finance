@@ -18,6 +18,11 @@ class IAnchorStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def fetch_day_columns(self) -> dict[str, list[str]]:
+        """The columns that the tables of a crowd day have in the database now."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
         """Every row stored for one crowd day, per table, as the tables hold them."""
         raise NotImplementedError

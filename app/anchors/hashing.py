@@ -4,64 +4,59 @@ Every hash is sha256, written as 64 lowercase hex characters, over **canonical J
 
 * object keys sorted by code point, no whitespace (separators ``,`` and ``:``);
 * UTF-8, with non-ASCII characters written as themselves, not as ``\\uXXXX``;
-* integers as integers; floats as the shortest decimal text that reads back to the same
-  double, always with a ``.`` or an exponent (``10.0``, ``0.1``, ``1e-07``): Python's
-  ``repr``, which is what ``json.dumps`` writes. NaN and the infinities are the strings
-  ``"NaN"``, ``"Infinity"``, ``"-Infinity"``;
-* dates ``YYYY-MM-DD``; timestamps ``YYYY-MM-DDTHH:MM:SS.ffffff`` (always six digits, as
-  stored: naive UTC); UUIDs lowercase with hyphens; decimals in plain notation as a string;
-  bytes as lowercase hex.
+* numbers as Python's ``json`` module reads and writes them: one written without a
+  fraction or exponent is an integer, any other a double, written back as the shortest
+  text that reads to the same double (``0.1``, ``1e-07``);
+* a date is ``"YYYY-MM-DD"``.
 
 In Python: ``json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)``
-encoded as UTF-8, after the conversions above.
+encoded as UTF-8.
 
-``public_hash`` is over the ``run`` object that ``GET /crowd/days/{symbol}/{day}`` (and
-``/crowd/latest/{symbol}``) returns, parsed and written again as canonical JSON, so anyone
-holding the API response can recompute it. ``full_hash`` is over the rows of the day as
-the tables hold them.
+Every anchor row carries its **manifest**, the recipe it was hashed with::
+
+    {"spec": 1, "tables": {"<table>": ["<column>", ...]}, "run_keys": ["<key>", ...]}
+
+``public_hash``  the ``run`` object that ``GET /crowd/days/{symbol}/{day}`` (and
+                 ``/crowd/latest/{symbol}``) returns, parsed, keeping only the top-level
+                 keys in ``run_keys``. Anyone holding the API response can recompute it.
+``full_hash``    ``{table: [row, ...]}`` for the tables in ``tables``: each row as
+                 Postgres writes it with ``to_jsonb(row)`` (at its default
+                 ``extra_float_digits``), keeping only the listed columns; the rows of a
+                 table ordered by their own canonical JSON bytes.
+``root``         sha256 of ``prev_root|public_hash|full_hash|manifest_hash``, where
+                 ``manifest_hash`` is the hash of the manifest itself and the first
+                 ``prev_root`` is 64 zeros.
+
+A row is verified with its own manifest, never with today's schema: a table, a column or
+a run field added later is not part of an older day. One that no longer exists cannot be
+recomputed at all, which is a ``ManifestError``, not a changed day.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import date
 from typing import Any
-from uuid import UUID
 
 from app.crowd.models import CrowdRunRecord
 
+MANIFEST_SPEC = 1
 
-def _plain(value: Any) -> Any:
-    """A stored value as the JSON value it is hashed as."""
-    if value is None or isinstance(value, (bool, int, str)):
-        return value
-    if isinstance(value, float):
-        if math.isfinite(value):
-            return value
-        return "NaN" if math.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
-    if isinstance(value, datetime):          # before ``date``: a datetime is a date too
-        return value.isoformat(timespec="microseconds")
+
+class ManifestError(ValueError):
+    """Something a manifest names is gone, so the day cannot be hashed the way it was."""
+
+
+def _default(value: Any) -> str:
     if isinstance(value, date):
         return value.isoformat()
-    if isinstance(value, UUID):
-        return str(value)
-    if isinstance(value, Decimal):
-        return format(value, "f")
-    if isinstance(value, (bytes, bytearray, memoryview)):
-        return bytes(value).hex()
-    if isinstance(value, Mapping):
-        return {str(k): _plain(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(v) for v in value]
     raise TypeError(f"no canonical JSON form for {type(value).__name__}")
 
 
 def canonical_json(value: Any) -> bytes:
     return json.dumps(
-        _plain(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False, default=_default
     ).encode("utf-8")
 
 
@@ -69,29 +64,56 @@ def sha256_hex(value: Any) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
-def public_hash(run: CrowdRunRecord) -> str:
-    """The day's public row: the newest run stored for the day, as the API's ``run`` object.
-    Taken from the JSON the API itself writes, so a value it prints as ``null`` is hashed as null."""
-    return sha256_hex(json.loads(run.model_dump_json()))
+def run_object(run: CrowdRunRecord) -> dict[str, Any]:
+    """A run as the API's ``run`` object: parsed from the JSON the API itself writes."""
+    return json.loads(run.model_dump_json())
 
 
-def full_hash(rows: Mapping[str, Iterable[Mapping[str, Any]]]) -> str:
-    """Everything stored for the day: ``{table name: [row, ...]}``, each row
-    ``{column name: value}`` as the table holds it, the rows of a table ordered by their
-    own canonical JSON bytes. Which tables and which rows: ``AnchorRepository.fetch_day_rows``."""
-    return sha256_hex({table: sorted((_plain(r) for r in table_rows), key=canonical_json)
-                       for table, table_rows in rows.items()})
+def build_manifest(columns: Mapping[str, Iterable[str]], run_keys: Iterable[str]) -> dict[str, Any]:
+    """The recipe for the days hashed now: every column the tables have, every key the run object has."""
+    return {
+        "spec": MANIFEST_SPEC,
+        "tables": {table: sorted(names) for table, names in sorted(columns.items())},
+        "run_keys": sorted(run_keys),
+    }
+
+
+def _keep(source: Mapping[str, Any], keys: Iterable[str], what: str) -> dict[str, Any]:
+    kept = {}
+    for key in keys:
+        if key not in source:
+            raise ManifestError(f"{what}{key} no longer exists")
+        kept[key] = source[key]
+    return kept
+
+
+def public_hash(run: Mapping[str, Any], manifest: Mapping[str, Any]) -> str:
+    """The day's public row: the API's ``run`` object of the newest run stored for the day."""
+    return sha256_hex(_keep(run, manifest["run_keys"], "run field "))
+
+
+def full_hash(rows: Mapping[str, Iterable[Mapping[str, Any]]], manifest: Mapping[str, Any]) -> str:
+    """Everything stored for the day: ``rows`` is ``{table: [to_jsonb(row), ...]}``.
+    Which rows belong to a day: ``AnchorRepository.fetch_day_rows``."""
+    hashed = {}
+    for table, columns in manifest["tables"].items():
+        if table not in rows:
+            raise ManifestError(f"table {table} no longer exists")
+        hashed[table] = sorted((_keep(row, columns, f"column {table}.") for row in rows[table]), key=canonical_json)
+    return sha256_hex(hashed)
 
 
 def genesis_hashes(days: Iterable[tuple[date, str, str]]) -> tuple[str, str]:
     """The two hashes of a genesis row from ``(day, public_hash, full_hash)`` of every day it
-    covers, oldest first: ``public_hash`` over the list of ``[day, public_hash]`` (recomputable
-    from the API alone), ``full_hash`` over the list of ``[day, public_hash, full_hash]``."""
+    covers, all hashed with the genesis row's manifest, oldest first: ``public_hash`` over
+    the list of ``[day, public_hash]`` (recomputable from the API alone), ``full_hash`` over
+    the list of ``[day, public_hash, full_hash]``."""
     ordered = sorted(days)
     return (sha256_hex([[d, public] for d, public, _ in ordered]),
             sha256_hex([[d, public, full] for d, public, full in ordered]))
 
 
-def chain_root(prev_root: str, public: str, full: str) -> str:
-    """sha256 of the three hex strings joined with ``|``; the first row's ``prev_root`` is 64 zeros."""
-    return hashlib.sha256(f"{prev_root}|{public}|{full}".encode("ascii")).hexdigest()
+def chain_root(prev_root: str, public: str, full: str, manifest: Mapping[str, Any]) -> str:
+    """sha256 of ``prev_root|public_hash|full_hash|manifest_hash``, so the recipe a row was
+    hashed with is as fixed as its hashes. The first row's ``prev_root`` is 64 zeros."""
+    return hashlib.sha256(f"{prev_root}|{public}|{full}|{sha256_hex(manifest)}".encode("ascii")).hexdigest()

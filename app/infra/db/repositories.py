@@ -5,8 +5,8 @@ from datetime import date, datetime
 from typing import Any, Iterable
 from uuid import UUID
 
-from sqlalchemy import and_, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import and_, bindparam, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.anchors.models import Anchor
@@ -925,20 +925,33 @@ class AnchorRepository:
         )
         await self._session.execute(stmt)
 
+    async def fetch_day_columns(self) -> dict[str, list[str]]:
+        """``{table name: [column name]}`` as the database has them now, which is what an
+        anchor written now covers. Asked of the catalog, not of the ORM, so a column the
+        code does not map is still fingerprinted."""
+        stmt = text(
+            "select table_name, column_name from information_schema.columns "
+            "where table_schema = current_schema() and table_name in :tables"
+        ).bindparams(bindparam("tables", expanding=True))
+        tables = [m.__tablename__ for m in (*self.DAY_TABLES, *self.RUN_TABLES)]
+        columns: dict[str, list[str]] = {}
+        for table, column in (await self._session.execute(stmt, {"tables": tables})).all():
+            columns.setdefault(table, []).append(column)
+        return columns
+
     async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
-        """``{table name: [{column name: stored value}]}`` for one crowd day: every run of the
-        day, its audits, the people's rows, messages, wake-ups, tool calls, beliefs and follow
-        changes dated that day, and the memories the day's runs wrote. Unordered; the hash orders them."""
+        """``{table name: [row]}`` for one crowd day: every run of the day, its audits, the
+        people's rows, messages, wake-ups, tool calls, beliefs and follow changes dated that
+        day, and the memories the day's runs wrote. Each row is Postgres' own ``to_jsonb(row)``:
+        every column the table has, in one rendering that does not depend on this code.
+        Unordered; the hash orders them and keeps the columns its manifest names."""
+        same_day = "population_id = :population_id and symbol = :symbol and simulation_date = :day"
+        of_the_days_runs = f"run_id in (select run_id from {CrowdRunORM.__tablename__} where {same_day})"
+        params = {"population_id": population_id, "symbol": symbol, "day": day}
         rows: dict[str, list[dict[str, Any]]] = {}
-        for model in self.DAY_TABLES:
-            table = model.__table__
-            stmt = select(table).where(and_(
-                table.c.population_id == population_id, table.c.symbol == symbol, table.c.simulation_date == day,
-            ))
-            rows[table.name] = [dict(r) for r in (await self._session.execute(stmt)).mappings().all()]
-        run_ids = [r["run_id"] for r in rows[CrowdRunORM.__tablename__]]
-        for model in self.RUN_TABLES:
-            table = model.__table__
-            stmt = select(table).where(table.c.run_id.in_(run_ids))
-            rows[table.name] = [dict(r) for r in (await self._session.execute(stmt)).mappings().all()]
+        for models, where in ((self.DAY_TABLES, same_day), (self.RUN_TABLES, of_the_days_runs)):
+            for model in models:
+                table = model.__tablename__                    # one of the constants above, never input
+                stmt = text(f"select to_jsonb(t) as row from {table} t where {where}").columns(row=JSONB)
+                rows[table] = list((await self._session.execute(stmt, params)).scalars().all())
         return rows

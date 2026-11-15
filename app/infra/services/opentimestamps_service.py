@@ -37,11 +37,10 @@ from opentimestamps.core.timestamp import DetachedTimestampFile, Timestamp
 
 from app.shared.logger import get_logger
 
-# Three independent operators; one of them being down still leaves a merged proof.
+# Two operators (Peter Todd, Bull Bitcoin); one calendar being down still leaves a merged proof.
 CALENDARS: tuple[str, ...] = (
     "https://alice.btc.calendar.opentimestamps.org",
     "https://bob.btc.calendar.opentimestamps.org",
-    "https://finney.calendar.eternitywall.com",
     "https://btc.calendar.catallaxy.com",
 )
 TIMEOUT_S = 15          # per request; a calendar that stalls is given up on, never waited out

@@ -16,7 +16,7 @@ from opentimestamps.core.serialize import BytesSerializationContext
 from opentimestamps.core.timestamp import DetachedTimestampFile, Timestamp
 from sqlalchemy import text
 
-from app.anchors.hashing import chain_root, public_hash
+from app.anchors.hashing import chain_root, public_hash, run_object
 from app.anchors.models import CONFIRMED, PENDING, ZERO_ROOT
 from app.anchors.service import anchor_day, upgrade_pending, verify_chain
 from tests.unit_tests.anchors.conftest import NO_CALENDARS, POP, SYM
@@ -54,9 +54,16 @@ async def test_the_first_run_writes_a_genesis_row_then_the_day(anchor_store, sto
     assert not today.is_genesis and today.day == last and today.note is None
     assert today.prev_root == genesis.root
     newest = max(await anchor_store.fetch_crowd_runs(POP, SYM, last, last), key=lambda r: r.generated_at)
-    assert today.public_hash == public_hash(newest)
+    assert today.public_hash == public_hash(run_object(newest), today.manifest)
+    assert genesis.manifest == today.manifest and today.manifest["spec"] == 1
+    assert today.manifest["run_keys"] == sorted(run_object(newest))
+    assert set(today.manifest["tables"]) == {
+        "crowd_runs", "crowd_run_audits", "persona_days", "persona_messages", "persona_wakes", "persona_tool_calls",
+        "persona_beliefs", "persona_relations", "person_memories", "society_memories",
+    }
+    assert "cash_after" in today.manifest["tables"]["persona_days"]
     for a in written:
-        assert a.root == chain_root(a.prev_root, a.public_hash, a.full_hash)
+        assert a.root == chain_root(a.prev_root, a.public_hash, a.full_hash, a.manifest)
         assert a.ots_proof is None and a.ots_status == PENDING and a.bitcoin_height is None
 
 
@@ -168,13 +175,51 @@ async def test_a_removed_day_fails_its_row(anchor_store, stored_days):
 
 async def test_a_row_rewritten_to_match_changed_data_breaks_the_next_link(anchor_store, stored_days):
     genesis, today = await anchor_day(anchor_store, SYM, POP, stored_days[-1], NO_CALENDARS)
-    forged_root = chain_root(genesis.prev_root, genesis.public_hash, "f" * 64)
+    forged_root = chain_root(genesis.prev_root, genesis.public_hash, "f" * 64, genesis.manifest)
     await anchor_store.connection.execute(text(
         "update anchors set full_hash = :f, root = :r where population_id = :p and symbol = :s and day = :d"),
         {**CROWD, "d": genesis.day, "f": "f" * 64, "r": forged_root})
     first, second = await verify_chain(anchor_store, SYM, POP, today.day)
     assert first.chain_ok            # consistent with itself
     assert second.chain_ok is False and not second.ok
+
+
+# ── the manifest: an old day survives a schema change ────────────────────────
+
+async def test_a_column_added_later_leaves_an_anchored_day_verifiable(anchor_store, stored_days):
+    last = stored_days[-1]
+    _, today = await anchor_day(anchor_store, SYM, POP, last, NO_CALENDARS)
+    await anchor_store.connection.execute(text("alter table persona_days add column zz_test int"))
+    await anchor_store.connection.execute(text(
+        "update persona_days set zz_test = 7 where population_id = :p and symbol = :s"), CROWD)
+
+    rows = await anchor_store.fetch_day_rows(POP, SYM, last)
+    assert {r["zz_test"] for r in rows["persona_days"]} == {7}          # the new column is read...
+    assert "zz_test" not in today.manifest["tables"]["persona_days"]    # ...and is not part of the old day
+    checks = await verify_chain(anchor_store, SYM, POP)
+    assert len(checks) == 2 and all(c.ok and c.public_ok and c.full_ok for c in checks)
+
+    # The old columns are still watched, and a chain started after the change covers the new one.
+    await _set_cash(anchor_store, last)
+    assert (await verify_chain(anchor_store, SYM, POP, last))[-1].full_ok is False
+    assert "zz_test" in (await anchor_store.fetch_day_columns())["persona_days"]
+
+
+async def test_a_dropped_column_is_reported_as_unverifiable_not_as_a_changed_day(anchor_store, stored_days):
+    await anchor_day(anchor_store, SYM, POP, stored_days[-1], NO_CALENDARS)
+    await anchor_store.connection.execute(text("alter table persona_days drop column latency_s"))
+    for check in await verify_chain(anchor_store, SYM, POP):
+        assert check.unverifiable == "cannot verify: column persona_days.latency_s no longer exists"
+        assert check.chain_ok and check.public_ok is None and check.full_ok is None and not check.ok
+
+
+async def test_a_rewritten_manifest_breaks_the_root(anchor_store, stored_days):
+    _, today = await anchor_day(anchor_store, SYM, POP, stored_days[-1], NO_CALENDARS)
+    await anchor_store.connection.execute(text(
+        "update anchors set manifest = manifest #- '{tables,persona_days}' "
+        "where population_id = :p and symbol = :s and day = :d"), {**CROWD, "d": today.day})
+    check = (await verify_chain(anchor_store, SYM, POP, today.day))[-1]
+    assert check.chain_ok is False and not check.ok
 
 
 # ── the API ──────────────────────────────────────────────────────────────────
@@ -195,12 +240,15 @@ async def test_the_api_lists_the_chain_and_needs_the_key(anchor_store, stored_da
     body = response.json()
     assert body["population"] == POP and body["symbol"] == SYM
     assert [set(row) for row in body["anchors"]] == [{
-        "day", "public_hash", "full_hash", "prev_root", "root", "ots_status", "bitcoin_height", "created_at", "note",
+        "day", "public_hash", "full_hash", "prev_root", "root", "manifest", "ots_status", "bitcoin_height",
+        "created_at", "note",
     }] * 2
     for row, anchor in zip(body["anchors"], written):
         assert row["day"] == str(anchor.day) and row["root"] == anchor.root and row["ots_status"] == PENDING
         assert row["root"] == hashlib.sha256(
-            f"{row['prev_root']}|{row['public_hash']}|{row['full_hash']}".encode()).hexdigest()
+            f"{row['prev_root']}|{row['public_hash']}|{row['full_hash']}|{_third_party_hash(row['manifest'])}".encode()
+        ).hexdigest()
+        assert row["manifest"] == anchor.manifest
     assert body["anchors"][0]["note"].startswith("genesis") and body["anchors"][1]["note"] is None
 
 
@@ -208,14 +256,19 @@ async def test_public_hashes_are_recomputable_from_the_api_alone(anchor_store, s
     await anchor_day(anchor_store, SYM, POP, stored_days[-1], NO_CALENDARS)
     genesis, today = (await api.get(f"/anchors/{SYM}", params={"population": POP})).json()["anchors"]
 
+    def public_hash_of(run: dict, row: dict) -> str:
+        """Keep the run keys the row's manifest names; a key the API grew since is not part of the day."""
+        run = {**run, "zz_added_later": 1}
+        return _third_party_hash({key: run[key] for key in row["manifest"]["run_keys"]})
+
     public = {}
     for day in stored_days:
         run = (await api.get(f"/crowd/days/{SYM}/{day}", params={"population": POP})).json()["run"]
-        public[day] = _third_party_hash(run)
+        public[day] = public_hash_of(run, today if day == stored_days[-1] else genesis)
     assert today["public_hash"] == public[stored_days[-1]]
     assert genesis["public_hash"] == _third_party_hash([[str(d), public[d]] for d in stored_days[:-1]])
     latest = (await api.get(f"/crowd/latest/{SYM}", params={"population": POP})).json()["run"]
-    assert _third_party_hash(latest) == today["public_hash"]
+    assert public_hash_of(latest, today) == today["public_hash"]
 
 
 async def test_a_day_without_a_proof_is_a_404(anchor_store, stored_days, api):
