@@ -1,4 +1,4 @@
-"""Integration tests for SimulationRepository against real Supabase.
+"""Integration tests for SimulationRepository against the real database.
 
 No mocks (project rule). Each test uses a throwaway `T…USDT` symbol and cleans up in
 `finally`, so nothing accumulates in the shared database.

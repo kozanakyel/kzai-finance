@@ -1,4 +1,4 @@
-"""Integration tests for NewspaperRepository against real Supabase.
+"""Integration tests for NewspaperRepository against the real database.
 
 No mocks (project rule). Each test uses a throwaway `T…USDT` symbol and cleans up
 in `finally`. The behavior that distinguishes this table from the run logs is

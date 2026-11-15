@@ -80,6 +80,7 @@ jobs:
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
             docker logout ghcr.io >/dev/null
             docker image prune -f >/dev/null"
 

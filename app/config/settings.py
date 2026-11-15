@@ -66,17 +66,18 @@ class Settings(BaseSettings):
     # them with one warning and Yahoo runs alone.
     price_provider_order: list[str] = ["yfinance", "treg_tiingo", "treg_twelvedata"]
 
-    # Database
-    supabase_connection_string: str = Field(
+    # Database. On the server this is kzai-pg on the internal network; on a laptop it is the
+    # local copy (scripts/refresh_local_db.sh). The old name is still read, DATABASE_URL wins.
+    database_connection_string: str = Field(
         default="postgresql://postgres:postgres@localhost:5432/postgres",
-        validation_alias=AliasChoices("SUPABASE_CONNECTION_STRING", "DATABASE_URL"),
+        validation_alias=AliasChoices("DATABASE_URL", "SUPABASE_CONNECTION_STRING"),
     )
 
     @property
     def database_url(self) -> str:
-        if self.supabase_connection_string.startswith("postgresql+asyncpg://"):
-            return self.supabase_connection_string
-        return self.supabase_connection_string.replace(
+        if self.database_connection_string.startswith("postgresql+asyncpg://"):
+            return self.database_connection_string
+        return self.database_connection_string.replace(
             "postgresql://",
             "postgresql+asyncpg://",
             1,
