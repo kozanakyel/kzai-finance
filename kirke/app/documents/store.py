@@ -133,7 +133,11 @@ async def publish_issue(store: FileStore, draft_prefix: str, number: int, entry:
     await store.put(f"{target}/index.html", page.replace(draft_prefix, target).encode("utf-8"), HTML)
     has_pdf = await store.exists(f"{draft_prefix}/report.pdf")
     if has_pdf:
-        await store.put(f"{target}/report.pdf", await store.get(f"{draft_prefix}/report.pdf"), PDF)
+        pdf = await store.get(f"{draft_prefix}/report.pdf")
+        await store.put(f"{target}/report.pdf", pdf, PDF)
+        from app.documents.pages import store_page_images
+
+        await store_page_images(store, target, pdf)       # the home page's three-page fan
     url = public_link(target, base)
     item = {"number": number, **{name: str(entry[name]) for name in ENTRY_FIELDS},
             "published_at": str(entry.get("published_at") or utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")),
