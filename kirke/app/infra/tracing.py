@@ -1,23 +1,24 @@
 """Langfuse tracing: span shaping, usage reporting and the test guard.
 
 Copied from KZAI (app/infra/services/tracing.py) so both projects trace the same way.
-One trace per report, every step a branch under it:
+One trace per run, the run id as its session, every step a branch under it:
 
-    report 0001                                app/pipeline/run.py
-    |-- classify                               the classifier agent
-    |-- prepare                                KZAI day cache and calendar
-    |-- write -> kirke                         the main agent run
-    |   |-- collect                            the plan's sources, gathered in parallel
-    |   |-- ask_crowd_analyst, ask_researcher  sub-agent runs
-    |   `-- treg_call, tool calls
-    `-- render                                 HTML, PDF, mail summary
+    weekly run 12                              app/runs/common.py
+    |-- lead                                   the main agent (Sonnet) and its model calls
+    |   |-- assess, ask_desks, write_sections, edit ...   its tool calls
+    |   |   |-- desk:flows                     a desk run (Haiku) with its tool calls
+    |   |   |   `-- source:flows.etf_flows     fetched, or read from the cache
+    |   |   |-- writer:s3, chart:<kind>        a writer run and the charts it draws
+    |   |   `-- editor
+    |-- render                                 the page and the PDF
+    `-- store                                  R2: the draft and the run's record
 
-``@traceable`` opens an observation as a child of whatever is current, across
-``asyncio.gather`` too (OpenTelemetry context is a contextvar). An agent run is an ``agent``
-observation; under it sit the model requests (Langfuse records each Anthropic call as a
-generation with its tokens and cost, so they are counted once, there), every tool call and
-every source the shell collects. The agent observation carries the run's totals and our own
-cost estimate as metadata only. Tests that need no trace run inside :func:`tracing_disabled`.
+``trace`` and ``@traceable`` open an observation as a child of whatever is current, across
+``asyncio.gather`` too (OpenTelemetry context is a contextvar). PydanticAI's own spans (agent
+runs, every model request as a generation with its tokens and cost, every tool call) join the
+same trace through :func:`instrument_agents`. An agent observation of ours carries the run's
+totals and our own cost estimate as metadata only. Tests that need no trace run inside
+:func:`tracing_disabled`.
 """
 from __future__ import annotations
 
@@ -331,6 +332,39 @@ def trace_attributes(session_id: str | None = None, tags: list[str] | None = Non
         ctx = nullcontext()
     with ctx:
         yield
+
+
+async def trace_summary(trace_id: str) -> dict[str, Any]:
+    """What Langfuse holds for one trace: its link, and its observations counted by type and name,
+    with the model calls' tokens and cost. Read through Langfuse's public API."""
+    import httpx
+
+    from app.config.settings import settings
+
+    if not (settings.langfuse_public_key and settings.langfuse_secret_key):
+        return {"ok": False, "error": "Langfuse keys are not set"}
+    base = settings.langfuse_base_url.rstrip("/")
+    async with httpx.AsyncClient(timeout=30.0, auth=(settings.langfuse_public_key, settings.langfuse_secret_key)) as client:
+        answer = await client.get(f"{base}/api/public/traces/{trace_id}")
+    if answer.status_code != 200:
+        return {"ok": False, "error": f"Langfuse answered HTTP {answer.status_code}"}
+    data = answer.json()
+    observations = data.get("observations") or []
+    by_type: dict[str, int] = {}
+    by_name: dict[str, int] = {}
+    tokens_in = tokens_out = 0
+    cost = 0.0
+    for obs in observations:
+        by_type[obs.get("type") or "?"] = by_type.get(obs.get("type") or "?", 0) + 1
+        name = (obs.get("name") or "?").split(":")[0]
+        by_name[name] = by_name.get(name, 0) + 1
+        usage = obs.get("usageDetails") or obs.get("usage") or {}
+        tokens_in += int(usage.get("input") or 0)
+        tokens_out += int(usage.get("output") or 0)
+        cost += float(obs.get("calculatedTotalCost") or obs.get("totalCost") or 0)
+    return {"ok": True, "url": f"{base}/project/{data.get('projectId')}/traces/{trace_id}", "name": data.get("name"),
+            "observations": len(observations), "by_type": by_type, "by_name": dict(sorted(by_name.items(), key=lambda kv: -kv[1])),
+            "input_tokens": tokens_in, "output_tokens": tokens_out, "langfuse_cost_usd": round(cost, 4)}
 
 
 def current_trace_id() -> str | None:

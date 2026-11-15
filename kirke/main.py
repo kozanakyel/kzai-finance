@@ -10,6 +10,7 @@
     python main.py publish 12           the weekly draft of run 12 becomes the next issue on kirkeai.org/weekly
     python main.py send 15              mail the answer of run 15 to the person who asked
     python main.py discard 15           drop a draft
+    python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
 """
 from __future__ import annotations
 
@@ -115,6 +116,21 @@ async def cmd_runs(args: argparse.Namespace) -> None:
             f"{'$%.2f' % cost if cost is not None else '':>7}  {row.title or row.error or ''}")
 
 
+async def cmd_trace(args: argparse.Namespace) -> None:
+    """A run's Langfuse trace: its link and what it holds (agents, tool calls, model calls, tokens)."""
+    from app.infra.db.models import Run
+    from app.infra.tracing import trace_summary
+
+    async with db.session() as s:
+        row = await s.get(Run, args.run)
+    if row is None or not row.trace_id:
+        say(f"run {args.run} has no trace")
+        return
+    summary = await trace_summary(row.trace_id)
+    for key, value in summary.items():
+        say(f"{key}: {value}")
+
+
 async def cmd_publish(args: argparse.Namespace) -> None:
     from app.runs.publish import publish
 
@@ -158,7 +174,7 @@ def parser() -> argparse.ArgumentParser:
     runs.add_argument("--limit", type=int, default=20)
     runs.set_defaults(run=cmd_runs)
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
-                                ("discard", cmd_discard, "drop a draft")):
+                                ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)
         command.add_argument("run", type=int)
         command.set_defaults(run=handler)
