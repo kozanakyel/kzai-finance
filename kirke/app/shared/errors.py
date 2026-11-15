@@ -1,8 +1,8 @@
-"""Errors the desk raises on purpose."""
+"""Errors Kirke raises on purpose."""
 
 
 class DeskError(Exception):
-    """Base of every error the desk raises itself."""
+    """Base of every error Kirke raises itself."""
 
 
 class ExternalAPIError(DeskError):
@@ -17,8 +17,12 @@ class MissingKeyError(DeskError):
 
 
 class QueueRuleError(DeskError):
-    """An intake rule said no (one open request per email, unknown report, wrong status)."""
+    """An intake rule said no (one open question per email, unknown run, wrong status)."""
 
 
 class RenderError(DeskError):
-    """The report did not fit the template (a page overflowed or the PDF is not 3 pages)."""
+    """A page or its PDF could not be made."""
+
+
+class BudgetExceeded(DeskError):
+    """A run reached its spending cap or its search budget."""

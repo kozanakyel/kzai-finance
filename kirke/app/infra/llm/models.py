@@ -1,9 +1,14 @@
-"""PydanticAI models for the desk's agents: Claude first, DeepSeek Flash when Claude cannot.
+"""PydanticAI models for Kirke's agents: Claude first, DeepSeek Flash when Claude cannot.
 
-Copied from KZAI's persona agent (app/infra/llm/persona_agent.py): the Anthropic SDK retries a
-passing failure itself, then the same call goes to DeepSeek Flash, the single fallback of
-every agent (``settings.fallback_model``). ``answered_by`` says who
-wrote an answer, and ``RunCost`` prices every run of a report with the table in ``pricing.py``.
+The Anthropic SDK retries a passing failure itself, then the same call goes to DeepSeek Flash,
+the single fallback of every agent (``settings.fallback_model``). Roles:
+
+    lead     Sonnet 5.5, effort from settings: decides, briefs, reads, edits
+    desks    Haiku 5.5: the seven research desks
+    writers  Haiku 5.5: one section each
+    editor   Haiku 5.5: repetition, contradiction, unsupported numbers
+
+``RunCost`` prices every model run and paid data call of a run with the table in ``pricing.py``.
 """
 from __future__ import annotations
 
@@ -28,7 +33,8 @@ _MODELS: dict[str, Model] = {}
 
 
 def build_model(model_key: str) -> Model:
-    """The PydanticAI model for ``provider:model``, one shared instance per key."""
+    """The PydanticAI model for ``provider:model``, one shared instance per key. Every Claude
+    model is wrapped so a failed call goes to the fallback model."""
     if model_key in _MODELS:
         return _MODELS[model_key]
     provider, name = model_key.split(":", 1)
@@ -57,13 +63,17 @@ def fallback() -> Model | None:
     return OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
 
 
-def cached_settings(max_tokens: int | None = None) -> AnthropicModelSettings:
-    """Anthropic prompt caching for the long instructions and the growing tool transcript
-    (other providers ignore these keys)."""
-    values: dict[str, Any] = {"anthropic_cache_instructions": "5m", "anthropic_cache": True}
-    if max_tokens:
-        values["max_tokens"] = max_tokens
-    return AnthropicModelSettings(**values)
+def lead_settings(max_tokens: int = 16_000) -> AnthropicModelSettings:
+    """The main agent: effort from settings, and its long instructions, tool list and growing
+    transcript cached (other providers ignore the ``anthropic_`` keys)."""
+    return AnthropicModelSettings(max_tokens=max_tokens, anthropic_effort=settings.lead_effort,  # type: ignore[typeddict-item]
+                                  anthropic_cache_instructions="5m", anthropic_cache_tool_definitions="5m",
+                                  anthropic_cache=True)
+
+
+def haiku_settings(max_tokens: int = 8_000) -> AnthropicModelSettings:
+    """A desk, a writer or the editor: instructions and transcript cached."""
+    return AnthropicModelSettings(max_tokens=max_tokens, anthropic_cache_instructions="5m", anthropic_cache=True)
 
 
 def answered_by(response: Any, fallback: str) -> str:
@@ -75,11 +85,6 @@ def answered_by(response: Any, fallback: str) -> str:
     if "deepseek" in provider:
         provider = "deepseek"
     return f"{provider}:{name}"
-
-
-def usage_of(result: Any) -> Any:
-    """The run's usage (a property in PydanticAI 2)."""
-    return result.usage
 
 
 def run_totals(model_key: str, usage: Any, cost_usd: float) -> dict[str, Any]:
@@ -95,7 +100,7 @@ def run_totals(model_key: str, usage: Any, cost_usd: float) -> dict[str, Any]:
 
 @dataclass
 class RunCost:
-    """What a report cost: every model run and every paid data call, added up."""
+    """What a run cost: every model run and every paid data call, added up."""
 
     runs: list[dict[str, Any]] = field(default_factory=list)
     data_usd: dict[str, float] = field(default_factory=dict)
@@ -115,8 +120,12 @@ class RunCost:
         self.data_usd[source] = round(self.data_usd.get(source, 0.0) + usd, 6)
 
     @property
+    def model_usd(self) -> float:
+        return round(sum(r["cost_usd"] for r in self.runs), 6)
+
+    @property
     def total_usd(self) -> float:
-        return round(sum(r["cost_usd"] for r in self.runs) + sum(self.data_usd.values()), 6)
+        return round(self.model_usd + sum(self.data_usd.values()), 6)
 
     def as_dict(self) -> dict[str, Any]:
-        return {"runs": self.runs, "data_usd": self.data_usd, "total_usd": self.total_usd}
+        return {"runs": self.runs, "data_usd": self.data_usd, "model_usd": self.model_usd, "total_usd": self.total_usd}

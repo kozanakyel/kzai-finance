@@ -78,6 +78,28 @@ def tracing_disabled() -> Iterator[None]:
         _DISABLED.reset(token)
 
 
+def instrument_agents() -> bool:
+    """Send every PydanticAI agent run, model request (with its tokens) and tool call to Langfuse.
+
+    PydanticAI emits OpenTelemetry spans; the Langfuse client registered the tracer provider when
+    it was created, so the spans land in the same trace as the observations opened here (the lead,
+    each desk, writer and editor run, every tool call, the render and the store steps). Idempotent;
+    ``False`` when tracing is off or unconfigured."""
+    if _STATE.get("instrumented"):
+        return True
+    if _client() is None:
+        return False
+    try:
+        from pydantic_ai import Agent
+        from pydantic_ai.agent import InstrumentationSettings
+
+        Agent.instrument_all(InstrumentationSettings(include_content=True))
+        _STATE["instrumented"] = True
+    except Exception:  # noqa: BLE001 - telemetry must never stop a run
+        return False
+    return True
+
+
 def flush() -> None:
     """Send what is buffered. Call before a short-lived process exits."""
     client = _STATE["client"]

@@ -1,7 +1,8 @@
-"""Kirke's six tables. Filing chain: subscriber -> request -> report -> evidence, claims.
+"""Kirke's tables. Filing chain: subscriber -> request (a question) -> run -> evidence.
 
-Prompts are not stored here: they are files in the repo, and each report row keeps the
-``prompt_version`` it was written with.
+A run is one piece of work by the agents: a weekly issue, or the answer to a question the owner
+chose. Prompts are not stored here: they are files in the repo, and each run keeps the
+``prompt_version`` it was written with. Files (pages, PDFs, charts) live in R2, never here.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ class Subscriber(Base):
     __tablename__ = "subscribers"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(16), unique=True)       # names the storage folder, never the email
+    code: Mapped[str] = mapped_column(String(16), unique=True)       # names the answer folder, never the email
     email: Mapped[str] = mapped_column(String(320), unique=True)
     role: Mapped[str] = mapped_column(String(16), default="reader")  # owner | reader
     lang: Mapped[str] = mapped_column(String(8), default="en")
@@ -38,8 +39,9 @@ class Request(Base):
     question: Mapped[str] = mapped_column(Text)
     lang: Mapped[str] = mapped_column(String(8))
     # A question left on the site is `received` and waits for a person: nothing is written for it by
-    # itself. The owner closes it (`closed`) or files it for a report (`queued`).
-    # received | closed | pending_confirm | queued | running | done | rejected | failed
+    # itself. The owner closes it (`closed`) or has the agents answer it (`answering`, then `answered`
+    # with a draft waiting, `sent` once the owner said send).
+    # received | answering | answered | sent | closed
     status: Mapped[str] = mapped_column(String(24), index=True)
     queued_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     scheduled_for: Mapped[Optional[date]] = mapped_column(Date)
@@ -48,55 +50,69 @@ class Request(Base):
     digested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))    # listed in the owner's daily mail
 
     subscriber: Mapped[Subscriber] = relationship(back_populates="requests")
-    reports: Mapped[list["Report"]] = relationship(back_populates="request")
+    runs: Mapped[list["Run"]] = relationship(back_populates="request")
 
 
-class Report(Base):
-    __tablename__ = "reports"
+class Run(Base):
+    """One piece of work by the agents, from the first decision to the stored draft."""
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)      # the report number printed on the page
-    request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
-    plan: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)   # classification and the agent's ReportPlan
-    draft: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)  # everything needed to render the report again
-    # writing | awaiting_approval | approved | sent | rejected | failed
+    __tablename__ = "runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)          # weekly | answer
+    request_id: Mapped[Optional[int]] = mapped_column(ForeignKey("requests.id", ondelete="SET NULL"), index=True)
+    # running | draft | published | sent | failed | discarded
     status: Mapped[str] = mapped_column(String(24), index=True)
-    prompt_version: Mapped[str] = mapped_column(String(32))
-    html_path: Mapped[Optional[str]] = mapped_column(Text)
-    pdf_path: Mapped[Optional[str]] = mapped_column(Text)
+    tier: Mapped[Optional[str]] = mapped_column(String(24))            # short_answer ... weekly_issue
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    window_start: Mapped[Optional[date]] = mapped_column(Date)
+    window_end: Mapped[Optional[date]] = mapped_column(Date)
+    issue_number: Mapped[Optional[int]] = mapped_column(Integer, unique=True)   # weekly issues, once published
+    secret: Mapped[str] = mapped_column(String(40), unique=True)       # names the draft's unlisted address
+    draft_key: Mapped[Optional[str]] = mapped_column(Text)             # R2 prefix of the draft
+    public_key: Mapped[Optional[str]] = mapped_column(Text)            # R2 prefix once published or sent
+    output: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)    # the lead's Publication, as written
+    cost: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
     trace_id: Mapped[Optional[str]] = mapped_column(String(64))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
-    request: Mapped[Request] = relationship(back_populates="reports")
-    evidence: Mapped[list["Evidence"]] = relationship(back_populates="report")
-    claims: Mapped[list["Claim"]] = relationship(back_populates="report")
+    request: Mapped[Optional[Request]] = relationship(back_populates="runs")
+    evidence: Mapped[list["Evidence"]] = relationship(back_populates="run")
 
 
 class Evidence(Base):
+    """Every datum a run used: source, url, when it was fetched, what came back."""
+
     __tablename__ = "evidence"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)      # cited in a draft as E<id>
-    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)      # cited in the text as E<id>
+    run_id: Mapped[int] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(80), default="")       # the source function, e.g. flows.etf_flows
     source: Mapped[str] = mapped_column(String(160))
     url: Mapped[Optional[str]] = mapped_column(Text)
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     payload: Mapped[Any] = mapped_column(JSONB)
 
-    report: Mapped[Report] = relationship(back_populates="evidence")
+    run: Mapped[Run] = relationship(back_populates="evidence")
 
 
-class Claim(Base):
-    __tablename__ = "claims"
+class SourceCache(Base):
+    """Public market data, kept for a while so runs on the same day do not fetch it again."""
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
-    text: Mapped[str] = mapped_column(Text)
-    due_at: Mapped[date] = mapped_column(Date, index=True)
-    outcome: Mapped[Optional[str]] = mapped_column(Text)            # empty until someone scores it
+    __tablename__ = "source_cache"
 
-    report: Mapped[Report] = relationship(back_populates="claims")
+    key: Mapped[str] = mapped_column(String(400), primary_key=True)
+    payload: Mapped[Any] = mapped_column(JSONB)                     # the Datum: kind, source, url, data
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class KzaiDay(Base):
-    """A local copy of one KZAI day, as the API returned it. The similar-day query runs here."""
+    """A local copy of one KZAI day, as the API returned it. The crowd arithmetic runs here."""
 
     __tablename__ = "kzai_days"
 
@@ -106,3 +122,4 @@ class KzaiDay(Base):
 
 
 Index("ix_requests_schedule", Request.status, Request.scheduled_for, Request.queued_at)
+Index("ix_runs_kind_window", Run.kind, Run.window_end)

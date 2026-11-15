@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from app.intake import guard
 from app.api.main import app
 from app.config.settings import settings
-from app.infra.db.models import Report, Request, Subscriber
+from app.infra.db.models import Request, Run, Subscriber
 from app.infra.db.session import session
 from app.intake import questions
 from app.shared.clock import utcnow
@@ -61,7 +61,7 @@ async def test_a_question_is_stored_and_waits(desk):
     async with session() as db:
         subscriber = await db.get(Subscriber, request.subscriber_id)
         assert subscriber.email == "asker@example.test" and subscriber.confirmed_at is None and subscriber.weekly_opt_in
-        assert not await db.scalar(select(func.count()).select_from(Report).where(Report.request_id == request.id)), "no report is opened"
+        assert not await db.scalar(select(func.count()).select_from(Run).where(Run.request_id == request.id)), "no run is opened"
     with pytest.raises(QueueRuleError, match="open question"):
         await questions.receive("asker@example.test", "And another one, please?", "en")
     for email, question, lang in (("x@example.test", "   ", "en"), ("not-an-address", "A real question?", "en"), ("x@example.test", "A real question?", "de")):
@@ -86,7 +86,7 @@ async def test_the_worker_reads_and_acknowledges_but_answers_nothing(desk, monke
     async with session() as db:
         row = await db.get(Request, request.id)
         assert row.status == "received" and row.guard["kind"] == "event" and row.ack_sent_at is not None
-        assert not await db.scalar(select(func.count()).select_from(Report).where(Report.request_id == request.id))
+        assert not await db.scalar(select(func.count()).select_from(Run).where(Run.request_id == request.id))
     (mail,) = desk.sent
     assert mail["to"] == ["reader-tr@example.test"] and mail["subject"] == "We have your question"
     assert "within two days" in mail["html"] and "Kalabalık bu hafta panikledi mi?" in mail["html"] and "/unsubscribe?token=" in mail["html"]

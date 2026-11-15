@@ -1,4 +1,4 @@
-"""Every knob of the report desk, read from the environment (.env locally)."""
+"""Every knob of Kirke, read from the environment (.env locally)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,11 +10,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    # Models, as "provider:model". Change one line to move an agent to another model.
-    classifier_model: str = "anthropic:claude-haiku-5-5"
-    kirke_model: str = "anthropic:claude-sonnet-5-5"
-    researcher_model: str = "anthropic:claude-haiku-5-5"
-    crowd_analyst_model: str = "anthropic:claude-haiku-5-5"
+    # Models, as "provider:model". Change one line to move a role to another model.
+    # The main agent decides, briefs, reads and edits; it writes only the short parts.
+    lead_model: str = "anthropic:claude-sonnet-5-5"
+    lead_effort: str = "medium"
+    # The seven desks, the section writers and the editor all run on Haiku.
+    desk_model: str = "anthropic:claude-haiku-5-5"
+    writer_model: str = "anthropic:claude-haiku-5-5"
+    editor_model: str = "anthropic:claude-haiku-5-5"
     # Every agent on Claude falls back to this one model when Claude cannot answer
     # (rate limit, overload, outage). Empty, or no DEEPSEEK_API_KEY, means no fallback.
     fallback_model: str = "deepseek:deepseek-flash"
@@ -22,12 +25,20 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     openai_api_key: str = ""
 
-    # Limits of one report run (PydanticAI UsageLimits and the search budget).
-    kirke_request_limit: int = 30
-    kirke_tool_calls_limit: int = 60
-    subagent_request_limit: int = 12
-    max_searches: int = 8
-    output_retries: int = 3
+    # Limits of one run (PydanticAI UsageLimits) and its spending cap.
+    lead_request_limit: int = 40
+    lead_tool_calls_limit: int = 80
+    desk_request_limit: int = 14
+    writer_request_limit: int = 8
+    editor_request_limit: int = 4
+    max_searches: int = 8                   # paid news and social searches per run, all desks together
+    run_cost_cap_usd: float = 1.50          # model spend of one answer; past it, tools say "budget" and the lead wraps up
+    weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
+
+    # The weekly issue: drafted by itself once a week, published only when the owner says so.
+    weekly_auto: bool = True
+    weekly_weekday: int = 6                 # Monday is 0: Sunday
+    weekly_hour_utc: int = 3
 
     # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with probabilities).
     guard_model: str = "typesafe/jev-1.14"
@@ -37,14 +48,11 @@ class Settings(BaseSettings):
     # owner gets one mail a day, when there is something new, at or after this hour (UTC).
     questions_per_day: int = 5
     digest_hour_utc: int = 6
-    digest_to: str = ""              # where the daily list goes; empty = every subscriber with the owner role
+    digest_to: str = ""              # where the owner's mails go; empty = every subscriber with the owner role
 
-    # The desk
-    reports_per_day: int = 5
-    intake_open: bool = False        # the site may take questions; off until the intake flow is built
+    intake_open: bool = False        # the site may take questions
     kirke_api_key: str = ""          # the bearer key the site Worker sends; empty = the API is closed
-    worker_every_seconds: int = 300  # how often the worker looks at the queue
-    manual_approval_first: int = 20
+    worker_every_seconds: int = 300  # how often the worker looks for work
     symbol: str = "BTCUSDT"
 
     # Kirke's own database
@@ -63,6 +71,10 @@ class Settings(BaseSettings):
     # Data APIs
     coingecko_api_key: str = ""
     fred_api_key: str = ""
+    etherscan_api_key: str = ""
+    # Public market data is cached across runs for this long (decision 4 of the plan); per run every
+    # call is made once and reused, so a chart draws the same numbers its desk read.
+    source_cache_enabled: bool = True
 
     # Mail
     resend_api_key: str = ""
