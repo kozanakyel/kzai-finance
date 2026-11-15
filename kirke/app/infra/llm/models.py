@@ -18,6 +18,7 @@ from typing import Any
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
+from anthropic import AsyncAnthropic  # noqa: E402
 from pydantic_ai.models import Model  # noqa: E402
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings  # noqa: E402
 from pydantic_ai.models.fallback import FallbackModel  # noqa: E402
@@ -39,7 +40,10 @@ def build_model(model_key: str) -> Model:
         return _MODELS[model_key]
     provider, name = model_key.split(":", 1)
     if provider == "anthropic":
-        model: Model = AnthropicModel(name, provider=AnthropicProvider(api_key=settings.anthropic_api_key or None))
+        # The SDK's own spans are off: PydanticAI's span of each request already carries its tokens and
+        # cost, and both together make Langfuse count every model call twice.
+        sdk = AsyncAnthropic(api_key=settings.anthropic_api_key or None, open_telemetry=False)
+        model: Model = AnthropicModel(name, provider=AnthropicProvider(anthropic_client=sdk))
         backup = fallback()
         if backup is not None:
             model = FallbackModel(model, backup)
@@ -71,7 +75,7 @@ def lead_settings(max_tokens: int = 16_000) -> AnthropicModelSettings:
                                   anthropic_cache=True)
 
 
-def haiku_settings(max_tokens: int = 8_000) -> AnthropicModelSettings:
+def haiku_settings(max_tokens: int = 16_000) -> AnthropicModelSettings:
     """A desk, a writer or the editor: instructions and transcript cached."""
     return AnthropicModelSettings(max_tokens=max_tokens, anthropic_cache_instructions="5m", anthropic_cache=True)
 

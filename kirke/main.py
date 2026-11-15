@@ -122,9 +122,9 @@ async def cmd_trace(args: argparse.Namespace) -> None:
     from app.infra.tracing import trace_summary
 
     async with db.session() as s:
-        row = await s.get(Run, args.run)
+        row = await s.get(Run, args.run_id)
     if row is None or not row.trace_id:
-        say(f"run {args.run} has no trace")
+        say(f"run {args.run_id} has no trace")
         return
     summary = await trace_summary(row.trace_id)
     for key, value in summary.items():
@@ -134,21 +134,21 @@ async def cmd_trace(args: argparse.Namespace) -> None:
 async def cmd_publish(args: argparse.Namespace) -> None:
     from app.runs.publish import publish
 
-    done = await publish(args.run)
+    done = await publish(args.run_id)
     say(f"run {done['run_id']} is issue {done['issue']}: {done['url']}")
 
 
 async def cmd_send(args: argparse.Namespace) -> None:
     from app.runs.publish import send
 
-    done = await send(args.run)
+    done = await send(args.run_id)
     say(f"run {done['run_id']} was mailed to {done['to']} ({done['link']})")
 
 
 async def cmd_discard(args: argparse.Namespace) -> None:
     from app.runs.publish import discard
 
-    done = await discard(args.run)
+    done = await discard(args.run_id)
     say(f"run {done['run_id']} discarded")
 
 
@@ -176,7 +176,7 @@ def parser() -> argparse.ArgumentParser:
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
                                 ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)
-        command.add_argument("run", type=int)
+        command.add_argument("run_id", type=int, metavar="run")
         command.set_defaults(run=handler)
     return root
 

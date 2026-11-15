@@ -26,7 +26,7 @@ from app.runs.state import RunState
 def editor_agent() -> Agent[RunState, EditorNotes]:
     return Agent(build_model(settings.editor_model), deps_type=RunState, output_type=EditorNotes,
                  instructions=prompt("editor") + "\n\n# The research-craft skill\n\n" + skill_text("research-craft"),
-                 name="editor", retries=2, model_settings=haiku_settings(6_000))
+                 name="editor", retries=2, model_settings=haiku_settings(12_000))
 
 
 def words(sections: list[Section]) -> int:

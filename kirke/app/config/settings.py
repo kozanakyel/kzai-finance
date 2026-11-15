@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
-    weekly_auto: bool = False               # on once the agents are verified end to end
+    weekly_auto: bool = True                # verified end to end on 2026-11-15 (trial run 1 on the server)
     weekly_weekday: int = 6                 # Monday is 0: Sunday
     weekly_hour_utc: int = 3
     weekly_first_end: str = "2026-11-21"    # issue 1 covered 8-14 Nov by hand; the agents start with the next week

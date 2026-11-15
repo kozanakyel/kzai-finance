@@ -49,8 +49,8 @@ def section_problems(state: RunState, section: Section) -> list[str]:
 @lru_cache
 def writer_agent() -> Agent[RunState, Section]:
     agent = Agent(build_model(settings.writer_model), deps_type=RunState, output_type=Section,
-                  instructions=writer_instructions(), tools=[draw_chart], name="writer", retries=2,
-                  model_settings=haiku_settings(6_000))
+                  instructions=writer_instructions(), tools=[draw_chart], name="writer", retries=3,
+                  model_settings=haiku_settings(12_000))
 
     @agent.output_validator
     def holds_to_the_pool(ctx: RunContext[RunState], section: Section) -> Section:
