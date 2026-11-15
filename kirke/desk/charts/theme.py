@@ -6,6 +6,7 @@ it prints sharp) and PNG for mail, where clients do not show vector images relia
 from __future__ import annotations
 
 import io
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,9 @@ SEA = "#1a6f9e"          # KZAI crowd data, first series
 TERRACOTTA = "#c2552b"   # the opposite series
 SANS = "Inter"
 MONO = "IBM Plex Mono"
+
+# The mono face ships as Medium and SemiBold only; matplotlib asks for "normal" and says so.
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
 _FONTS = Path(__file__).parent / "fonts"
 for _font in _FONTS.glob("*.ttf"):
