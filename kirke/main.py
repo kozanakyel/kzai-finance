@@ -1,15 +1,22 @@
 """Kirke from the command line.
 
-    python main.py worker               stay up: read new questions, acknowledge them, mail the owner a daily list
+    python main.py worker               stay up: questions (read, acknowledge, daily list) and the Sunday weekly draft
     python main.py questions            the questions left on the site that wait for a person
-    python main.py close 7              a question has been dealt with
+    python main.py close 7              a question has been dealt with, without an answer
     python main.py digest               mail the owner the new questions now (the worker does it once a day)
+    python main.py answer 7 [--note ..] the agents answer question 7; the owner gets the draft to read
+    python main.py weekly [--note ..]   draft the weekly issue now (last full Sunday-to-Saturday week)
+    python main.py runs                 the latest runs and their state
+    python main.py publish 12           the weekly draft of run 12 becomes the next issue on kirkeai.org/weekly
+    python main.py send 15              mail the answer of run 15 to the person who asked
+    python main.py discard 15           drop a draft
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import sys
+from datetime import date
 
 from app.config.settings import settings
 from app.infra import http
@@ -23,9 +30,29 @@ def say(*parts: object) -> None:
     print(ascii_safe(" ".join(str(p) for p in parts)))
 
 
+def show(outcome: dict) -> None:
+    say(f"run {outcome['run_id']} ({outcome['kind']}): {outcome['status']}")
+    if outcome.get("title"):
+        say("   ", outcome.get("tier"), "|", outcome["title"])
+    for key, value in (outcome.get("stored") or {}).items():
+        say(f"    {key}: {value}")
+    if outcome.get("error"):
+        say("    error:", outcome["error"])
+    for note in outcome.get("notes") or []:
+        say("    note:", note)
+    cost = outcome.get("cost") or {}
+    for row in cost.get("runs", []):
+        say(f"    {row['agent']:<16} {row['model']:<30} {row['requests']:>2} req {row['input_tokens']:>8} in "
+            f"{row['output_tokens']:>6} out  ${row['cost_usd']:.4f}")
+    if cost:
+        say(f"    total ${cost.get('total_usd', 0):.4f}")
+
+
 async def cmd_worker(args: argparse.Namespace) -> None:
     """What the server keeps up: look, act on what is due, sleep, look again."""
-    say(f"worker up: every {settings.worker_every_seconds}s")
+    from app.runs import weekly
+
+    say(f"worker up: every {settings.worker_every_seconds}s; weekly draft {'on' if settings.weekly_auto else 'off'}")
     while True:
         try:
             handled = await questions.handle_received()
@@ -34,6 +61,9 @@ async def cmd_worker(args: argparse.Namespace) -> None:
             listed = await questions.send_digest_if_due()
             if listed:
                 say(f"questions: the owner was mailed a list of {listed}")
+            outcome = await weekly.run_if_due()
+            if outcome:
+                show(outcome)
         except Exception as exc:  # noqa: BLE001 - the worker outlives a bad round
             say("worker round failed:", type(exc).__name__, exc)
         await asyncio.sleep(settings.worker_every_seconds)
@@ -62,6 +92,50 @@ async def cmd_digest(args: argparse.Namespace) -> None:
     say(f"{handled['read']} read, {handled['acknowledged']} acknowledged; " + (f"a list of {listed} was mailed" if listed else "nothing new to mail"))
 
 
+async def cmd_answer(args: argparse.Namespace) -> None:
+    from app.runs.answer import answer
+
+    show(await answer(args.request, instructions=args.note))
+
+
+async def cmd_weekly(args: argparse.Namespace) -> None:
+    from app.runs.weekly import run_weekly
+
+    start = date.fromisoformat(args.start) if args.start else None
+    end = date.fromisoformat(args.end) if args.end else None
+    show(await run_weekly(start, end, instructions=args.note))
+
+
+async def cmd_runs(args: argparse.Namespace) -> None:
+    from app.runs.common import latest_runs
+
+    for row in await latest_runs(args.limit):
+        cost = (row.cost or {}).get("total_usd")
+        say(f"{row.id:>4}  {row.kind:<7} {row.status:<10} {row.tier or '':<15} {row.window_start}..{row.window_end}  "
+            f"{'$%.2f' % cost if cost is not None else '':>7}  {row.title or row.error or ''}")
+
+
+async def cmd_publish(args: argparse.Namespace) -> None:
+    from app.runs.publish import publish
+
+    done = await publish(args.run)
+    say(f"run {done['run_id']} is issue {done['issue']}: {done['url']}")
+
+
+async def cmd_send(args: argparse.Namespace) -> None:
+    from app.runs.publish import send
+
+    done = await send(args.run)
+    say(f"run {done['run_id']} was mailed to {done['to']} ({done['link']})")
+
+
+async def cmd_discard(args: argparse.Namespace) -> None:
+    from app.runs.publish import discard
+
+    done = await discard(args.run)
+    say(f"run {done['run_id']} discarded")
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Kirke")
     commands = root.add_subparsers(dest="command", required=True)
@@ -71,6 +145,23 @@ def parser() -> argparse.ArgumentParser:
     close = commands.add_parser("close", help="a question has been dealt with")
     close.add_argument("request", type=int)
     close.set_defaults(run=cmd_close)
+    answer = commands.add_parser("answer", help="the agents answer a question; the owner gets the draft")
+    answer.add_argument("request", type=int)
+    answer.add_argument("--note", help="the owner's words for this answer")
+    answer.set_defaults(run=cmd_answer)
+    weekly = commands.add_parser("weekly", help="draft the weekly issue now")
+    weekly.add_argument("--start", help="first day, YYYY-MM-DD (default: the last full Sunday-to-Saturday week)")
+    weekly.add_argument("--end", help="last day, YYYY-MM-DD")
+    weekly.add_argument("--note", help="the owner's words for this issue")
+    weekly.set_defaults(run=cmd_weekly)
+    runs = commands.add_parser("runs", help="the latest runs")
+    runs.add_argument("--limit", type=int, default=20)
+    runs.set_defaults(run=cmd_runs)
+    for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
+                                ("discard", cmd_discard, "drop a draft")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("run", type=int)
+        command.set_defaults(run=handler)
     return root
 
 

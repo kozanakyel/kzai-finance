@@ -47,6 +47,12 @@ class RunState:
     charts: dict[str, ChartRef] = field(default_factory=dict)      # chart id -> the chart
     chart_svgs: dict[str, str] = field(default_factory=dict)       # chart id -> its SVG, for the page
     notes: list[str] = field(default_factory=list)                 # what went wrong along the way, for the owner
+    assessment: dict[str, Any] | None = None                       # what assess recorded
+    desk_rounds: int = 0
+    thesis: str | None = None
+    outline: list[Any] = field(default_factory=list)               # the SectionBriefs, in reading order
+    edit_rounds: int = 0
+    mail: dict[str, Any] | None = None                             # what prepare_mail set for the asker's mail
     _chart_seq: int = 0
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
