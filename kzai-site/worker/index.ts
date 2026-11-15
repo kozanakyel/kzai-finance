@@ -10,7 +10,8 @@
  * same-origin `/api/...`, this script adds the bearer key server-side, so the
  * key never reaches the client bundle. Only the paths the pages read are
  * allowed through — anything else is a 404, so the Worker can never become an
- * open relay. Cache misses are rate limited per visitor, so nobody can run the
+ * open relay. Rows about one person are cut down to the fields the pages draw
+ * (see PERSON_ROWS). Cache misses are rate limited per visitor, so nobody can run the
  * API or its database from here. Request headers are never logged.
  *
  * KZAI_API_KEY is a secret (`wrangler secret put KZAI_API_KEY` or the
@@ -53,6 +54,70 @@ const EDGE_TTL_SECONDS = 300
 const BROWSER_TTL_SECONDS = 60
 // A missing row stays missing for a while: repeats never reach the API.
 const MISS_TTL_SECONDS = 60
+
+// What a visitor may read about one person. The API answers the site's key with
+// every field it has (beliefs, life summary, journal, model, starting wallet);
+// the pages draw far less. A person row keeps only the fields named here, so a
+// field added to the API later stays private until a page needs it.
+// `true` keeps a value whole; an object keeps only its named keys, and applies
+// to every item when the value is a list.
+type Shape = true | { [key: string]: Shape }
+
+const PERSON: Shape = {
+  code: true, archetype: true, subtype: true, round: true, follows: true, groups: true,
+  loss_tolerance_pct: true, patience_days: true, leverage: true, reads: true,
+  as_of: true, units: true, equity_usd: true, pnl_pct: true, mood: true, last_actions: true,
+}
+
+const PERSON_DAY: Shape = {
+  code: true, archetype: true, subtype: true, action: true, trigger: true, order_source: true,
+  deposit_usd: true, round: true, asleep: true, rule_trigger: true, rule_match: true,
+  prompt_version: true, read: true, read_note: true, conviction: true,
+  evidence: { source: true, quote: true, value: true }, grounding_ok: true, n_tool_calls: true,
+  standing_orders: { kind: true, pct: true, sell_pct: true }, order_usd: true,
+  requested_pct: true, executed_pct: true, capped: true, confidence: true, equity_usd: true,
+  pnl_pct: true, realized_pnl_usd: true, drawdown_pct: true, mood: true, fallback: true,
+  fallback_reason: true, journal: true, cost_usd: true, latency_s: true,
+}
+
+const TOOL_CALL: Shape = {
+  code: true, tool: true, arguments: { query: true }, ok: true, n_results: true,
+  n_dropped_after_close: true,
+}
+
+// Which list of person rows each path carries, and the shape its rows keep.
+const PERSON_ROWS: { path: RegExp; key: string; shape: Shape }[] = [
+  { path: /^\/crowd\/people\//, key: 'people', shape: PERSON },
+  { path: /^\/crowd\/days\//, key: 'people', shape: PERSON_DAY },
+  { path: /^\/crowd\/tool-calls\//, key: 'tool_calls', shape: TOOL_CALL },
+]
+
+function pick(value: unknown, shape: Shape): unknown {
+  if (shape === true || value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => pick(item, shape))
+  const source = value as Record<string, unknown>
+  const kept: Record<string, unknown> = {}
+  for (const key of Object.keys(shape)) {
+    if (key in source) kept[key] = pick(source[key], shape[key])
+  }
+  return kept
+}
+
+/** The body a visitor gets: person rows cut down to what the pages draw. */
+function publicBody(path: string, body: string): string {
+  const rule = PERSON_ROWS.find((r) => r.path.test(path))
+  if (!rule) return body
+  let data: unknown
+  try {
+    data = JSON.parse(body)
+  } catch {
+    return body
+  }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return body
+  const whole = data as Record<string, unknown>
+  if (!(rule.key in whole)) return body
+  return JSON.stringify({ ...whole, [rule.key]: pick(whole[rule.key], rule.shape) })
+}
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -136,7 +201,10 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     return json({ detail: `the record API did not answer (${reason})` }, 502)
   }
 
-  const body = await res.text()
+  const raw = await res.text()
+  // Errors pass through as they are; a good answer is cut down before it is
+  // cached or sent, so the full rows never leave this function.
+  const body = res.ok ? publicBody(path, raw) : raw
   const contentType = res.headers.get('content-type') ?? 'application/json'
 
   // Upstream status and body pass through verbatim so a 404's `detail`
