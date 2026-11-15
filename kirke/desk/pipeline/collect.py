@@ -15,7 +15,7 @@ from typing import Any, Awaitable
 from desk.charts import catalogue
 from desk.crowd import compute
 from desk.evidence.log import Datum, Filed
-from desk.infra.tracing import traceable
+from desk.infra.tracing import trace, traceable
 from desk.kzai.client import kzai_get, kzai_url
 from desk.kzai.views import view_of
 from desk.market import macro, onchain, prices, sentiment
@@ -75,6 +75,14 @@ async def _page(run: ReportRun, url: str) -> Datum:
     return datum
 
 
+async def _traced(name: str, fetch: Awaitable[Datum]) -> Datum:
+    """One source as its own observation: what it was, where it came from, or why it failed."""
+    async with trace(name, run_type="tool") as span:
+        datum = await fetch
+        span.set(outputs={"source": datum.source, "url": datum.url})
+        return datum
+
+
 def draw(run: ReportRun, kind: str, start: date, end: date, side: str | None = None):
     return catalogue.render(kind, run.days, start=start, end=end, lang=run.lang, side=side)
 
@@ -85,6 +93,16 @@ async def file_chart(run: ReportRun, kind: str, start: date, end: date, side: st
     filed = await run.file(f"chart:{kind}", Datum(f"KZAI record, charted by Kirke: {kind}", kzai_url("record"), data))
     run.charts[kind] = (image, filed)
     return filed
+
+
+def _compute(run: ReportRun, plan: ReportPlan) -> dict[str, Any]:
+    start, end = plan.window_start, plan.window_end
+    return {
+        "said_vs_did": {"start": str(start), "end": str(end), "days": compute.said_vs_did(run.days, start, end)},
+        "net_flow": compute.net_flow_by_day(run.days, start, end),
+        "flow_by_temperament": compute.flow_by_temperament(run.days, start, end),
+        "similar_days": compute.similar_days(run.days, focus=plan.focus_day, **plan.similar_days.model_dump()),
+    }
 
 
 @traceable(run_type="chain", name="collect", process_inputs=lambda i: {"plan": i["plan"].model_dump(mode="json")},
@@ -121,7 +139,7 @@ async def collect(run: ReportRun, plan: ReportPlan) -> dict[str, Filed]:
     for i, url in enumerate(dict.fromkeys(plan.scrape_urls), 1):
         sources[f"page:{i}"] = _page(run, url)
 
-    results = await asyncio.gather(*sources.values(), return_exceptions=True)
+    results = await asyncio.gather(*[_traced(name, fetch) for name, fetch in sources.items()], return_exceptions=True)
     data: dict[str, Datum] = {}
     for name, result in zip(sources, results):
         if isinstance(result, BaseException):
@@ -135,12 +153,9 @@ async def collect(run: ReportRun, plan: ReportPlan) -> dict[str, Filed]:
     # 6 compute: arithmetic over the local KZAI days.
     record_url = kzai_url("record")
     start, end = plan.window_start, plan.window_end
-    computed = {
-        "said_vs_did": {"start": str(start), "end": str(end), "days": compute.said_vs_did(run.days, start, end)},
-        "net_flow": compute.net_flow_by_day(run.days, start, end),
-        "flow_by_temperament": compute.flow_by_temperament(run.days, start, end),
-        "similar_days": compute.similar_days(run.days, focus=focus, **plan.similar_days.model_dump()),
-    }
+    async with trace("compute", inputs={"window": f"{start}..{end}", "focus_day": str(focus)}) as span:
+        computed = _compute(run, plan)
+        span.set(outputs={"tables": list(computed), "similar_days_n": computed["similar_days"]["n"]})
     for name, value in computed.items():
         data[name] = Datum(f"KZAI record, computed by Kirke: {name.replace('_', ' ')}", record_url, value)
     story = data.get(f"kzai_story:{focus}")
@@ -151,5 +166,7 @@ async def collect(run: ReportRun, plan: ReportPlan) -> dict[str, Filed]:
 
     # 7 chart: the price chart always, then the page-2 charts the plan chose.
     for kind in dict.fromkeys(["price_verdicts", *plan.charts]):
-        filed[f"chart:{kind}"] = await file_chart(run, kind, start, end)
+        async with trace(f"chart:{kind}", run_type="tool") as span:
+            filed[f"chart:{kind}"] = await file_chart(run, kind, start, end)
+            span.set(outputs={"evidence": filed[f"chart:{kind}"].key})
     return filed

@@ -25,8 +25,8 @@ from desk.agents import tools
 from desk.agents.prompts import crowd_analyst_instructions, kirke_instructions, prompt
 from desk.agents.validator import check_draft
 from desk.config.settings import settings
-from desk.infra.llm.models import build_model, cached_settings, usage_of
-from desk.infra.tracing import report_generation, trace
+from desk.infra.llm.models import build_model, cached_settings, run_totals, usage_of
+from desk.infra.tracing import trace
 from desk.kzai.days import calendar
 from desk.pipeline.state import ReportRun
 from desk.report.draft import ReportDraft
@@ -77,7 +77,7 @@ async def _delegate(ctx: RunContext[ReportRun], agent: Agent, name: str, model_k
     """Run a sub-agent on one complete request. It sees only the request, never the reader's
     question; its evidence lands in the same log, its cost in the same bill."""
     run = ctx.deps
-    async with trace(name, run_type="llm", inputs={"request": request}) as span:
+    async with trace(name, run_type="agent", inputs={"request": request}) as span:
         try:
             result = await agent.run(
                 f"Today is {run.today} (UTC). The stored KZAI days run from {run.stored_days[0]} to {run.stored_days[-1]}."
@@ -87,7 +87,7 @@ async def _delegate(ctx: RunContext[ReportRun], agent: Agent, name: str, model_k
             return {"ok": False, "error": f"{name} could not finish: {type(exc).__name__}: {exc}"}
         usage = usage_of(result)
         usd = run.cost.add_run(name, model_key, usage)
-        report_generation(model_key.split(":", 1)[1], {"input": usage.input_tokens or 0, "output": usage.output_tokens or 0}, usd)
+        span.add_metadata(run_totals(model_key, usage, usd))
         span.set(outputs=result.output.model_dump())
         return {"ok": True, **result.output.model_dump()}
 
@@ -117,7 +117,9 @@ def kirke_agent() -> Agent[ReportRun, ReportDraft]:
 
     @agent.output_validator
     async def gate(ctx: RunContext[ReportRun], draft: ReportDraft) -> ReportDraft:
-        problems = check_draft(draft, ctx.deps) or await fit_problems(ctx.deps, draft)
+        async with trace("validator", run_type="guardrail", inputs={"title": draft.title}) as span:
+            problems = check_draft(draft, ctx.deps) or await fit_problems(ctx.deps, draft)
+            span.set(outputs={"passed": not problems, "problems": problems})
         if problems:
             raise ModelRetry("The draft cannot be printed yet. Fix every point and return the whole draft again:\n- "
                              + "\n- ".join(problems))
@@ -148,13 +150,10 @@ def brief(run: ReportRun) -> str:
 async def write_report(run: ReportRun) -> ReportDraft:
     """Steps 4 to 8: one run of the main agent, inside the limits from settings."""
     limits = UsageLimits(request_limit=settings.kirke_request_limit, tool_calls_limit=settings.kirke_tool_calls_limit)
-    async with trace("kirke", run_type="llm", inputs={"question": run.question, "lang": run.lang}) as span:
+    async with trace("kirke", run_type="agent", inputs={"question": run.question, "lang": run.lang}) as span:
         result = await kirke_agent().run(brief(run), deps=run, usage_limits=limits)
         usage = usage_of(result)
         usd = run.cost.add_run("kirke", settings.kirke_model, usage)
-        report_generation(settings.kirke_model.split(":", 1)[1], {
-            "input": usage.input_tokens or 0, "output": usage.output_tokens or 0,
-            "cache_read": getattr(usage, "cache_read_tokens", 0) or 0,
-            "cache_write": getattr(usage, "cache_write_tokens", 0) or 0}, usd)
+        span.add_metadata(run_totals(settings.kirke_model, usage, usd))
         span.set(outputs=result.output.model_dump(mode="json"))
         return result.output

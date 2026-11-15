@@ -13,10 +13,11 @@ One trace per report, every step a branch under it:
     `-- render                                 HTML, PDF, mail summary
 
 ``@traceable`` opens an observation as a child of whatever is current, across
-``asyncio.gather`` too (OpenTelemetry context is a contextvar). Every ``llm`` observation is
-a Langfuse generation: :func:`report_generation` attaches the model, token usage and the cost
-from ``desk/infra/llm/pricing.py``. PydanticAI's own spans stay off, so tokens are counted
-once. Tests that need no trace run inside :func:`tracing_disabled`.
+``asyncio.gather`` too (OpenTelemetry context is a contextvar). An agent run is an ``agent``
+observation; under it sit the model requests (Langfuse records each Anthropic call as a
+generation with its tokens and cost, so they are counted once, there), every tool call and
+every source the shell collects. The agent observation carries the run's totals and our own
+cost estimate as metadata only. Tests that need no trace run inside :func:`tracing_disabled`.
 """
 from __future__ import annotations
 
@@ -33,7 +34,8 @@ __all__ = [
 ]
 
 _HIDDEN_ARGS = ("store", "search", "writer", "editor_model", "service", "model")
-_AS_TYPE = {"llm": "generation", "chain": "chain", "tool": "tool", "retriever": "retriever", "embedding": "embedding"}
+_AS_TYPE = {"llm": "generation", "chain": "chain", "tool": "tool", "retriever": "retriever", "embedding": "embedding",
+            "agent": "agent", "guardrail": "guardrail"}
 _DISABLED: contextvars.ContextVar[bool] = contextvars.ContextVar("kirke_tracing_disabled", default=False)
 _PENDING: contextvars.ContextVar[dict | None] = contextvars.ContextVar("kirke_trace_attributes", default=None)
 _STATE: dict[str, Any] = {"client": None, "tried": False}

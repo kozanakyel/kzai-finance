@@ -82,6 +82,17 @@ def usage_of(result: Any) -> Any:
     return result.usage
 
 
+def run_totals(model_key: str, usage: Any, cost_usd: float) -> dict[str, Any]:
+    """What one agent run used, for the trace: the model, its requests and tokens, our estimate."""
+    return {"model": model_key, "requests": int(getattr(usage, "requests", 0) or 0),
+            "tool_calls": int(getattr(usage, "tool_calls", 0) or 0),
+            "input_tokens": int(getattr(usage, "input_tokens", 0) or 0),
+            "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+            "cache_read_tokens": int(getattr(usage, "cache_read_tokens", 0) or 0),
+            "cache_write_tokens": int(getattr(usage, "cache_write_tokens", 0) or 0),
+            "estimated_cost_usd": cost_usd}
+
+
 @dataclass
 class RunCost:
     """What a report cost: every model run and every paid data call, added up."""

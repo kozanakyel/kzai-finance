@@ -9,8 +9,8 @@ from pydantic_ai import Agent
 
 from desk.agents.prompts import prompt
 from desk.config.settings import settings
-from desk.infra.llm.models import RunCost, build_model, usage_of
-from desk.infra.tracing import report_generation, trace
+from desk.infra.llm.models import RunCost, build_model, run_totals, usage_of
+from desk.infra.tracing import trace
 from desk.report.draft import Classification
 
 
@@ -21,11 +21,10 @@ def classifier_agent() -> Agent[None, Classification]:
 
 
 async def classify(question: str, cost: RunCost | None = None) -> Classification:
-    async with trace("classify", run_type="llm", inputs={"question": question}) as span:
+    async with trace("classify", run_type="agent", inputs={"question": question}) as span:
         result = await classifier_agent().run(f"The question:\n\n{question}")
         usage = usage_of(result)
         usd = (cost or RunCost()).add_run("classifier", settings.classifier_model, usage)
-        report_generation(settings.classifier_model.split(":", 1)[1],
-                          {"input": usage.input_tokens or 0, "output": usage.output_tokens or 0}, usd)
+        span.add_metadata(run_totals(settings.classifier_model, usage, usd))
         span.set(outputs=result.output.model_dump())
         return result.output
