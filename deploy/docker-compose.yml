@@ -73,7 +73,8 @@ services:
       kzai-pg:
         condition: service_healthy
     networks: [kzai]
-    mem_limit: 512m
+    # The 08:17 wake-up peaked at 387 MB on its first night here; the close does more.
+    mem_limit: 1g
     healthcheck:
       disable: true
     logging: *logging
@@ -96,6 +97,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+    logging: *logging
+
+  # Nightly pg_dump to Cloudflare R2 (03:30 UTC). R2 always holds exactly one backup:
+  # daily/<date>/kzai.dump for the latest night. `docker compose exec backup
+  # restore-drill.sh` restores it into a scratch database and compares it with the live one.
+  backup:
+    build: ./backup
+    image: kzai-backup:local
+    container_name: backup
+    restart: unless-stopped
+    environment:
+      BACKUP_TARGETS: "kzai=postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai"
+      R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
+      R2_BACKUP_BUCKET: ${R2_BACKUP_BUCKET:-kzai-backups}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY in .env}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      DAILY_MAIL_TO: ${DAILY_MAIL_TO:-}
+    depends_on:
+      kzai-pg:
+        condition: service_healthy
+    networks: [kzai]
+    mem_limit: 128m
     logging: *logging
 
 networks:
