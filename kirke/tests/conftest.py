@@ -49,6 +49,17 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip)
 
 
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """A free source that has used up its daily allowance for this IP (bitcoin-data.com allows 15 calls
+    a day) is not a fault of the code: such a test is reported as skipped, with the reason."""
+    outcome = yield
+    report = outcome.get_result()
+    if report.when == "call" and report.failed and "free tier allows" in str(report.longrepr):
+        report.outcome = "skipped"
+        report.longrepr = (str(item.fspath), item.location[1] or 0, "Skipped: a free source's daily allowance is used up")
+
+
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def kirke_database():
     """Create and migrate ``kirke_test``, point Kirke at it, and start from empty tables.

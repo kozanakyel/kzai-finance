@@ -169,6 +169,11 @@ The editor never rewrites: it returns problems with fixes, and the main agent de
 
 ## Numbers, evidence, charts
 
+- Every request to an outside site (bitcoin-data.com, Binance, CoinMetrics, DefiLlama, OKX, Bybit,
+  Gate.io, Coinbase, mempool.space, news sites) goes through Bright Data's Web Unlocker, locally and on
+  the server, so no per-IP limit or block lands on Kirke's address (`app/infra/http.py`). Services
+  called with Kirke's own keys (Etherscan, FRED, CoinGecko, KZAI, Treg) are called directly, so the
+  keys never pass through a third party.
 - A source (`app/sources`) fetches and computes; a model never does arithmetic. Every call returns
   a `Datum` and is made once per run (a chart draws exactly what its desk read); public data is
   kept in `source_cache` across runs for its TTL.

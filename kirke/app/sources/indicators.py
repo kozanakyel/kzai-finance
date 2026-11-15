@@ -1,6 +1,8 @@
 """Indicator arithmetic over a list of closes. Pure functions; a model never does this."""
 from __future__ import annotations
 
+import math
+
 
 def _round(value: float) -> float:
     return round(value, 4)
@@ -51,3 +53,16 @@ def percent_change(values: list[float], periods_back: int) -> float | None:
     if previous == 0:
         return None
     return _round((last - previous) / previous * 100)
+
+
+def realized_volatility(values: list[float], periods: int = 30) -> float | None:
+    """The standard deviation of the last ``periods`` close-to-close moves, in percent per period
+    (daily closes: percent per day)."""
+    if len(values) <= periods:
+        return None
+    window = values[-periods - 1:]
+    moves = [(b / a - 1) * 100 for a, b in zip(window, window[1:]) if a]
+    if len(moves) < 2:
+        return None
+    mean = sum(moves) / len(moves)
+    return _round(math.sqrt(sum((m - mean) ** 2 for m in moves) / (len(moves) - 1)))

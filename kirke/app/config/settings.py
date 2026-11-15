@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     treg_base_url: str = "https://treg.to"
     web_unlocker_brightdata_api_key: str = ""
     brightdata_zone: str = ""
+    # Every GET to an outside site goes through the Web Unlocker (app/infra/http.py), so no per-IP
+    # limit lands on Kirke's address; keyed services stay direct. The exit country avoids regions
+    # that exchanges refuse (Binance futures answers 451 to US addresses).
+    fetch_via_unlocker: bool = True
+    brightdata_country: str = "de"
 
     # Data APIs
     coingecko_api_key: str = ""

@@ -26,6 +26,8 @@ The crowd desk reads the record with this skill; the main agent writes from its 
 | one day: sentiment, cash share, an anonymous row per person (temperament, action, order, trigger, read, conviction, mood) | `crowd_day` |
 | who chased a candle, sold a red one, copied a leader, was stopped out | `crowd_story` (a day), `crowd_traces` (a window) |
 | what the crowd read; what it said to each other | `crowd_newspaper`; `crowd_messages` |
+| why people did what they did, in their own journal words (by temperament, wallet sums blanked) | `crowd_voices` (a day) |
+| how many named a theme in their own words, and what they then did | `crowd_themes` |
 | the record over time, profit and loss by temperament, KZAI's band hit rate | `crowd_record` |
 | every call and its outcome | `crowd_scorecard` |
 | the crowd by temperament now, and where its stops sit | `crowd_people` |
@@ -33,7 +35,7 @@ The crowd desk reads the record with this skill; the main agent writes from its 
 | the week in totals; moods; days like this one | `week_totals`; `crowd_mood`; `similar_days` |
 | the hash chain that fingerprints the days | `crowd_anchors` |
 
-Journals, reading notes, evidence quotes, life stories and belief notes stay with KZAI (`crowd_beliefs` gives only counts). The words that travel are the messages and KZAI's analyst note. Take the smallest tool that answers; when one returns `ok: false`, say what could not be read and go on.
+Reading notes, evidence quotes, life stories and belief notes stay with KZAI (`crowd_beliefs` gives only counts). The words that travel are the messages, KZAI's analyst note and short journal lines from `crowd_voices`: attributed to a temperament only ("a cautious investor wrote"), quoted word for word, with "[my coins]" and "[amount]" left as they are; never more than one line from the same day and temperament in a piece. Take the smallest tool that answers; when one returns `ok: false`, say what could not be read and go on.
 
 ## Reading rules
 

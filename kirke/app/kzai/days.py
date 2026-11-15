@@ -2,12 +2,13 @@
 
 A stored day never changes, so a day is fetched once, in full, and kept. Every missing day is
 fetched at the same time. The calendar is the one-line-per-day table the main agent plans from.
+A run reads its days once (``days_of``) and keeps them on ``state.days``.
 """
 from __future__ import annotations
 
 import asyncio
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -18,7 +19,12 @@ from app.kzai.client import kzai_get
 from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
 
+if TYPE_CHECKING:
+    from app.runs.state import RunState
+
 logger = get_logger("kzai.days")
+
+_LOADING = asyncio.Lock()
 
 
 async def _fetch_day(day: date) -> tuple[date, dict[str, Any] | None]:
@@ -63,6 +69,21 @@ async def load_days(start: date | None = None, end: date | None = None) -> list[
         return list((await db.execute(query)).scalars())
 
 
+async def days_of(state: "RunState") -> list[dict[str, Any]]:
+    """The run's KZAI days, oldest first: synced with the API and loaded once per run. When the
+    API cannot be reached, the days already stored still serve."""
+    if state.days:
+        return state.days
+    async with _LOADING:
+        if not state.days:
+            try:
+                await sync_days()
+            except Exception as exc:  # noqa: BLE001 - the stored days are still good
+                logger.warning("kzai days not synced: %s", exc)
+            state.days = await load_days()
+    return state.days
+
+
 def day_row(raw: dict[str, Any]) -> dict[str, Any]:
     """One day as one line: the close, the move, what the crowd said and what it did."""
     run = raw["run"]
@@ -76,6 +97,7 @@ def day_row(raw: dict[str, Any]) -> dict[str, Any]:
         "buyers": run.get("heads_buy"), "sellers": run.get("heads_sell"), "holders": run.get("heads_hold"),
         "asleep": run.get("heads_asleep"), "n_people": run.get("n_personas"),
         "buy_usd": run.get("buy_usd"), "sell_usd": run.get("sell_usd"), "net_flow_usd": run.get("net_flow_usd"),
+        "crowd_equity_usd": run.get("crowd_equity_usd"), "cash_share": (raw.get("rule_check") or {}).get("cash_share"),
     }
 
 
