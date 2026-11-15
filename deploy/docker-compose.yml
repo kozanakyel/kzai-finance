@@ -10,8 +10,9 @@
 #   docker compose logs -f kzai-jobs                 # tail the scheduler and its runs
 #   docker compose exec kzai-pg psql -U kzai kzai    # a shell on the record
 #
-# `.env` holds the app's keys plus KZAI_PG_PASSWORD and
-# DATABASE_URL=postgresql://kzai:<that password>@kzai-pg:5432/kzai
+# `.env` holds the app's keys plus KZAI_PG_PASSWORD,
+# DATABASE_URL=postgresql://kzai:<that password>@kzai-pg:5432/kzai for the jobs, and
+# KZAI_API_DATABASE_URL=postgresql://kzai_api:<its password>@kzai-pg:5432/kzai for the API.
 name: kzai
 
 x-logging: &logging
@@ -39,7 +40,13 @@ services:
   kzai-api:
     image: ${KZAI_IMAGE:-ghcr.io/kozanakyel/kzai-finance:latest}
     container_name: kzai-api
-    env_file: .env
+    # The API faces the internet, so it gets only what it reads: no model, mail or backup
+    # key, and a database role (kzai_api) that can only SELECT. The jobs keep the whole .env.
+    environment:
+      DATABASE_URL: ${KZAI_API_DATABASE_URL:?set KZAI_API_DATABASE_URL in .env}
+      KZAI_API_KEY: ${KZAI_API_KEY:?set KZAI_API_KEY in .env}
+      API_CORS_ORIGINS: '${API_CORS_ORIGINS:-["https://kzai.org","https://www.kzai.org"]}'
+      API_CACHE_SECONDS: ${API_CACHE_SECONDS:-300}
     restart: unless-stopped
     expose:
       - "8000"
@@ -98,8 +105,9 @@ services:
       retries: 6
     logging: *logging
 
-  # Nightly pg_dump to Cloudflare R2 (03:30 UTC). R2 always holds exactly one backup:
-  # daily/<date>/<name>.dump for the latest night. `docker compose exec backup
+  # Nightly pg_dump to Cloudflare R2 (03:30 UTC). R2 holds the last week:
+  # daily/<date>T<time>Z/<name>.dump, and the bucket refuses to delete or overwrite a dump
+  # younger than seven days, whoever holds the key. `docker compose exec backup
   # restore-drill.sh` restores it into a scratch database and compares it with the live one.
   backup:
     build: ./backup
