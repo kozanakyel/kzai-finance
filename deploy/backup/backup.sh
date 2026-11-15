@@ -34,17 +34,27 @@ fail() {
 }
 
 echo "backup start ${day}"
+failed=""
 for target in $BACKUP_TARGETS; do
     name=${target%%=*}
     url=${target#*=}
-    pg_dump "$url" -Fc -f "$work/$name.dump" || fail "pg_dump $name"
     # a dump that cannot be listed cannot be restored
-    pg_restore -l "$work/$name.dump" >/dev/null || fail "$name.dump is not readable"
-    echo "dumped $name: $(wc -c < "$work/$name.dump") bytes"
+    if pg_dump "$url" -Fc -f "$work/$name.dump" && pg_restore -l "$work/$name.dump" >/dev/null; then
+        echo "dumped $name: $(wc -c < "$work/$name.dump") bytes"
+    else
+        rm -f "$work/$name.dump"
+        failed="$failed $name"
+        echo "could not dump $name"
+    fi
 done
+[ -n "$(ls -A "$work")" ] || fail "no database could be dumped:$failed"
 
 rclone copy "$work" "$remote/$day" || fail "upload to R2"
 rclone check "$work" "$remote/$day" --one-way || fail "the copy in R2 does not match the dump"
+
+# One database down must not cost the others tonight's backup, and the older folders stay:
+# they hold the last good dump of whatever failed.
+[ -z "$failed" ] || fail "could not dump:$failed. The others are in daily/$day; older backups were kept"
 
 # keep only tonight's folder
 for old in $(rclone lsf "$remote" --dirs-only); do

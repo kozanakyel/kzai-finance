@@ -30,7 +30,8 @@ echo "downloaded daily/${day}${name}.dump: $(wc -c < "$work/$name.dump") bytes"
 scratch="${name}_restore_drill"
 base=${live%/*}
 psql "$live" -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${scratch}" -c "CREATE DATABASE ${scratch}"
-psql "$base/$scratch" -X -q -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector SCHEMA public"
+# only the databases that use pgvector have it installed
+psql "$base/$scratch" -X -q -c "CREATE EXTENSION IF NOT EXISTS vector SCHEMA public" >/dev/null 2>&1 || true
 pg_restore -d "$base/$scratch" --no-owner --no-privileges "$work/$name.dump" 2>&1 \
     | grep -v 'schema "public" already exists' | grep -v 'CREATE SCHEMA public' \
     | grep -vE 'errors ignored on restore|^\s*$' || true
