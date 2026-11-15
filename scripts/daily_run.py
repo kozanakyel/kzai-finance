@@ -1,7 +1,7 @@
 """Daily scheduled runner — paper, sentiment, then the ledgered crowd.
 
     newspaper (cache-first, forward-only) -> sentiment (5 scores from the digest)
-    -> crowd day (36 personas, ledger, append)
+    -> crowd day (36 personas, ledger, append) -> anchor (fingerprint, chain, timestamp)
 
 Since 2026-09-17 this is the only daily pipeline. The six-archetype simulation
 (`main.py simulation`, `simulation_runs`) stopped being scheduled on that date:
@@ -331,6 +331,31 @@ async def run_crowd_one(
     return "ok"
 
 
+@traceable(run_type="chain", name="anchor", tags=["daily_run"], process_inputs=drop_store)
+async def run_anchor_one(symbol: str, target_date: date, store: DataStore, population_id: str) -> str:
+    """Fingerprint the stored day, chain it and timestamp the root on Bitcoin. Never raises.
+
+    Tamper evidence, written after the day is stored and before the next close is known.
+    It changes nothing the crowd or the mail reads: its status is logged, not mailed, and
+    is not part of the exit code. Idempotent, so the 01:17 retry finds the row; a night
+    it fails on is caught up by the next run (``app/anchors/service.py``).
+    """
+    from app.anchors.service import anchor_day
+
+    try:
+        written = await anchor_day(store, symbol, population_id, target_date)
+    except Exception as exc:  # noqa: BLE001 - the day is stored; the next run anchors it
+        logger.warning("anchor %s %s failed, the day stays stored and the next run anchors it: %r",
+                       symbol, target_date, exc)
+        return "failed"
+    if not written:
+        logger.info("skip %s:anchor %s - already anchored", symbol, target_date)
+        return "skipped"
+    logger.info("ok %s:anchor %s - %d row(s), root=%s, proof=%s", symbol, target_date, len(written),
+                written[-1].root, "pending" if written[-1].ots_proof else "none yet (no calendar answered)")
+    return "ok"
+
+
 def _trigger() -> str:
     return "github-actions" if os.getenv("GITHUB_ACTIONS") == "true" else "local"
 
@@ -369,6 +394,10 @@ async def run_symbol_one(
     results["crowd"] = await run_crowd_one(
         symbol, target_date, store, population_id, seed, skip_if_exists
     )
+    # The day is stored (or was found stored): anchor it. Like the headlines, its status
+    # stays out of the mailed results, so it can never turn the day into a failure.
+    if results["crowd"] in ("ok", "skipped"):
+        await run_anchor_one(symbol, target_date, store, population_id)
     if headlines is not None:
         await headlines
     return results

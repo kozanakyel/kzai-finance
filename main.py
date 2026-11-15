@@ -25,6 +25,16 @@ crowd-evaluate
 
     python main.py crowd-evaluate --symbol BTCUSDT
 
+anchor
+    Tamper evidence for a stored crowd day: fingerprint it, chain it to the day before and
+    timestamp the root on Bitcoin (OpenTimestamps). `upgrade` collects the Bitcoin
+    attestation of pending rows; `verify` recomputes the fingerprints from the database
+    and walks the chain (every row, or with --date the row that covers that day). Zero cost.
+
+    python main.py anchor --symbol BTCUSDT --date 2026-11-14
+    python main.py anchor upgrade
+    python main.py anchor verify
+
 personas-sync
     Upsert a population's home folders (app/people/personas/<population>/)
     into the personas table. Dry run by default. Zero cost.
@@ -224,6 +234,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     crowd_eval_parser.add_argument("--symbol", default=settings.default_symbol)
     crowd_eval_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
+
+    anchor_parser = subparsers.add_parser(
+        "anchor",
+        help="Tamper evidence: anchor a stored crowd day, upgrade pending proofs or verify the chain (zero cost).",
+    )
+    anchor_parser.add_argument("action", nargs="?", choices=("run", "upgrade", "verify"), default="run",
+                               help="run: anchor the stored days up to --date (default). upgrade: ask the "
+                                    "calendars about pending proofs. verify: recompute and check the chain.")
+    anchor_parser.add_argument("--symbol", default=settings.default_symbol)
+    anchor_parser.add_argument("--date", type=_parse_date, default=None,
+                               help="run: the day to anchor (default: the day that just closed). "
+                                    "verify: recompute only the row covering this day (default: every row).")
+    anchor_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
 
     sync_parser = subparsers.add_parser(
         "personas-sync",
@@ -804,6 +827,52 @@ async def handle_crowd_evaluate_command(args: argparse.Namespace) -> int:
     return 0
 
 
+async def handle_anchor_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
+    """Anchor a stored day, upgrade pending proofs or verify the chain. Exit 1 when a check fails."""
+    from app.anchors.service import anchor_day, upgrade_pending, verify_chain
+
+    store = store or DataStore()
+    await store.initialize()
+    symbol = args.symbol.strip().upper()
+    _sep()
+    if args.action == "verify":
+        checks = await verify_chain(store, symbol, args.population, args.date)
+        mark = {True: "ok", False: "FAIL", None: "-"}
+        print(f"  ANCHOR VERIFY  {symbol} / {args.population}   {len(checks)} row(s)"
+              + (f"   hashes recomputed for {args.date} only" if args.date else ""))
+        _sep("-")
+        for c in checks:
+            print(f"  {c.day}  {'genesis' if c.is_genesis else 'day':9}chain {mark[c.chain_ok]:6}"
+                  f"public_hash {mark[c.public_ok]:6}full_hash {mark[c.full_ok]}")
+        bad = [str(c.day) for c in checks if not c.ok]
+        recomputed = sum(1 for c in checks if c.public_ok is not None)
+        _sep("-")
+        if not checks:
+            print("  no anchors stored for this crowd")
+        elif not recomputed:
+            print(f"  no anchor covers {args.date}")
+        elif bad:
+            print(f"  FAILED: {', '.join(bad)}")
+        else:
+            print(f"  OK: {len(checks)} row(s) chained, {recomputed} recomputed from the database")
+        _sep()
+        return 0 if recomputed and not bad else 1
+    if args.action == "upgrade":
+        changed = await upgrade_pending(store, symbol, args.population)
+        print(f"  ANCHOR UPGRADE  {symbol} / {args.population}   {len(changed)} row(s) changed")
+    else:
+        day = args.date or settled_day()
+        changed = await anchor_day(store, symbol, args.population, day)
+        print(f"  ANCHOR  {symbol} / {args.population}   up to {day}   {len(changed)} row(s) written")
+    _sep("-")
+    for a in changed:
+        proof = f"{len(a.ots_proof)} bytes" if a.ots_proof else "none"
+        height = f", block {a.bitcoin_height}" if a.bitcoin_height is not None else ""
+        print(f"  {a.day}  {'genesis' if a.is_genesis else 'day':9}root {a.root}  proof {proof} ({a.ots_status}{height})")
+    _sep()
+    return 0
+
+
 async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
     """Folders -> personas table. Reports new / changed / unchanged."""
     from app.crowd.population import sync_population
@@ -953,6 +1022,12 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_crowd_evaluate_command(args)
     if args.command == "crowd-day":
         return await handle_crowd_day_command(args)
+    if args.command == "anchor":
+        # The one command whose result is the exit code: a failed verification must stop a script.
+        code = await handle_anchor_command(args)
+        if code:
+            raise SystemExit(code)
+        return code
     if args.command == "personas-sync":
         return await handle_personas_sync_command(args)
     if args.command == "personas-show":
