@@ -31,6 +31,9 @@ class Settings(BaseSettings):
 
     # The desk
     reports_per_day: int = 5
+    intake_open: bool = False        # the site may take questions; off until the intake flow is built
+    kirke_api_key: str = ""          # the bearer key the site Worker sends; empty = the API is closed
+    worker_every_seconds: int = 300  # how often the worker looks at the queue
     manual_approval_first: int = 20
     symbol: str = "BTCUSDT"
 

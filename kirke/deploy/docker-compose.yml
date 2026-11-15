@@ -1,0 +1,91 @@
+# Kirke on the server, beside KZAI. Its own compose project, its own Postgres.
+#
+# Lives at /srv/kirke next to `.env` and `src/` (a copy of this repository). The image is
+# built on the server. Nothing here publishes a port: the shared caddy container reaches
+# kirke-api over KZAI's edge network, and the worker reaches KZAI's read-only API over KZAI's
+# internal network as http://kzai-api:8000.
+#
+#   docker compose up -d --build                       # build and start
+#   docker compose logs -f kirke-worker                # the queue
+#   docker compose exec kirke-pg psql -U kirke kirke   # a shell on Kirke's rows
+#
+# `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY and
+# KIRKE_DATABASE_URL=postgresql://kirke:<that password>@kirke-pg:5432/kirke
+name: kirke
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  kirke-api:
+    build: ./src
+    image: kirke-desk:local
+    container_name: kirke-api
+    env_file: .env
+    command: ["sh", "-c", "python -m alembic upgrade head && uvicorn desk.api.main:app --host 0.0.0.0 --port 8100"]
+    restart: unless-stopped
+    expose:
+      - "8100"
+    depends_on:
+      kirke-pg:
+        condition: service_healthy
+    networks: [kirke, edge]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=4).status == 200 else 1)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # The queue runner: every few minutes it writes the reports whose day has come, one at a time.
+  kirke-worker:
+    image: kirke-desk:local
+    container_name: kirke-worker
+    env_file: .env
+    environment:
+      KZAI_API_BASE: http://kzai-api:8000
+    command: ["python", "main.py", "worker"]
+    restart: unless-stopped
+    volumes:
+      - kirke_storage:/srv/kirke/storage
+    depends_on:
+      kirke-api:
+        condition: service_healthy
+    networks: [kirke, kzai]
+    shm_size: 512m
+    logging: *logging
+
+  kirke-pg:
+    image: postgres:17
+    container_name: kirke-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kirke
+      POSTGRES_PASSWORD: ${KIRKE_PG_PASSWORD:?set KIRKE_PG_PASSWORD in .env}
+      POSTGRES_DB: kirke
+    volumes:
+      - kirke_pgdata:/var/lib/postgresql/data
+    networks: [kirke]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kirke -d kirke"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *logging
+
+networks:
+  kirke:
+  edge:
+    name: kzai_edge
+    external: true
+  kzai:
+    name: kzai_kzai
+    external: true
+
+volumes:
+  kirke_pgdata:
+  kirke_storage:

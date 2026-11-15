@@ -82,6 +82,16 @@ async def ask(email: str, question: str, lang: str, *, owner: bool = False) -> R
         return request
 
 
+async def capacity() -> dict[str, object]:
+    """How full today is, and the first day with a free slot."""
+    async with session() as db:
+        taken = await db.scalar(select(func.count()).select_from(Request).join(Subscriber).where(
+            Request.scheduled_for == today(), Subscriber.role != "owner",
+            Request.status.in_(("queued", "running", "done"))))
+        free = await next_free_day(db, today())
+    return {"per_day": settings.reports_per_day, "taken_today": int(taken or 0), "next_free_day": str(free)}
+
+
 async def due_requests(limit: int | None = None) -> list[int]:
     """Ids of the queued requests whose day has come, oldest first."""
     query = (select(Request.id).where(Request.status == "queued", Request.scheduled_for <= today())

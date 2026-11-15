@@ -7,6 +7,7 @@
     python main.py approve 1            approve a report that waits for approval
     python main.py render 1             print a stored report again from its row and evidence
     python main.py send 1               mail an approved report (the only command that sends mail)
+    python main.py worker               stay up and run the queue every few minutes (the server runs this)
 """
 from __future__ import annotations
 
@@ -66,6 +67,18 @@ async def cmd_report(args: argparse.Namespace) -> None:
     show(await pipeline.run_request(request.id))
 
 
+async def cmd_worker(args: argparse.Namespace) -> None:
+    """The queue runner the server keeps up: look, write what is due, sleep, look again."""
+    say(f"worker up: every {settings.worker_every_seconds}s, {settings.reports_per_day} reports a day")
+    while True:
+        try:
+            for outcome in await pipeline.work():
+                show(outcome)
+        except Exception as exc:  # noqa: BLE001 - the worker outlives a bad round
+            say("worker round failed:", type(exc).__name__, exc)
+        await asyncio.sleep(settings.worker_every_seconds)
+
+
 async def cmd_list(args: argparse.Namespace) -> None:
     for row in await pipeline.list_reports():
         say(f"{row['report']:>4}  {row['status']:<18} {row['lang']}  {row['title'] or row['question']}")
@@ -110,6 +123,7 @@ def parser() -> argparse.ArgumentParser:
     report.set_defaults(run=cmd_report)
 
     commands.add_parser("list", help="reports and their status").set_defaults(run=cmd_list)
+    commands.add_parser("worker", help="stay up and run the queue").set_defaults(run=cmd_worker)
     for name, handler, text in (("approve", cmd_approve, "approve a report"), ("render", cmd_render, "print a report again"),
                                 ("send", cmd_send, "mail an approved report")):
         command = commands.add_parser(name, help=text)
