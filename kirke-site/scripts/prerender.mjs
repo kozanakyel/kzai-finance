@@ -1,0 +1,73 @@
+// The last build step (npm run build): writes the app's pages as HTML with their content in them, so a
+// reader without JavaScript, a crawler or an agent gets the text. The browser hydrates them (src/main.tsx).
+//
+//   dist/index.html        the home page, pre-rendered (the Worker writes the newest issue's title into it)
+//   dist/weekly.html       /weekly, pre-rendered (the list itself comes from /weekly/index.json)
+//   dist/how-it-works.html /how-it-works, pre-rendered
+//   dist/unsubscribe.html  /unsubscribe, empty: it depends on the link's token, so it is drawn in the browser
+//
+// It needs the server build of the app: `vite build --ssr src/entry-server.tsx --outDir dist-ssr`.
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist');
+const SSR = join(ROOT, 'dist-ssr');
+
+const { render } = await import(pathToFileURL(join(SSR, 'entry-server.js')).href);
+const template = readFileSync(join(DIST, 'index.html'), 'utf8');
+const EMPTY_ROOT = '<div id="root"></div>';
+
+function replaceOnce(html, from, to) {
+  if (!html.includes(from)) throw new Error(`prerender: "${from}" is not in dist/index.html`);
+  return html.replace(from, () => to);
+}
+
+function page(name, body, swaps = []) {
+  let html = replaceOnce(template, EMPTY_ROOT, `<div id="root">${body}</div>`);
+  for (const [from, to] of swaps) {
+    const before = html;
+    html = typeof from === 'string' ? html.split(from).join(to) : html.replace(from, () => to);
+    if (html === before) throw new Error(`prerender: dist/${name}: ${from} matched nothing`);
+  }
+  writeFileSync(join(DIST, name), html);
+  console.log(`prerender: dist/${name} (${html.length} bytes)`);
+}
+
+const home = render('home');
+for (const text of ['Each week, Bitcoin and its simulated crowd.', 'HOW IT WORKS', 'id="ask"', 'data-latest="title"']) {
+  if (!home.includes(text)) throw new Error(`prerender: the home page is missing ${text}`);
+}
+page('index.html', home);
+
+page('weekly.html', render('weekly'), [
+  ['<title>Kirke · A weekly letter on Bitcoin</title>', '<title>Kirke · Every issue of the weekly</title>'],
+  ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/weekly" />'],
+  ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/weekly" />'],
+  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', '<meta property="og:title" content="Kirke Weekly · Every issue" />'],
+  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', '<meta name="twitter:title" content="Kirke Weekly · Every issue" />'],
+]);
+
+const HOW_TITLE = 'Kirke · How Kirke works';
+const HOW_DESCRIPTION =
+  'Kirke is a newsroom of AI agents: one editor, seven research desks and a team of writers, with a fact-check on every number. A person says yes before anything goes out.';
+const how = render('how');
+if (!how.includes('SEVEN RESEARCH DESKS')) throw new Error('prerender: /how-it-works is missing the flow');
+page('how-it-works.html', how, [
+  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${HOW_TITLE}</title>`],
+  ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/how-it-works" />'],
+  ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/how-it-works" />'],
+  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${HOW_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${HOW_TITLE}" />`],
+  [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${HOW_DESCRIPTION}" />`],
+  [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${HOW_DESCRIPTION}" />`],
+  [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${HOW_DESCRIPTION}" />`],
+]);
+
+page('unsubscribe.html', '', [
+  ['<title>Kirke · A weekly letter on Bitcoin</title>', '<title>Kirke · Stop mails from Kirke</title>'],
+  ['<link rel="canonical" href="https://kirkeai.org/" />', '<meta name="robots" content="noindex" />'],
+]);
+
+rmSync(SSR, { recursive: true, force: true });

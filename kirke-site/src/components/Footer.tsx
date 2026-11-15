@@ -18,6 +18,7 @@ export function Footer({ t }: { t: Copy }) {
             {t.footKirke}
           </span>
           <a href="/weekly">{t.allIssues}</a>
+          <a href="/how-it-works">{t.navHowPage}</a>
         </div>
         <div style={{ maxWidth: '36em' }}>{t.disclaimer}</div>
       </div>

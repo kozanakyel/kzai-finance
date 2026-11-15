@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc -p worker && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "preview:worker": "npm run build && wrangler dev",
+    "preview:worker": "npm run build && wrangler dev --no-infer-origin-from-routes",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

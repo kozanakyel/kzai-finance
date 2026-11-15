@@ -16,7 +16,7 @@ export function Header({ t, home }: { t: Copy; home: boolean }) {
         <nav className="k-nav">
           <a href="/weekly" style={navLink}>{t.navWeekly}</a>
           <a href={at('ask')} style={navLink}>{t.navAsk}</a>
-          <a href={at('how')} style={navLink}>{t.navHow}</a>
+          <a href="/how-it-works" style={navLink}>{t.navHow}</a>
           <a href={at('coins')} style={navLink}>{t.navCoins}</a>
         </nav>
       </div>

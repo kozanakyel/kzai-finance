@@ -16,12 +16,15 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The app answers /, /weekly and /unsubscribe. The issues, drafts and answers live in R2 and the script
-    // serves them (/weekly/{n}, /weekly/drafts/{secret}, /a/{code}/{secret}); /weekly/index.json is the list.
+    // The app's pages are pre-rendered files: / (index.html), /weekly (weekly.html), /how-it-works and
+    // /unsubscribe. The issues, drafts and answers live in R2 and the script serves them (/weekly/{n},
+    // /weekly/drafts/{secret}, /a/{code}/{secret}); /weekly/index.json is the list.
     // The old /haftalik addresses redirect to /weekly (public/_redirects).
-    "not_found_handling": "single-page-application",
-    // The script runs for the API and for pages from R2; every other request is a free static hit.
-    "run_worker_first": ["/api/*", "/r/*", "/a/*", "/weekly/*"]
+    // An address that is none of these is the script's 404 page, with status 404.
+    "not_found_handling": "none",
+    // The script runs first for every request: it sends http and www to https://kirkeai.org, puts the
+    // security headers on every page, writes the newest issue into the home page, and answers the 404s.
+    "run_worker_first": true
   },
   // The bucket: weekly/index.json, weekly/{n}/ and weekly/drafts/{secret}/ (index.html, report.pdf),
   // answers/{code}/{secret}/, runs/{run_id}/ (the desk's record, never served), u/{code}/{yymmdd}-{rid}/ (old reports).

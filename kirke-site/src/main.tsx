@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 // Fraunces with its optical-size axis, as in the design (the headline uses the display cut).
 import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/fraunces/opsz-italic.css';
@@ -10,8 +10,13 @@ import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 import { App } from './App';
 
-createRoot(document.getElementById('root')!).render(
+// The home page and /weekly come pre-rendered (scripts/prerender.mjs): the app takes over the markup
+// that is already there. /unsubscribe comes empty and is drawn here.
+const root = document.getElementById('root')!;
+const app = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 );
+if (root.firstElementChild) hydrateRoot(root, app);
+else createRoot(root).render(app);

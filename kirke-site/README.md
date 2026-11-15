@@ -8,11 +8,13 @@ A small React + TypeScript site built with Vite, in English, served by a Cloudfl
 ```
 npm install              # dependencies
 npm run dev              # local dev server on http://localhost:5183 (pages only, no /api; the weekly is read from kirkeai.org)
-npm run build            # type-check and build into ./dist
+npm run build            # type-check the app and the Worker, build into ./dist, pre-render the pages
 npm run preview:worker   # build, then the Worker and the pages together on http://localhost:8787 (a local bucket)
 ```
 
-`npm run preview:worker` uses a local, empty copy of the bucket; `node scripts/move-issue-1.mjs --local` puts issue 1 in it.
+`npm run preview:worker` uses a local, empty copy of the bucket; `node scripts/move-issue-1.mjs --local` puts issue 1 in it. It runs `wrangler dev --no-infer-origin-from-routes`: without that flag wrangler dev shows the Worker the address http://kirkeai.org, and the Worker's http-to-https redirect sends every request away.
+
+The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-server.tsx`): `dist/index.html`, `weekly.html` and `how-it-works.html` carry their text, so a reader without JavaScript, a crawler or an agent reads them; the browser then hydrates them. `unsubscribe.html` is drawn in the browser.
 
 ## Deploy
 
@@ -20,9 +22,12 @@ A push to `main` deploys by itself: Cloudflare Workers Builds is connected to th
 
 ## Pages
 
-- `/`: what Kirke is, a link to the latest issue, the question form.
+- `/`: what Kirke is, the question form, the newsroom band, the latest issue (its first three pages fanned out, or its title card when the pages are not in the bucket). The Worker writes the newest issue's number, week and title into the pre-rendered page.
 - `/weekly`: the list of issues, newest first, read from `/weekly/index.json`.
-- `/weekly/{n}` and `/weekly/{n}/report.pdf`: an issue and its PDF, from the bucket (`weekly/{n}/index.html`, `report.pdf`). `/weekly/latest` redirects to the newest issue; `/weekly/{n}.html` to `/weekly/{n}`.
+- `/how-it-works`: how Kirke works: the flow from the editor through seven research desks, the writers and the fact-check to a person's yes, and three promises.
+- `/weekly/{n}`, `/weekly/{n}/report.pdf` and `/weekly/{n}/page-{1,2,3}.jpg`: an issue, its PDF and the images of its first three pages, from the bucket (`weekly/{n}/index.html`, `report.pdf`, `page-1.jpg`...). The desk adds the page images at publish time. The Worker writes the issue's canonical link, Open Graph and Twitter tags and a JSON-LD Article into its head on the way out (title and dek from `weekly/index.json`); the stored file is not changed. `/weekly/latest` redirects to the newest issue; `/weekly/{n}.html` to `/weekly/{n}`.
+- `/robots.txt`, `/sitemap.xml` (home, `/weekly`, `/how-it-works` and every issue, with its date), `/llms.txt` (what Kirke is, the issues, the question desk) and `/llms-full.txt` (the newest issue as plain text): written by the Worker.
+- Any other address: the 404 page, with status 404.
 - `/weekly/drafts/{secret}` and `/a/{code}/{secret}` (each with `/report.pdf`): a draft of an issue, and the answer to one question. Unlisted: only their link opens them, and they are sent with `X-Robots-Tag: noindex`, `Cache-Control: private, no-store` and no referrer.
 - `/haftalik` and `/haftalik/1`, the old addresses, redirect permanently to `/weekly` and `/weekly/1` (`public/_redirects`).
 - `/unsubscribe?token=...`: the link under every mail. The page has one button; nothing changes until it is pressed.
@@ -39,10 +44,14 @@ What the form says for each answer: 201 the question arrived; 409 this email alr
 
 - `src/copy.ts`: every sentence on the pages.
 - `src/issues.ts`: the list of issues, fetched from `/weekly/index.json` and shared by the home page and `/weekly`.
-- `src/components/`: the home page, one file per section in page order (`Header`, `Hero` with `AskForm` and `PriceLine`, `LatestIssue`, `HowItWorks`, `Coins`, `DoesAndNot`, `Footer`), then `Weekly` (the list of issues) and `Unsubscribe`.
+- `src/week.ts`: the week an issue covers ('8–14 November 2026'), shared by the app and the Worker.
+- `src/components/`: the home page, one file per section in page order (`Header`, `Hero` with `AskForm` and `PriceLine`, `HomeBand`, `LatestIssue`, `HowItWorks`, `Coins`, `DoesAndNot`, `Footer`), then `Weekly` (the list of issues), `HowKirkeWorks` (`/how-it-works`) and `Unsubscribe`.
+- `src/entry-server.tsx`, `scripts/prerender.mjs`: the build-time pre-render.
 - `src/styles.css`: base, animations, hover and responsive rules. The rest of the styling is inline, as in the design.
+- `public/og/kirke-og.png`: the share image (1200×630) for every page and issue.
 - `scripts/move-issue-1.mjs`: moves issue 1, which was a static page here (`public/weekly/1.html`), into the bucket. Run once; then the file can go.
-- `worker/index.ts`: the only script. It serves the weekly, its drafts and the answers from the `kirke-reports` bucket (and the old reports at `/r/{code}/{id}`), takes the desk's files into the bucket at `/api/files/...` with the shared key (keys under `weekly/`, `answers/`, `runs/` and `u/` only), and forwards the question form (`/api/requests`) and the unsubscribe button (`/api/unsubscribe`) to the desk's API at api.kirkeai.org.
-- `wrangler.jsonc`: the Worker's config: custom domains, the R2 binding, which paths run the script first, the rate limit.
+- `worker/index.ts`: the only script, run first for every request. It sends http:// and www.kirkeai.org to https://kirkeai.org (301), puts the security headers on every page (HSTS, a Content-Security-Policy for the app and a stricter one for the pages from the bucket, `X-Frame-Options: DENY`, `Referrer-Policy`), serves the app's pages and answers 404 for anything else, writes robots.txt, the sitemap and the llms files. It serves the weekly, its drafts and the answers from the `kirke-reports` bucket (and the old reports at `/r/{code}/{id}`), takes the desk's files into the bucket at `/api/files/...` with the shared key (keys under `weekly/`, `answers/`, `runs/` and `u/` only), and forwards the question form (`/api/requests`) and the unsubscribe button (`/api/unsubscribe`) to the desk's API at api.kirkeai.org.
+- `worker/tsconfig.json`: type-checks the Worker (part of `npm run build`).
+- `wrangler.jsonc`: the Worker's config: custom domains, the R2 binding, the script runs first for every path, the rate limit.
 
 Language: the site and the weekly are in English. The question form has one language choice, English or Turkish, for the language the question is written in; it is sent as `lang` (`en` or `tr`).
