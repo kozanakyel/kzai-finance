@@ -76,6 +76,8 @@ async def run_if_due(now: datetime | None = None) -> dict[str, Any] | None:
     if not settings.weekly_auto or now.weekday() != settings.weekly_weekday or now.hour < settings.weekly_hour_utc:
         return None
     start, end = last_full_week(now.date())
+    if end < date.fromisoformat(settings.weekly_first_end):
+        return None
     async with session() as db:
         exists = await db.scalar(select(Run.id).where(Run.kind == "weekly", Run.window_end == end).limit(1))
     if exists:

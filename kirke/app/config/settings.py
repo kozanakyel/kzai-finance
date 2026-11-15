@@ -36,9 +36,10 @@ class Settings(BaseSettings):
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
-    weekly_auto: bool = True
+    weekly_auto: bool = False               # on once the agents are verified end to end
     weekly_weekday: int = 6                 # Monday is 0: Sunday
     weekly_hour_utc: int = 3
+    weekly_first_end: str = "2026-11-21"    # issue 1 covered 8-14 Nov by hand; the agents start with the next week
 
     # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with probabilities).
     guard_model: str = "typesafe/jev-1.14"
