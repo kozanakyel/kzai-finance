@@ -38,4 +38,4 @@ ENV GIT_SHA=${GIT_SHA}
 
 USER kirke
 EXPOSE 8100
-CMD ["uvicorn", "desk.api.main:app", "--host", "0.0.0.0", "--port", "8100"]
+CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8100"]
