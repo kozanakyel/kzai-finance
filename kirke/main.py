@@ -37,7 +37,8 @@ def show(outcome: pipeline.Outcome) -> None:
     if outcome.delivered:
         say("   page:", outcome.delivered.html_path)
         say("   pdf: ", outcome.delivered.pdf_path)
-        say("   mail summary (not sent):", outcome.delivered.mail_preview_path)
+        if outcome.delivered.mail_preview_path:
+            say("   mail summary (not sent):", outcome.delivered.mail_preview_path)
         say("   link:", outcome.delivered.public_url)
     if outcome.cost:
         for row in outcome.cost["runs"]:

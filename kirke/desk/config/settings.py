@@ -58,7 +58,9 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     mail_from: str = "Kirke <kirke@kzai.org>"
 
-    # Report files. The local folder mirrors the R2 bucket layout.
+    # Report files. With REPORT_STORE_URL set (the site, https://kirkeai.org) they go to the R2 bucket
+    # through the site Worker; empty keeps them in the local folder, which mirrors the bucket layout.
+    report_store_url: str = ""
     storage_dir: Path = REPO_ROOT / "storage"
     public_base_url: str = "https://kirkeai.org"
 

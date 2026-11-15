@@ -31,6 +31,19 @@ def public_url(base: str, code: str, day: date, rid: str) -> str:
     return f"{base.rstrip('/')}/r/{code}/{day:%y%m%d}-{rid}"
 
 
+def report_storage() -> "ReportStorage":
+    """Where this desk keeps report files: the R2 bucket when a store URL is set, else the local folder."""
+    from desk.config.settings import settings
+
+    if settings.report_store_url:
+        from desk.infra.storage.site import SiteStorage
+
+        return SiteStorage()
+    from desk.infra.storage.local import LocalStorage
+
+    return LocalStorage()
+
+
 class ReportStorage(Protocol):
     """A bucket of report files. ``put`` returns the key it stored under."""
 

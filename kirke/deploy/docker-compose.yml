@@ -9,7 +9,8 @@
 #   docker compose logs -f kirke-worker                # the queue
 #   docker compose exec kirke-pg psql -U kirke kirke   # a shell on Kirke's rows
 #
-# `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY and
+# Report files are not kept here: REPORT_STORE_URL points at the site, which puts them in R2.
+# `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY, REPORT_STORE_URL and
 # KIRKE_DATABASE_URL=postgresql://kirke:<that password>@kirke-pg:5432/kirke
 name: kirke
 
@@ -49,8 +50,6 @@ services:
       KZAI_API_BASE: http://kzai-api:8000
     command: ["python", "main.py", "worker"]
     restart: unless-stopped
-    volumes:
-      - kirke_storage:/srv/kirke/storage
     depends_on:
       kirke-api:
         condition: service_healthy
@@ -68,7 +67,8 @@ services:
       POSTGRES_DB: kirke
     volumes:
       - kirke_pgdata:/var/lib/postgresql/data
-    networks: [kirke]
+    # Also on KZAI's internal network so the shared backup container can dump it at night.
+    networks: [kirke, kzai]
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kirke -d kirke"]
@@ -88,4 +88,3 @@ networks:
 
 volumes:
   kirke_pgdata:
-  kirke_storage:

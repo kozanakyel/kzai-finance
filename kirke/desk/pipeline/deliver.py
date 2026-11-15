@@ -20,7 +20,7 @@ from desk.evidence.log import EvidenceLog
 from desk.infra.db.models import Report, Request, Subscriber
 from desk.infra.db.session import session
 from desk.infra.mail.resend import ResendService
-from desk.infra.storage.base import ReportStorage, public_url, report_prefix
+from desk.infra.storage.base import ReportStorage, public_url, report_prefix, report_storage
 from desk.infra.storage.local import LocalStorage
 from desk.infra.tracing import traceable
 from desk.pipeline.state import ReportRun
@@ -49,7 +49,7 @@ def unsubscribe_url(token: str) -> str:
 async def render_and_store(stored: StoredReport, log: EvidenceLog, *, prompt_version: str, unsub_token: str,
                            chart_pngs: dict[str, bytes], storage: ReportStorage | None = None) -> Delivered:
     """Write every file of a report. ``chart_pngs`` maps a chart kind to its PNG."""
-    storage = storage or LocalStorage()
+    storage = storage or report_storage()
     sheet = stored.sheet
     day = sheet.created_at.date()
     prefix = report_prefix(sheet.code, day, sheet.rid)
@@ -65,15 +65,18 @@ async def render_and_store(stored: StoredReport, log: EvidenceLog, *, prompt_ver
             files[f"{prefix}/{chart.ref}.png"] = (chart_pngs[kind], "image/png")
     await asyncio.gather(*[storage.put(key, data, content_type) for key, (data, content_type) in files.items()])
 
-    # The mail summary, as a local preview only. Its chart points at the stored PNG.
-    first_chart = f"{prefix}/{sheet.charts['price_verdicts'].ref}.png"
-    preview = settings.storage_dir / "mail" / f"{day:%y%m%d}-{sheet.rid}.html"
-    mail = render_mail(stored, link, unsubscribe_url(unsub_token), Path(storage.location(first_chart)).as_uri())
-    preview.parent.mkdir(parents=True, exist_ok=True)
-    preview.write_text(mail["html"], encoding="utf-8")
+    # The mail summary as a preview file, only where files are local. Its chart points at the stored PNG.
+    preview_path = ""
+    if isinstance(storage, LocalStorage):
+        first_chart = f"{prefix}/{sheet.charts['price_verdicts'].ref}.png"
+        preview = settings.storage_dir / "mail" / f"{day:%y%m%d}-{sheet.rid}.html"
+        mail = render_mail(stored, link, unsubscribe_url(unsub_token), Path(storage.location(first_chart)).as_uri())
+        preview.parent.mkdir(parents=True, exist_ok=True)
+        preview.write_text(mail["html"], encoding="utf-8")
+        preview_path = str(preview)
     return Delivered(prefix=prefix, html_key=f"{prefix}/index.html", pdf_key=f"{prefix}/report.pdf",
                      html_path=storage.location(f"{prefix}/index.html"), pdf_path=storage.location(f"{prefix}/report.pdf"),
-                     mail_preview_path=str(preview), public_url=link)
+                     mail_preview_path=preview_path, public_url=link)
 
 
 def chart_pngs(run: ReportRun) -> dict[str, bytes]:
@@ -103,7 +106,7 @@ async def redraw_pngs(stored: StoredReport, log: EvidenceLog, days: list[dict]) 
 async def send_report(report_id: int, storage: ReportStorage | None = None) -> str:
     """Mail the summary of an approved report with the PDF attached. Returns Resend's message id.
     Nothing in the desk calls this by itself; it runs only from the ``send`` command."""
-    storage = storage or LocalStorage()
+    storage = storage or report_storage()
     async with session() as db:
         report = await db.get(Report, report_id)
         if report is None:
