@@ -7,11 +7,11 @@ from datetime import date
 
 import pytest
 
-from desk.crowd import compute
-from desk.kzai.client import kzai_get, kzai_health, kzai_url
-from desk.kzai.days import calendar, load_days, sync_days
-from desk.kzai.temperaments import TEMPERAMENTS, has_persona_code, scrub, temperament_of
-from desk.kzai.views import view_of
+from app.crowd import compute
+from app.kzai.client import kzai_get, kzai_health, kzai_url
+from app.kzai.days import calendar, load_days, sync_days
+from app.kzai.temperaments import TEMPERAMENTS, has_persona_code, scrub, temperament_of
+from app.kzai.views import view_of
 
 DAY = date(2026, 11, 13)
 

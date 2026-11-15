@@ -11,9 +11,9 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
-from desk.config.settings import settings
-from desk.infra.db import models  # noqa: F401 - registers the tables on Base.metadata
-from desk.infra.db.base import Base
+from app.config.settings import settings
+from app.infra.db import models  # noqa: F401 - registers the tables on Base.metadata
+from app.infra.db.base import Base
 
 config = context.config
 if config.config_file_name is not None:

@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "desk/**"
+      - "app/**"
       - "prompts/**"
       - "skills/**"
       - "alembic/**"

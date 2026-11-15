@@ -3,12 +3,11 @@ from __future__ import annotations
 
 import asyncio
 
-from desk.charts import catalogue
-from desk.kzai.days import load_days, sync_days
-from desk.market import macro, onchain, prices, sentiment
-from desk.market.indicators import ema, percent_change, rsi, sma
-from desk.research import web
-from desk.shared.logger import ascii_safe
+from app.charts import catalogue
+from app.kzai.days import load_days, sync_days
+from app.sources import macro, onchain, prices, sentiment
+from app.sources.indicators import ema, percent_change, rsi, sma
+from app.shared.logger import ascii_safe
 
 
 def test_indicators():
@@ -39,14 +38,6 @@ async def test_market_macro_and_mood_sources():
     for datum in (price, candles, indicators, quotes, fred, fear, stable, news):
         print(f"{datum.source:<40} {ascii_safe(str(datum.data))[:90]}")
 
-
-async def test_web_search_and_page_reading():
-    (found, search_cost), (page, _) = await asyncio.gather(
-        web.web_search("bitcoin price this week", news=True, limit=3),
-        web.scrape_page("https://alternative.me/crypto/fear-and-greed-index/"))
-    assert found.data["results"] and all(r["url"] for r in found.data["results"])
-    assert "Fear" in page.data["text"] and len(page.data["text"]) > 500
-    print("search cost usd:", search_cost, "| page chars:", len(page.data["text"]), "via", page.data["provider"])
 
 
 async def test_every_catalogue_chart_draws():

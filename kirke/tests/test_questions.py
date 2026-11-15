@@ -10,14 +10,14 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from desk.agents import guard
-from desk.api.main import app
-from desk.config.settings import settings
-from desk.infra.db.models import Report, Request, Subscriber
-from desk.infra.db.session import session
-from desk.intake import questions
-from desk.shared.clock import utcnow
-from desk.shared.errors import QueueRuleError
+from app.intake import guard
+from app.api.main import app
+from app.config.settings import settings
+from app.infra.db.models import Report, Request, Subscriber
+from app.infra.db.session import session
+from app.intake import questions
+from app.shared.clock import utcnow
+from app.shared.errors import QueueRuleError
 
 READING = {"ok": True, "model": "test", "in_scope": "yes", "kind": "event", "asks_for_advice": "no", "asks_for_forecast": "no",
            "answer_size": "short_mail", "probability": {"in_scope": 0.97, "kind": 0.55}, "unsure": ["kind"]}

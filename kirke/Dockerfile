@@ -4,7 +4,7 @@
 #   docker run --env-file .env -p 8100:8100 kirke-desk                 # kirke-api
 #   docker run --env-file .env kirke-desk python main.py worker        # kirke-worker
 #
-# The worker prints each report to PDF with Chromium, so the image carries it.
+# The worker prints pages to PDF with Chromium, so the image carries it.
 # Runs as an unprivileged user.
 FROM python:3.11-slim
 
@@ -30,7 +30,7 @@ RUN pip install --upgrade pip \
  && rm -rf /var/lib/apt/lists/*
 
 COPY . .
-RUN mkdir -p logs storage && chown -R kirke:kirke /srv/kirke /ms-playwright
+RUN mkdir -p logs && chown -R kirke:kirke /srv/kirke /ms-playwright
 
 # The commit this image was built from; /health reports it, and the deploy checks it.
 ARG GIT_SHA=""

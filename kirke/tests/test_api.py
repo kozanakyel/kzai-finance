@@ -1,12 +1,11 @@
-"""kirke-api against the real Postgres: liveness, the bearer key, capacity, and the closed intake."""
+"""kirke-api against the real Postgres: liveness, the bearer key and the closed intake."""
 from __future__ import annotations
 
 import httpx
 import pytest
 
-from desk.api.main import app
-from desk.config.settings import settings
-from desk.shared.clock import today
+from app.api.main import app
+from app.config.settings import settings
 
 QUESTION = {"question": "BTC fell 10% in a week. Did the crowd panic?", "email": "reader@example.test", "lang": "en",
             "consent": True}
@@ -27,17 +26,12 @@ async def test_health_is_open_and_says_intake_is_closed(api, monkeypatch):
 
 
 async def test_everything_else_needs_the_key(api, monkeypatch):
-    assert (await api.get("/capacity")).status_code == 401
-    assert (await api.get("/capacity", headers={"Authorization": "Bearer wrong"})).status_code == 401
+    body = {"token": "x" * 24}
+    assert (await api.post("/unsubscribe", json=body)).status_code == 401
+    assert (await api.post("/unsubscribe", json=body, headers={"Authorization": "Bearer wrong"})).status_code == 401
     monkeypatch.setattr(settings, "kirke_api_key", "")
-    assert (await api.get("/capacity", headers={"Authorization": "Bearer test-key"})).status_code == 503
+    assert (await api.post("/unsubscribe", json=body, headers={"Authorization": "Bearer test-key"})).status_code == 503
 
-
-async def test_capacity_reads_the_queue(api):
-    answer = await api.get("/capacity", headers={"Authorization": "Bearer test-key"})
-    body = answer.json()
-    assert answer.status_code == 200 and body["per_day"] == settings.reports_per_day
-    assert 0 <= body["taken_today"] <= body["per_day"] and body["next_free_day"] >= str(today())
 
 
 async def test_requests_are_not_taken_yet(api):

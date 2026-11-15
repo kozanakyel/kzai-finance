@@ -14,8 +14,7 @@ __pycache__/
 # Old local copies of the prompts that lived in the database (Mastra days)
 .prompts/
 
-# Reports and logs written while running locally
-/storage/
+# Logs written while running locally
 /logs/
 *.log
 

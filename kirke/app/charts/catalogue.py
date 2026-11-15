@@ -1,0 +1,152 @@
+"""The chart catalogue. A report may only use these; a model never draws freely.
+
+    price_verdicts       the close with the crowd's daily verdict markers, replay and live split
+    said_vs_did          per day: how many read the day one way, how many traded that way
+    net_flow             per day: dollars bought minus dollars sold
+    flow_by_temperament  the six temperaments: who bought, who sold
+
+Each takes KZAI days (``kzai_days`` payloads, oldest first), draws with the brand theme and
+returns the image together with the rows it drew, so the chart has its own evidence.
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from matplotlib import pyplot as plt
+
+from app.charts import theme
+from app.charts.theme import ChartImage, FAINT, INK, MONO, SEA, SMALL, TERRACOTTA, finish, legend_below, new_figure
+from app.crowd import compute
+from app.kzai.days import calendar
+from app.kzai.temperaments import label
+from app.shared import fmt
+
+KINDS = ("price_verdicts", "said_vs_did", "net_flow", "flow_by_temperament")
+
+
+def price_verdicts(days: list[dict[str, Any]]) -> tuple[ChartImage, dict[str, Any]]:
+    rows = calendar(days)
+    xs = list(range(len(rows)))
+    closes = [r["close"] for r in rows]
+    figure, axes = new_figure(2.8)
+    with plt.rc_context(theme.RC):
+        low, high = min(closes), max(closes)
+        pad = (high - low) * 0.16 or 1.0
+        for level in (high, low):
+            axes.axhline(level, color=theme.TRACK, linewidth=0.8, zorder=1)
+        axes.plot(xs, closes, color=INK, linewidth=1.9, solid_capstyle="round", solid_joinstyle="round", zorder=3)
+        offset = (high - low) * 0.085
+        bullish = [(x, c + offset) for x, c, r in zip(xs, closes, rows) if r["verdict"] == "bullish"]
+        bearish = [(x, c - offset) for x, c, r in zip(xs, closes, rows) if r["verdict"] == "bearish"]
+        up = axes.scatter(*zip(*bullish), marker="^", s=58, color=SEA, edgecolors=theme.PAPER, linewidths=0.7, zorder=4) \
+            if bullish else axes.scatter([], [], marker="^", s=58, color=SEA)
+        down = axes.scatter(*zip(*bearish), marker="v", s=58, color=TERRACOTTA, edgecolors=theme.PAPER, linewidths=0.7,
+                            zorder=4) if bearish else axes.scatter([], [], marker="v", s=58, color=TERRACOTTA)
+        first_live = next((i for i, r in enumerate(rows) if r["mode"] == "live"), None)
+        if first_live not in (None, 0):
+            boundary = first_live - 0.5
+            axes.axvline(boundary, color=FAINT, linewidth=0.8, linestyle=(0, (3, 3)), zorder=2)
+            axes.text(boundary - 0.5, high + pad * 0.72, fmt.t("replay"), ha="right", va="center", color=FAINT, fontsize=SMALL)
+            axes.text(boundary + 0.5, high + pad * 0.72, fmt.t("live"), ha="left", va="center", color=FAINT, fontsize=SMALL)
+        axes.scatter([xs[-1]], [closes[-1]], s=46, color=INK, edgecolors=theme.PAPER, linewidths=1.4, zorder=5)
+        axes.annotate(fmt.compact_price(closes[-1]), (xs[-1], closes[-1]), xytext=(-5, -17),
+                      textcoords="offset points", ha="right", fontsize=SMALL, family=MONO, weight=500)
+        axes.set_ylim(low - pad, high + pad)
+        axes.set_xlim(-0.8, len(rows) - 0.2)
+        axes.set_yticks([low, high], [fmt.compact_price(low), fmt.compact_price(high)], family=MONO, weight=500)
+        axes.set_xticks([xs[0], xs[-1]], [fmt.day_month(rows[0]["date"]), fmt.day_month(rows[-1]["date"])])
+        for tick, align in zip(axes.get_xticklabels(), ("left", "right")):
+            tick.set_ha(align)
+        blank = axes.scatter([], [], s=0)
+        legend_below(figure, [(up, fmt.t("bullish_verdict")), (down, fmt.t("bearish_verdict")),
+                              (blank, fmt.t("neutral_unmarked"))], ncol=3)
+    data = {"days": [{k: r[k] for k in ("date", "mode", "close", "verdict")} for r in rows],
+            "first_live_day": rows[first_live]["date"] if first_live is not None else None,
+            "n_bullish": len(bullish), "n_bearish": len(bearish), "n_neutral": len(rows) - len(bullish) - len(bearish)}
+    return finish(figure, "price_verdicts"), data
+
+
+def said_vs_did(days: list[dict[str, Any]], start: date, end: date, side: str | None = None) -> tuple[ChartImage, dict[str, Any]]:
+    rows = compute.said_vs_did(days, start, end)
+    if side not in ("bearish", "bullish"):
+        side = "bearish" if sum(r["read_bearish"] or 0 for r in rows) >= sum(r["read_bullish"] or 0 for r in rows) else "bullish"
+    said_key, did_key = ("read_bearish", "sellers") if side == "bearish" else ("read_bullish", "buyers")
+    said = [r[said_key] or 0 for r in rows]
+    did = [r[did_key] or 0 for r in rows]
+    figure, axes = new_figure(2.3)
+    with plt.rc_context(theme.RC):
+        width = 0.3
+        xs = list(range(len(rows)))
+        bars_said = axes.bar([x - width / 2 - 0.02 for x in xs], said, width, color=SEA, zorder=3)
+        bars_did = axes.bar([x + width / 2 + 0.02 for x in xs], did, width, color=TERRACOTTA, zorder=3)
+        for bars in (bars_said, bars_did):
+            axes.bar_label(bars, fmt="%d", padding=2, fontsize=11, family=MONO, weight=500)
+        axes.axhline(0, color=theme.LINE, linewidth=1)
+        axes.set_ylim(0, max(said + did + [1]) * 1.2)
+        axes.set_yticks([])
+        axes.set_xticks(xs, [fmt.day_month(r["date"]) for r in rows])
+        axes.set_xlim(-0.6, len(rows) - 0.4)
+        legend_below(figure, [(bars_said, fmt.t(f"read_{side}")),
+                              (bars_did, fmt.t("sold" if side == "bearish" else "bought"))], ncol=2)
+    return finish(figure, "said_vs_did"), {"side": side, "start": str(start), "end": str(end), "days": rows}
+
+
+def net_flow(days: list[dict[str, Any]], start: date, end: date) -> tuple[ChartImage, dict[str, Any]]:
+    flow = compute.net_flow_by_day(days, start, end)
+    rows = flow["days"]
+    values = [(r["net_flow_usd"] or 0) / 1000 for r in rows]
+    figure, axes = new_figure(1.45)
+    with plt.rc_context(theme.RC):
+        xs = list(range(len(rows)))
+        bars = axes.bar(xs, values, 0.42, color=[SEA if v >= 0 else TERRACOTTA for v in values], zorder=3)
+        axes.bar_label(bars, labels=[fmt.thousands((r["net_flow_usd"] or 0)) for r in rows], padding=2,
+                       fontsize=11, family=MONO, weight=500)
+        axes.axhline(0, color=INK, linewidth=0.8, zorder=4)
+        span = max(max(values + [0]) - min(values + [0]), 1.0)
+        axes.set_ylim(min(values + [0]) - span * 0.28, max(values + [0]) + span * 0.28)
+        axes.set_yticks([])
+        axes.set_xticks(xs, [fmt.day_month(r["date"]) for r in rows])
+        axes.tick_params(axis="x", pad=2)
+        axes.xaxis.set_ticks_position("top")
+        axes.set_xlim(-0.6, len(rows) - 0.4)
+    return finish(figure, "net_flow"), flow
+
+
+def flow_by_temperament(days: list[dict[str, Any]], start: date, end: date) -> tuple[ChartImage, dict[str, Any]]:
+    flow = compute.flow_by_temperament(days, start, end)
+    rows = flow["temperaments"]
+    figure, axes = new_figure(1.95)
+    with plt.rc_context(theme.RC):
+        ys = list(range(len(rows)))[::-1]
+        buys = [r["buy_usd"] / 1000 for r in rows]
+        sells = [-r["sell_usd"] / 1000 for r in rows]
+        bought = axes.barh(ys, buys, 0.58, color=SEA, zorder=3)
+        sold = axes.barh(ys, sells, 0.58, color=TERRACOTTA, zorder=3)
+        axes.bar_label(bought, labels=[f"+{fmt.number(v)}" if v >= 0.5 else "" for v in buys], padding=3,
+                       fontsize=SMALL, family=MONO, weight=500)
+        axes.bar_label(sold, labels=[fmt.number(v) if v <= -0.5 else "" for v in sells], padding=3,
+                       fontsize=SMALL, family=MONO, weight=500)
+        axes.axvline(0, color=INK, linewidth=0.8, zorder=4)
+        reach = max(max(buys + [0]), -min(sells + [0]), 1.0)
+        axes.set_xlim(-reach * 1.28, reach * 1.28)
+        axes.set_xticks([])
+        axes.set_yticks(ys, [f"{label(r['temperament'])} ({r['n_people']})" for r in rows])
+        axes.tick_params(axis="y", labelcolor=INK, pad=4, labelsize=SMALL)
+        legend_below(figure, [(sold, f"{fmt.t('sells')}, {fmt.t('thousand_usd')}"),
+                              (bought, f"{fmt.t('buys')}, {fmt.t('thousand_usd')}")], ncol=2)
+    return finish(figure, "flow_by_temperament"), flow
+
+
+def render(kind: str, days: list[dict[str, Any]], *, start: date, end: date,
+           side: str | None = None) -> tuple[ChartImage, dict[str, Any]]:
+    """Draw one catalogue chart. ``price_verdicts`` always covers the whole record."""
+    if kind == "price_verdicts":
+        return price_verdicts(days)
+    if kind == "said_vs_did":
+        return said_vs_did(days, start, end, side)
+    if kind == "net_flow":
+        return net_flow(days, start, end)
+    if kind == "flow_by_temperament":
+        return flow_by_temperament(days, start, end)
+    raise ValueError(f"{kind!r} is not in the chart catalogue: {', '.join(KINDS)}")
