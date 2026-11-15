@@ -13,7 +13,7 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 - [Population](https://kzai.org/population): how the crowd is made up: who holds the money, how much risk each temperament carries, who listens to whom
 - [Research](https://kzai.org/research): every version of the crowd audited against real closes and written up, including the versions that lost to doing nothing
 - [How it works](https://kzai.org/how-it-works): one day in the simulation: people with wallets read the paper, talk to each other and place one order each; a ledger does the rest and no model votes
-- [Kirke and MCP](https://kzai.org/kirke): how agents can read the record, and how the pieces fit
+- [Kirke and MCP](https://kzai.org/kirke): how agents can read the record through the MCP server, the agent skill and the API, and how the pieces fit
 
 ## Papers
 
@@ -25,7 +25,8 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 ## For agents
 
 - [Read-only API](https://kzai.org/kirke#ways): the record over HTTPS at https://api.kzai.org, by key and rate-limited; nothing can be written and missing values come back as null. Keys are given by a person on request.
-- MCP server: planned, not live yet.
+- MCP server: https://mcp.kzai.org/mcp (Streamable HTTP). Open: no key, read-only, 60 requests a minute per IP. Tools: crowd_today, crowd_day, crowd_calendar, crowd_record, crowd_newspaper, crowd_population; every answer is by temperament, never one simulated person. Claude Code: `claude mcp add --transport http kzai https://mcp.kzai.org/mcp`.
+- [Agent skill](https://kzai.org/skills/kzai/SKILL.md): how to connect, what each tool returns, how to read the record (live and replay days, the verdict and scorecard rules, said against did) and what not to do. Also served by the MCP server as the resource kzai://guide/reading-the-record.
 
 ## Related
 

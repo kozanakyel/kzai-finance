@@ -49,25 +49,31 @@ function ReadCard({ title, body, children }: { title: string; body: string; chil
   )
 }
 
+const MCP_URL = 'https://mcp.kzai.org/mcp'
+const SKILL_URL = '/skills/kzai/SKILL.md'
+
 const TOOLS = [
-  ['today', 'Yesterday’s run: the day in one line, said vs did, flows, verdict.'],
-  ['day(date)', 'Any stored day, the same shape.'],
-  ['paper(date)', 'That morning’s paper, with headlines and quote counts.'],
-  ['record(crowd)', 'The scored record of a crowd version.'],
-  ['crowd()', 'How the population is made up, counted.'],
+  ['crowd_today', 'The newest day: verdict, said vs did, flows and orders by temperament, KZAI’s analyst note.'],
+  ['crowd_day(date)', 'Any stored day, the same shape, with how its call turned out.'],
+  ['crowd_calendar', 'Every stored day in one line: live or replay, close, verdict, outcome.'],
+  ['crowd_record', 'Every call and how it turned out, the crowd’s money against holding.'],
+  ['crowd_newspaper(date)', 'The paper the crowd read that day, section by section.'],
+  ['crowd_population', 'How the crowd is made up, by temperament.'],
 ] as const
+
+const CLAUDE_CODE = `claude mcp add --transport http kzai ${MCP_URL}`
 
 const SNIPPET = `{
   "mcpServers": {
-    "kzai": { "url": "https://mcp.kzai.org/mcp" }
+    "kzai": { "type": "http", "url": "${MCP_URL}" }
   }
 }`
 
 const FAQ = [
-  ['How do I get access?', 'Access is by key. Write and say what you are building; the answer comes from a person.'],
+  ['How do I connect an agent?', `Point it at ${MCP_URL}. The MCP server is open: no key, read-only, 60 requests a minute. Load the agent skill so it reads the record the way it is meant to be read.`],
+  ['Do I need a key?', 'Not for the MCP server. The raw API is by key: write and say what you are building; the answer comes from a person.'],
   ['What can’t I read?', 'Any one person’s life story, rules, beliefs or private words. The crowd is published as a crowd.'],
   ['Is it a trading signal?', 'No. The record prints how often the crowd’s daily call was right, neutral days left out, beside the money against simply holding. Read it as research.'],
-  ['When is the MCP server live?', 'It is next. Write and you will hear when it is.'],
 ] as const
 
 function Chip({ title, sub, dark = false, dashed = false, mark }: { title: string; sub?: string; dark?: boolean; dashed?: boolean; mark?: string }) {
@@ -91,7 +97,7 @@ const Down = () => <span aria-hidden className="mx-auto block h-6 w-0.5 bg-ink" 
 export function Kirke() {
   usePageMeta(
     'Kirke and MCP',
-    'KZAI’s record is open to agents: a read-only API today and an MCP server next. Kirke, a weekly research letter on Bitcoin, reads it beside real market data.',
+    'KZAI’s record is open to agents: an open MCP server, an agent skill and a read-only API. Kirke, a weekly research letter on Bitcoin, reads it beside real market data.',
   )
   const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
   const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
@@ -131,15 +137,15 @@ export function Kirke() {
                 Agents can read the crowd too.
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed sm:text-xl">
-                KZAI’s record is open to agents: a read-only API today, an MCP server next. Kirke, a weekly research letter on Bitcoin,
+                KZAI’s record is open to agents: an open MCP server, no key needed, and a read-only API. Kirke, a weekly research letter on Bitcoin,
                 reads it beside real on-chain, ETF, derivatives and macro data.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
-                <LinkButton href={mail('KZAI API access')} variant="light">
-                  Ask for API access
+                <LinkButton href="#ways" variant="light">
+                  Connect the MCP server
                 </LinkButton>
-                <LinkButton href={mail('KZAI MCP server')} variant="ghostLight">
-                  Tell me when MCP is live
+                <LinkButton href={mail('KZAI API access')} variant="ghostLight">
+                  Ask for API access
                 </LinkButton>
               </div>
             </div>
@@ -215,13 +221,18 @@ export function Kirke() {
             <div className="flex h-full min-w-0 flex-col gap-4 rounded-[20px] bg-ink p-5 text-paper sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-display text-[26px] font-semibold">MCP server</span>
-                <Status tone="next">NEXT</Status>
+                <Status tone="live">LIVE</Status>
               </div>
               <p className="text-[15px] leading-relaxed text-paper-dim">
-                The same record as tools any agent can call, from Claude, Cursor or your own. One line of config, no code.
+                The same record as tools any agent can call, from Claude, Cursor or your own. Open: no key, read-only, 60 requests a minute. One line of config,
+                no code.
               </p>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">address</span>
+                <code className="num break-all text-[15px] text-saffron">{MCP_URL}</code>
+              </div>
               <div className="flex flex-col">
-                <span className="num pb-1 text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">planned tools</span>
+                <span className="num pb-1 text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">tools</span>
                 {TOOLS.map(([n, d]) => (
                   <div key={n} className="flex flex-col gap-0.5 border-b border-[#3a322a] py-2.5 sm:grid sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-3.5">
                     <span className="num text-[13px] text-saffron">{n}</span>
@@ -230,11 +241,18 @@ export function Kirke() {
                 ))}
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">planned config · not live yet</span>
+                <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">claude code</span>
+                <pre className="num overflow-x-auto rounded-[10px] border border-[#3a322a] bg-[#241d17] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{CLAUDE_CODE}</pre>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">json config · cursor, .mcp.json and others</span>
                 <pre className="num overflow-x-auto rounded-[10px] border border-[#3a322a] bg-[#241d17] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{SNIPPET}</pre>
               </div>
-              <LinkButton href={mail('KZAI MCP server')} variant="light" className="self-start">
-                Tell me when it’s live
+              <p className="text-[14px] leading-relaxed text-paper-dim">
+                The agent skill tells your agent how to connect, what each tool returns, how to read the record and what not to do with it.
+              </p>
+              <LinkButton href={SKILL_URL} download="SKILL.md" variant="light" className="self-start">
+                Download the agent skill
               </LinkButton>
             </div>
           </Reveal>
@@ -245,7 +263,7 @@ export function Kirke() {
                   <span className="font-display text-[24px] font-semibold text-ink">Read-only API</span>
                   <Status tone="live">LIVE</Status>
                 </div>
-                <p className="text-[14.5px] leading-relaxed text-ink-dim">The record over HTTPS, by key, rate-limited. The same four things the MCP server will serve.</p>
+                <p className="text-[14.5px] leading-relaxed text-ink-dim">The record over HTTPS, by key, rate-limited, for your own code. The MCP server reads the same record.</p>
                 <div className="num flex flex-col gap-1 text-[12.5px] text-ink-dim">
                   <span>· read-only, nothing can be written</span>
                   <span>· missing values come back as null</span>
@@ -306,7 +324,7 @@ export function Kirke() {
             <Down />
             <div className="flex flex-wrap justify-center gap-2">
               <Chip title="Read-only API" sub="live" />
-              <Chip title="MCP server" sub="next" dashed />
+              <Chip title="MCP server" sub="live" />
             </div>
             <Down />
             <div className="flex flex-wrap justify-center gap-2">

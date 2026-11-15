@@ -46,6 +46,7 @@ export function Footer() {
             </Column>
             <Column title="Builders">
               <Link to="/kirke#ways" className={link}>MCP server</Link>
+              <a href="/skills/kzai/SKILL.md" download="SKILL.md" className={link}>Agent skill</a>
               {PAPERS.map((p) => (
                 <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
                   {p.shortTitle} (PDF)
