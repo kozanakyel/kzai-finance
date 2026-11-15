@@ -4,8 +4,11 @@
 //   - serves a finished report from the R2 bucket            GET  /r/:code/:id[/report.pdf | /cN.png]
 //   - takes the desk's report files into the bucket           PUT  /api/files/<key>        (desk key)
 //     and lets the desk read or remove them                   GET, HEAD /api/files/<key>, DELETE /api/files?prefix=
-//   - checks the form and forwards it to the desk's API       POST /api/requests
-//   - asks the desk how full the day is                       GET  /api/capacity, GET /api/requests/:token
+//   - checks the question form and forwards it to the desk    POST /api/requests
+//   - forwards the "stop these mails" button to the desk      POST /api/unsubscribe
+//   - asks the desk how full the day is                       GET  /api/capacity
+//
+// The weekly issues (/haftalik/1, ...) are static files; /haftalik and /unsubscribe are pages of the app.
 //
 // One shared key (KIRKE_API_KEY, a secret) is used both ways: the Worker sends it to the desk's
 // API, and the desk sends it when it stores report files here.
@@ -34,6 +37,8 @@ interface Env {
 
 const MAX_QUESTION = 600;
 const MIN_QUESTION = 10;
+const MAX_BODY = 4096; // a 600-character question as JSON, with room to spare
+const UNSUB_TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // u/{code}/{yymmdd}-{rid}/{file}: the bucket layout. Nothing else is ever read or written.
 const FOLDER = '[a-z2-7]{8}/\\d{6}-[a-z2-7]{6}';
@@ -136,16 +141,40 @@ async function desk(path: string, env: Env, init: RequestInit = {}): Promise<Res
   }
 }
 
-async function ask(request: Request, env: Env): Promise<Response> {
+// The page that posts is the site itself (or this Worker run locally with `wrangler dev`).
+function sameSite(origin: string, url: URL): boolean {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === url.hostname || hostname === 'localhost' || hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
+// A post from one of the site's own pages: same origin, JSON, small, and not too many a minute.
+// Answers the fields, or the refusal to send back.
+async function posted(request: Request, url: URL, env: Env): Promise<{ form: Record<string, unknown>; ip: string } | Response> {
+  const origin = request.headers.get('origin');
+  if (origin && !sameSite(origin, url)) return json({ error: 'origin' }, 403);
+  if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json({ error: 'bad_request' }, 415);
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   if (env.ASK_LIMITER && !(await env.ASK_LIMITER.limit({ key: ip })).success) return json({ error: 'too_many' }, 429);
 
-  let form: Record<string, unknown>;
+  const text = await request.text();
+  if (text.length > MAX_BODY) return json({ error: 'too_large' }, 413);
   try {
-    form = (await request.json()) as Record<string, unknown>;
+    const form: unknown = JSON.parse(text);
+    if (typeof form !== 'object' || form === null || Array.isArray(form)) throw new Error('not an object');
+    return { form: form as Record<string, unknown>, ip };
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
+}
+
+async function ask(request: Request, url: URL, env: Env): Promise<Response> {
+  const post = await posted(request, url, env);
+  if (post instanceof Response) return post;
+  const { form, ip } = post;
   const question = typeof form.question === 'string' ? form.question.trim() : '';
   const email = typeof form.email === 'string' ? form.email.trim().toLowerCase() : '';
   const lang = form.lang === 'tr' ? 'tr' : 'en';
@@ -156,8 +185,17 @@ async function ask(request: Request, env: Env): Promise<Response> {
 
   return desk('/requests', env, {
     method: 'POST',
-    body: JSON.stringify({ question, email, lang, weekly_opt_in: form.weekly === true, consent: true }),
+    body: JSON.stringify({ question, email, lang, weekly_opt_in: form.weekly_opt_in === true, consent: true }),
   });
+}
+
+// The link under every mail opens /unsubscribe?token=...; the button on that page posts the token here.
+async function unsubscribe(request: Request, url: URL, env: Env): Promise<Response> {
+  const post = await posted(request, url, env);
+  if (post instanceof Response) return post;
+  const token = typeof post.form.token === 'string' ? post.form.token : '';
+  if (!UNSUB_TOKEN.test(token)) return json({ error: 'token' }, 422);
+  return desk('/unsubscribe', env, { method: 'POST', body: JSON.stringify({ token }) });
 }
 
 export default {
@@ -170,10 +208,9 @@ export default {
     if (pathname.startsWith('/r/')) return new Response('Not found', { status: 404 });
 
     if (pathname === '/api/files' || pathname.startsWith('/api/files/')) return files(request, url, env);
-    if (pathname === '/api/requests' && request.method === 'POST') return ask(request, env);
+    if (pathname === '/api/requests' && request.method === 'POST') return ask(request, url, env);
+    if (pathname === '/api/unsubscribe' && request.method === 'POST') return unsubscribe(request, url, env);
     if (pathname === '/api/capacity' && request.method === 'GET') return desk('/capacity', env);
-    const status = pathname.match(/^\/api\/requests\/([A-Za-z0-9_-]{8,128})$/);
-    if (status && request.method === 'GET') return desk(`/requests/${status[1]}`, env);
     if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
     return env.ASSETS.fetch(request);
   },

@@ -58,13 +58,14 @@ a:hover { color: #a8441f; }
 .k-live { animation: k-pulse 2.4s ease-out infinite; }
 
 /* Hover and focus */
-.k-sheet { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
-.k-fan:hover .k-s1 { transform: rotate(-2deg) translate(-26px, 0) !important; }
-.k-fan:hover .k-s2 { transform: rotate(0deg) translate(0, -18px) !important; }
-.k-fan:hover .k-s3 { transform: rotate(2deg) translate(26px, 0) !important; }
-.k-chip:hover { background: #17120e !important; color: #f2e9d8 !important; }
+.k-chip:hover, .k-cta:hover { background: #17120e !important; color: #f2e9d8 !important; }
+.k-cta { transition: background .2s, color .2s; }
+.k-btn { cursor: pointer; }
 .k-btn:not(:disabled):hover { background: #a8441f !important; }
-.k-btn:disabled { cursor: not-allowed; }
+.k-btn:disabled { cursor: not-allowed; opacity: .7; }
+.k-cover { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.k-cover:hover { transform: rotate(0deg) translateY(-6px) !important; color: #17120e; }
+.k-issue:hover .k-issue-title { color: #a8441f; }
 .k-field:focus { outline: 2px solid #e8a93b; outline-offset: 2px; }
 
 /* Header: brand left, links and language toggle right */
@@ -105,5 +106,5 @@ a:hover { color: #a8441f; }
 
 @media (prefers-reduced-motion: reduce) {
   .k-line, .k-mark, .k-dot, .k-orbit, .k-ring, .k-soon, .k-live, .k-rise, .k-open { animation: none; }
-  .k-sheet { transition: none; }
+  .k-cover, .k-cta { transition: none; }
 }

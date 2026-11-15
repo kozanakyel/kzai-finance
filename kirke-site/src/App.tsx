@@ -3,10 +3,12 @@ import { copy, type Lang } from './copy';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Coins } from './components/Coins';
-import { SampleReport } from './components/SampleReport';
+import { LatestIssue } from './components/LatestIssue';
 import { HowItWorks } from './components/HowItWorks';
 import { DoesAndNot } from './components/DoesAndNot';
 import { Footer } from './components/Footer';
+import { Weekly } from './components/Weekly';
+import { Unsubscribe } from './components/Unsubscribe';
 
 const STORAGE_KEY = 'kirke.lang';
 
@@ -25,14 +27,27 @@ function initialLang(): Lang {
   return (navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
 }
 
+// Three pages share this app: the home page, the list of weekly issues and the page behind the
+// "stop these mails" link. The issues themselves are static files (public/haftalik/).
+type Page = 'home' | 'weekly' | 'unsubscribe';
+
+function currentPage(): Page {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path === '/haftalik') return 'weekly';
+  if (path === '/unsubscribe') return 'unsubscribe';
+  return 'home';
+}
+
 export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
+  const [page] = useState<Page>(currentPage);
   const t = copy[lang];
+  const title = page === 'weekly' ? `Kirke · ${t.indexTitle}` : page === 'unsubscribe' ? `Kirke · ${t.stopTitle}` : t.docTitle;
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = t.docTitle;
-  }, [lang, t.docTitle]);
+    document.title = title;
+  }, [lang, title]);
 
   const chooseLang = (next: Lang) => {
     setLang(next);
@@ -51,14 +66,18 @@ export function App() {
 
   return (
     <div className="k-page">
-      <Header t={t} lang={lang} onLang={chooseLang} />
-      <main>
-        <Hero t={t} lang={lang} />
-        <Coins t={t} />
-        <SampleReport t={t} />
-        <HowItWorks t={t} />
-        <DoesAndNot t={t} />
-      </main>
+      <Header t={t} lang={lang} onLang={chooseLang} home={page === 'home'} />
+      {page === 'home' && (
+        <main>
+          <Hero t={t} lang={lang} />
+          <LatestIssue t={t} lang={lang} />
+          <HowItWorks t={t} />
+          <Coins t={t} />
+          <DoesAndNot t={t} />
+        </main>
+      )}
+      {page === 'weekly' && <Weekly t={t} lang={lang} />}
+      {page === 'unsubscribe' && <Unsubscribe t={t} />}
       <Footer t={t} />
     </div>
   );

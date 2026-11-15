@@ -17,6 +17,7 @@ export function Footer({ t }: { t: Copy }) {
             <img src="/brand/kirke.svg" alt="" width={32} height={32} style={seal} />
             {t.footKirke}
           </span>
+          <a href="/haftalik">{t.allIssues}</a>
         </div>
         <div style={{ maxWidth: '36em' }}>{t.disclaimer}</div>
       </div>
