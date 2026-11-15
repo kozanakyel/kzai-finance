@@ -6,10 +6,12 @@
 # internal network as http://kzai-api:8000.
 #
 #   docker compose pull && docker compose up -d        # what the workflow runs (after migrating)
-#   docker compose logs -f kirke-worker                # the queue
+#   docker compose logs -f kirke-worker                # questions, the weekly draft
+#   docker compose exec -T kirke-worker python main.py runs        # the agents' runs
+#   docker compose exec -T kirke-worker python main.py publish 12  # the owner's word
 #   docker compose exec kirke-pg psql -U kirke kirke   # a shell on Kirke's rows
 #
-# Report files are not kept here: REPORT_STORE_URL points at the site, which puts them in R2.
+# Files are not kept here: they go to R2 through the site (REPORT_STORE_URL, default kirkeai.org).
 # `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY, REPORT_STORE_URL and
 # KIRKE_DATABASE_URL=postgresql://kirke:<that password>@kirke-pg:5432/kirke
 name: kirke
@@ -45,7 +47,9 @@ services:
       retries: 3
     logging: *logging
 
-  # The queue runner: every few minutes it writes the reports whose day has come, one at a time.
+  # The worker: every few minutes it reads new questions with the guard, acknowledges them and
+  # mails the owner a daily list; on Sunday it drafts the weekly issue. The agents' runs the owner
+  # asks for (answer, publish, send) run here too, through `docker compose exec`.
   kirke-worker:
     image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
     container_name: kirke-worker

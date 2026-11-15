@@ -1,25 +1,62 @@
 # Kirke
 
-A weekly research letter on Bitcoin and KZAI's simulated crowd, written by agents, and a desk
-that collects readers' questions.
-
-What runs today: questions left on kirkeai.org are stored, read by the Jev guard, acknowledged,
-and listed for the owner once a day. Nothing is answered by itself.
+A research letter on Bitcoin and on KZAI's simulated crowd, written by a team of agents: a weekly
+issue on kirkeai.org, and answers to readers' questions the owner chooses.
 
 ```mermaid
 flowchart LR
-    F([form on kirkeai.org]) --> API[kirke-api<br/>stores it: received]
-    API --> W[kirke-worker]
-    W --> J[guard · Jev<br/>scope, kind, size]
-    W --> A([mail to the asker:<br/>we have your question])
-    W --> D([one mail a day to the owner:<br/>new questions and emails])
-    D --> O{{the owner decides}}
+    SUN([Sunday]) --> L
+    F([form on kirkeai.org]) --> Q[stored · Jev guard reads it ·<br/>asker acknowledged · owner's daily list]
+    Q --> O{{the owner picks one}}
+    O -->|main.py answer N| L
+    L[main agent · Sonnet 5.5<br/>sizes the answer · loads skills · briefs · edits]
+    L --> D[7 desks · Haiku<br/>crowd · on chain · Ethereum · flows ·<br/>derivatives · macro · news]
+    L --> W[writers and editor · Haiku]
+    D --> T[(tools and sources<br/>code computes every number)]
+    W --> C[draw_chart]
+    L --> P[page · PDF]
+    P --> R2[(R2 · drafts)]
+    R2 --> M([mail to the owner:<br/>the preview link])
+    M -->|publish / send| PUB([kirkeai.org/weekly · the asker's mail])
 ```
 
-The agent that writes the weekly issue and answers chosen questions lives under `app/` and is
-being built now; its design is in `docs/architecture.md` once it lands.
+- **Weekly issue.** The worker drafts it every Sunday for the Sunday-to-Saturday week that ended.
+  The owner gets a mail with the draft's link and says "publish"; only then is it issue N.
+- **Questions.** Stored, read by the Jev guard, acknowledged ("within two days"), listed for the
+  owner once a day. Nothing is answered by itself. The owner picks one; the agents answer it; the
+  owner reads the draft and says "send".
+- **The agents.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
+  analysis, medium report, long report, weekly issue), loads the skills that size needs, briefs the
+  desks in parallel, writes the thesis and outline, has Haiku writers write the sections (their
+  own headings; no fixed template) and a Haiku editor check them. Every figure is computed by code
+  and cited to an evidence row. Every chart is drawn from the run's own data and written to R2.
+  Every Claude model falls back to DeepSeek Flash. Every run is one Langfuse trace.
 
-## Run
+The full design is in [docs/architecture.md](docs/architecture.md).
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `main.py worker` | stays up: questions (read, acknowledge, daily list) and the Sunday weekly draft |
+| `main.py questions` | questions from the site that wait for a person |
+| `main.py answer N [--note "..."]` | the agents answer question N; the owner gets the draft |
+| `main.py weekly [--start --end --note]` | draft the weekly issue now |
+| `main.py runs` | the latest runs: kind, status, size, window, cost, title |
+| `main.py publish N` | the weekly draft of run N becomes the next issue |
+| `main.py send N` | mail the answer of run N to the person who asked |
+| `main.py discard N` | drop a draft |
+| `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |
+| `main.py close N` | a question has been dealt with, without an answer |
+| `main.py digest` | mail the owner the new questions now |
+
+On the server the owner's word becomes:
+
+```bash
+ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python main.py publish 12"
+```
+
+## Run locally
 
 ```bash
 docker compose up -d
@@ -29,18 +66,17 @@ docker compose up -d
 ./venv/Scripts/python.exe -m alembic upgrade head
 ```
 
-| Command | Does |
-|---|---|
-| `main.py worker` | stays up: reads new questions, acknowledges them, mails the owner a daily list |
-| `main.py questions` | questions from the site that wait for a person |
-| `main.py close N` | a question has been dealt with |
-| `main.py digest` | mails the owner the new questions now |
+```bash
+./venv/Scripts/python.exe main.py answer 7
+```
+
+Files always go to R2 through the site Worker (`KIRKE_API_KEY`); there is no local folder.
 
 ## Deploy
 
 A push to `main` builds the image, pushes it to GHCR, runs the migrations on the server and restarts
 `kirke-api` and `kirke-worker` (`.github/workflows/deploy.yml`). The server keeps only `/srv/kirke/.env`
-and the compose file; files live in R2, written through the site.
+and the compose file.
 
 ## Test
 
@@ -51,3 +87,7 @@ and the compose file; files live in R2, written through the site.
 ```bash
 ./venv/Scripts/python.exe -m pytest --paid
 ```
+
+The free suite runs on real sources, the real KZAI API and a real Postgres, with a memory store and a
+scripted model for the main agent's plumbing. `--paid` adds the DeepSeek fallback, every desk once, a
+short answer end to end and the twenty-question size evaluation.
