@@ -73,7 +73,8 @@ services:
       kzai-pg:
         condition: service_healthy
     networks: [kzai]
-    mem_limit: 512m
+    # The 08:17 wake-up peaked at 387 MB on its first night here; the close does more.
+    mem_limit: 1g
     healthcheck:
       disable: true
     logging: *logging
