@@ -520,6 +520,18 @@ async def load_record(store, population_id: str, symbol: str) -> tuple[CrowdTrac
     return evaluate_crowd(runs, days, prices, personas=personas), equity_series(runs, days, prices)
 
 
+async def load_scorecard(store, population_id: str, symbol: str, record=None):
+    """One population's scorecard (``/crowd/scorecard``): directional calls by sign,
+    the neutral days, and the money from the scored record when it is given."""
+    from app.evaluation.scorecard import score_crowd
+
+    runs = await store.fetch_all_crowd_runs(population_id, symbol)
+    if not runs:
+        return None
+    prices = await store.fetch_all_prices(symbol)
+    return score_crowd(runs, prices, record)
+
+
 async def load_people(store, population_id: str, symbol: str) -> list[dict]:
     personas = await store.fetch_personas(population_id)
     if not personas:

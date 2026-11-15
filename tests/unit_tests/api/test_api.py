@@ -216,7 +216,7 @@ def test_an_explicit_population_is_taken_as_given_even_when_empty(client):
 def test_every_data_route_needs_the_bearer_key(client):
     for path in ("/crowd/latest/BTCUSDT", "/crowd/days/BTCUSDT/2026-09-18", "/crowd/record/BTCUSDT", "/crowd/people/BTCUSDT", "/newspaper/BTCUSDT/2026-09-18",
                  "/crowd/messages/BTCUSDT/2026-09-18", "/crowd/beliefs/BTCUSDT",
-                 "/crowd/tool-calls/BTCUSDT/2026-09-18"):
+                 "/crowd/tool-calls/BTCUSDT/2026-09-18", "/crowd/scorecard/BTCUSDT"):
         assert client.get(path).status_code == 401, path
         assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401, path
         assert client.get(path, headers=AUTH).status_code == 200, path
@@ -259,6 +259,16 @@ def test_record_has_denominators_credibility_and_equity_series(client):
     assert body["is_credible"] is False and body["min_credible_sample"] == 30
     assert body["equity"]["dates"] == ["2026-09-17", "2026-09-18"]
     assert body["equity"]["crowd_equity"] == [10_000_000.0, 10_000_000.0]
+
+
+def test_scorecard_lists_each_crowd_with_calls_by_sign_and_the_money(client):
+    body = client.get("/crowd/scorecard/BTCUSDT", headers=AUTH).json()
+    assert body["symbol"] == SYM and body["live_population"] == POP
+    (card,) = body["crowds"]
+    # D1 was neutral and the next close did not move: scored, not a call, flat; D2 waits for its next close.
+    assert card["days_scored"] == 1 and card["calls"] == {"neutral": 1}
+    assert card["directional"]["n"] == 0 and card["neutral"] == {"n": 1, "flat": 1, "band_pct": 1.0}
+    assert card["days"][0]["hit"] is None and card["money"]["crowd_pnl_pct"] is not None
 
 
 def test_people_join_latest_wallets(client):

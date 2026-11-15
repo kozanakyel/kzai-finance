@@ -15,6 +15,7 @@ GET /health                    liveness: the process answers, no DB read    (no 
 GET /crowd/latest/{symbol}              newest run of that coin with its note and verdict line
 GET /crowd/days/{symbol}/{date}         one run, its people, payoff matrix, note
 GET /crowd/record/{symbol}              track record, credibility and equity series
+GET /crowd/scorecard/{symbol}           every crowd: directional calls by sign, neutral days, money, day by day
 GET /crowd/people/{symbol}              people with their wallets for that coin, beliefs, recent words
 GET /crowd/messages/{symbol}/{date}     the day's posts, DMs and group messages
 GET /crowd/beliefs/{symbol}             current beliefs per person, or a date range
@@ -63,6 +64,7 @@ from app.api.queries import (
     load_newspaper,
     load_people,
     load_record,
+    load_scorecard,
     load_tool_calls,
     messages_view,
     payoff_rows,
@@ -83,6 +85,7 @@ from app.api.schemas import (
     MessagesOut,
     NewspaperOut,
     PeopleOut,
+    ScorecardOut,
     ToolCallsOut,
 )
 from app.config.settings import settings
@@ -228,6 +231,26 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             record=report, is_credible=is_credible(report), min_credible_sample=MIN_CREDIBLE_SAMPLE,
             equity=EquitySeriesOut(**{**series.as_dict(), "dates": series.dates}),
         )
+
+    @app.get("/crowd/scorecard/{symbol}", response_model=ScorecardOut, dependencies=[Depends(require_key)], tags=["crowd"])
+    async def crowd_scorecard(symbol: str = Depends(known_symbol),
+                              store=Depends(get_store), cache: TTLCache = Depends(get_cache)) -> ScorecardOut:
+        live = await _population(store, cache, symbol, None)
+        populations = await cache.get_or_compute(f"populations:{symbol}", lambda: store.list_populations(symbol))
+        crowds = []
+        for pop in populations:
+            loaded = await cache.get_or_compute(f"record:{pop}:{symbol}", lambda pop=pop: load_record(store, pop, symbol))
+            if loaded is None:
+                continue
+            card = await cache.get_or_compute(
+                f"scorecard:{pop}:{symbol}", lambda pop=pop, rec=loaded[0]: load_scorecard(store, pop, symbol, rec)
+            )
+            if card is not None and card.days_scored:
+                crowds.append(card)
+        if not crowds:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no scored crowd days stored for {symbol}")
+        crowds.sort(key=lambda c: (c.first_day, c.population_id))
+        return ScorecardOut(symbol=symbol, live_population=live, crowds=crowds)
 
     @app.get("/crowd/people/{symbol}", response_model=PeopleOut, dependencies=[Depends(require_key)], tags=["crowd"])
     async def crowd_people(symbol: str = Depends(known_symbol), population: str | None = PopulationQ,
