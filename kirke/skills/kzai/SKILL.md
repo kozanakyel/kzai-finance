@@ -1,6 +1,6 @@
 ---
 name: kzai
-description: How to read KZAI, the simulated crypto crowd, its daily newspaper and its record through the kzai tool. Load before the first KZAI call in a conversation.
+description: How to read KZAI, the simulated crypto crowd, its daily newspaper and its record through the kzai tool.
 ---
 
 # KZAI in one paragraph
@@ -9,31 +9,33 @@ KZAI (kzai.org) simulates the people in a market. Every day after the 00:00 UTC 
 
 # What exists today
 
-- Coin: **BTCUSDT only**. Any other symbol returns 404 ("no crowd run stored"). ETH, SOL, PAXG and STRK are registered but have no crowd yet.
-- Crowd: `crowd-v3` (the written lives, live since 2026-11-09; its first 36 days, 2026-10-04 → 11-08, were a backfill). Earlier crowds `crowd-v2` (persona agents) and `crowd-v1` (checklist) stay stored; pass `population` only when the user asks about them.
+- Coin: **BTCUSDT only**. No other coin has a crowd.
+- Crowd: `crowd-v3`, the written lives. Its record starts on 2026-10-04. Each day carries a `mode`: the early days are a `replay` written after the fact, the days since early November 2026 are `live`.
 - Days: one per UTC day; the newest day is the last close. Dates are `YYYY-MM-DD`.
+- Temperaments: cautious investors, methodical investors, FOMO traders, panic sellers, speculators, whales. The desk reads KZAI by temperament: you never see a person's code, life story, journal or belief notes.
 
 # The kzai tool
 
-`kzai({ endpoint, symbol = "BTCUSDT", day?, population? })`. Pick the smallest endpoint that answers the question.
+`kzai(endpoint, day=None)`. Pick the smallest endpoint that answers the question.
 
 | endpoint | needs day | what it returns | use it for |
 |---|---|---|---|
-| `latest` | no | the last stored day: `run` (verdict inputs: `heads_buy/sell/hold/asleep`, `buy_usd`, `sell_usd`, `net_flow_usd`, `crowd_equity_usd`, `close`), `verdict_line`, `n_days_stored` | "what did the crowd do?" |
-| `day` | yes | one day in full: `run`, `market` (close, 24h/7d change, RSI, volatility), `sentiment` (overall, asset, trader, fed, politics, −1..1), `narrative` (the analyst's note on the day), and each person's decision | a specific day, or why the crowd acted |
-| `story` | yes | the day's story from the ledger: `move_pct`, `candle_pct`, `tags` (who bought the green candle, who sold lower, who copied whom, stops that fired), `counts`, `copied` | "why was the crowd wrong?" |
-| `newspaper` | yes | the paper the crowd read: `digest` by section. Since 2026-11-09 a global edition (`front_page`, `macro_economic`, `regulatory_political`, `geopolitical_global`, `markets`) plus the coin desk (`coin_news`, `market_analysis`, `technical_trading`, `social_pulse`); older days have the six older sections | the news behind a day |
-| `messages` | yes | what people said: posts, direct messages and group talk (`from`, `to`, `kind`, `round`, `text`) | the mood, who led, who copied |
-| `record` | no | the whole record: cohort P&L by type, crowd P&L against buy-and-hold, the market-maker's book, `verdict_hit_rate` over `verdict_n` days | how the crowd has done over time |
-| `people` | no | the 38 people: type, follows, groups, beliefs, recent messages, cash. Large | only for questions about specific people |
-| `beliefs` | no | weekly notes people wrote about themselves | how a person's view changed |
-| `tool-calls` | yes | what people looked up that day (searches, newspaper sections, their notebook) | what information they sought |
+| `latest` | no | the last stored day: `verdict`, `did` (`heads_buy/sell/hold/asleep`, `buy_usd`, `sell_usd`, `net_flow_usd`, `crowd_equity_usd`), `said` (`heads_bearish/bullish/unclear/no_read`), `market`, `flows_by_temperament`, `analyst_note`, `verdict_line`, `n_days_stored` | "what did the crowd do?" |
+| `day` | yes | one day in full: everything `latest` has, plus `sentiment` (overall, asset, trader, fed, politics, −1..1) and `decisions`: one anonymous row per person with temperament, action, order size, how they read the day, conviction and mood | a specific day, or why the crowd acted |
+| `story` | yes | the day's story from the ledger: `move_pct`, `candle_pct`, `counts` and `tags` (which temperaments bought the green candle, sold the red one, copied someone, were stopped out) | "why was the crowd wrong?" |
+| `newspaper` | yes | the paper the crowd read: `headlines` and the `digest` by section. A global edition (`front_page`, `macro_economic`, `regulatory_political`, `geopolitical_global`, `markets`) plus the coin desk (`coin_news`, `market_analysis`, `technical_trading`, `social_pulse`) | the news behind a day |
+| `messages` | yes | what people said: posts, direct messages and group talk, each labelled with the speaker's temperament | the mood, who led, who copied |
+| `record` | no | the whole record: profit and loss by temperament, the crowd against buy-and-hold, `verdict_hit_rate` over `verdict_n` days, `mode_counts` (replay and live days), the equity series | how the crowd has done over time |
+| `people` | no | the crowd by temperament: how many, their equity and cash, average profit and loss, moods | who the crowd is made of |
+| `beliefs` | no | how many weekly belief notes each temperament wrote (the notes themselves are private) | rarely needed |
+| `tool-calls` | yes | what people looked up that day (searches, newspaper sections), by temperament | what information they sought |
 
 # How to read and report it
 
 - Say it is simulated: "KZAI's simulated crowd", never "investors" or "the market".
-- Quote the date of the close you read ("KZAI, the 8 November close").
+- Quote the date of the close you read ("KZAI, the 13 November close").
+- "Said" and "did" are different things: `said` counts how people read the day, `did` counts who traded. The gap between them is often the answer.
 - The verdict is a fact about the simulation's money, not a forecast. A neutral verdict means the crowd did not move enough money to lean either way.
-- The most useful thing KZAI offers is the explanation of a mistake: which people bought the candle, who copied whom, which stops fired the next day. Use `story` and `messages` for that.
+- The most useful thing KZAI offers is the explanation of a mistake: which temperaments bought the candle, who copied whom, which stops fired the next day. Use `story` and `messages` for that.
 - Small samples: the record has tens of days. Never present a hit rate as a forecast accuracy.
-- When a call returns `ok: false` or 404, say what you could not get and continue with the analysts.
+- When a call returns `ok: false`, say what you could not get and continue with what you have.
