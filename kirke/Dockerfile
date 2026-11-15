@@ -19,7 +19,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /srv/kirke
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tzdata ca-certificates \
+ && apt-get install -y --no-install-recommends tzdata ca-certificates libatomic1 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home --uid 10002 kirke
 
