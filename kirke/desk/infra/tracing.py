@@ -1,0 +1,387 @@
+"""Langfuse tracing: span shaping, usage reporting and the test guard.
+
+Copied from KZAI (app/infra/services/tracing.py) so both projects trace the same way.
+One trace per report, every step a branch under it:
+
+    report 0001                                desk/pipeline/run.py
+    |-- classify                               the classifier agent
+    |-- prepare                                KZAI day cache and calendar
+    |-- write -> kirke                         the main agent run
+    |   |-- collect                            the plan's sources, gathered in parallel
+    |   |-- ask_crowd_analyst, ask_researcher  sub-agent runs
+    |   `-- treg_call, tool calls
+    `-- render                                 HTML, PDF, mail summary
+
+``@traceable`` opens an observation as a child of whatever is current, across
+``asyncio.gather`` too (OpenTelemetry context is a contextvar). Every ``llm`` observation is
+a Langfuse generation: :func:`report_generation` attaches the model, token usage and the cost
+from ``desk/infra/llm/pricing.py``. PydanticAI's own spans stay off, so tokens are counted
+once. Tests that need no trace run inside :func:`tracing_disabled`.
+"""
+from __future__ import annotations
+
+import contextvars
+import functools
+import inspect
+import os
+from contextlib import asynccontextmanager, contextmanager, nullcontext
+from typing import Any, Callable, Iterator
+
+__all__ = [
+    "current_trace_id", "drop_store", "flush", "get_current_run_tree", "provider_of", "report_generation",
+    "report_llm_usage", "trace", "trace_attributes", "traceable", "tracing_disabled",
+]
+
+_HIDDEN_ARGS = ("store", "search", "writer", "editor_model", "service", "model")
+_AS_TYPE = {"llm": "generation", "chain": "chain", "tool": "tool", "retriever": "retriever", "embedding": "embedding"}
+_DISABLED: contextvars.ContextVar[bool] = contextvars.ContextVar("kirke_tracing_disabled", default=False)
+_PENDING: contextvars.ContextVar[dict | None] = contextvars.ContextVar("kirke_trace_attributes", default=None)
+_STATE: dict[str, Any] = {"client": None, "tried": False}
+
+
+# ── the client ───────────────────────────────────────────────────────────────
+
+def _environment() -> str:
+    return os.getenv("KIRKE_ENV", "local")
+
+
+def _client():
+    """The Langfuse client, created on first use; ``None`` when tracing is off or unconfigured."""
+    if _DISABLED.get():
+        return None
+    if not _STATE["tried"]:
+        _STATE["tried"] = True
+        try:
+            from desk.config.settings import settings
+
+            if settings.langfuse_tracing_enabled and settings.langfuse_public_key and settings.langfuse_secret_key:
+                from langfuse import Langfuse
+
+                _STATE["client"] = Langfuse(
+                    public_key=settings.langfuse_public_key, secret_key=settings.langfuse_secret_key,
+                    base_url=settings.langfuse_base_url, environment=_environment(),
+                )
+        except Exception:  # noqa: BLE001 - telemetry must never stop a run
+            _STATE["client"] = None
+    return _STATE["client"]
+
+
+@contextmanager
+def tracing_disabled() -> Iterator[None]:
+    """No client, no spans inside this block (the free test tier)."""
+    token = _DISABLED.set(True)
+    try:
+        yield
+    finally:
+        _DISABLED.reset(token)
+
+
+def flush() -> None:
+    """Send what is buffered. Call before a short-lived process exits."""
+    client = _STATE["client"]
+    if client is not None and not _DISABLED.get():
+        try:
+            client.flush()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _inside_observation() -> bool:
+    """Whether an observation is open here. Asked of OpenTelemetry directly: the Langfuse
+    client's own getter logs a warning every time the answer is no."""
+    from opentelemetry import trace as otel_trace
+
+    return otel_trace.get_current_span().get_span_context().is_valid
+
+
+# ── shaping inputs ───────────────────────────────────────────────────────────
+
+def drop_store(inputs: dict[str, Any]) -> dict[str, Any]:
+    """``process_inputs`` for chain spans: never serialise a DataStore or a client."""
+    return {k: ("<injected>" if k in _HIDDEN_ARGS else v) for k, v in inputs.items()}
+
+
+def _inputs(fn: Callable, args: tuple, kwargs: dict, process_inputs: Callable | None) -> Any:
+    try:
+        bound = inspect.signature(fn).bind_partial(*args, **kwargs)
+        data: Any = {k: v for k, v in bound.arguments.items() if k not in ("self", "cls")}
+    except Exception:  # noqa: BLE001
+        data = {"args": args, "kwargs": kwargs}
+    if process_inputs is not None:
+        try:
+            data = process_inputs(data)
+        except Exception:  # noqa: BLE001
+            pass
+    return data
+
+
+# ── observations ─────────────────────────────────────────────────────────────
+
+@contextmanager
+def _observation(client, name: str, as_type: str, inputs: Any, metadata: dict, tags: list[str] | None):
+    """A child of the current observation, or a new trace when there is none. A root also
+    names the trace and carries the tags at trace level."""
+    root = not _inside_observation()
+    if root:
+        pending = _PENDING.get() or {}
+        attrs = _propagate(session_id=pending.get("session_id"), metadata=pending.get("metadata"),
+                           tags=list(dict.fromkeys([*(pending.get("tags") or []), *(tags or [])])), trace_name=name)
+    else:
+        attrs = nullcontext()
+    with attrs:
+        with client.start_as_current_observation(name=name, as_type=as_type, input=inputs,
+                                                 metadata=metadata or None) as obs:
+            yield obs
+
+
+def _propagate(**kwargs):
+    from langfuse import propagate_attributes
+
+    return propagate_attributes(**{k: v for k, v in kwargs.items() if v})
+
+
+def _output(out: Any, process_outputs: Callable | None) -> Any:
+    if process_outputs is None:
+        return out
+    try:
+        return process_outputs(out)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def traceable(func: Callable | None = None, *, run_type: str = "chain", name: str | None = None,
+              tags: list[str] | None = None, metadata: dict | None = None,
+              process_inputs: Callable | None = None, process_outputs: Callable | None = None, **_ignored):
+    """Wrap a sync or async function in an observation named ``name`` (default: the function)."""
+
+    def decorate(fn: Callable) -> Callable:
+        span_name = name or fn.__name__
+        as_type = _AS_TYPE.get(run_type, "span")
+        meta = {**(metadata or {}), **({"tags": list(tags)} if tags else {})}
+
+        if inspect.iscoroutinefunction(fn):
+            @functools.wraps(fn)
+            async def awrapper(*args, **kwargs):
+                client = _client()
+                if client is None:
+                    return await fn(*args, **kwargs)
+                with _observation(client, span_name, as_type, _inputs(fn, args, kwargs, process_inputs), meta, tags) as obs:
+                    try:
+                        out = await fn(*args, **kwargs)
+                    except Exception as exc:
+                        _fail(obs, exc)
+                        raise
+                    _safe_update(obs, output=_output(out, process_outputs))
+                    return out
+            return awrapper
+
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            client = _client()
+            if client is None:
+                return fn(*args, **kwargs)
+            with _observation(client, span_name, as_type, _inputs(fn, args, kwargs, process_inputs), meta, tags) as obs:
+                try:
+                    out = fn(*args, **kwargs)
+                except Exception as exc:
+                    _fail(obs, exc)
+                    raise
+                _safe_update(obs, output=_output(out, process_outputs))
+                return out
+        return wrapper
+
+    return decorate(func) if func is not None else decorate
+
+
+def _safe_update(obs, **kwargs) -> None:
+    try:
+        obs.update(**{k: v for k, v in kwargs.items() if v is not None})
+    except Exception:  # noqa: BLE001 - telemetry must never break a call
+        pass
+
+
+def _fail(obs, exc: BaseException) -> None:
+    _safe_update(obs, level="ERROR", status_message=f"{type(exc).__name__}: {exc}")
+
+
+class _Span:
+    """What call sites hold: ``set(outputs=...)``, ``add_metadata({...})``, ``add_tags([...])``."""
+
+    def __init__(self, obs) -> None:
+        self._obs = obs
+        self._labels: list[str] = []
+
+    def set(self, outputs: Any = None, **_ignored) -> None:
+        _safe_update(self._obs, output=outputs)
+
+    def add_metadata(self, metadata: dict) -> None:
+        _safe_update(self._obs, metadata=metadata)
+
+    def add_tags(self, tags: list[str]) -> None:
+        self._labels += [t for t in tags if t and t not in self._labels]
+        _safe_update(self._obs, metadata={"labels": list(self._labels)})
+
+
+class _Current(_Span):
+    """The current observation, reached through the client (no handle was kept)."""
+
+    def __init__(self, client) -> None:
+        super().__init__(None)
+        self._client = client
+
+    def set(self, outputs: Any = None, **_ignored) -> None:
+        if outputs is not None:
+            self._update(output=outputs)
+
+    def add_metadata(self, metadata: dict) -> None:
+        self._update(metadata=metadata)
+
+    def add_tags(self, tags: list[str]) -> None:
+        self._labels += [t for t in tags if t and t not in self._labels]
+        self._update(metadata={"labels": list(self._labels)})
+
+    def _update(self, **kwargs) -> None:
+        try:
+            self._client.update_current_span(**kwargs)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def get_current_run_tree() -> _Span | None:
+    """The current observation, or ``None`` when tracing is off or nothing is open."""
+    client = _client()
+    if client is None:
+        return None
+    try:
+        return _Current(client) if _inside_observation() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+class _NullSpan(_Span):
+    def __init__(self) -> None:
+        super().__init__(None)
+
+    def set(self, outputs: Any = None, **_ignored) -> None:
+        return None
+
+    def add_metadata(self, metadata: dict) -> None:
+        return None
+
+    def add_tags(self, tags: list[str]) -> None:
+        return None
+
+
+@asynccontextmanager
+async def trace(name: str, run_type: str = "chain", tags: list[str] | None = None, inputs: Any = None,
+                metadata: dict | None = None, **_ignored):
+    """``async with trace(...) as span:`` — an observation around a block."""
+    client = _client()
+    if client is None:
+        yield _NullSpan()
+        return
+    meta = {**(metadata or {}), **({"tags": list(tags)} if tags else {})}
+    with _observation(client, name, _AS_TYPE.get(run_type, "span"), inputs, meta, tags) as obs:
+        yield _Span(obs)
+
+
+@contextmanager
+def trace_attributes(session_id: str | None = None, tags: list[str] | None = None, metadata: dict | None = None):
+    """Trace-level attributes for everything opened inside: a session groups one report's steps; tags filter traces in the Langfuse UI. Outside any observation they wait
+    for the next root and are set on it; inside one they apply at once."""
+    client = _client()
+    if client is None:
+        yield
+        return
+    meta = {k: str(v) for k, v in (metadata or {}).items()} or None
+    if not _inside_observation():
+        token = _PENDING.set({"session_id": session_id, "tags": tags, "metadata": meta})
+        try:
+            yield
+        finally:
+            _PENDING.reset(token)
+        return
+    try:
+        ctx = _propagate(session_id=session_id, tags=tags, metadata=meta)
+    except Exception:  # noqa: BLE001
+        ctx = nullcontext()
+    with ctx:
+        yield
+
+
+def current_trace_id() -> str | None:
+    """The id of the trace open here, to store on the report row; ``None`` without tracing."""
+    client = _client()
+    if client is None:
+        return None
+    try:
+        return client.get_current_trace_id() if _inside_observation() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# ── usage and cost ───────────────────────────────────────────────────────────
+
+def provider_of(service: Any) -> str:
+    """'OpenAIService' → 'openai'; falls back to the lower-cased class name. A service
+    with a backup says who answered its last call."""
+    current = getattr(service, "current_provider", None)
+    if isinstance(current, str) and current:
+        return current
+    name = type(service).__name__.lower()
+    for known in ("openai", "perplexity", "xai", "anthropic"):
+        if known in name:
+            return known
+    return name.removesuffix("service") or name
+
+
+def _usage_of(service: Any) -> dict[str, int]:
+    getter = getattr(service, "get_last_usage", None)
+    usage = getter() if callable(getter) else None
+    if not usage:
+        return {}
+    tokens_in = int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
+    tokens_out = int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
+    if not tokens_in and not tokens_out:
+        return {}
+    out: dict[str, int] = {"input": tokens_in, "output": tokens_out,
+                           "total": int(usage.get("total_tokens") or (tokens_in + tokens_out))}
+    for src, dst in (("cache_read_tokens", "cache_read"), ("cache_write_tokens", "cache_write"),
+                     ("reasoning_tokens", "reasoning")):
+        if usage.get(src):
+            out[dst] = int(usage[src])
+    return out
+
+
+def report_generation(model: str, usage: dict[str, int] | None = None, cost_usd: float | None = None,
+                      metadata: dict | None = None) -> None:
+    """Attach the model, tokens and cost to the current generation. A no-op without one."""
+    client = _client()
+    if client is None:
+        return
+    try:
+        client.update_current_generation(
+            model=model, usage_details=usage or None,
+            cost_details={"total": float(cost_usd)} if cost_usd is not None else None,
+            metadata=metadata or None,
+        )
+    except Exception:  # noqa: BLE001 - telemetry must never break a call
+        return
+
+
+def report_llm_usage(service: Any, model: str) -> None:
+    """Provider, model, token usage and our own cost estimate on the current generation."""
+    if _client() is None:
+        return
+    try:
+        answered = getattr(service, "answered_model", None)
+        key = answered if isinstance(answered, str) and ":" in answered else f"{provider_of(service)}:{model}"
+        usage = _usage_of(service)
+        from desk.infra.llm.pricing import usage_cost
+
+        cost = usage_cost(key, {"input_tokens": usage.get("input", 0), "output_tokens": usage.get("output", 0),
+                                "cache_read_tokens": usage.get("cache_read", 0),
+                                "cache_write_tokens": usage.get("cache_write", 0)}) if usage else None
+        report_generation(key.split(":", 1)[1], usage, cost, {"provider": key.split(":", 1)[0]})
+    except Exception:  # noqa: BLE001
+        return
