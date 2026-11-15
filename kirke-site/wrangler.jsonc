@@ -1,21 +1,29 @@
-// Cloudflare Workers config for kirkeai.org: static assets plus the /api proxy.
+// Cloudflare Workers config for kirkeai.org: static assets, the report pages from R2, and the /api proxy.
 // Build: `npm run build` -> ./dist. Deploy: `npx wrangler deploy`.
 // Secrets are never in this file:
-//   npx wrangler secret put KIRKE_API_KEY       the shared key the desk's API expects
+//   npx wrangler secret put KIRKE_API_KEY       the key shared with the desk (its API, and its file uploads)
 //   npx wrangler secret put TURNSTILE_SECRET    Cloudflare Turnstile, server side
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "kirke-site",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
+  "routes": [
+    { "pattern": "kirkeai.org", "custom_domain": true },
+    { "pattern": "www.kirkeai.org", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Two client-side routes (/ and /status); the sample report is a real file.
+    // One client-side page; the sample report is a real file.
     "not_found_handling": "single-page-application",
-    // The script runs only for the API proxy; every other request is a free static hit.
-    "run_worker_first": ["/api/*"]
+    // The script runs for the API and for report pages; every other request is a free static hit.
+    "run_worker_first": ["/api/*", "/r/*"]
   },
+  // Report files: u/{code}/{yymmdd}-{rid}/index.html, report.pdf, c1..cN.png, meta.json
+  "r2_buckets": [
+    { "binding": "REPORTS", "bucket_name": "kirke-reports" }
+  ],
   // Questions per visitor, per minute.
   "ratelimits": [
     { "name": "ASK_LIMITER", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } }
