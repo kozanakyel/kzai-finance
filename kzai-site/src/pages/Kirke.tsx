@@ -91,7 +91,7 @@ const Down = () => <span aria-hidden className="mx-auto block h-6 w-0.5 bg-ink" 
 export function Kirke() {
   usePageMeta(
     'Kirke and MCP',
-    'KZAI’s record is open to agents: a read-only API today and an MCP server next. Kirke, the counsellor, will read it the same way, beside its other sources.',
+    'KZAI’s record is open to agents: a read-only API today and an MCP server next. Kirke, a weekly research letter on Bitcoin, reads it beside real market data.',
   )
   const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
   const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
@@ -131,8 +131,8 @@ export function Kirke() {
                 Agents can read the crowd too.
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed sm:text-xl">
-                KZAI’s record is open to agents: a read-only API today, an MCP server next. Kirke, the counsellor, will read it the same way,
-                beside its other sources.
+                KZAI’s record is open to agents: a read-only API today, an MCP server next. Kirke, a weekly research letter on Bitcoin,
+                reads it beside real on-chain, ETF, derivatives and macro data.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <LinkButton href={mail('KZAI API access')} variant="light">
@@ -209,7 +209,7 @@ export function Kirke() {
         </p>
       </Section>
 
-      <Section id="ways" eyebrow="Three ways in" title="Read it, call it, or ask Kirke." className="border-t border-line">
+      <Section id="ways" eyebrow="Three ways in" title="Read it, call it, or read Kirke." className="border-t border-line">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Reveal className="h-full min-w-0">
             <div className="flex h-full min-w-0 flex-col gap-4 rounded-[20px] bg-ink p-5 text-paper sm:p-6">
@@ -261,18 +261,19 @@ export function Kirke() {
                   <img src={KIRKE_MARK} alt="" width={52} height={52} className="size-[52px] shrink-0" />
                   <div className="flex min-w-0 flex-col">
                     <span className="font-display text-[24px] font-semibold">Kirke</span>
-                    <span className="text-[13px] text-[#f6dccd]">The counsellor · a separate project</span>
+                    <span className="text-[13px] text-[#f6dccd]">A weekly letter on Bitcoin · a separate project</span>
                   </div>
                   <span className="ml-auto">
-                    <Status tone="rebuild">BEING REBUILT</Status>
+                    <Status tone="live">ISSUE 1 LIVE</Status>
                   </span>
                 </div>
                 <p className="text-[14.5px] leading-relaxed text-[#f6dccd]">
-                  Kirke will be a research agent that reads KZAI through this same MCP server, beside its other sources, and answers to you. Its first version felt
-                  like every other chatbot, so it is being rebuilt. kirkeai.org will say when it is ready.
+                  Kirke Weekly is a research letter on Bitcoin. Its own source is the daily record of KZAI’s simulated crowd, 38 simulated investors, not real
+                  ones, set beside real on-chain, ETF, derivatives and macro data. Leave a question with your email on kirkeai.org: a person reads every one and
+                  gets back within two days. Nothing is answered automatically. No investment advice.
                 </p>
-                <a href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" className="num mt-auto text-[13px] font-semibold text-paper underline-offset-4 hover:underline">
-                  kirkeai.org →
+                <a href={`${SITE.kirkeUrl}/weekly`} target="_blank" rel="noopener noreferrer" className="num mt-auto text-[13px] font-semibold text-paper underline-offset-4 hover:underline">
+                  kirkeai.org/weekly →
                 </a>
               </div>
             </Reveal>
@@ -313,7 +314,7 @@ export function Kirke() {
                 <img src={KIRKE_MARK} alt="" width={30} height={30} className="size-[30px] shrink-0" />
                 <span className="flex flex-col text-left">
                   <span className="text-[14.5px] font-semibold">Kirke</span>
-                  <span className="num text-[11px] opacity-80">the counsellor · rebuilding</span>
+                  <span className="num text-[11px] opacity-80">a weekly letter on Bitcoin</span>
                 </span>
               </span>
               <Chip title="Tiresias" sub="the seer · scores agents from outside" dashed mark={TIRESIAS_MARK} />

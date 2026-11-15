@@ -627,7 +627,7 @@ export function ResearchRow() {
 
 const FAMILY = [
   { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in the Bitcoin arena; Ethereum, Starknet and TIA next.', mark: '/brand/crew-full-icon-circle-sea.svg' },
-  { name: 'Kirke', role: 'The counsellor', status: 'beta', body: 'A separate project: a personal research agent that reads KZAI’s record as one source among many.', mark: '/brand/kirke-full-icon-circle.svg', href: SITE.kirkeUrl },
+  { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: '/brand/kirke-full-icon-circle.svg', href: `${SITE.kirkeUrl}/weekly` },
   { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: '/brand/tiresias-full-icon-circle.svg' },
 ] as const
 
@@ -637,7 +637,7 @@ export function FamilyRow() {
       <Container>
         <Reveal>
           <Eyebrow>From the Odyssey</Eyebrow>
-          <h2 className="mt-3 font-display text-[26px] font-semibold leading-tight text-ink sm:text-[36px]">A ship’s company, a counsellor and a seer.</h2>
+          <h2 className="mt-3 font-display text-[26px] font-semibold leading-tight text-ink sm:text-[36px]">A ship’s company, a weekly letter and a seer.</h2>
         </Reveal>
         <div className="mt-6 grid gap-2 md:grid-cols-3">
           {FAMILY.map((f, i) => (
@@ -652,7 +652,7 @@ export function FamilyRow() {
                 <span className="text-[14.5px] leading-relaxed text-ink-dim">{f.body}</span>
                 {'href' in f && (
                   <a href={f.href} target="_blank" rel="noopener noreferrer" className="num text-[13px] font-semibold text-signature hover:underline">
-                    kirkeai.org
+                    kirkeai.org/weekly
                   </a>
                 )}
               </div>
