@@ -64,7 +64,7 @@ export const PAPER_V1: Paper = {
   publishedOn: '2026-08-15',
   window: '2026-07-13 → 2026-08-13',
   pdfUrl:
-    'https://gumcnueyyxpmruwymehz.supabase.co/storage/v1/object/public/articles/kzai-v1-postmortem-v1.0.pdf',
+    'https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf',
   summary:
     `Six capital-weighted LLM investor archetypes, an adversarial market maker and a game theorist, reasoning daily over a curated six-source newspaper — audited against realized closes after ${PAPER_NUMBERS.runs} runs. ` +
     `Directional accuracy ${PAPER_NUMBERS.hitRate} at one day against ${PAPER_NUMBERS.neutralBaseline} for an always-NEUTRAL baseline, ${PAPER_NUMBERS.correlations} signal correlations significant, confidence anti-calibrated. ` +
@@ -89,7 +89,7 @@ export const PAPER_V2: Paper = {
   publishedOn: '2026-10-07',
   window: '2026-09-17 → 2026-10-03',
   pdfUrl:
-    'https://gumcnueyyxpmruwymehz.supabase.co/storage/v1/object/public/articles/kzai-v2-postmortem-v1.0.pdf',
+    'https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf',
   summary:
     'The ledgered crowd that replaced v1: 36 named personas with wallets, each returning one order a day from an ordered list of numeric triggers, every order filled by an arithmetic ledger and the verdict computed from dollar flow with no model voting — audited over 17 live days. ' +
     'It again lost to always-NEUTRAL (6 of 17 against 11 of 17), and a plain transcription of its prompts reproduced every decision it made: the models were executing a checklist, not deciding. ' +
@@ -114,7 +114,7 @@ export const PAPER_V3: Paper = {
   publishedOn: '2026-11-09',
   window: '2026-10-04 → 2026-11-08',
   pdfUrl:
-    'https://gumcnueyyxpmruwymehz.supabase.co/storage/v1/object/public/articles/kzai-v3-postmortem-v1.0.pdf',
+    'https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf',
   summary:
     'The 38 persona agents ran live for 36 days while Bitcoin fell 12.5%. The rule table that reproduced every decision of the checklist crowd now reproduces 61.8% of theirs, and when a cohort traded its members almost never acted as one. But the people still read as cards, their follows never changed, they existed once a day, and the newspaper copied a Bitcoin example for months and missed a story that moved the whole market. ' +
     'The paper describes the society layer that replaced them: 38 people with written life histories and no type label, memory in layers, a follow ledger, two wake-ups a day decided by a choice model and voiced only when words are needed, and a newspaper split into a global edition and a coin desk. ' +
