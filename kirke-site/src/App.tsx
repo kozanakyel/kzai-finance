@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { copy as t } from './copy';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { HomeBand } from './components/HomeBand';
 import { Coins } from './components/Coins';
 import { LatestIssue } from './components/LatestIssue';
 import { HowItWorks } from './components/HowItWorks';
@@ -52,9 +51,8 @@ export function App({ page: given }: { page?: Page }) {
       {page === 'home' && (
         <main>
           <Hero t={t} />
-          <HomeBand t={t} />
-          <LatestIssue t={t} />
           <HowItWorks t={t} />
+          <LatestIssue t={t} />
           <Coins t={t} />
           <DoesAndNot t={t} />
         </main>
