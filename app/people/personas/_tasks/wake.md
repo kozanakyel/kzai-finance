@@ -19,6 +19,9 @@ ONE JSON object:
 
 - `now.action` is what you came to do. If it was to post, message a friend or change whom you
   read, do that; otherwise leave those null unless something you saw makes you.
+- `now.unexplained_move`, when it is there, is a move since yesterday's close that nothing you
+  have read was written after. What you make of it is yours: some people look it up, some ask
+  someone, some shrug and put the phone down.
 - `me.follows` lists the people you read, each with how their buys and sells stand;
   `seen_around` shows people you do not read yet.
 - Write the note the way your voice says you write for yourself. Your life shapes how the moment

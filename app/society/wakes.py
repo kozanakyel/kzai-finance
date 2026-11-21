@@ -49,6 +49,17 @@ def local_slot(life: LifeFacts, moment: datetime) -> tuple[str, DaySlot | None]:
     return local.strftime("%H:%M"), None
 
 
+def unexplained_move(move_pct: float | None, line_pct: float | None) -> str | None:
+    """The move since yesterday's close in plain words, when it is past this person's own
+    line (``attention.move_pct``); None otherwise. The only paper they hold was printed at
+    yesterday's close, so nothing they have read can explain a move made after it. A fact
+    for the person to wonder about, never an instruction."""
+    if move_pct is None or line_pct is None or abs(move_pct) < line_pct:
+        return None
+    return (f"The price is {'down' if move_pct < 0 else 'up'} {abs(move_pct):.2f}% since yesterday's close. "
+            "The paper you have was printed before that.")
+
+
 def wake_state(
     who: str,
     local_time: str,
@@ -56,6 +67,7 @@ def wake_state(
     market: dict,
     yesterday: dict | None,
     feed: list[dict] | None,
+    surprised: bool = False,
 ) -> str:
     """The moment as plain text for the decision model: who, where in their day, what they
     did yesterday, what the price did since, what is in their feed."""
@@ -72,6 +84,9 @@ def wake_state(
     if market.get("move_since_close_pct") is not None:
         lines.append(f"Since yesterday's close the price moved {market['move_since_close_pct']:+.2f}% "
                      f"(now {market.get('price')}).")
+        if surprised:
+            lines.append("That is a bigger move than this person usually lets pass, and nothing they have read "
+                         "was written after it.")
     if feed:
         lines.append("In their feed: " + " | ".join(f"{i.get('from')}: {i.get('text')}" for i in feed))
     return "\n".join(lines)
@@ -137,6 +152,7 @@ __all__ = [
     "seed_key",
     "since_close",
     "slot_label",
+    "unexplained_move",
     "wake_moment",
     "wake_messages",
     "wake_state",

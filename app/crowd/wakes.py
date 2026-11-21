@@ -10,6 +10,7 @@ Their words reach the next wake and the close; the note reaches their own close.
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal
 
@@ -26,11 +27,12 @@ from app.infra.services.tracing import trace_attributes, traceable
 from app.market.assets import get_asset
 from app.market.models import DailyPrice
 from app.people.memory import memory_layers, recent_journal
-from app.people.models import FollowChange, Persona, PersonaDayRecord
+from app.people.models import FollowChange, Persona, PersonaDayRecord, PersonaToolCall
 from app.people.stack import build_wake_user_prompt
 from app.people.tools import ToolRunner, ToolSnapshot, paper_sections, tool_schemas
 from app.people.wake_service import PersonaWakeService
 from app.shared.logger import get_logger
+from app.society.attention import attention_from_traits
 from app.society.memory import talk_of_the_town
 from app.society.messages import build_feed, group_members, social_from_traits
 from app.society.models import PersonaRelation, PersonaWake, Social
@@ -53,6 +55,7 @@ from app.society.wakes import (
     seed_key,
     since_close,
     slot_label,
+    unexplained_move,
     wake_messages,
     wake_moment,
     wake_state,
@@ -157,6 +160,14 @@ async def _run_wake(
     prices: list[DailyPrice] = await store.fetch_prices(symbol, day - timedelta(days=40), day - timedelta(days=1))
     live = day >= datetime.now(timezone.utc).date()
     searcher = _live_searcher() if live else None
+    # A replayed wake re-reads the searches the live wake stored and never searches again.
+    stored_searches: dict[str, dict[str, list]] = {}
+    if not live:
+        for call in await _optional(store.fetch_persona_tool_calls(population_id, symbol, day), []):
+            if call.tool == "web_search" and call.ok:
+                stored_searches.setdefault(call.persona_code, {})[
+                    str(call.arguments.get("query", "")).strip().lower()] = json.loads(call.result)
+    tool_calls: list[PersonaToolCall] = []
     asset = get_asset(symbol).prompt_block()
     sem = asyncio.Semaphore(concurrency or AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
 
@@ -169,9 +180,12 @@ async def _run_wake(
         feed = build_feed(code, socials.get(code), today_words, yesterday_messages)
         around = seen_around(code, follows_now, friends_of, mates, roles, today_words + yesterday_messages)
         who = f"{life.age}, {life.job}, living in {life.place}."
+        attention = attention_from_traits(p.traits)
+        surprise = unexplained_move(market.get("move_since_close_pct"), attention.move_pct if attention else None)
         state = wake_state(who, local_time, slot, market, (
             {"action": yesterday.order.side.value, "journal": yesterday.decision.journal,
-             "unrealized_pnl_pct": yesterday.state_after.unrealized_pnl_pct} if yesterday else None), feed)
+             "unrealized_pnl_pct": yesterday.state_after.unrealized_pnl_pct} if yesterday else None), feed,
+            surprised=surprise is not None)
         row = PersonaWake(population_id=population_id, symbol=symbol, simulation_date=day, slot=label,
                           persona_code=code, local_time=local_time, doing=slot.what if slot else "")
         try:
@@ -191,7 +205,8 @@ async def _run_wake(
             "me": {"code": code, "friends": (socials.get(code).friends if socials.get(code) else {}),
                    "follows": follows_view(code, follows_now, my_days, market.get("price") or close or 0.0, day)},
             "asset": asset,
-            "now": {"local_time": local_time, "doing": row.doing, "mood": mood, "action": action},
+            "now": {"local_time": local_time, "doing": row.doing, "mood": mood, "action": action,
+                    "unexplained_move": surprise},
             "market": market,
             "my_pages": pages_for(p, digest),
             "feed": feed,
@@ -203,6 +218,7 @@ async def _run_wake(
         tools = tools_of(p)
         snapshot = ToolSnapshot(day=day, digest=digest, prices=prices, my_days=my_days.get(code, []), feed=feed,
                                 tools=tools, live=live, searcher=searcher,
+                                stored_searches=stored_searches.get(code, {}),
                                 price_decimals=get_asset(symbol).price_decimals)
         runner = ToolRunner(snapshot, code)
         system = stack.system_prompt(p, task="wake", weeks=weeks or None, months=months or None)
@@ -214,6 +230,9 @@ async def _run_wake(
             except Exception as exc:  # noqa: BLE001 - a silent wake is still a wake
                 logger.warning({"message": "wake_words_failed", "persona": code, "error": str(exc)[:200]})
                 return row
+        # What they looked up at this wake, kept like the close's tool calls (a wake has no run).
+        tool_calls.extend(c.model_copy(update={"population_id": population_id, "persona_code": code,
+                                               "symbol": symbol, "simulation_date": day}) for c in runner.calls)
         usage = service.last_usage() if hasattr(service, "last_usage") else {}
         answered = getattr(service, "answered_model", "") or p.model_key
         cost = usage_cost(answered, usage)
@@ -248,6 +267,11 @@ async def _run_wake(
     await store.append_persona_wakes(wakes)
     if new_relations:
         await store.append_persona_relations(new_relations)
+    if tool_calls:
+        try:
+            await store.append_persona_tool_calls(tool_calls)
+        except Exception as exc:  # noqa: BLE001 - the wakes are stored; these rows are telemetry
+            logger.warning({"message": "wake_tool_calls_not_stored", "error": str(exc)[:200]})
     looked = sum(1 for w in wakes if w.looked)
     logger.info("wake_done symbol=%s date=%s slot=%s people=%d looked=%d posts=%d follows=%d cost=$%.4f",
                 symbol, day, label, len(wakes), looked, sum(1 for w in wakes if w.post), len(new_relations),

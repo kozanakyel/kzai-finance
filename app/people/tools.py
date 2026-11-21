@@ -104,7 +104,7 @@ def tool_schemas(tools: Tools | None, has_feed: bool, sections: list[str] | None
             "parameters": {"type": "object", "properties": {}}}})
     if tools.web_search is not None and tools.web_search.per_day > 0:
         schemas.append({"type": "function", "function": {
-            "name": "web_search", "description": "Search the news. Results published before today's close; nothing newer exists for you.",
+            "name": "web_search", "description": "Look something up when you want to know more: why the price moved, whether something in your feed is true, what a headline left out. You get what was published up to now.",
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}})
     schemas.append(NOTEBOOK_SCHEMA)
     return schemas
