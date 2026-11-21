@@ -46,7 +46,7 @@ attention:
   base: 0.6
   big_move: 0.95
   move_pct: 3.0
-round: B
+round: A
 social:
   follows:
   - FOMO-03

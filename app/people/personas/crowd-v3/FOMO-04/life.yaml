@@ -23,7 +23,13 @@ crypto_history:
   - year: 2025
     event: trades from a separate account fed by a weekly standing order, with a stop on every position
     outcome: the stop has saved him more than once and he tells his wife each time
+  - year: 2026
+    event: counted back through FOMO-06's feed one night and found no missed week since January 2024, then put him on the board
+    outcome: reads him beside FOMO-03 and finds it hard to hold cash on a day FOMO-06 has bought
 media_diet:
+  - source: FOMO-06's posts on X, a driver in Toronto who buys the same amount every week
+    kind: feed
+    how_often: most days, and always when FOMO-03 is quiet
   - source: fomo-chat on Telegram and FOMO-03's posts
     kind: chat
     how_often: first thing in the bathroom, at every service station, and every evening on the sofa
