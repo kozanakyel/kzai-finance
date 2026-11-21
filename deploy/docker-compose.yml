@@ -96,6 +96,10 @@ services:
     volumes:
       - kzai_pgdata:/var/lib/postgresql/data
     networks: [kzai]
+    # Reachable from the server itself only (never 0.0.0.0): the read-only role kirke_ro
+    # connects here over SSH. Docker-published ports skip ufw, so the address matters.
+    ports:
+      - "127.0.0.1:5432:5432"
     mem_limit: 1g
     shm_size: 256m
     healthcheck:
