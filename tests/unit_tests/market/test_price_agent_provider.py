@@ -101,3 +101,35 @@ async def test_price_agent_fallback_from_failed_primary():
         datetime(2026, 1, 4),
     )
     assert result == good_bars
+
+
+def _hourly(day: int, hours: range, close: float = 100.0):
+    from datetime import datetime
+
+    from app.market.prices.provider import OHLCVBar
+
+    return [OHLCVBar(timestamp=datetime(2026, 11, day, h), open=close, high=close, low=close, close=close,
+                     volume=1.0, quote_volume=1.0, provider="yfinance") for h in hours]
+
+
+def test_last_day_needs_its_closing_hour():
+    """A feed that stops a few hours short of midnight has no close for the day yet."""
+    full = _hourly(16, range(24)) + _hourly(17, range(24))
+    short = _hourly(16, range(24)) + _hourly(17, range(21))                    # 21:00-23:00 missing
+    assert PriceAgent._last_day_settled(full, date(2026, 11, 17)) is True
+    assert PriceAgent._last_day_settled(short, date(2026, 11, 17)) is False
+    daily_bars = _hourly(16, range(1)) + _hourly(17, range(1))                 # one bar a day is not hourly data
+    assert PriceAgent._last_day_settled(daily_bars, date(2026, 11, 17)) is True
+
+
+@pytest.mark.asyncio
+async def test_an_unsettled_last_day_is_not_stored():
+    bars = _hourly(16, range(24), close=64_800.0) + _hourly(17, range(21), close=63_729.0)
+    provider = MagicMock(spec=IFinancialDataProvider)
+    provider.get_ohlcv = AsyncMock(return_value=bars)
+    store = MagicMock()
+    store.fetch_prices = AsyncMock(return_value=[])
+    store.upsert_prices = AsyncMock()
+    await PriceAgent(service=provider, store=store).fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 17))
+    stored = store.upsert_prices.call_args.args[1]
+    assert [p.date for p in stored] == [date(2026, 11, 16)]

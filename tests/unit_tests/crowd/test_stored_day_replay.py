@@ -6,7 +6,8 @@ migration renames the columns, and the JSON inside the rows keeps its old keys, 
 what the database mapper reads after the migration.
 
 Replaying it through today's code with those same answers must reproduce every order, every
-wallet, the flows, the book, the payoff matrix and the verdict the older code stored. The
+wallet, the flows, the book and the verdict the older code stored (the payoff matrix no longer
+counts exits that already fired, see the run-numbers test). The
 words a model wrote never reach a number, so this pins the whole money path.
 """
 from __future__ import annotations
@@ -154,7 +155,14 @@ async def test_the_run_numbers_and_the_verdict_are_identical(replayed: _Store) -
     for name in fields:
         assert getattr(record, name) == getattr(STORED_RUN, name), name
     assert record.market_maker.model_dump() == STORED_RUN.market_maker.model_dump()
-    assert [f.model_dump() for f in record.forced_flows] == [f.model_dump() for f in STORED_RUN.forced_flows]
+    # The payoff matrix is the one number that moved on purpose (2026-11-21): the stored row
+    # counted stops that had already fired, today's matrix leaves a disarmed exit out as the
+    # reflex engine does. Same shocks, never more forced selling than the stored row.
+    assert [f.shock_pct for f in record.forced_flows] == [f.shock_pct for f in STORED_RUN.forced_flows]
+    for now, then in zip(record.forced_flows, STORED_RUN.forced_flows):
+        assert now.forced_sell_usd <= then.forced_sell_usd and now.n_forced_sellers <= then.n_forced_sellers
+    down5 = record.forced_flows[0]
+    assert (down5.n_forced_sellers, down5.forced_sell_usd) == (13, 675963.03)
     assert record.payload["market"] == STORED_RUN.payload["market"]
     assert record.payload["sentiment"] == STORED_RUN.payload["sentiment"], "old rows read back with the asset key"
     assert record.payload["cohort_flows"] == STORED_RUN.payload["cohort_flows"]

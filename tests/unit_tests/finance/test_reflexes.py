@@ -239,3 +239,20 @@ def test_payoff_matrix_uses_the_persons_own_stops_and_bands_and_falls_back_other
     # Up 3%: OWN's target (2%) sells 25%; OLD chases 40% of cash; BAND sells its excess.
     assert up.n_forced_sellers == 2 and up.forced_sell_usd == pytest.approx(0.25 * 103_000 + (0.5 * 103_000 / (50_000 + 0.5 * 103_000) - 0.5) * (50_000 + 0.5 * 103_000))
     assert up.n_forced_buyers == 1 and up.forced_buy_usd == pytest.approx(400.0)
+
+
+def test_payoff_matrix_skips_an_exit_that_already_fired() -> None:
+    """A stop that fired is disarmed until P&L crosses back; the matrix counts it like the engine does."""
+    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100,
+                                forced_sell_pct=80, chase_pct=40)}
+    person = Persona(population_id="t", persona_code="OWN", symbol="BTCUSDT", archetype="x", model_provider="openai",
+                     model="m", initial_cash_usd=1, traits={"reflexes": {"stop_loss_pct": 8.0, "stop_sell_pct": 50.0}})
+    price = 72_000.0
+    armed = _state(1_000, 1.0, 100_000, price)                                  # -28%, far under the -8% stop
+    fired = armed.model_copy(update={"disarmed_reflexes": ["stop_loss"]})
+    assert evaluate_reflexes(effective_reflexes(person.traits, fired), fired, price, TUE) is None
+    for shock in (-5.0, -3.0, 3.0, 5.0):
+        (row,) = forced_flows([person], [fired], specs, price, shocks_pct=(shock,))
+        assert row.forced_sell_usd == 0 and row.n_forced_sellers == 0
+    (down,) = forced_flows([person], [armed], specs, price, shocks_pct=(-3.0,))
+    assert down.n_forced_sellers == 1 and down.forced_sell_usd == pytest.approx(0.5 * price * 0.97)

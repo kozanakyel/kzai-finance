@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from app.infra.services.tracing import get_current_run_tree
 from app.market.models import DailyPrice
@@ -82,6 +82,16 @@ class PriceAgent:
         if self.last_provider and self.last_provider.startswith("treg_"):
             await self._spot_check(normalized_symbol, ohlcv_bars[-1].close)
         daily_prices = self._aggregate_ohlcv_bars(ohlcv_bars, start_date, end_date)
+        day_closed = end_date < datetime.now(timezone.utc).date()      # an open day has no closing bar yet
+        if day_closed and not self._last_day_settled(ohlcv_bars, end_date):
+            # The provider has not published the day's last hours yet: its "close" would be an
+            # earlier hour's price. Leave the day unstored so the run waits for the next attempt.
+            last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
+            self._logger.warning(
+                "prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
+                normalized_symbol, end_date, last, self.last_provider,
+            )
+            daily_prices = [p for p in daily_prices if p.date != end_date]
         await self.store.upsert_prices(normalized_symbol, daily_prices)
         return await self.store.fetch_prices(normalized_symbol, start_date, end_date)
 
@@ -100,6 +110,22 @@ class PriceAgent:
             await spot_check_close(TregService(timeout_s=TREG_PRICE_TIMEOUT_S), symbol, close)
         except Exception as exc:  # noqa: BLE001
             self._logger.warning("price_spot_check_skipped symbol=%s error=%r", symbol, exc)
+
+    @staticmethod
+    def _last_day_settled(bars: list[OHLCVBar], end_date: date) -> bool:
+        """Whether ``end_date`` has its closing bar.
+
+        Hourly data (some day in the window has 20 or more bars) must reach the 23:00 UTC bar
+        on ``end_date``; a feed that lags at the day boundary stops a few hours short. Data that
+        is not hourly, or has no bar for the day at all, is not judged here.
+        """
+        per_day: dict[date, list[OHLCVBar]] = defaultdict(list)
+        for bar in bars:
+            per_day[bar.timestamp.date()].append(bar)
+        last_day = per_day.get(end_date)
+        if not last_day or max(len(v) for v in per_day.values()) < 20:
+            return True
+        return max(b.timestamp.hour for b in last_day) >= 23
 
     @staticmethod
     def _aggregate_ohlcv_bars(

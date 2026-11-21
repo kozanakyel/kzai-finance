@@ -37,9 +37,14 @@ def _own_rules_at_shock(holder: Holder, shocked: float) -> tuple[float, float] |
     sell = buy = 0.0
     held = state.units > 0 and state.avg_entry
     pnl = (shocked - state.avg_entry) / state.avg_entry * 100 if held else None
-    if pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct:
+    # An exit that already fired stays quiet until P&L crosses back over its level
+    # (``reflexes.evaluate_reflexes``); the matrix must not count it a second time.
+    disarmed = set(state.disarmed_reflexes)
+    if (pnl is not None and reflexes.stop_loss_pct is not None and pnl <= -reflexes.stop_loss_pct
+            and "stop_loss" not in disarmed):
         sell = state.units * shocked * reflexes.stop_sell_pct / 100.0
-    elif pnl is not None and reflexes.take_profit_pct is not None and pnl >= reflexes.take_profit_pct:
+    elif (pnl is not None and reflexes.take_profit_pct is not None and pnl >= reflexes.take_profit_pct
+            and "take_profit" not in disarmed):
         sell = state.units * shocked * reflexes.take_profit_sell_pct / 100.0
     elif reflexes.rebalance is not None:
         shocked_state = state.model_copy(update={"equity_usd": state.cash_usd + state.units * shocked})
