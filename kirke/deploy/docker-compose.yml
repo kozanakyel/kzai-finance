@@ -77,6 +77,10 @@ services:
       - kirke_pgdata:/var/lib/postgresql/data
     # Also on KZAI's internal network so the shared backup container can dump it at night.
     networks: [kirke, kzai]
+    # Reachable from the server itself only (never 0.0.0.0): the read-only role kirke_ro
+    # connects here over SSH. Docker-published ports skip ufw, so the address matters.
+    ports:
+      - "127.0.0.1:5433:5432"
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kirke -d kirke"]
