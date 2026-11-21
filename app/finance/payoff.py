@@ -13,7 +13,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from app.finance.models import ForcedFlow, TradingLimits, WalletState
-from app.finance.reflexes import asset_weight, effective_reflexes
+from app.finance.reflexes import asset_weight, dip_reference, effective_reflexes
 
 DEFAULT_SHOCKS_PCT = (-5.0, -3.0, 3.0, 5.0)
 
@@ -54,8 +54,12 @@ def _own_rules_at_shock(holder: Holder, shocked: float) -> tuple[float, float] |
             equity = shocked_state.equity_usd
             if weight > band.target_asset_weight + band.band:
                 sell = (weight - band.target_asset_weight) * equity
-            elif weight < band.target_asset_weight - band.band:
+            elif weight < band.target_asset_weight - band.band and "stop_loss" not in disarmed:
                 buy = min(state.cash_usd, (band.target_asset_weight - weight) * equity)
+    reference = dip_reference(state) if held else None
+    if (sell == 0 and buy == 0 and reference and reflexes.dip_buy is not None and "stop_loss" not in disarmed
+            and (shocked - reference) / reference * 100 <= -reflexes.dip_buy.every_pct):
+        buy = state.cash_usd * reflexes.dip_buy.buy_pct_cash / 100.0
     return sell, buy
 
 

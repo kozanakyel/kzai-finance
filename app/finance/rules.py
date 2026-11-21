@@ -35,6 +35,15 @@ class RebalanceBand(BaseModel):
     band: float = Field(gt=0.0, le=0.5)
 
 
+class DipBuy(BaseModel):
+    """Buy a tranche when the price stands ``every_pct`` under the average entry, then again
+    each time it falls another ``every_pct`` under the last tranche: buying into fear in steps,
+    never all at once. The steps start over once the price is back over the average."""
+
+    every_pct: float = Field(gt=0, le=90)
+    buy_pct_cash: float = Field(gt=0, le=100)
+
+
 class Reflexes(BaseModel):
     """Standing orders evaluated in code before anyone is asked."""
 
@@ -44,11 +53,12 @@ class Reflexes(BaseModel):
     take_profit_sell_pct: float = Field(default=50.0, gt=0, le=100)
     dca: Optional[DcaSchedule] = None
     rebalance: Optional[RebalanceBand] = None
+    dip_buy: Optional[DipBuy] = None
 
     def is_empty(self) -> bool:
         return (
             self.stop_loss_pct is None and self.take_profit_pct is None
-            and self.dca is None and self.rebalance is None
+            and self.dca is None and self.rebalance is None and self.dip_buy is None
         )
 
 
@@ -88,4 +98,4 @@ class Sizes(BaseModel):
         return value
 
 
-__all__ = ["CONVICTIONS", "Conviction", "DcaSchedule", "IncomeSchedule", "RebalanceBand", "Reflexes", "Sizes"]
+__all__ = ["CONVICTIONS", "Conviction", "DcaSchedule", "DipBuy", "IncomeSchedule", "RebalanceBand", "Reflexes", "Sizes"]

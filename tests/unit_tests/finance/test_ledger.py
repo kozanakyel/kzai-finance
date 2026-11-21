@@ -177,3 +177,21 @@ def test_order_capacity_says_who_can_place_an_order_at_all() -> None:
     assert order_capacity(six, personal_limits(SPEC, {"max_buy_pct": 40}), 50_000) == (False, False)
     with pytest.raises(ValueError):
         order_capacity(mixed, SPEC, 0)
+
+
+def test_a_sale_that_would_leave_dust_sells_everything() -> None:
+    """METH-07 sold a light tenth of a tenth for weeks; a remainder under 2% of equity is closed."""
+    from app.finance.ledger import DUST_SHARE
+
+    spec = TradingLimits(archetype="methodical_investor", max_buy_pct_cash=15, max_sell_pct_holdings=40)
+    s = initial_state(_persona(500_000, 0.021), 50_000)            # $10,500 in coins, 2.1% of equity
+    assert s.units * 0.9 * 50_000 < DUST_SHARE * s.equity_usd
+    after, order = apply_order(s, PersonaDecision(action=OrderSide.SELL, size_pct=10, journal="a tenth"), 50_000, spec, D0)
+    assert order.executed_pct == 100.0 and after.units == 0.0, "1.9% left would be dust"
+    assert order.usd == -10_500
+    kept = initial_state(_persona(500_000, 0.03), 50_000)          # 2.7% would be left: still a position
+    _, order = apply_order(kept, PersonaDecision(action=OrderSide.SELL, size_pct=10, journal="a tenth"), 50_000, spec, D0)
+    assert order.executed_pct == 10.0
+    big = initial_state(_persona(500_000, 0.5), 50_000)
+    after, order = apply_order(big, PersonaDecision(action=OrderSide.SELL, size_pct=10, journal="a tenth"), 50_000, spec, D0)
+    assert order.executed_pct == 10.0 and after.units > 0, "a real position keeps its size"

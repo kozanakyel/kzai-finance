@@ -79,6 +79,9 @@ class WalletState(BaseModel):
     # Exits that fired and have not re-armed: a stop or target fires once per crossing,
     # never day after day on the coins it left behind.
     disarmed_reflexes: list[str] = Field(default_factory=list)
+    # The price of the last dip tranche; the next one waits for a further step under it.
+    # Cleared once the price is back over the average entry.
+    last_dip_price: Optional[float] = None
     # Quiet days since the last filled order.
     days_since_trade: int = 0
 

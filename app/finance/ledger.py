@@ -22,6 +22,7 @@ from app.finance.models import Order, OrderIntent, OrderSide, TradingLimits, Wal
 
 DEFAULT_FEE_BPS = 10.0          # 0.10% taker fee on notional
 MIN_ORDER_USD = 5.0             # below this an order is a HOLD, not a trade
+DUST_SHARE = 0.02               # a sale that would leave less than this share of equity in coins sells them all
 REGRET_LOOKBACK_DAYS = 5
 REGRET_THRESHOLD_PCT = 3.0      # price up this much since a sale = regret
 MAX_JOURNAL = 5
@@ -198,6 +199,12 @@ def apply_order(
 
     if side == OrderSide.SELL:
         executed = min(requested, spec.max_sell_pct_holdings)
+        # Dust: what would be left is too small to be a position (METH-07 sold a tenth of a
+        # tenth for weeks). The sale takes it all, past the cap: the cap is about size.
+        equity_now = state.cash_usd + state.units * price
+        left_usd = state.units * (1 - executed / 100.0) * price
+        if executed < 100.0 and equity_now > 0 and left_usd < DUST_SHARE * equity_now:
+            executed = 100.0
         units = state.units * executed / 100.0
         usd = units * price
         if usd < MIN_ORDER_USD or state.units <= 0:
@@ -274,6 +281,7 @@ def _push(items: list[str], value: str, limit: int) -> list[str]:
 
 __all__ = [
     "DEFAULT_FEE_BPS",
+    "DUST_SHARE",
     "MIN_ORDER_USD",
     "apply_order",
     "open_wallet",
