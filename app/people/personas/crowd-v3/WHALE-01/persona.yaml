@@ -24,8 +24,11 @@ reflexes:
   stop_sell_pct: 100.0
   take_profit_sell_pct: 50.0
   rebalance:
-    target_asset_weight: 0.57
+    target_asset_weight: 0.687
     band: 0.12
+  dip_buy:
+    every_pct: 15.0
+    buy_pct_cash: 10.0
 sizes:
   buy:
     light: 5.0
