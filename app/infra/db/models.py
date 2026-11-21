@@ -334,8 +334,8 @@ class PersonaToolCallORM(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
-    )
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=True
+    )   # null for a call made at a wake-up: a wake belongs to no run
     population_id: Mapped[str] = mapped_column(String(40), nullable=False)
     persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
     symbol: Mapped[str] = mapped_column(String(20), nullable=False)

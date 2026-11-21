@@ -26,7 +26,13 @@ crypto_history:
   - year: 2024
     event: began following FOMO-03 on X during the ETF run, as a signal of where the crowd will move
     outcome: trades the momentum after his posts at night; still has not posted anything himself
+  - year: 2026
+    event: began following FOMO-06 on X when FOMO-03's followers started gathering under his weekly posts
+    outcome: logs his entries beside FOMO-03's and trades the movement either of them starts
 media_diet:
+  - source: FOMO-06's feed on X, a fixed weekly buy published every week
+    kind: feed
+    how_often: at lunch, beside FOMO-03's posts
   - source: FOMO-03's feed on X
     kind: feed
     how_often: at lunch at his desk and again at night

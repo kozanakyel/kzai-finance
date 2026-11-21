@@ -23,7 +23,13 @@ crypto_history:
   - year: 2025
     event: put business money in during the slow summer when his three accounts agreed
     outcome: it dropped and he paid his supplier late for the September stock
+  - year: 2026
+    event: in the long red, with FOMO-03 quiet for days, started reading FOMO-06, a Toronto driver who posts the same weekly buy
+    outcome: reads both now; a red day with FOMO-06 buying no longer feels like a day with nobody on the door
 media_diet:
+  - source: FOMO-06's weekly posts on X, slice in and streak alive
+    kind: feed
+    how_often: whenever he posts, and first thing on a day FOMO-03 says nothing
   - source: FOMO-03's feed and fomo-chat on Telegram
     kind: chat
     how_often: first thing in the morning, all day on the second monitor, and after nine at night

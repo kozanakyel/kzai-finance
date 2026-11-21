@@ -49,6 +49,7 @@ round: B
 social:
   follows:
   - FOMO-03
+  - FOMO-06
   friends: {}
   groups:
   - fomo-chat

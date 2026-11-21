@@ -19,7 +19,13 @@ crypto_history:
   - year: 2024
     event: left a position open through a long day while a patient deteriorated and lost a week's bank pay
     outcome: Tomasz, a charge nurse who trades, told her to set a stop and a target when she opens, not when she is scared; she has done so since
+  - year: 2026
+    event: Lorna showed her FOMO-06's account on a break in the winter, when FOMO-03 had stopped posting for days
+    outcome: reads both; some nights copies FOMO-06's small weekly buy instead of waiting for a call
 media_diet:
+  - source: FOMO-06's posts on X, the same weekly buy posted every week
+    kind: feed
+    how_often: on breaks, since the winter FOMO-03 went quiet
   - source: fomo-chat on Telegram, mostly FOMO-03's short calls
     kind: chat
     how_often: on every break, at the bus stop, and in bed
