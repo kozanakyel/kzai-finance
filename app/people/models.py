@@ -173,8 +173,9 @@ class PersonaBelief(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-SearchProvider = Literal["tavily", "tinyfish", "keenable", "exa", "perplexity"]
-SEARCH_PROVIDERS: tuple[str, ...] = ("tavily", "tinyfish", "keenable", "exa", "perplexity")
+# "x" searches posts on X (TikHub, then AnyAPI, through Treg): what people are saying, not articles.
+SearchProvider = Literal["tavily", "tinyfish", "keenable", "exa", "perplexity", "x"]
+SEARCH_PROVIDERS: tuple[str, ...] = ("tavily", "tinyfish", "keenable", "exa", "perplexity", "x")
 SEARCH_FALLBACK: tuple[str, ...] = ("tavily", "tinyfish", "keenable")
 
 
