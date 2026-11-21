@@ -46,6 +46,11 @@ attention:
   big_move: 1.0
   move_pct: 3.0
 round: B
+tools:
+  web_search:
+    per_day: 1
+    topic: news
+    provider: x
 social:
   follows:
   - FOMO-03

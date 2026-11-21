@@ -4,7 +4,7 @@ recorded cost. Free tier: fakes only, no network."""
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -199,3 +199,34 @@ def test_perplexity_is_asked_with_a_publication_date_filter() -> None:
     body = search_body("bitcoin etf", date(2026, 10, 10), DAY, 10)
     assert body == {"query": "bitcoin etf", "max_results": 10, "search_after_date_filter": "10/09/2026",
                     "search_before_date_filter": "10/17/2026"}, "a day wider on each side; MM/DD/YYYY"
+
+
+async def test_an_x_searcher_reads_posts_tikhub_first_then_anyapi() -> None:
+    class FakeX:
+        def __init__(self, answers: dict[str, int]) -> None:
+            self.answers, self.calls = answers, []
+
+        async def x_search(self, query, since, until, provider="anyapi", limit=20, ranking="Latest") -> TregSearch:
+            self.calls.append((provider, query, since, until, ranking))
+            n = self.answers.get(provider, 0)
+            items = [TregItem(provider=provider, title="", url=f"https://x.com/a/status/{i}", text=f"post {i}",
+                              published_at=_at(16, 9).isoformat()) for i in range(n)]
+            return TregSearch(call=TregCall(endpoint_id=provider, status_code=200), items=items)
+
+    assert WebSearchBudget(per_day=1, provider="x").ladder() == ["x", "tavily", "tinyfish", "keenable"]
+    treg = FakeX({"tikhub": 0, "anyapi": 4})
+    answer = await make_searcher(treg=treg)("why is bitcoin dropping", "news", ["x"], DAY)
+    assert [c[0] for c in treg.calls] == ["tikhub", "anyapi"], "TikHub first; AnyAPI when TikHub has nothing"
+    assert treg.calls[0][2:] == (DAY, DAY + timedelta(days=1), "Latest"), "a past day: that whole day"
+    today = datetime.now(timezone.utc).date()
+    await make_searcher(treg=treg)("why is bitcoin dropping", "news", ["x"], today)
+    assert treg.calls[-1][2:4] == (today - timedelta(days=1), today), "a wake-up today: yesterday, the last ended day"
+    assert answer.provider == "x_anyapi" and len(answer.results) == 4
+
+
+def test_the_fomo_and_panic_people_search_x_once_a_day() -> None:
+    found = {h.spec.code: h.spec.tools.web_search for h in homes.load_population_homes("crowd-v3")
+             if h.spec.tools and h.spec.tools.web_search}
+    social = {c: b for c, b in found.items() if c.startswith(("FOMO-", "PANIC-"))}
+    assert len(social) == 12 and all(b.provider == "x" and b.per_day == 1 for b in social.values())
+    assert {c: b.provider for c, b in found.items() if c in OWNER_CHOICE} == OWNER_CHOICE, "the others keep their sources"

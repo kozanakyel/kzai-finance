@@ -180,6 +180,9 @@ def treg_item_result(item: TregItem) -> dict:
             "snippet": item.text or item.snippet or ""}
 
 
+X_SEARCH_PROVIDERS: tuple[str, ...] = ("tikhub", "anyapi")
+
+
 def make_searcher(treg: Any = None, tavily: Any = None,
                   perplexity: Any = None) -> Callable[[str, str, list[str], date], Awaitable[SearchAnswer]]:
     """The live searcher: one rung per provider of the person's ladder, through ``first_usable``.
@@ -208,6 +211,16 @@ def make_searcher(treg: Any = None, tavily: Any = None,
                     rungs.append(("tavily", lambda: tavily_rung(query, topic)))
             elif provider == "perplexity":
                 rungs.append(("perplexity", lambda: perplexity(query, start, day, SEARCH_ASK)))
+            elif provider == "x":
+                # Posts, newest first, TikHub then AnyAPI as the paper's X page. Both answer only for
+                # whole UTC days that have ended (2026-11-21: a window reaching past now came back
+                # empty or 400), so X is searched over the last ended day: the day itself at its
+                # close, yesterday at a wake-up. When X has nothing the ladder goes on to the news.
+                if treg is not None:
+                    x_until = min(day + timedelta(days=1), datetime.now(timezone.utc).date())
+                    for x_provider in X_SEARCH_PROVIDERS:
+                        rungs.append((f"x_{x_provider}", lambda xp=x_provider: treg.x_search(
+                            query, x_until - timedelta(days=1), x_until, provider=xp, limit=SEARCH_ASK, ranking="Latest")))
             elif treg is not None:
                 # Every provider gets the person's query exactly as written, and full text where
                 # it has it (owner, 2026-11-09: no query or result is ever shortened).
