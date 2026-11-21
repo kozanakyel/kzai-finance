@@ -256,3 +256,57 @@ def test_payoff_matrix_skips_an_exit_that_already_fired() -> None:
         assert row.forced_sell_usd == 0 and row.n_forced_sellers == 0
     (down,) = forced_flows([person], [armed], specs, price, shocks_pct=(-3.0,))
     assert down.n_forced_sellers == 1 and down.forced_sell_usd == pytest.approx(0.5 * price * 0.97)
+
+
+# ── 2026-11-21: no band rebuy while a stop is out, dip tranches ─────────────
+
+def test_a_band_does_not_buy_back_while_the_persons_own_stop_is_still_out() -> None:
+    from app.finance.reflexes import disarm_reflex, rearm_reflexes
+
+    r = Reflexes(stop_loss_pct=8.0, stop_sell_pct=50.0, rebalance=RebalanceBand(target_asset_weight=0.35, band=0.08))
+    s = _state(60_000, 0.2, 100_000, 90_000)                      # -10%, 23% in coins: under the 27% floor
+    stopped = disarm_reflex(s, "stop_loss")
+    assert evaluate_reflexes(r, stopped, 90_000, TUE) is None, "the stop said out; the band waits"
+    back = rearm_reflexes(mark_to_market(stopped, 95_000, FRI), r)   # -5%: over the stop level again
+    assert back.disarmed_reflexes == []
+    fill = evaluate_reflexes(r, back, 95_000, FRI)
+    assert fill is not None and fill.name == "rebalance_buy"
+
+
+def test_a_dip_tranche_buys_each_step_under_the_average_and_then_waits() -> None:
+    from app.finance.rules import DipBuy
+
+    r = Reflexes(dip_buy=DipBuy(every_pct=15.0, buy_pct_cash=10.0))
+    price = 100_000.0
+    s = _state(100_000, 1.0, price, price)
+    assert evaluate_reflexes(r, mark_to_market(s, 86_000, TUE), 86_000, TUE) is None, "-14% is not a step yet"
+    at = mark_to_market(s, 85_000, TUE)
+    fill = evaluate_reflexes(r, at, 85_000, TUE)
+    assert fill.name == "dip_buy" and fill.decision.action == OrderSide.BUY and fill.decision.size_pct == 10.0
+    from app.finance.reflexes import disarm_reflex, rearm_reflexes
+
+    after, order = apply_order(disarm_reflex(at, "dip_buy", 85_000), fill.decision, 85_000, SPEC, TUE)
+    assert order.usd == 10_000 and after.last_dip_price == 85_000
+    lower = mark_to_market(after, 80_000, FRI)                      # -5.9% under the tranche: not a step
+    assert evaluate_reflexes(r, rearm_reflexes(lower, r), 80_000, FRI) is None, "the next step is 15% under 85,000"
+    step = mark_to_market(after, 72_000, FRI)                       # -15.3% under the tranche
+    assert evaluate_reflexes(r, rearm_reflexes(step, r), 72_000, FRI).name == "dip_buy"
+    recovered = rearm_reflexes(mark_to_market(after, 101_000, FRI), r)
+    assert recovered.last_dip_price is None, "back over the average: the steps start over"
+    assert standing_orders_block(r)["dip_buy"] == {"each_time_pnl_pct_is": -15.0, "buys_pct_of_cash": 10.0}
+
+
+def test_the_payoff_matrix_counts_a_dip_tranche_as_a_forced_buyer_and_no_band_rebuy_after_a_stop() -> None:
+    from app.finance.rules import DipBuy
+
+    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100)}
+    whale = Persona(population_id="t", persona_code="W", symbol="BTCUSDT", archetype="x", model_provider="openai",
+                    model="m", initial_cash_usd=1, traits={"reflexes": {"dip_buy": {"every_pct": 15.0, "buy_pct_cash": 10.0}}})
+    band = whale.model_copy(update={"persona_code": "C", "traits": {"reflexes": {
+        "stop_loss_pct": 8.0, "stop_sell_pct": 50.0, "rebalance": {"target_asset_weight": 0.35, "band": 0.08}}}})
+    price = 88_000.0
+    s_whale = _state(100_000, 1.0, 100_000, price)                 # -12%: a -5% shock takes it past -15%
+    s_band = _state(50_000, 0.2, 100_000, price).model_copy(update={"disarmed_reflexes": ["stop_loss"]})
+    (down,) = forced_flows([whale, band], [s_whale, s_band], specs, price, shocks_pct=(-5.0,))
+    assert down.n_forced_buyers == 1 and down.forced_buy_usd == pytest.approx(10_000)
+    assert down.n_forced_sellers == 0, "a fired stop is not counted again"

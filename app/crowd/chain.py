@@ -241,7 +241,7 @@ async def run_crowd_day(
             # The one-order rule: a standing order or a schedule is the day's order and
             # the person is not asked. No call, no tokens, an automatic journal line.
             # An exit that fires is disarmed until P&L crosses back over its level.
-            state = disarm_reflex(state, fill.name)
+            state = disarm_reflex(state, fill.name, close)
             fills[p.persona_code] = PersonaCallResult(PersonaDecision(**fill.decision.model_dump()), "", 0.0, 0, 0, 0.0)
         states_before[p.persona_code] = state
 

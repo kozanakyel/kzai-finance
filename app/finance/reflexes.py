@@ -6,7 +6,13 @@ Four mechanisms, all arithmetic, all from the person's own numbers:
 * **target**: unrealized P&L at or above ``take_profit_pct`` sells ``take_profit_sell_pct``.
   No red day required — the all-HOLD diagnosis of 2026-09-30 (FOMO up 3–5% with $6 cash).
 * **rebalance**: the asset's weight of equity left ``target ± band`` -> trade back to the target.
+* **dip buy**: the price stands ``every_pct`` under the average entry, or under the last tranche
+  once one filled -> buy ``buy_pct_cash``.
 * **dca**: on the scheduled weekday, buy a fixed share of cash (or a fixed amount).
+
+A stop that fired and is still disarmed is the person's own decision to be out: until P&L has
+climbed back over the stop level, neither the band nor a dip tranche buys the coins back (the
+stop-sell, band-buy loop of CAUT-01..03 in November 2026).
 
 One order per person per day (plan decision): the first mechanism that applies, in the
 order above, is the day's order; the model is not asked that day and the person reads
@@ -21,9 +27,9 @@ from pydantic import BaseModel
 
 from app.finance.ledger import MIN_ORDER_USD
 from app.finance.models import OrderIntent, OrderSide, StandingOrder, WalletState
-from app.finance.rules import DcaSchedule, RebalanceBand, Reflexes
+from app.finance.rules import DcaSchedule, DipBuy, RebalanceBand, Reflexes
 
-REFLEX_NAMES: tuple[str, ...] = ("stop_loss", "take_profit", "rebalance_sell", "rebalance_buy", "dca")
+REFLEX_NAMES: tuple[str, ...] = ("stop_loss", "take_profit", "rebalance_sell", "rebalance_buy", "dip_buy", "dca")
 SCHEDULE_NAMES: tuple[str, ...] = ("dca",)
 
 
@@ -80,7 +86,8 @@ def _buy(name: str, pct: float, journal: str) -> ReflexFill:
     ))
 
 
-def rebalance_fill(band: RebalanceBand, state: WalletState, price: float) -> Optional[ReflexFill]:
+def rebalance_fill(band: RebalanceBand, state: WalletState, price: float,
+                   buy_allowed: bool = True) -> Optional[ReflexFill]:
     weight = asset_weight(state, price)
     if weight is None:
         return None
@@ -92,7 +99,7 @@ def rebalance_fill(band: RebalanceBand, state: WalletState, price: float) -> Opt
             return _sell("rebalance_sell", pct,
                          f"My coins reached {weight:.0%} of my money against a {band.target_asset_weight:.0%} target; "
                          f"I sold back to the target as planned.")
-    if weight < band.target_asset_weight - band.band and state.cash_usd > 0:
+    if buy_allowed and weight < band.target_asset_weight - band.band and state.cash_usd > 0:
         shortfall_usd = (band.target_asset_weight - weight) * equity
         pct = shortfall_usd / state.cash_usd * 100.0
         if shortfall_usd >= MIN_ORDER_USD:
@@ -100,6 +107,25 @@ def rebalance_fill(band: RebalanceBand, state: WalletState, price: float) -> Opt
                         f"My coins fell to {weight:.0%} of my money against a {band.target_asset_weight:.0%} target; "
                         f"I bought back to the target as planned.")
     return None
+
+
+def dip_reference(state: WalletState) -> Optional[float]:
+    """The price a dip step is measured from: the last tranche, else the average entry."""
+    return state.last_dip_price or state.avg_entry
+
+
+def dip_fill(dip: DipBuy, state: WalletState, price: float) -> Optional[ReflexFill]:
+    reference = dip_reference(state)
+    if state.units <= 0 or not reference or state.cash_usd <= 0:
+        return None
+    under = (price - reference) / reference * 100
+    amount = state.cash_usd * dip.buy_pct_cash / 100.0
+    if under > -dip.every_pct or amount < MIN_ORDER_USD:
+        return None
+    since = "my last tranche" if state.last_dip_price else "my average"
+    return _buy("dip_buy", dip.buy_pct_cash,
+                f"The price is {under:+.1f}% against {since}, past my {dip.every_pct:g}% step: "
+                f"I bought a tranche of {dip.buy_pct_cash:g}% of my cash, as planned.")
 
 
 def dca_fill(dca: DcaSchedule, state: WalletState, day: date) -> Optional[ReflexFill]:
@@ -116,7 +142,10 @@ def dca_fill(dca: DcaSchedule, state: WalletState, day: date) -> Optional[Reflex
 def rearm_reflexes(state: WalletState, reflexes: Optional[Reflexes]) -> WalletState:
     """An exit that fired re-arms once unrealized P&L has crossed back over its level
     (or the position is gone). Until then it stays quiet, so a 40% target does not sell
-    40% of the remainder every day the position is still up."""
+    40% of the remainder every day the position is still up. Dip steps start over once the
+    price is back over the average entry."""
+    if state.last_dip_price is not None and (state.unrealized_pnl_pct is None or state.unrealized_pnl_pct >= 0):
+        state = state.model_copy(update={"last_dip_price": None})
     if not state.disarmed_reflexes:
         return state
     pnl = state.unrealized_pnl_pct
@@ -128,8 +157,11 @@ def rearm_reflexes(state: WalletState, reflexes: Optional[Reflexes]) -> WalletSt
     return state if armed == state.disarmed_reflexes else state.model_copy(update={"disarmed_reflexes": armed})
 
 
-def disarm_reflex(state: WalletState, name: str) -> WalletState:
-    """Mark an exit as fired; ``rearm_reflexes`` lifts it when P&L crosses back."""
+def disarm_reflex(state: WalletState, name: str, price: Optional[float] = None) -> WalletState:
+    """Mark an exit as fired; ``rearm_reflexes`` lifts it when P&L crosses back. A dip
+    tranche keeps its price, so the next step is measured from it."""
+    if name == "dip_buy" and price:
+        return state.model_copy(update={"last_dip_price": float(price)})
     if name not in ("stop_loss", "take_profit") or name in state.disarmed_reflexes:
         return state
     return state.model_copy(update={"disarmed_reflexes": state.disarmed_reflexes + [name]})
@@ -155,8 +187,13 @@ def evaluate_reflexes(
         return _sell("take_profit", reflexes.take_profit_sell_pct,
                      f"My target at +{reflexes.take_profit_pct:g}% was hit: I am {pnl:+.1f}% and banked "
                      f"{reflexes.take_profit_sell_pct:g}% of my coins as planned.")
+    stopped_out = "stop_loss" in disarmed
     if reflexes.rebalance is not None:
-        fill = rebalance_fill(reflexes.rebalance, state, price)
+        fill = rebalance_fill(reflexes.rebalance, state, price, buy_allowed=not stopped_out)
+        if fill is not None:
+            return fill
+    if reflexes.dip_buy is not None and not stopped_out:
+        fill = dip_fill(reflexes.dip_buy, state, price)
         if fill is not None:
             return fill
     if reflexes.dca is not None:
@@ -177,6 +214,9 @@ def standing_orders_block(reflexes: Optional[Reflexes]) -> Optional[dict]:
         block["target"] = {"at_pnl_pct": reflexes.take_profit_pct, "sells_pct_of_holdings": reflexes.take_profit_sell_pct}
     if reflexes.rebalance is not None:
         block["rebalance"] = {"target_asset_weight": reflexes.rebalance.target_asset_weight, "band": reflexes.rebalance.band}
+    if reflexes.dip_buy is not None:
+        block["dip_buy"] = {"each_time_pnl_pct_is": -reflexes.dip_buy.every_pct,
+                            "buys_pct_of_cash": reflexes.dip_buy.buy_pct_cash}
     if reflexes.dca is not None:
         block["dca"] = reflexes.dca.model_dump(mode="json", exclude_none=True)
     return block or None
@@ -197,6 +237,8 @@ __all__ = [
     "apply_standing_orders",
     "asset_weight",
     "dca_fill",
+    "dip_fill",
+    "dip_reference",
     "disarm_reflex",
     "effective_reflexes",
     "evaluate_reflexes",
