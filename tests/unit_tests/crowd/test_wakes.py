@@ -80,7 +80,8 @@ async def test_a_wake_stores_who_looked_their_words_and_a_follow_change(hermetic
     assert [m.sender for m in post] == ["FOMO-03"]
     assert day_so_far(rows, "FOMO-03") == [{"time": rows[[w.persona_code for w in rows].index("FOMO-03")].local_time,
                                             "doing": rows[[w.persona_code for w in rows].index("FOMO-03")].doing,
-                                            "mood": "anxious", "did": "check_price", "note": "checked on the break, still red"}]
+                                            "mood": "anxious", "did": "check_price", "note": "checked on the break, still red",
+                                            "expected": None}]
 
 
 async def test_the_close_reads_my_wake_notes_and_the_wake_posts(hermetic_wake, monkeypatch):

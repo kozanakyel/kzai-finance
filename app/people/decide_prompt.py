@@ -13,7 +13,9 @@ JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decid
   "feed":      [{"from", "text", "when"}] | null         ,
   "seen_around": [{"from", "text", "followers", "why_you_see_it"}] | null   (people I do not read yet),
   "talk_of_the_town": {"recent_days": [text], "earlier_months": [text]} | null   (what the crowd talks about),
-  "my_day_so_far": [{"time", "doing", "mood", "did", "note"}] | null   (my own wake-ups today),
+  "my_day_so_far": [{"time", "doing", "mood", "did", "note", "expected"}] | null   (my own wake-ups today),
+  "my_last_outlook": {"date", "i_said_tomorrow", "i_said_this_week", "because", "would_change_my_mind",
+                      "my_plan", "close_then", "close_now", "move_since_pct", "came_true"} | null,
   "wallet":    {... as the checklist prompt ...},
   "my_standing_orders": {"stop": {...}, "target": {...}, "rebalance": {...}, "dca": {...}} | null,
   "my_experience": [text] | null                        ,
@@ -28,7 +30,8 @@ from __future__ import annotations
 import json
 
 DECIDE_INPUT_BLOCKS: tuple[str, ...] = (
-    "me", "asset", "market", "sentiment", "my_pages", "feed", "seen_around", "talk_of_the_town", "my_day_so_far", "wallet",
+    "me", "asset", "market", "sentiment", "my_pages", "feed", "seen_around", "talk_of_the_town", "my_day_so_far",
+    "my_last_outlook", "wallet",
     "my_standing_orders", "my_experience", "my_journal", "tool_results",
 )
 

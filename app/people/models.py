@@ -84,8 +84,11 @@ class PersonaDecision(OrderIntent):
 
     ``order_source`` says whether a model decided ("decision"), a standing order
     ("reflex": stop, target, rebalance) or a schedule ("schedule": DCA) placed the day's
-    order with no call at all. ``read`` is the person's opinion on the day whatever their
-    wallet allows; ``conviction`` picked ``size_pct`` from their own table; ``evidence``
+    order with no call at all. ``outlook_tomorrow`` / ``outlook_week`` are what the person
+    expects next (up, down, flat, unsure; ``app/people/outlook.py``), ``read_note`` why,
+    ``outlook_change`` what would change their mind and ``plan`` what they mean to do tomorrow;
+    ``read`` is derived from the tomorrow answer (bullish, bearish, unclear), whatever their
+    wallet allows. ``conviction`` picked ``size_pct`` from their own table; ``evidence``
     is what the validator checked (``grounding_ok``). ``standing_orders``, ``post`` and
     ``dms`` are standing instructions and words, never money.
     """
@@ -94,6 +97,10 @@ class PersonaDecision(OrderIntent):
     fallback_reason: str = ""
     read: Optional[str] = None
     read_note: str = ""
+    outlook_tomorrow: Optional[str] = None
+    outlook_week: Optional[str] = None
+    outlook_change: str = ""
+    plan: str = ""
     conviction: Optional[str] = None
     evidence: list[Evidence] = Field(default_factory=list)
     grounding_ok: Optional[bool] = None

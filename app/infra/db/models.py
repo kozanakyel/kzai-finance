@@ -262,6 +262,8 @@ class PersonaDayORM(Base):
     deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
     # The judgement fields, NULL for a checklist or reflex row.
     read: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    outlook_tomorrow: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    outlook_week: Mapped[str | None] = mapped_column(String(8), nullable=True)
     conviction: Mapped[str | None] = mapped_column(String(8), nullable=True)
     evidence = mapped_column(JSONB, nullable=True)
     grounding_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
@@ -427,6 +429,7 @@ class PersonaWakeORM(Base):
     action: Mapped[str] = mapped_column(String(24), nullable=False, default="")
     probabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    expected: Mapped[str | None] = mapped_column(String(8), nullable=True)
     post: Mapped[str | None] = mapped_column(Text, nullable=True)
     dms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     follow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)

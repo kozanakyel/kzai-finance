@@ -235,6 +235,8 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "order_source": d.decision.order_source,
         "deposit_usd": d.deposit_usd,
         "read": d.decision.read,
+        "outlook_tomorrow": d.decision.outlook_tomorrow,
+        "outlook_week": d.decision.outlook_week,
         "conviction": d.decision.conviction if d.decision.read is not None else None,
         "evidence": [e.model_dump(mode="json", exclude_none=True) for e in d.decision.evidence] or None,
         "grounding_ok": d.decision.grounding_ok,
@@ -365,7 +367,7 @@ def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
 # ── persona_wakes ────────────────────────────────────────
 
 _WAKE_FIELDS = ("id", "population_id", "symbol", "simulation_date", "slot", "persona_code", "local_time", "doing",
-                "looked", "mood", "action", "probabilities", "note", "post", "dms", "follow", "unfollow",
+                "looked", "mood", "action", "probabilities", "note", "expected", "post", "dms", "follow", "unfollow",
                 "answered_by", "tokens_in", "tokens_out", "cost_usd", "created_at")
 
 

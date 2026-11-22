@@ -64,6 +64,7 @@ from app.people.agent import PersonaAgent, PersonaCallResult
 from app.people.experience import experience_facts
 from app.people.homes import list_codes
 from app.people.memory import memory_layers, recent_journal, week_memory
+from app.people.outlook import last_outlook_block
 from app.people.models import (
     Persona,
     PersonaBelief,
@@ -369,6 +370,7 @@ async def run_crowd_day(
             journal=journals.get(code, []),
             talk_of_the_town=town,
             day_so_far=day_so_far(wakes_today, code),
+            last_outlook=last_outlook_block(my_days.get(code, []), close),
         )
 
     payloads = {

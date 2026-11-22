@@ -259,10 +259,12 @@ class JudgementStack:
 # The journal of a person with a written life is a line in their own notebook, not a report:
 # the type populations ask for a number in it, which turned every line into "BTC is down
 # X% and I ...". Numbers stay allowed and must still come from the input.
-TYPE_JOURNAL = '"journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"'
+TYPE_JOURNAL = ('"journal": "<1-2 first-person sentences in your voice: what you expect next and what you did '
+                'about it, citing at least one number from the input>"')
 LIFE_JOURNAL = (
     '"journal": "<one or two sentences for your own notebook tonight, written the way your voice says you '
-    'write: what you did and how it sat with you. A number only if it matters to you, and only one from your input>"'
+    'write: what you expect next, what you did about it and how that sits with you. A number only if it matters '
+    'to you, and only one from your input>"'
 )
 LIFE_JOURNAL_RULE = (
     "- `my_journal` holds the lines you wrote in your notebook. Tonight's line is new: do not reuse\n"
