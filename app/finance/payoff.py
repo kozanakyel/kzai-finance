@@ -16,6 +16,8 @@ from app.finance.models import ForcedFlow, TradingLimits, WalletState
 from app.finance.reflexes import asset_weight, dip_reference, effective_reflexes
 
 DEFAULT_SHOCKS_PCT = (-5.0, -3.0, 3.0, 5.0)
+# The smallest forced flow at a 3% shock, as a share of crowd equity, that names an exposed side.
+EXPOSED_SHARE = 0.01
 
 
 class Holder(BaseModel):
@@ -114,12 +116,16 @@ def forced_flows(
 
 def trap_side(flows: list[ForcedFlow], crowd_equity_usd: float) -> str:
     """Which side is exposed: more forced selling at -3% than forced buying at +3%
-    means the long crowd is the one that gets hunted, and vice versa."""
+    means the long crowd is the one that gets hunted, and vice versa.
+
+    A side is named only when its forced flow at 3% reaches ``EXPOSED_SHARE`` of the crowd's
+    equity. Below that line nothing is exposed and the label is "none": since 2026-11-22, a
+    $7,295 stop against an $8.6M crowd (0.08%) no longer reads as "longs exposed"."""
     if crowd_equity_usd <= 0:
         return "none"
     sell3 = next((f.forced_sell_usd for f in flows if abs(f.shock_pct + 3.0) < 1e-9), 0.0)
     buy3 = next((f.forced_buy_usd for f in flows if abs(f.shock_pct - 3.0) < 1e-9), 0.0)
-    if sell3 == 0 and buy3 == 0:
+    if max(sell3, buy3) < EXPOSED_SHARE * crowd_equity_usd:
         return "none"
     if sell3 > buy3 * 1.25:
         return "longs_exposed"
@@ -128,4 +134,4 @@ def trap_side(flows: list[ForcedFlow], crowd_equity_usd: float) -> str:
     return "balanced"
 
 
-__all__ = ["DEFAULT_SHOCKS_PCT", "Holder", "forced_flows", "trap_side"]
+__all__ = ["DEFAULT_SHOCKS_PCT", "EXPOSED_SHARE", "Holder", "forced_flows", "trap_side"]

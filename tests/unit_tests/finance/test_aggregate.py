@@ -102,3 +102,17 @@ def test_forced_flows_use_real_positions_and_traits() -> None:
 
 def test_trap_side_none_without_exposure() -> None:
     assert trap_side([], 1.0) == "none"
+
+
+def test_a_side_is_named_only_past_one_percent_of_crowd_equity() -> None:
+    from app.finance.models import ForcedFlow
+
+    def matrix(sell3: float, buy3: float) -> list[ForcedFlow]:
+        return [ForcedFlow(shock_pct=-3.0, forced_sell_usd=sell3), ForcedFlow(shock_pct=3.0, forced_buy_usd=buy3)]
+
+    equity = 8_583_128.0                                   # the crowd on 21 Nov 2026
+    assert trap_side(matrix(7_295.0, 0.0), equity) == "none", "a $7,295 stop (0.08%) exposes nobody"
+    assert trap_side(matrix(85_000.0, 0.0), equity) == "none", "just under the 1% line"
+    assert trap_side(matrix(85_832.0, 0.0), equity) == "longs_exposed"
+    assert trap_side(matrix(0.0, 90_000.0), equity) == "shorts_exposed"
+    assert trap_side(matrix(90_000.0, 88_000.0), equity) == "balanced"
