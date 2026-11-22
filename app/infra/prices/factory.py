@@ -17,7 +17,7 @@ def create_price_provider(
     Args:
         provider_order: List of provider names in priority order.
             Supported values: "yfinance", "treg_tiingo", "treg_twelvedata",
-            "ccxt" (or "ccxt_<exchange>").
+            "coingecko", "binance" (= "ccxt_binance"), "ccxt" (or "ccxt_<exchange>").
             If None, reads from settings.price_provider_order.
 
     Returns:
@@ -40,6 +40,12 @@ def create_price_provider(
         if name_lower == "yfinance":
             from app.infra.prices.yfinance_provider import YFinanceDataProvider
             providers.append(YFinanceDataProvider())
+        elif name_lower == "coingecko":
+            from app.infra.prices.coingecko_provider import CoinGeckoDataProvider
+            providers.append(CoinGeckoDataProvider())
+        elif name_lower == "binance":
+            from app.infra.prices.ccxt_provider import CCXTDataProvider
+            providers.append(CCXTDataProvider(exchange_id="binance"))
         elif name_lower.startswith("ccxt"):
             # Support "ccxt" or "ccxt_binance" or "ccxt_kraken"
             parts = name_lower.split("_", 1)

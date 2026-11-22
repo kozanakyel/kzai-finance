@@ -172,3 +172,52 @@ async def test_no_rung_with_the_closing_hour_leaves_the_day_unstored():
     await PriceAgent(service=FallbackDataProvider([yahoo, tiingo]), store=store).fetch_and_process(
         days=2, symbol="BTCUSDT", end_date=date(2026, 11, 21))
     assert [p.date for p in store.upsert_prices.call_args.args[1]] == [date(2026, 11, 20)]
+
+
+@pytest.mark.asyncio
+async def test_the_closed_day_comes_from_the_backups_first_and_from_yahoo_last():
+    """20 Nov: Yahoo's 23:00 bar was there at 00:17 and read 57,924; the day closed at 58,812."""
+    from app.infra.prices.fallback_provider import FallbackDataProvider
+
+    def agent_with(*providers):
+        store = MagicMock()
+        store.fetch_prices = AsyncMock(return_value=[])
+        store.upsert_prices = AsyncMock()
+        agent = PriceAgent(service=FallbackDataProvider(list(providers)), store=store)
+        agent._spot_check = AsyncMock()
+        return agent, store
+
+    yahoo = _named("yfinance", _hourly(19, range(24), close=61_900.0) + _hourly(20, range(24), close=57_924.0))
+    tiingo = _named("treg_tiingo", _hourly(20, range(24), close=58_812.0))
+    agent, store = agent_with(yahoo, tiingo)
+    await agent.fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 20))
+    assert {p.date: p.close for p in store.upsert_prices.call_args.args[1]} == {
+        date(2026, 11, 19): 61_900.0, date(2026, 11, 20): 58_812.0}
+
+    broken = _named("treg_tiingo", _hourly(20, range(12)))                # half a day: not the day
+    agent, store = agent_with(_named("yfinance", _hourly(19, range(24), close=1.0) + _hourly(20, range(24), close=2.0)), broken)
+    await agent.fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 20))
+    assert {p.date: p.close for p in store.upsert_prices.call_args.args[1]}[date(2026, 11, 20)] == 2.0, \
+        "no backup has the day: Yahoo's own settled day stands"
+
+
+def test_coingecko_points_become_hourly_bars_closing_on_the_next_point():
+    from datetime import datetime, timezone
+
+    from app.infra.prices.coingecko_provider import bars_from_points
+
+    ms = lambda h, m=0: int(datetime(2026, 11, 21, h, m, tzinfo=timezone.utc).timestamp() * 1000)  # noqa: E731
+    midnight = int(datetime(2026, 11, 22, 0, 0, 12, tzinfo=timezone.utc).timestamp() * 1000)
+    points = [[ms(h, 3), 60_000.0 + h] for h in range(24)] + [[midnight, 60_121.0]]
+    bars = bars_from_points(points, datetime(2026, 11, 21), datetime(2026, 11, 22))
+    assert len(bars) == 24 and bars[0].timestamp == datetime(2026, 11, 21, 0) and bars[-1].timestamp.hour == 23
+    assert bars[-1].open == 60_023.0 and bars[-1].close == 60_121.0, "the 23:00 bar closes on the midnight point"
+    gap = bars_from_points([p for i, p in enumerate(points) if i != 10], datetime(2026, 11, 21), datetime(2026, 11, 22))
+    assert len(gap) == 22, "a missing point leaves a hole, never an invented bar"
+
+
+def test_the_ladder_has_yahoo_and_four_backups():
+    from app.config.settings import Settings
+
+    assert Settings.model_fields["price_provider_order"].default == [
+        "yfinance", "treg_tiingo", "coingecko", "binance", "treg_twelvedata"]
