@@ -133,3 +133,42 @@ async def test_an_unsettled_last_day_is_not_stored():
     await PriceAgent(service=provider, store=store).fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 17))
     stored = store.upsert_prices.call_args.args[1]
     assert [p.date for p in stored] == [date(2026, 11, 16)]
+
+
+def _named(name: str, bars):
+    provider = MagicMock(spec=IFinancialDataProvider)
+    provider.provider_name = name
+    provider.get_ohlcv = AsyncMock(return_value=bars)
+    return provider
+
+
+@pytest.mark.asyncio
+async def test_an_unsettled_last_day_is_taken_from_the_next_rung_that_has_it():
+    from app.infra.prices.fallback_provider import FallbackDataProvider
+
+    yahoo = _named("yfinance", _hourly(20, range(24), close=58_800.0) + _hourly(21, range(21), close=59_500.0))
+    tiingo = _named("treg_tiingo", _hourly(21, range(24), close=60_087.0))
+    store = MagicMock()
+    store.fetch_prices = AsyncMock(return_value=[])
+    store.upsert_prices = AsyncMock()
+    agent = PriceAgent(service=FallbackDataProvider([yahoo, tiingo]), store=store)
+    agent._spot_check = AsyncMock()
+    await agent.fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 21))
+    stored = {p.date: p.close for p in store.upsert_prices.call_args.args[1]}
+    assert stored == {date(2026, 11, 20): 58_800.0, date(2026, 11, 21): 60_087.0}, "the day before keeps the primary"
+    assert agent.last_provider == "yfinance (last day: treg_tiingo)"
+    agent._spot_check.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_no_rung_with_the_closing_hour_leaves_the_day_unstored():
+    from app.infra.prices.fallback_provider import FallbackDataProvider
+
+    yahoo = _named("yfinance", _hourly(20, range(24)) + _hourly(21, range(21)))
+    tiingo = _named("treg_tiingo", _hourly(21, range(22)))
+    store = MagicMock()
+    store.fetch_prices = AsyncMock(return_value=[])
+    store.upsert_prices = AsyncMock()
+    await PriceAgent(service=FallbackDataProvider([yahoo, tiingo]), store=store).fetch_and_process(
+        days=2, symbol="BTCUSDT", end_date=date(2026, 11, 21))
+    assert [p.date for p in store.upsert_prices.call_args.args[1]] == [date(2026, 11, 20)]
