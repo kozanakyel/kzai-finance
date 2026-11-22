@@ -85,15 +85,45 @@ class PriceAgent:
         day_closed = end_date < datetime.now(timezone.utc).date()      # an open day has no closing bar yet
         if day_closed and not self._last_day_settled(ohlcv_bars, end_date):
             # The provider has not published the day's last hours yet: its "close" would be an
-            # earlier hour's price. Leave the day unstored so the run waits for the next attempt.
+            # earlier hour's price. The day is taken from the next rung of the ladder that has its
+            # 23:00 bar (Yahoo still stopped at 20:00 at 01:17 UTC on 22 Nov; Tiingo had all 24),
+            # and stays unstored when no rung has it, so the run waits for the next attempt.
             last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
             self._logger.warning(
                 "prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
                 normalized_symbol, end_date, last, self.last_provider,
             )
             daily_prices = [p for p in daily_prices if p.date != end_date]
+            settled = await self._last_day_from_next_rung(normalized_symbol, end_date, self.last_provider)
+            if settled is not None:
+                daily_prices.append(settled)
         await self.store.upsert_prices(normalized_symbol, daily_prices)
         return await self.store.fetch_prices(normalized_symbol, start_date, end_date)
+
+    async def _last_day_from_next_rung(self, symbol: str, day: date, served_by: str | None) -> DailyPrice | None:
+        """``day`` from the first other provider of the ladder that has its 23:00 UTC bar, or None.
+
+        Only that day is taken from it; the days before keep the primary's bars."""
+        providers = [p for p in getattr(self.service, "_providers", []) if p.provider_name != served_by]
+        for provider in providers:
+            try:
+                bars = await provider.get_ohlcv(symbol=symbol, interval="1h", start=datetime(day.year, day.month, day.day)
+                                                - timedelta(days=1), end=datetime(day.year, day.month, day.day) + timedelta(days=1))
+            except Exception as exc:  # noqa: BLE001 - a rung that fails is a rung that has nothing
+                self._logger.warning("prices_last_day_rung_failed provider=%s date=%s: %r", provider.provider_name, day, exc)
+                continue
+            mine = [b for b in bars if b.timestamp.date() == day]
+            if not any(b.timestamp.hour == 23 for b in mine):
+                self._logger.warning("prices_last_day_rung_unsettled provider=%s date=%s bars=%d",
+                                     provider.provider_name, day, len(mine))
+                continue
+            (price,) = self._aggregate_ohlcv_bars(mine, day, day)
+            self.last_provider = f"{served_by} (last day: {provider.provider_name})"
+            self._logger.info("prices_last_day_from provider=%s date=%s close=%.2f", provider.provider_name, day, price.close)
+            if provider.provider_name.startswith("treg_"):
+                await self._spot_check(symbol, price.close)
+            return price
+        return None
 
     async def _spot_check(self, symbol: str, close: float) -> None:
         """A fallback served the data: compare its last close with the live CoinGecko price.
