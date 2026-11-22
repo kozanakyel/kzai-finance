@@ -10,11 +10,13 @@ from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.decide_service import PersonaDecideService, _UsageView
 from app.people.grounding import extract_json_object
 from app.people.models import FollowChange
+from app.people.outlook import clean_outlook
 from app.shared.errors import ExternalAPIError
 
 
 class WakeWords(BaseModel):
     note: str = ""
+    expected: str | None = None
     post: str | None = None
     dm: dict | None = None
     follow: FollowChange | None = None
@@ -48,6 +50,7 @@ class PersonaWakeService(PersonaDecideService):
             dm = parsed.get("dm")
             return WakeWords(
                 note=str(parsed.get("note") or "").strip(),
+                expected=clean_outlook(parsed.get("expected")),
                 post=(str(parsed.get("post") or "").strip() or None),
                 dm=dm if isinstance(dm, dict) and dm.get("to") and dm.get("text") else None,
                 follow=_change(parsed.get("follow")),

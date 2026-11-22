@@ -170,6 +170,7 @@ def build_judgement_payload(
     journal: list[str] | None = None,
     talk_of_the_town: dict | None = None,
     day_so_far: list[dict] | None = None,
+    last_outlook: dict | None = None,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
@@ -205,6 +206,7 @@ def build_judgement_payload(
         "seen_around": seen_around,
         "talk_of_the_town": talk_of_the_town,
         "my_day_so_far": day_so_far,
+        "my_last_outlook": last_outlook,
         "wallet": wallet_block(state),
         "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
         "my_experience": experience,

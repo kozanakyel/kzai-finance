@@ -113,7 +113,8 @@ def build_analyst_payload(
         "notable_journals": [
             {"code": d.persona_code, "archetype": d.archetype, "action": d.order.side.value,
              "trigger": d.decision.trigger, "read": d.decision.read, "conviction": d.decision.conviction,
-             "journal": d.decision.journal}
+             "expects_tomorrow": d.decision.outlook_tomorrow, "expects_this_week": d.decision.outlook_week,
+             "plan": d.decision.plan or None, "journal": d.decision.journal}
             for d in notable
         ],
         # What the awake people thought, beside what their money did.

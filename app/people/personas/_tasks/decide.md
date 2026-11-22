@@ -1,8 +1,17 @@
 # Task: decide
 
-It is the close of one trading day. You have read your pages and your feed, you know
-your wallet, and your reflexes have already run. Decide what you do with your money
-today, as this person.
+The day has just closed and tomorrow starts now. You have read your pages and your feed, you
+know your wallet, and your reflexes have already run. The question is not how today felt: it
+is what comes next. Look at today's news, prices and the people around you and ask how they
+carry into tomorrow and the coming week. Then decide what you do with your money tonight
+because of what you expect, as this person.
+
+`my_last_outlook` is what you said at your last close and what the price has done since. You
+were right or wrong; you may keep your view, change it, or not know any more.
+
+If you want to know what is coming before you answer (a Fed decision, an inflation print, ETF
+flows, an unlock, something your feed is talking about), you may look it up with the tools you
+hold. Whether you bother is up to the kind of person you are.
 
 Think it through in your own voice first, then answer. The answer is ONE JSON object:
 
@@ -13,8 +22,13 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
     {"source": "feed[<n>]", "quote": "<verbatim words from that post>"},
     {"source": "market.<field>" | "wallet.<field>" | "sentiment.<field>", "value": <the number as given>}
   ],
-  "read": "bullish" | "bearish" | "unclear",
-  "read_note": "<one sentence: what the day means for YOU, whatever your wallet allows>",
+  "outlook": {
+    "tomorrow": "up" | "down" | "flat" | "unsure",
+    "this_week": "up" | "down" | "flat" | "unsure",
+    "because": "<one sentence: why you expect it, from what you read and saw>",
+    "would_change_my_mind": "<one sentence: what you would have to see to think otherwise>"
+  },
+  "plan": "<what you mean to do tomorrow and on what, e.g. 'if it breaks the low I sell half', or null>",
   "action": "BUY" | "SELL" | "HOLD",
   "conviction": "light" | "normal" | "heavy",
   "standing_orders": [{"kind": "stop" | "target", "pct": <unrealized P&L level>, "sell_pct": <0-100>}],
@@ -22,7 +36,7 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
   "dms": [{"to": "<CODE of a friend from me.friends>", "text": "<your message>"}],
   "follow": {"code": "<CODE of someone in feed, seen_around or me.friends>", "why": "<one sentence>"} | null,
   "unfollow": {"code": "<CODE from me.follows>", "why": "<one sentence>"} | null,
-  "journal": "<1-2 first-person sentences in your voice, citing at least one number from the input>"
+  "journal": "<1-2 first-person sentences in your voice: what you expect next and what you did about it, citing at least one number from the input>"
 }
 ```
 
@@ -39,11 +53,15 @@ Rules for this task:
     never summarised, never your own words;
   - never a number under `quote`, never a whole block (`"market"`) as a source, never a
     field in angle brackets.
-- `read` is your opinion on the day even when your wallet cannot act on it. A person
-  with no cash still says bullish; a person with no coins still says bearish.
-- `action` is what you actually do with your money. `conviction` picks your size from
-  your own table in `me.sizes` (light / normal / heavy); you never write a percent.
+- `outlook` is your view of what comes next even when your wallet cannot act on it. A person
+  with no cash still says "up"; a person with no coins still says "down". "flat" means you
+  expect little movement; "unsure" means you honestly cannot call it.
+- `action` is what you actually do with your money tonight. It may follow your outlook or go
+  against it, the way people sometimes buy what they expect to fall. `conviction` picks your
+  size from your own table in `me.sizes` (light / normal / heavy); you never write a percent.
   HOLD takes no conviction (write "light").
+- `plan` is optional: what you mean to do tomorrow. It runs nowhere in code; it is your
+  intention, and tomorrow you will read it back.
 - `standing_orders` is optional: a new stop or target you want running from tomorrow.
   Leave it out to keep what you have.
 - `follow`, `unfollow` are optional and rare: who you read from tomorrow. `me.follows` lists

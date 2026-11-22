@@ -71,6 +71,7 @@ class PersonaWake(BaseModel):
     action: str = ""
     probabilities: dict = Field(default_factory=dict)
     note: str = ""
+    expected: Optional[str] = None              # what they expect for tonight's close: up, down, flat, unsure
     post: Optional[str] = None
     dms: list[dict] = Field(default_factory=list)
     follow: Optional[dict] = None

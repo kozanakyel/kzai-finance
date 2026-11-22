@@ -129,7 +129,8 @@ def wake_messages(wakes: list[PersonaWake]) -> list[PersonaMessage]:
 
 def day_so_far(wakes: list[PersonaWake], code: str) -> list[dict] | None:
     """My own wake-ups today, for the close: when, where I was, how I felt, what I did, what I wrote."""
-    mine = [{"time": w.local_time, "doing": w.doing, "mood": w.mood, "did": w.action, "note": w.note}
+    mine = [{"time": w.local_time, "doing": w.doing, "mood": w.mood, "did": w.action, "note": w.note,
+             "expected": w.expected}
             for w in sorted(wakes, key=lambda w: w.slot) if w.persona_code == code and w.looked]
     return mine or None
 

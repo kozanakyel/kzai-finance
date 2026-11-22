@@ -239,7 +239,7 @@ async def _run_wake(
         friends = set(friends_of.get(code, []))
         dms = [words.dm] if words.dm and str(words.dm.get("to")) in friends else []
         return row.model_copy(update={
-            "note": words.note, "post": words.post, "dms": dms,
+            "note": words.note, "expected": getattr(words, "expected", None), "post": words.post, "dms": dms,
             "follow": words.follow.model_dump() if words.follow else None,
             "unfollow": words.unfollow.model_dump() if words.unfollow else None,
             "answered_by": answered if answered.startswith("deepseek:") else "",

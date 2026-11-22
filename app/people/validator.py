@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.finance.models import OrderSide, StandingOrder
 from app.finance.rules import CONVICTIONS
+from app.people.outlook import clean_outlook, read_from_outlook
 from app.people.grounding import (
     leaf_numbers,
     number_in_input,
@@ -244,7 +245,15 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     if action not in OrderSide.__members__:
         errors.append(f"unknown action {action!r}")
         action = "HOLD"
-    read = str(parsed.get("read", "") or "").strip().lower()
+    # What they expect next. ``read`` follows the tomorrow answer; an answer in the old shape
+    # (a ``read`` of the day and no ``outlook``) is still read as it was.
+    outlook = parsed.get("outlook") if isinstance(parsed.get("outlook"), dict) else {}
+    tomorrow = clean_outlook(outlook.get("tomorrow"))
+    week = clean_outlook(outlook.get("this_week"))
+    if outlook and tomorrow is None:
+        notes.append(f"outlook.tomorrow {outlook.get('tomorrow')!r} read as unsure")
+        tomorrow = "unsure"
+    read = read_from_outlook(tomorrow) if tomorrow else str(parsed.get("read", "") or "").strip().lower()
     if read not in READS:
         errors.append(f"read must be one of {READS}, got {read!r}")
         read = None
@@ -306,7 +315,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         return FollowChange(code=str(raw["code"]).strip(), why=str(raw.get("why", "") or "").strip())
 
     journal = str(parsed.get("journal", "") or "").strip()
-    read_note = str(parsed.get("read_note", "") or "").strip()
+    read_note = str(outlook.get("because") or parsed.get("read_note", "") or "").strip()
     decision = PersonaDecision(
         trigger=JUDGEMENT_TRIGGER,
         action=OrderSide(action),
@@ -315,6 +324,10 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         journal=journal,
         read=read,
         read_note=read_note,
+        outlook_tomorrow=tomorrow,
+        outlook_week=week,
+        outlook_change=str(outlook.get("would_change_my_mind") or "").strip(),
+        plan=str(parsed.get("plan") or "").strip(),
         conviction=conviction,
         evidence=evidence,
         grounding_ok=None,
@@ -323,7 +336,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         dms=dms,
         follow=change("follow"),
         unfollow=change("unfollow"),
-        prompt_version="019",
+        prompt_version="019",           # the site and the agency check read "019" as a judgement; the outlook fields mark the 2026-11-22 question
     )
     return ValidationResult(decision=decision, errors=errors, notes=notes)
 
