@@ -105,7 +105,9 @@ class CCXTDataProvider(IFinancialDataProvider):
         ts_ms: int = row[0]
         volume = float(row[5]) if len(row) > 5 else 0.0
         return OHLCVBar(
-            timestamp=datetime.fromtimestamp(ts_ms / 1000),
+            # Exchange times are UTC; a bare fromtimestamp() read them in the process's local zone
+            # (Europe/Istanbul in kzai-jobs), three hours off.
+            timestamp=datetime.fromtimestamp(ts_ms / 1000, timezone.utc).replace(tzinfo=None),
             open=float(row[1]),
             high=float(row[2]),
             low=float(row[3]),
