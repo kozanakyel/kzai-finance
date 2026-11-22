@@ -224,9 +224,9 @@ async def run_prices_one(symbol: str, target_date: date, store: DataStore) -> st
     """Refresh the price window through ``target_date``. Never raises.
 
     The retired analysis chain used to do this; without it the crowd finds no
-    close for today and cannot run. yfinance leads (key-free), then the Treg
-    rungs (Tiingo, Twelve Data; PR 43). Rows are upserted, so yesterday's
-    partial bar is replaced by the final close on the next run. The serving
+    close for today and cannot run. Tiingo leads, Yahoo is the last of five
+    rungs (settings.price_provider_order). A stored day is never rewritten; the day that just closed is
+    stored only when a rung has it whole. The serving
     provider is logged here and on the ``prices`` span (``price_provider``).
     """
     from app.market.prices.price_agent import PriceAgent

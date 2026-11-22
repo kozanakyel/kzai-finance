@@ -175,30 +175,30 @@ async def test_no_rung_with_the_closing_hour_leaves_the_day_unstored():
 
 
 @pytest.mark.asyncio
-async def test_the_closed_day_comes_from_the_backups_first_and_from_yahoo_last():
-    """20 Nov: Yahoo's 23:00 bar was there at 00:17 and read 57,924; the day closed at 58,812."""
+async def test_a_stored_day_is_never_rewritten_and_a_whole_primary_day_is_kept():
+    """The prices table keeps the price the crowd ran on; only days it lacks are added."""
     from app.infra.prices.fallback_provider import FallbackDataProvider
+    from app.market.models import DailyPrice
 
-    def agent_with(*providers):
-        store = MagicMock()
-        store.fetch_prices = AsyncMock(return_value=[])
-        store.upsert_prices = AsyncMock()
-        agent = PriceAgent(service=FallbackDataProvider(list(providers)), store=store)
-        agent._spot_check = AsyncMock()
-        return agent, store
-
-    yahoo = _named("yfinance", _hourly(19, range(24), close=61_900.0) + _hourly(20, range(24), close=57_924.0))
-    tiingo = _named("treg_tiingo", _hourly(20, range(24), close=58_812.0))
-    agent, store = agent_with(yahoo, tiingo)
+    tiingo = _named("treg_tiingo", _hourly(19, range(24), close=61_000.0) + _hourly(20, range(24), close=58_812.0))
+    yahoo = _named("yfinance", _hourly(20, range(24), close=57_924.0))
+    stored_19 = DailyPrice(date=date(2026, 11, 19), open=1.0, high=1.0, low=1.0, close=61_911.0, volume=0.0,
+                           price_change_pct=0.0, volatility=0.0)
+    store = MagicMock()
+    store.fetch_prices = AsyncMock(return_value=[stored_19])
+    store.upsert_prices = AsyncMock()
+    agent = PriceAgent(service=FallbackDataProvider([tiingo, yahoo]), store=store)
     await agent.fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 20))
-    assert {p.date: p.close for p in store.upsert_prices.call_args.args[1]} == {
-        date(2026, 11, 19): 61_900.0, date(2026, 11, 20): 58_812.0}
+    written = store.upsert_prices.call_args.args[1]
+    assert [(p.date, p.close) for p in written] == [(date(2026, 11, 20), 58_812.0)], "19 Nov stays as stored"
+    yahoo.get_ohlcv.assert_not_awaited()
 
-    broken = _named("treg_tiingo", _hourly(20, range(12)))                # half a day: not the day
-    agent, store = agent_with(_named("yfinance", _hourly(19, range(24), close=1.0) + _hourly(20, range(24), close=2.0)), broken)
-    await agent.fetch_and_process(days=2, symbol="BTCUSDT", end_date=date(2026, 11, 20))
-    assert {p.date: p.close for p in store.upsert_prices.call_args.args[1]}[date(2026, 11, 20)] == 2.0, \
-        "no backup has the day: Yahoo's own settled day stands"
+
+def test_the_ladder_has_five_rungs_and_yahoo_last():
+    from app.config.settings import Settings
+
+    assert Settings.model_fields["price_provider_order"].default == [
+        "treg_tiingo", "coingecko", "binance", "treg_twelvedata", "yfinance"]
 
 
 def test_coingecko_points_become_hourly_bars_closing_on_the_next_point():
@@ -215,12 +215,6 @@ def test_coingecko_points_become_hourly_bars_closing_on_the_next_point():
     gap = bars_from_points([p for i, p in enumerate(points) if i != 10], datetime(2026, 11, 21), datetime(2026, 11, 22))
     assert len(gap) == 22, "a missing point leaves a hole, never an invented bar"
 
-
-def test_the_ladder_has_yahoo_and_four_backups():
-    from app.config.settings import Settings
-
-    assert Settings.model_fields["price_provider_order"].default == [
-        "yfinance", "treg_tiingo", "coingecko", "binance", "treg_twelvedata"]
 
 
 def test_binance_candles_keep_their_utc_hour_whatever_the_local_clock(monkeypatch):
