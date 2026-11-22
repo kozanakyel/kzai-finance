@@ -70,7 +70,7 @@ services:
     container_name: kzai-jobs
     env_file: .env
     environment:
-      PRICE_PROVIDER_ORDER: '["yfinance","treg_tiingo","coingecko","binance","treg_twelvedata"]'
+      PRICE_PROVIDER_ORDER: '["treg_tiingo","coingecko","binance","treg_twelvedata","yfinance"]'
       CROWD_SYMBOLS: '["BTCUSDT"]'
     command: ["supercronic", "/etc/kzai/crontab"]
     restart: unless-stopped

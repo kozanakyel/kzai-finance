@@ -83,27 +83,23 @@ class PriceAgent:
             await self._spot_check(normalized_symbol, ohlcv_bars[-1].close)
         daily_prices = self._aggregate_ohlcv_bars(ohlcv_bars, start_date, end_date)
         day_closed = end_date < datetime.now(timezone.utc).date()      # an open day has no closing bar yet
-        if day_closed:
-            # The day that just closed comes from the other rungs first, in ladder order, and from the
-            # primary only when none of them has its 23:00 bar. Yahoo's hourly feed is often hours
-            # late at 00:17 UTC: on 21 Nov it still stopped at 20:00 at 01:17, and on 20 Nov its 23:00
-            # bar read 57,924 against a final 58,812. Earlier days keep the primary's bars. With no
-            # 23:00 bar anywhere the day stays unstored and the run waits for the next attempt.
-            primary = next((p for p in daily_prices if p.date == end_date), None)
-            daily_prices = [p for p in daily_prices if p.date != end_date]
+        if day_closed and not self._whole_day(ohlcv_bars, end_date):
+            # The rung that served the window does not have the whole closed day (its 00:00 and
+            # 23:00 bars): the day comes from the next rung of the ladder that has it, and stays
+            # unstored when none has it, so the run waits for the next attempt. Yahoo, last on the
+            # ladder since 22 Nov, stopped at 20:00 for 21 Nov even at 01:17 UTC.
             served_by = self.last_provider
+            last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
+            self._logger.warning("prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
+                                 normalized_symbol, end_date, last, served_by)
+            daily_prices = [p for p in daily_prices if p.date != end_date]
             settled = await self._last_day_from_next_rung(normalized_symbol, end_date, served_by)
             if settled is not None:
                 daily_prices.append(settled)
-            elif primary is not None and self._last_day_settled(ohlcv_bars, end_date):
-                self._logger.warning("prices_last_day_from_primary symbol=%s date=%s provider=%s",
-                                     normalized_symbol, end_date, served_by)
-                daily_prices.append(primary)
-            else:
-                last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
-                self._logger.warning("prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
-                                     normalized_symbol, end_date, last, served_by)
-        await self.store.upsert_prices(normalized_symbol, daily_prices)
+        # A stored day is never written again: it is the price the crowd ran on, and the record
+        # stays as it was (owner, 2026-11-22). Only days the table does not have yet are added.
+        stored = {p.date for p in cached}
+        await self.store.upsert_prices(normalized_symbol, [p for p in daily_prices if p.date not in stored])
         return await self.store.fetch_prices(normalized_symbol, start_date, end_date)
 
     async def _last_day_from_next_rung(self, symbol: str, day: date, served_by: str | None) -> DailyPrice | None:
@@ -146,6 +142,11 @@ class PriceAgent:
             await spot_check_close(TregService(timeout_s=TREG_PRICE_TIMEOUT_S), symbol, close)
         except Exception as exc:  # noqa: BLE001
             self._logger.warning("price_spot_check_skipped symbol=%s error=%r", symbol, exc)
+
+    @staticmethod
+    def _whole_day(bars: list[OHLCVBar], day: date) -> bool:
+        """The bars hold ``day`` from its 00:00 to its 23:00 UTC hour."""
+        return {0, 23} <= {b.timestamp.hour for b in bars if b.timestamp.date() == day}
 
     @staticmethod
     def _last_day_settled(bars: list[OHLCVBar], end_date: date) -> bool:
