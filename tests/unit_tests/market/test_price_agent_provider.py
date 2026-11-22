@@ -221,3 +221,24 @@ def test_the_ladder_has_yahoo_and_four_backups():
 
     assert Settings.model_fields["price_provider_order"].default == [
         "yfinance", "treg_tiingo", "coingecko", "binance", "treg_twelvedata"]
+
+
+def test_binance_candles_keep_their_utc_hour_whatever_the_local_clock(monkeypatch):
+    import time
+    from datetime import datetime, timezone
+
+    from app.infra.prices.ccxt_provider import CCXTDataProvider
+
+    monkeypatch.setenv("TZ", "Europe/Istanbul")
+    if hasattr(time, "tzset"):
+        time.tzset()
+    t0 = int(datetime(2026, 11, 21, 23, tzinfo=timezone.utc).timestamp() * 1000)
+
+    class FakeExchange:
+        def fetch_ohlcv(self, symbol, interval, since=None, limit=None):
+            return [[t0, 60_000.0, 60_300.0, 59_900.0, 60_215.77, 1.0]]
+
+    provider = CCXTDataProvider("binance")
+    provider._exchange = FakeExchange()
+    (bar,) = provider._fetch_sync("BTCUSDT", "1h", datetime(2026, 11, 21, 22), datetime(2026, 11, 22))
+    assert bar.timestamp == datetime(2026, 11, 21, 23) and bar.close == 60_215.77
