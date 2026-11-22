@@ -83,20 +83,26 @@ class PriceAgent:
             await self._spot_check(normalized_symbol, ohlcv_bars[-1].close)
         daily_prices = self._aggregate_ohlcv_bars(ohlcv_bars, start_date, end_date)
         day_closed = end_date < datetime.now(timezone.utc).date()      # an open day has no closing bar yet
-        if day_closed and not self._last_day_settled(ohlcv_bars, end_date):
-            # The provider has not published the day's last hours yet: its "close" would be an
-            # earlier hour's price. The day is taken from the next rung of the ladder that has its
-            # 23:00 bar (Yahoo still stopped at 20:00 at 01:17 UTC on 22 Nov; Tiingo had all 24),
-            # and stays unstored when no rung has it, so the run waits for the next attempt.
-            last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
-            self._logger.warning(
-                "prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
-                normalized_symbol, end_date, last, self.last_provider,
-            )
+        if day_closed:
+            # The day that just closed comes from the other rungs first, in ladder order, and from the
+            # primary only when none of them has its 23:00 bar. Yahoo's hourly feed is often hours
+            # late at 00:17 UTC: on 21 Nov it still stopped at 20:00 at 01:17, and on 20 Nov its 23:00
+            # bar read 57,924 against a final 58,812. Earlier days keep the primary's bars. With no
+            # 23:00 bar anywhere the day stays unstored and the run waits for the next attempt.
+            primary = next((p for p in daily_prices if p.date == end_date), None)
             daily_prices = [p for p in daily_prices if p.date != end_date]
-            settled = await self._last_day_from_next_rung(normalized_symbol, end_date, self.last_provider)
+            served_by = self.last_provider
+            settled = await self._last_day_from_next_rung(normalized_symbol, end_date, served_by)
             if settled is not None:
                 daily_prices.append(settled)
+            elif primary is not None and self._last_day_settled(ohlcv_bars, end_date):
+                self._logger.warning("prices_last_day_from_primary symbol=%s date=%s provider=%s",
+                                     normalized_symbol, end_date, served_by)
+                daily_prices.append(primary)
+            else:
+                last = max((b.timestamp for b in ohlcv_bars if b.timestamp.date() == end_date), default=None)
+                self._logger.warning("prices_last_day_unsettled symbol=%s date=%s last_bar=%s provider=%s",
+                                     normalized_symbol, end_date, last, served_by)
         await self.store.upsert_prices(normalized_symbol, daily_prices)
         return await self.store.fetch_prices(normalized_symbol, start_date, end_date)
 
@@ -113,7 +119,7 @@ class PriceAgent:
                 self._logger.warning("prices_last_day_rung_failed provider=%s date=%s: %r", provider.provider_name, day, exc)
                 continue
             mine = [b for b in bars if b.timestamp.date() == day]
-            if not any(b.timestamp.hour == 23 for b in mine):
+            if not {0, 23} <= {b.timestamp.hour for b in mine}:          # the whole day: its open and its close
                 self._logger.warning("prices_last_day_rung_unsettled provider=%s date=%s bars=%d",
                                      provider.provider_name, day, len(mine))
                 continue

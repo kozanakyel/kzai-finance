@@ -64,7 +64,9 @@ class Settings(BaseSettings):
     # Binance to ~1.7%. The Treg rungs (PR 43) run on the one Treg token: Tiingo
     # (OHLCV with volume), then Twelve Data (OHLC only). An empty treg_api_key drops
     # them with one warning and Yahoo runs alone.
-    price_provider_order: list[str] = ["yfinance", "treg_tiingo", "treg_twelvedata"]
+    # Yahoo, then three backups and a last one (owner, 2026-11-22). The day that just closed is
+    # taken from the backups first: Yahoo's hourly feed is often hours late at 00:17 UTC.
+    price_provider_order: list[str] = ["yfinance", "treg_tiingo", "coingecko", "binance", "treg_twelvedata"]
 
     # Database. On the server this is kzai-pg on the internal network; on a laptop it is the
     # local copy (scripts/refresh_local_db.sh). The old name is still read, DATABASE_URL wins.
