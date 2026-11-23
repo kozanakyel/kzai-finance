@@ -341,8 +341,15 @@ function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Sc
   const modes = equity.dates.map((d, i, all) => modeOf.get(d) ?? (i === all.length - 1 ? modeOf.get(all[i - 1]) : undefined) ?? null)
   const intro =
     'One run a day, appended, never rewritten. Each day is marked to the real close that followed, and the misses stay in the record.'
+  // Words on top, the chart under them at full width: a half column is too narrow for its axis.
   return (
-    <Step n={5} title="Every day is scored. Misses stay." text={intro} cta="The full record" to="/record">
+    <Reveal className="flex flex-col gap-6 py-7">
+      <div className="flex max-w-2xl flex-col gap-3.5">
+        <span className="num text-[13px] font-semibold text-signature">05</span>
+        <h3 className="font-display text-[26px] font-semibold leading-[1.08] text-ink sm:text-[36px]">Every day is scored. Misses stay.</h3>
+        <p className="text-[16.5px] leading-relaxed text-ink-dim">{intro}</p>
+        <TextLink to="/record">The full record</TextLink>
+      </div>
       {n > 1 ? (
         <EquityChart
           dates={equity.dates}
@@ -366,7 +373,7 @@ function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Sc
           </div>
         </Card>
       )}
-    </Step>
+    </Reveal>
   )
 }
 
