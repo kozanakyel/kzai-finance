@@ -81,3 +81,29 @@ def test_report_llm_usage_is_a_no_op_without_a_client():
 
 def test_drop_store_hides_injected_objects():
     assert drop_store({"store": object(), "symbol": "BTCUSDT"})["store"] == "<injected>"
+
+
+def _span(scope: str | None, **attributes):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(instrumentation_scope=SimpleNamespace(name=scope) if scope else None, attributes=attributes)
+
+
+def test_the_anthropic_sdk_spans_are_not_exported_and_ours_are():
+    from langfuse._client.constants import LANGFUSE_TRACER_NAME
+
+    # The Anthropic SDK's own span carries gen_ai.* attributes: Langfuse would keep it by default.
+    assert tracing._export(_span("com.anthropic.sdk.python", **{"gen_ai.provider.name": "anthropic"})) is False
+    assert tracing._export(_span(LANGFUSE_TRACER_NAME)) is True
+    assert tracing._export(_span("some.lib", **{"gen_ai.request.model": "x"})) is True
+    assert tracing._export(_span("httpx")) is False
+
+
+def test_the_environment_names_the_server(monkeypatch):
+    monkeypatch.setenv("KZAI_ENV", "server")
+    assert tracing._environment() == "server"
+    monkeypatch.delenv("KZAI_ENV")
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert tracing._environment() == "github-actions"
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert tracing._environment() == "local"

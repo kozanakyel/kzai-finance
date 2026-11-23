@@ -27,8 +27,18 @@ LangSmith version had, so call sites did not change.
 Every ``llm`` observation is a Langfuse generation: :func:`report_llm_usage` attaches the
 model, token usage (cache reads and writes included) and the cost from
 ``app/config/pricing.py``, so each model answer is counted once. PydanticAI's own spans stay
-off (they would count the same tokens a second time); a person's tool calls are traced in
-``PersonTools.call`` and land under the person's generation.
+off (they would count the same tokens a second time), and so do the spans the Anthropic SDK
+writes for its own API calls (``anthropic.messages.create``, scope ``com.anthropic.sdk.python``):
+they carry ``gen_ai.*`` attributes, which Langfuse's default filter keeps, so every Claude call
+arrived twice with its cost counted twice (:func:`_export`). A person's tool calls are traced in
+``ToolRunner.call`` and land under the person's generation.
+
+Anything called on its own (a tool or a search from a script or a test) still opens its own
+trace, so what a local check sent can be read in Langfuse.
+
+The environment says where a trace came from: ``KZAI_ENV`` (``server`` on the VPS, set in
+deploy/docker-compose.yml), else ``github-actions``, else ``local``; replays and measurements
+run on a laptop are ``local`` and stay apart from the server's days.
 Free-tier tests run inside :func:`tracing_disabled` (``tests/conftest.py``), so a bare
 ``pytest`` never creates a client or sends a span.
 """
@@ -56,7 +66,25 @@ _STATE: dict[str, Any] = {"client": None, "tried": False}
 # ── the client ───────────────────────────────────────────────────────────────
 
 def _environment() -> str:
+    named = os.getenv("KZAI_ENV", "").strip()
+    if named:
+        return named
     return "github-actions" if os.getenv("GITHUB_ACTIONS") == "true" else "local"
+
+
+# Instrumentation scopes whose spans never go to Langfuse. The Anthropic SDK traces each API call
+# itself; our own generation around the call already carries the model, tokens and cost.
+_DROPPED_SCOPES = ("com.anthropic.sdk.python",)
+
+
+def _export(span) -> bool:
+    """Langfuse's default export filter, minus the scopes in ``_DROPPED_SCOPES``."""
+    from langfuse.span_filter import is_default_export_span
+
+    scope = getattr(span, "instrumentation_scope", None)
+    if scope is not None and scope.name in _DROPPED_SCOPES:
+        return False
+    return is_default_export_span(span)
 
 
 def _client():
@@ -74,6 +102,7 @@ def _client():
                 _STATE["client"] = Langfuse(
                     public_key=settings.langfuse_public_key, secret_key=settings.langfuse_secret_key,
                     base_url=settings.langfuse_base_url, environment=_environment(),
+                    should_export_span=_export,
                 )
         except Exception:  # noqa: BLE001 - telemetry must never stop a run
             _STATE["client"] = None
@@ -291,11 +320,12 @@ async def trace(name: str, run_type: str = "chain", tags: list[str] | None = Non
                 metadata: dict | None = None, **_ignored):
     """``async with trace(...) as span:`` — an observation around a block."""
     client = _client()
+    as_type = _AS_TYPE.get(run_type, "span")
     if client is None:
         yield _NullSpan()
         return
     meta = {**(metadata or {}), **({"tags": list(tags)} if tags else {})}
-    with _observation(client, name, _AS_TYPE.get(run_type, "span"), inputs, meta, tags) as obs:
+    with _observation(client, name, as_type, inputs, meta, tags) as obs:
         yield _Span(obs)
 
 
