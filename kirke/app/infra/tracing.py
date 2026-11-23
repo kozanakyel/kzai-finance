@@ -60,12 +60,16 @@ _DROPPED_SCOPES = ("com.anthropic.sdk.python",)
 
 
 def _export(span) -> bool:
-    """Langfuse's default export filter, minus the scopes in ``_DROPPED_SCOPES``."""
+    """Langfuse's default export filter, minus the scopes in ``_DROPPED_SCOPES`` unless the span
+    ended in an error: a failed Claude call (a 429, an overload) carries no tokens or cost, and its
+    ``error.type`` and HTTP status say why the call went to the backup model."""
     from langfuse.span_filter import is_default_export_span
+    from opentelemetry.trace import StatusCode
 
     scope = getattr(span, "instrumentation_scope", None)
     if scope is not None and scope.name in _DROPPED_SCOPES:
-        return False
+        status = getattr(span, "status", None)
+        return status is not None and status.status_code == StatusCode.ERROR
     return is_default_export_span(span)
 
 
