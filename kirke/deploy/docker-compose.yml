@@ -48,7 +48,8 @@ services:
     logging: *logging
 
   # The worker: every few minutes it reads new questions with the guard, acknowledges them and
-  # mails the owner a daily list; on Sunday it drafts the weekly issue. The agents' runs the owner
+  # mails the owner a daily list; after KZAI's night run it mails the owner the night summary; on Sunday
+  # it drafts the weekly issue. The agents' runs the owner
   # asks for (answer, publish, send) run here too, through `docker compose exec`.
   kirke-worker:
     image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}

@@ -1,6 +1,6 @@
 """Kirke from the command line.
 
-    python main.py worker               stay up: questions (read, acknowledge, daily list) and the Sunday weekly draft
+    python main.py worker               stay up: questions (read, acknowledge, daily list), the night mail and the Sunday weekly draft
     python main.py questions            the questions left on the site that wait for a person
     python main.py close 7              a question has been dealt with, without an answer
     python main.py digest               mail the owner the new questions now (the worker does it once a day)
@@ -11,13 +11,14 @@
     python main.py send 15              mail the answer of run 15 to the person who asked
     python main.py discard 15           drop a draft
     python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
+    python main.py daily-mail 2026-11-22 [--dry-run]   the night mail for a closed KZAI day now (--dry-run prints it, sends nothing)
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 from app.config.settings import settings
 from app.infra import http
@@ -51,9 +52,10 @@ def show(outcome: dict) -> None:
 
 async def cmd_worker(args: argparse.Namespace) -> None:
     """What the server keeps up: look, act on what is due, sleep, look again."""
-    from app.runs import weekly
+    from app.runs import daily, weekly
 
-    say(f"worker up: every {settings.worker_every_seconds}s; weekly draft {'on' if settings.weekly_auto else 'off'}")
+    say(f"worker up: every {settings.worker_every_seconds}s; weekly draft {'on' if settings.weekly_auto else 'off'}; "
+        f"night mail {'from ' + settings.daily_mail_from_utc + ' UTC' if settings.daily_mail_auto else 'off'}")
     while True:
         try:
             handled = await questions.handle_received()
@@ -62,6 +64,12 @@ async def cmd_worker(args: argparse.Namespace) -> None:
             listed = await questions.send_digest_if_due()
             if listed:
                 say(f"questions: the owner was mailed a list of {listed}")
+            try:
+                mailed = await daily.run_if_due()
+                if mailed:
+                    say(f"night mail {mailed['day']}: {mailed['status']}: {mailed['subject']}")
+            except Exception as exc:  # noqa: BLE001 - the weekly draft still gets its turn
+                say("night mail failed:", type(exc).__name__, exc)
             outcome = await weekly.run_if_due()
             if outcome:
                 show(outcome)
@@ -105,6 +113,23 @@ async def cmd_weekly(args: argparse.Namespace) -> None:
     start = date.fromisoformat(args.start) if args.start else None
     end = date.fromisoformat(args.end) if args.end else None
     show(await run_weekly(start, end, instructions=args.note))
+
+
+_PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(0xD7): "x"})   # the mail's signs, for a Windows console
+
+
+async def cmd_daily_mail(args: argparse.Namespace) -> None:
+    from app.runs.daily import send_daily_mail
+    from app.shared.clock import today
+
+    day = date.fromisoformat(args.day) if args.day else today() - timedelta(days=1)
+    done = await send_daily_mail(day, dry_run=args.dry_run)
+    say(f"night mail {day}: {done['status']}" + (f" (run {done['run_id']})" if done.get("run_id") else ""))
+    say("subject:", done["subject"].translate(_PLAIN))
+    if args.dry_run:
+        say("")
+        for line in done["mail"]["text"].splitlines():
+            say(line.translate(_PLAIN))
 
 
 async def cmd_runs(args: argparse.Namespace) -> None:
@@ -170,6 +195,10 @@ def parser() -> argparse.ArgumentParser:
     weekly.add_argument("--end", help="last day, YYYY-MM-DD")
     weekly.add_argument("--note", help="the owner's words for this issue")
     weekly.set_defaults(run=cmd_weekly)
+    night = commands.add_parser("daily-mail", help="the night mail for a closed KZAI day, now")
+    night.add_argument("day", nargs="?", help="the KZAI day, YYYY-MM-DD (default: yesterday, UTC)")
+    night.add_argument("--dry-run", action="store_true", help="compose it and print the subject and text; send nothing")
+    night.set_defaults(run=cmd_daily_mail)
     runs = commands.add_parser("runs", help="the latest runs")
     runs.add_argument("--limit", type=int, default=20)
     runs.set_defaults(run=cmd_runs)

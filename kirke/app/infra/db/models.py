@@ -59,9 +59,9 @@ class Run(Base):
     __tablename__ = "runs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    kind: Mapped[str] = mapped_column(String(16), index=True)          # weekly | answer
+    kind: Mapped[str] = mapped_column(String(16), index=True)          # weekly | answer | daily (the night mail)
     request_id: Mapped[Optional[int]] = mapped_column(ForeignKey("requests.id", ondelete="SET NULL"), index=True)
-    # running | draft | published | sent | failed | discarded
+    # running | draft | published | sent | failed | discarded; a night mail is sent | missing (the "no result" mail)
     status: Mapped[str] = mapped_column(String(24), index=True)
     tier: Mapped[Optional[str]] = mapped_column(String(24))            # short_answer ... weekly_issue
     title: Mapped[Optional[str]] = mapped_column(Text)

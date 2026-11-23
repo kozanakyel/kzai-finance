@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     weekly_hour_utc: int = 3
     weekly_first_end: str = "2026-11-21"    # issue 1 covered 8-14 Nov by hand; the agents start with the next week
 
+    # The night mail: one short mail per closed UTC day, computed in code from KZAI's API (no model).
+    # KZAI runs at 00:17 UTC (retry 01:17). From the first hour each worker round looks once for the
+    # day; still missing at the second, one mail says there is no result. Same owner recipients as the digest.
+    daily_mail_auto: bool = True
+    daily_mail_from_utc: str = "00:30"
+    daily_mail_missing_utc: str = "02:30"
+
     # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with probabilities).
     guard_model: str = "typesafe/jev-1.14"
     open_router_api_key: str = ""

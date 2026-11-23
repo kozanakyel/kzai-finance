@@ -25,6 +25,9 @@ flowchart LR
 - **Questions.** Stored, read by the Jev guard, acknowledged ("within two days"), listed for the
   owner once a day. Nothing is answered by itself. The owner picks one; the agents answer it; the
   owner reads the draft and says "send".
+- **Night mail.** After KZAI's night run the owner gets one short mail per closed day, computed in
+  code from KZAI's API (no model): the verdict and its meter, a dot per person by temperament, the
+  day in lines, the last 14 verdicts. When the day is still missing at 02:30 UTC, a mail says so.
 - **The agents.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
   analysis, medium report, long report, weekly issue), loads the skills that size needs, briefs the
   desks in parallel, writes the thesis and outline, has Haiku writers write the sections (their
@@ -38,7 +41,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 
 | Command | Does |
 |---|---|
-| `main.py worker` | stays up: questions (read, acknowledge, daily list) and the Sunday weekly draft |
+| `main.py worker` | stays up: questions (read, acknowledge, daily list), the night mail and the Sunday weekly draft |
 | `main.py questions` | questions from the site that wait for a person |
 | `main.py answer N [--note "..."]` | the agents answer question N; the owner gets the draft |
 | `main.py weekly [--start --end --note]` | draft the weekly issue now |
@@ -49,6 +52,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |
 | `main.py close N` | a question has been dealt with, without an answer |
 | `main.py digest` | mail the owner the new questions now |
+| `main.py daily-mail [DAY] [--dry-run]` | the night mail for a closed KZAI day now (`--dry-run` prints it) |
 
 On the server the owner's word becomes:
 

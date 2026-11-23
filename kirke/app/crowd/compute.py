@@ -142,6 +142,22 @@ def _buy_kind(person: dict[str, Any]) -> str:
     return "other_standing_order"
 
 
+ORDER_KINDS = ("own_decision", "rule", "schedule")
+
+
+def order_kind(person: dict[str, Any]) -> str | None:
+    """Who placed one person's order, read as ``sell_source`` reads it: ``own_decision``, a ``rule``
+    (a standing order that fired by itself: stop-loss, take-profit, rebalancing band, dip buy) or the
+    ``schedule`` (a DCA buy). ``None`` when the person placed no order."""
+    action = str(person.get("action") or "").upper()
+    if action not in ("BUY", "SELL") or not abs(person.get("order_usd") or 0):
+        return None
+    if person.get("order_source") == "schedule":
+        return "schedule"
+    kind = _buy_kind(person) if action == "BUY" else _sell_kind(person)
+    return {"own_decision": "own_decision", "dca": "schedule"}.get(kind, "rule")
+
+
 def sell_source(days: list[dict[str, Any]], start: date | str, end: date | str) -> dict[str, Any]:
     """Where the selling came from: standing orders that fired by themselves (stop-loss, take-profit,
     rebalancing bands) against the crowd's own choices that day. By day, by temperament and in total,
