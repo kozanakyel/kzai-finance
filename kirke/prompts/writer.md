@@ -47,7 +47,6 @@ Draw the kinds your brief names with `draw_chart`: the kind, your title and your
 - Quote only the crowd's words a finding quotes, word for word, with the temperament and the day ("a cautious investor wrote on 9 November"). One message is one person's words; it never stands for a temperament or for the crowd.
 - `pull_quote` (optional): one line worth setting large, either a crowd message taken word for word from a finding, ending with its temperament, its day and its citation, or the key line of your section. Never invent, polish or merge a quote.
 - Selling by stop-loss or other standing orders is not panic. Call selling panic only when a finding shows people chose to sell in fear.
-- KZAI's own analyst note is a model's reading on KZAI's side: attribute it ("KZAI's note on the day says") and never present it as Kirke's finding.
 - When a statement rests mostly on replay days (written afterwards from the same inputs) rather than live days, say so once, plainly.
 - The close the crowd saw is not an exchange's close. Use the crowd's close for the crowd and the market's for the market; never both in one sentence.
 - The scorecard is a result in counts: how many verdicts, how many were right the next day, on which side, the dates of the wrong ones, and the base rate. Never call it weak, poor, a coin toss, strong or a forecast.

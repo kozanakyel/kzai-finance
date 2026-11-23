@@ -85,7 +85,7 @@ Each desk reads raw data with its own tools and returns a `DeskReport` of findin
 
 | desk | what it knows | what it does not know |
 |---|---|---|
-| crowd | KZAI's record: what the crowd read and did, by temperament; verdicts and the scorecard; decisions against standing orders; cash, moods, losses; what standing orders would do at a price shock; similar days; its newspaper | the real market beyond the closes the crowd saw |
+| crowd | KZAI's record: what the crowd read and did, by temperament; verdicts and the scorecard; decisions against standing orders; cash, moods, losses; similar days; its newspaper | the real market beyond the closes the crowd saw |
 | bitcoin_chain | CoinMetrics, mempool.space, bitcoin-data.com: realised price, MVRV, the short-term holders' cost (seven days late), exchange flows and balances, activity, fees, hash rate | ETF flows, derivatives, news; who is behind an address |
 | ethereum | Etherscan, DefiLlama, Binance: USDT and USDC on Ethereum, WBTC, gas, ETH/BTC, as signs of Bitcoin's liquidity and risk appetite | stablecoins on other chains; Bitcoin on chain |
 | flows | spot ETF flows (one or two business days late), IBIT holdings, the Coinbase premium, total stablecoin supply | who inside the ETFs bought or sold |

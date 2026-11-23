@@ -59,6 +59,8 @@ async def test_day_view_keeps_what_the_crowd_said_and_did():
     assert view["said"]["heads_bearish"] == 36 and view["did"]["heads_sell"] == 2 and view["did"]["heads_buy"] == 3
     assert len(view["decisions"]) == 38 and {d["temperament"] for d in view["decisions"]} == set(TEMPERAMENTS)
     assert "code" not in view["decisions"][0] and 0 < view["cash_share_of_equity"] < 1
+    assert not {"analyst_note", "forced_flows_at_shocks"} & set(view) and "trap_side" not in view["did"], \
+        "what KZAI no longer sends is not read, even from an old day that still has it"
     assert {d["trigger"] for d in view["decisions"]} <= {"judgement", "none", "stop_loss", "dca", "rebalance_buy",
                                                          "rebalance_sell", "take_profit"}
 

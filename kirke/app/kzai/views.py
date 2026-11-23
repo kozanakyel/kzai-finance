@@ -17,8 +17,7 @@ from app.kzai.temperaments import TEMPERAMENTS, scrub, temperament_of
 _CROWD_KEYS = ("n_personas", "heads_buy", "heads_sell", "heads_hold", "heads_asleep", "buy_usd", "sell_usd",
                "net_flow_usd", "gross_flow_usd", "crowd_equity_usd", "flow_ratio", "activity_ratio",
                "headcount_herding", "capital_herding", "crowd_implied_move_pct", "n_reflex_orders",
-               "deposits_usd", "trap_side", "pent_up_buy_usd", "pent_up_sell_usd")
-_NOTE_KEYS = ("crowd_read", "what_changed", "watch_tomorrow", "game_theory_read", "market_maker_read", "crowd_memory")
+               "deposits_usd", "pent_up_buy_usd", "pent_up_sell_usd")
 _SCORED = ("population_id", "first_day", "last_day", "days_scored", "mode_counts", "calls", "directional", "neutral",
            "money")
 HOW_SCORED = ("KZAI's own scorecard. A call is a day whose verdict was bullish or bearish (net flow beyond 1% of the "
@@ -54,10 +53,8 @@ def run_view(run: dict[str, Any]) -> dict[str, Any]:
         "said": {k: belief.get(k) for k in ("heads_bearish", "heads_bullish", "heads_unclear", "heads_no_read",
                                             "belief_balance")},
         "market": payload.get("market"), "sentiment": payload.get("sentiment"),
-        "analyst_note": _scrub_deep({k: (payload.get("narrative") or {}).get(k) for k in _NOTE_KEYS}),
         "flows_by_temperament": _flows(payload.get("cohort_flows"), "archetype"),
         "flows_by_subtype": _flows(payload.get("subtype_cohort_flows"), "subtype"),
-        "forced_flows_at_shocks": run.get("forced_flows"),
         "standing_orders_filled": [{"temperament": temperament_of(f.get("code")), "order": f.get("name"),
                                     "side": f.get("side"), "usd": f.get("usd")} for f in payload.get("reflex_fills") or []],
         "newspaper_sections_present": payload.get("newspaper_sections_present"),
@@ -75,7 +72,6 @@ def day_view(raw: dict[str, Any]) -> dict[str, Any]:
     view = run_view(raw["run"])
     view["market"] = raw.get("market") or view["market"]
     view["sentiment"] = raw.get("sentiment") or view["sentiment"]
-    view["analyst_note"] = _scrub_deep({k: (raw.get("narrative") or {}).get(k) for k in _NOTE_KEYS})
     view["cash_share_of_equity"] = (raw.get("rule_check") or {}).get("cash_share")
     view["decisions"] = [
         {"temperament": p.get("archetype"), "action": p.get("action"), "order_usd": p.get("order_usd"),

@@ -55,7 +55,7 @@ async def _computed(ctx: Ctx, what: str, kind: str, work: Callable[[list[dict[st
 async def crowd_latest(ctx: Ctx) -> dict[str, Any]:
     """The newest stored KZAI day: the verdict, what the crowd said (how many read the day bearish,
     bullish, unclear) and did (buyers, sellers, holders, asleep; dollars bought, sold and net), flows by
-    temperament, standing orders that fired, forced flows at price shocks and KZAI's analyst note.
+    temperament and the standing orders that fired.
     Dollars are USD. Use it first when the question is "what did the crowd do?"."""
     return await filed(ctx, "KZAI latest", lambda: kzai_route("latest"))
 

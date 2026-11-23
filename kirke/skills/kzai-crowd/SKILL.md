@@ -21,7 +21,7 @@ The crowd desk reads the record with this skill; the main agent writes from its 
 
 | to know | tool |
 |---|---|
-| the last close: verdict, reads, trades, flows by temperament, the shock table, KZAI's analyst note | `crowd_latest` |
+| the last close: verdict, reads, trades, flows by temperament, the standing orders that fired | `crowd_latest` |
 | every stored day in one line | `crowd_calendar` |
 | one day: sentiment, cash share, an anonymous row per person (temperament, action, order, trigger, read, conviction, mood) | `crowd_day` |
 | who chased a candle, sold a red one, copied a leader, was stopped out | `crowd_story` (a day), `crowd_traces` (a window) |
@@ -35,7 +35,7 @@ The crowd desk reads the record with this skill; the main agent writes from its 
 | the week in totals; moods; days like this one | `week_totals`; `crowd_mood`; `similar_days` |
 | the hash chain that fingerprints the days | `crowd_anchors` |
 
-Reading notes, evidence quotes, life stories and belief notes stay with KZAI (`crowd_beliefs` gives only counts). The words that travel are the messages, KZAI's analyst note and short journal lines from `crowd_voices`: attributed to a temperament only ("a cautious investor wrote"), quoted word for word, with "[my coins]" and "[amount]" left as they are; never more than one line from the same day and temperament in a piece. Take the smallest tool that answers; when one returns `ok: false`, say what could not be read and go on.
+Reading notes, evidence quotes, life stories and belief notes stay with KZAI (`crowd_beliefs` gives only counts). The words that travel are the messages and short journal lines from `crowd_voices`: attributed to a temperament only ("a cautious investor wrote"), quoted word for word, with "[my coins]" and "[amount]" left as they are; never more than one line from the same day and temperament in a piece. Take the smallest tool that answers; when one returns `ok: false`, say what could not be read and go on.
 
 ## Reading rules
 
@@ -57,11 +57,11 @@ Reading notes, evidence quotes, life stories and belief notes stay with KZAI (`c
 
 **Small samples.** n goes in the same sentence as the result, with what it can carry: "eight cases are too few for odds, and enough to say that fear without selling was more often followed by a lower price". A hit rate is never forecast accuracy.
 
-**The book.** The cash share, the cash of bears with no coins to sell, where the stops sit, and the shock table: what standing orders would sell or buy at ±3% and ±5% from the last close, and how many people. It shows sensitivity, not a forecast.
+**The book.** The cash share, the cash of bears with no coins to sell, and where the stops sit. It shows sensitivity, not a forecast.
 
 **Two closes.** The crowd's close is taken when it decides; an exchange's daily close can differ by a percent or two (14 November: $65,593 against $63,821). The crowd's close for the crowd, the market's for the market, never both in one sentence.
 
-**Words.** Quote a message exactly, by temperament and day ("a cautious investor wrote in the group chat on 9 November"), where it shows a mechanism a count cannot. Choose from people who traded and people who sat still, and never stitch two messages into one. KZAI's analyst note is written by a model on KZAI's side: attribute it, and do not adopt its reading as a finding. Set the newspaper's themes against what the crowd then did.
+**Words.** Quote a message exactly, by temperament and day ("a cautious investor wrote in the group chat on 9 November"), where it shows a mechanism a count cannot. Choose from people who traded and people who sat still, and never stitch two messages into one. Set the newspaper's themes against what the crowd then did.
 
 ## What the crowd desk hands back
 
