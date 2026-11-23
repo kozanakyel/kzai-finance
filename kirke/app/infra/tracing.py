@@ -17,8 +17,14 @@ One trace per run, the run id as its session, every step a branch under it:
 ``asyncio.gather`` too (OpenTelemetry context is a contextvar). PydanticAI's own spans (agent
 runs, every model request as a generation with its tokens and cost, every tool call) join the
 same trace through :func:`instrument_agents`. An agent observation of ours carries the run's
-totals and our own cost estimate as metadata only. Tests that need no trace run inside
-:func:`tracing_disabled`.
+totals and our own cost estimate as metadata only. The spans the Anthropic SDK writes for its own
+API calls (``anthropic.messages.create``, scope ``com.anthropic.sdk.python``) are not sent: PydanticAI's
+model request already carries the call with its tokens and cost, and both carry ``gen_ai.*``
+attributes, which Langfuse's default filter keeps (:func:`_export`).
+
+Anything called on its own (a source fetch or a desk from a script or a test) still opens its own
+trace, so what a local check sent can be read in Langfuse. Tests that need no trace run inside :func:`tracing_disabled`. :func:`trace_summary` reads a trace
+back through Langfuse's v2 observations API (the v1 trace endpoints were removed on 2026-11-16).
 """
 from __future__ import annotations
 
@@ -48,6 +54,21 @@ def _environment() -> str:
     return os.getenv("KIRKE_ENV", "local")
 
 
+# Instrumentation scopes whose spans never go to Langfuse. The Anthropic SDK traces each API call
+# itself; PydanticAI's model request around it already carries the model, tokens and cost.
+_DROPPED_SCOPES = ("com.anthropic.sdk.python",)
+
+
+def _export(span) -> bool:
+    """Langfuse's default export filter, minus the scopes in ``_DROPPED_SCOPES``."""
+    from langfuse.span_filter import is_default_export_span
+
+    scope = getattr(span, "instrumentation_scope", None)
+    if scope is not None and scope.name in _DROPPED_SCOPES:
+        return False
+    return is_default_export_span(span)
+
+
 def _client():
     """The Langfuse client, created on first use; ``None`` when tracing is off or unconfigured."""
     if _DISABLED.get():
@@ -63,6 +84,7 @@ def _client():
                 _STATE["client"] = Langfuse(
                     public_key=settings.langfuse_public_key, secret_key=settings.langfuse_secret_key,
                     base_url=settings.langfuse_base_url, environment=_environment(),
+                    should_export_span=_export,
                 )
         except Exception:  # noqa: BLE001 - telemetry must never stop a run
             _STATE["client"] = None
@@ -302,11 +324,12 @@ async def trace(name: str, run_type: str = "chain", tags: list[str] | None = Non
                 metadata: dict | None = None, **_ignored):
     """``async with trace(...) as span:`` — an observation around a block."""
     client = _client()
+    as_type = _AS_TYPE.get(run_type, "span")
     if client is None:
         yield _NullSpan()
         return
     meta = {**(metadata or {}), **({"tags": list(tags)} if tags else {})}
-    with _observation(client, name, _AS_TYPE.get(run_type, "span"), inputs, meta, tags) as obs:
+    with _observation(client, name, as_type, inputs, meta, tags) as obs:
         yield _Span(obs)
 
 
@@ -336,7 +359,9 @@ def trace_attributes(session_id: str | None = None, tags: list[str] | None = Non
 
 async def trace_summary(trace_id: str) -> dict[str, Any]:
     """What Langfuse holds for one trace: its link, and its observations counted by type and name,
-    with the model calls' tokens and cost. Read through Langfuse's public API."""
+    with the model calls' tokens and cost. Read through Langfuse's v2 observations API
+    (``GET /api/public/v2/observations?traceId=...``, a page of at most 1,000 rows at a time,
+    followed by ``meta.cursor``)."""
     import httpx
 
     from app.config.settings import settings
@@ -344,27 +369,41 @@ async def trace_summary(trace_id: str) -> dict[str, Any]:
     if not (settings.langfuse_public_key and settings.langfuse_secret_key):
         return {"ok": False, "error": "Langfuse keys are not set"}
     base = settings.langfuse_base_url.rstrip("/")
-    async with httpx.AsyncClient(timeout=30.0, auth=(settings.langfuse_public_key, settings.langfuse_secret_key)) as client:
-        answer = await client.get(f"{base}/api/public/traces/{trace_id}")
-    if answer.status_code != 200:
-        return {"ok": False, "error": f"Langfuse answered HTTP {answer.status_code}"}
-    data = answer.json()
-    observations = data.get("observations") or []
+    observations: list[dict[str, Any]] = []
+    params: dict[str, Any] = {"traceId": trace_id, "fields": "core,basic,usage", "limit": 1000}
+    async with httpx.AsyncClient(timeout=60.0, auth=(settings.langfuse_public_key, settings.langfuse_secret_key)) as client:
+        while True:
+            answer = await client.get(f"{base}/api/public/v2/observations", params=params)
+            if answer.status_code != 200:
+                return {"ok": False, "error": f"Langfuse answered HTTP {answer.status_code}"}
+            page = answer.json()
+            observations += page.get("data") or []
+            cursor = (page.get("meta") or {}).get("cursor")
+            if not cursor or not page.get("data"):
+                break
+            params["cursor"] = cursor
+    if not observations:
+        return {"ok": False, "error": "Langfuse has no observations for this trace"}
+    root = next((o for o in observations if not o.get("parentObservationId")), observations[-1])
+    data = {"projectId": root.get("projectId"), "name": root.get("name")}
     by_type: dict[str, int] = {}
     by_name: dict[str, int] = {}
-    tokens_in = tokens_out = 0
+    tokens_in = tokens_out = tokens_cached = tokens_cache_written = 0
     cost = 0.0
     for obs in observations:
         by_type[obs.get("type") or "?"] = by_type.get(obs.get("type") or "?", 0) + 1
         name = (obs.get("name") or "?").split(":")[0]
         by_name[name] = by_name.get(name, 0) + 1
-        usage = obs.get("usageDetails") or obs.get("usage") or {}
+        usage = obs.get("usageDetails") or {}
         tokens_in += int(usage.get("input") or 0)
         tokens_out += int(usage.get("output") or 0)
-        cost += float(obs.get("calculatedTotalCost") or obs.get("totalCost") or 0)
+        tokens_cached += int(usage.get("input_cached_tokens") or 0)
+        tokens_cache_written += int(usage.get("input_cache_creation") or 0)
+        cost += float(obs.get("totalCost") or 0)
     return {"ok": True, "url": f"{base}/project/{data.get('projectId')}/traces/{trace_id}", "name": data.get("name"),
             "observations": len(observations), "by_type": by_type, "by_name": dict(sorted(by_name.items(), key=lambda kv: -kv[1])),
-            "input_tokens": tokens_in, "output_tokens": tokens_out, "langfuse_cost_usd": round(cost, 4)}
+            "input_tokens": tokens_in, "cached_input_tokens": tokens_cached, "cache_written_tokens": tokens_cache_written,
+            "output_tokens": tokens_out, "langfuse_cost_usd": round(cost, 4)}
 
 
 def current_trace_id() -> str | None:
