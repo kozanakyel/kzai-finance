@@ -107,7 +107,10 @@ class AISettings(BaseModel):
     # a shared client that 36 concurrent calls would race on. Measured 2026-09-17:
     # every entry returns correct JSON and the mechanically-correct trigger on real
     # days at these settings; gpt-5 at "minimal" effort does not.
-    PERSONA_CALL_MAX_TOKENS: int = 4000
+    # What one person may write in one call: a ceiling the API requires, not a target (only the
+    # tokens written are billed). 10,000 since 2026-11-23 (owner: room to talk at length); a Claude
+    # call gets twice this, because its thinking shares the cap with the answer.
+    PERSONA_CALL_MAX_TOKENS: int = 10_000
     # At most this many people's Claude calls at once, in every round: decide, the wake-ups, the
     # evening talk, the Sunday reflection and the month note. On 2026-11-23 the Sunday reflection
     # sent 35 calls in the same second with no limit; Anthropic answered 10 of them with 429
