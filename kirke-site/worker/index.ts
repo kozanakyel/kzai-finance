@@ -3,7 +3,8 @@
 // The browser never sees the desk's server. This Worker:
 //   - sends http:// to https:// and www.kirkeai.org to kirkeai.org (301, path and query kept)
 //   - puts the security headers on every page (HSTS, CSP, X-Frame-Options, Referrer-Policy)
-//   - serves the app's pages from the build                  GET  /, /weekly, /how-it-works, /unsubscribe
+//   - serves the app's pages from the build                  GET  /, /weekly, /how-it-works, /privacy,
+//                                                                  /unsubscribe
 //     (pre-rendered; the home page gets the newest issue's title written in) and its files
 //   - answers crawlers and agents                             GET  /robots.txt, /sitemap.xml, /llms.txt,
 //                                                                  /llms-full.txt
@@ -430,7 +431,7 @@ async function sitemap(request: Request, env: Env): Promise<Response> {
     `  <url><loc>${xml(SITE + path)}</loc>${modified ? `<lastmod>${xml(modified)}</lastmod>` : ''}</url>`;
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[entry('/', newest), entry('/weekly', newest), entry('/how-it-works'), ...list.map((issue) => entry(`/weekly/${issue.number}`, lastmod(issue)))].join('\n')}
+${[entry('/', newest), entry('/weekly', newest), entry('/how-it-works'), entry('/privacy'), ...list.map((issue) => entry(`/weekly/${issue.number}`, lastmod(issue)))].join('\n')}
 </urlset>
 `;
   return text(body, 'application/xml; charset=utf-8', request);
@@ -702,7 +703,7 @@ async function site(request: Request, url: URL, env: Env): Promise<Response> {
   if (pathname === '/sitemap.xml') return sitemap(request, env);
   if (pathname === '/llms.txt') return llms(request, env);
   if (pathname === '/llms-full.txt') return llmsFull(request, env);
-  // /how-it-works and /unsubscribe are how-it-works.html and unsubscribe.html in the build; everything
+  // /how-it-works, /privacy and /unsubscribe are their .html files in the build; everything
   // else that is a file of the build (scripts, styles, fonts, images) is served as it is.
   const asset = await env.ASSETS.fetch(request);
   return asset.status === 404 ? notFound(false) : asset;

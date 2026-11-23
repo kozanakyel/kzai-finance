@@ -155,6 +155,7 @@ export function AskForm({ t }: { t: Copy }) {
               </div>
               <label style={check}><input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} style={checkBox} /><span>{t.weekly}</span></label>
               <label style={check}><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} style={checkBox} /><span>{t.consent}</span></label>
+              <a href="/privacy" style={{ fontSize: 13.5, paddingLeft: 28, marginTop: -6 }}>{t.privacyFormLink}</a>
             </div>
           )}
           {refusal && (

@@ -14,7 +14,7 @@ npm run preview:worker   # build, then the Worker and the pages together on http
 
 `npm run preview:worker` uses a local, empty copy of the bucket; `node scripts/move-issue-1.mjs --local` puts issue 1 in it. It runs `wrangler dev --no-infer-origin-from-routes`: without that flag wrangler dev shows the Worker the address http://kirkeai.org, and the Worker's http-to-https redirect sends every request away.
 
-The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-server.tsx`): `dist/index.html`, `weekly.html` and `how-it-works.html` carry their text, so a reader without JavaScript, a crawler or an agent reads them; the browser then hydrates them. `unsubscribe.html` is drawn in the browser.
+The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-server.tsx`): `dist/index.html`, `weekly.html`, `how-it-works.html` and `privacy.html` carry their text, so a reader without JavaScript, a crawler or an agent reads them; the browser then hydrates them. `unsubscribe.html` is drawn in the browser.
 
 ## Deploy
 
@@ -25,8 +25,9 @@ A push to `main` deploys by itself: Cloudflare Workers Builds is connected to th
 - `/`: what Kirke is, the question form, the newsroom band, the latest issue (its first three pages fanned out, or its title card when the pages are not in the bucket). The Worker writes the newest issue's number, week and title into the pre-rendered page.
 - `/weekly`: the list of issues, newest first, read from `/weekly/index.json`.
 - `/how-it-works`: how Kirke works: the orchestration from the editor through seven research desks, the writers, the fact-check and a person's yes, then one Issue 1 finding traced into a sentence.
+- `/privacy`: we keep the question and the email only to reply; no cookies; how to stop the mails and have them deleted. Linked under the form and in the footer.
 - `/weekly/{n}`, `/weekly/{n}/report.pdf` and `/weekly/{n}/page-{1,2,3}.jpg`: an issue, its PDF and the images of its first three pages, from the bucket (`weekly/{n}/index.html`, `report.pdf`, `page-1.jpg`...). The desk adds the page images at publish time. The Worker writes the issue's canonical link, Open Graph and Twitter tags and a JSON-LD Article into its head on the way out (title and dek from `weekly/index.json`); the stored file is not changed. `/weekly/latest` redirects to the newest issue; `/weekly/{n}.html` to `/weekly/{n}`.
-- `/robots.txt`, `/sitemap.xml` (home, `/weekly`, `/how-it-works` and every issue, with its date), `/llms.txt` (what Kirke is, the issues, the question desk) and `/llms-full.txt` (the newest issue as plain text): written by the Worker.
+- `/robots.txt`, `/sitemap.xml` (home, `/weekly`, `/how-it-works`, `/privacy` and every issue, with its date), `/llms.txt` (what Kirke is, the issues, the question desk) and `/llms-full.txt` (the newest issue as plain text): written by the Worker.
 - Any other address: the 404 page, with status 404.
 - `/weekly/drafts/{secret}` and `/a/{code}/{secret}` (each with `/report.pdf`): a draft of an issue, and the answer to one question. Unlisted: only their link opens them, and they are sent with `X-Robots-Tag: noindex`, `Cache-Control: private, no-store` and no referrer.
 - `/haftalik` and `/haftalik/1`, the old addresses, redirect permanently to `/weekly` and `/weekly/1` (`public/_redirects`).
@@ -45,7 +46,7 @@ What the form says for each answer: 201 the question arrived; 409 this email alr
 - `src/copy.ts`: every sentence on the pages.
 - `src/issues.ts`: the list of issues, fetched from `/weekly/index.json` and shared by the home page and `/weekly`.
 - `src/week.ts`: the week an issue covers ('8–14 November 2026'), shared by the app and the Worker.
-- `src/components/`: the home page, one file per section in page order (`Header`, `Hero` with `AskForm` and `PriceLine`, `HowItWorks`, `LatestIssue`, `Coins`, `DoesAndNot`, `Footer`), then `Weekly` (the list of issues), `HowKirkeWorks` (`/how-it-works`) and `Unsubscribe`. `hiw.tsx` and `hiw.css` are the shared diagram pieces.
+- `src/components/`: the home page, one file per section in page order (`Header`, `Hero` with `AskForm` and `PriceLine`, `HowItWorks`, `LatestIssue`, `Coins`, `DoesAndNot`, `Footer`), then `Weekly` (the list of issues), `HowKirkeWorks` (`/how-it-works`), `Privacy` (`/privacy`) and `Unsubscribe`. `hiw.tsx` and `hiw.css` are the shared diagram pieces.
 - `src/entry-server.tsx`, `scripts/prerender.mjs`: the build-time pre-render.
 - `src/styles.css`: base, animations, hover and responsive rules. The rest of the styling is inline, as in the design.
 - `public/og/kirke-og.png`: the share image (1200×630) for every page and issue.

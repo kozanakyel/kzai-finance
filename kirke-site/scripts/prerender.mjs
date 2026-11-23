@@ -4,6 +4,7 @@
 //   dist/index.html        the home page, pre-rendered (the Worker writes the newest issue's title into it)
 //   dist/weekly.html       /weekly, pre-rendered (the list itself comes from /weekly/index.json)
 //   dist/how-it-works.html /how-it-works, pre-rendered
+//   dist/privacy.html      /privacy, pre-rendered
 //   dist/unsubscribe.html  /unsubscribe, empty: it depends on the link's token, so it is drawn in the browser
 //
 // It needs the server build of the app: `vite build --ssr src/entry-server.tsx --outDir dist-ssr`.
@@ -63,6 +64,22 @@ page('how-it-works.html', how, [
   [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${HOW_DESCRIPTION}" />`],
   [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${HOW_DESCRIPTION}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${HOW_DESCRIPTION}" />`],
+]);
+
+const PRIVACY_TITLE = 'Kirke · Privacy';
+const PRIVACY_DESCRIPTION =
+  'Kirke keeps your question and your email address only to reply to you. No cookies. Write to us to have them deleted.';
+const privacy = render('privacy');
+if (!privacy.includes('Your question and your email') || !privacy.includes('Stopping and deleting')) throw new Error('prerender: /privacy is missing its sections');
+page('privacy.html', privacy, [
+  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${PRIVACY_TITLE}</title>`],
+  ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/privacy" />'],
+  ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/privacy" />'],
+  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${PRIVACY_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${PRIVACY_TITLE}" />`],
+  [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${PRIVACY_DESCRIPTION}" />`],
+  [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${PRIVACY_DESCRIPTION}" />`],
+  [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${PRIVACY_DESCRIPTION}" />`],
 ]);
 
 page('unsubscribe.html', '', [
