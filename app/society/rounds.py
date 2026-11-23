@@ -69,6 +69,7 @@ async def evening_round(
     by_code = {p.persona_code: p for p in personas}
     groups = group_members({c: socials.get(c) for c in judging})
     todays_posts = [m for m in messages if m.kind == "post"]
+    sem = asyncio.Semaphore(AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
 
     async def one_group(group: str, members: list[str]) -> tuple[list[PersonaMessage], float]:
         """One group's evening: its speakers in turn, each reading what the one before wrote."""
@@ -93,7 +94,8 @@ async def evening_round(
             }
             try:
                 service = (service_factory or (lambda person: talk_service_factory(person, stack)))(p)
-                reply = await service.execute(build_talk_user_prompt(payload))
+                async with sem:
+                    reply = await service.execute(build_talk_user_prompt(payload))
                 usage = service.last_usage() if hasattr(service, "last_usage") else {}
                 cost += usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
                 said.append(PersonaMessage(simulation_date=day, round="evening", sender=code, kind="group",
@@ -140,6 +142,7 @@ async def reflect_round(
     week. A belief not written from one of their facts is dropped by the service; an
     empty or failed reflection keeps last week's rows. Returns the rows and the cost."""
     after = {d.persona_code: d for d in day_records}
+    sem = asyncio.Semaphore(AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
 
     async def one(p: Persona) -> tuple[list[PersonaBelief], float]:
         code = p.persona_code
@@ -162,7 +165,8 @@ async def reflect_round(
         }
         try:
             service = reflect_service_factory(p, stack)
-            reply = await service.execute(build_reflect_user_prompt(payload))
+            async with sem:
+                reply = await service.execute(build_reflect_user_prompt(payload))
             usage = service.last_usage() if hasattr(service, "last_usage") else {}
             cost = usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
             return [PersonaBelief(persona_code=code, simulation_date=day, text=b.text, from_fact=b.from_fact,
@@ -171,7 +175,7 @@ async def reflect_round(
             logger.info({"message": "persona_reflect_skipped", "persona": code, "error": str(exc)[:160]})
             return [], 0.0
 
-    # Everyone reflects on their own week at the same time; rows keep the roster order.
+    # Everyone reflects on their own week, PERSONA_CONCURRENCY_LIMIT at a time; rows keep the roster order.
     done = await asyncio.gather(*(one(p) for p in personas))
     out = [b for beliefs, _ in done for b in beliefs]
     cost = sum(c for _, c in done)
@@ -201,8 +205,9 @@ async def month_round(
     asset: dict | None = None,
 ) -> tuple[list[PersonMemory], float]:
     """On the last day of a month every judging person who lived some of it writes what they
-    will remember of it, at the same time. Words only. Returns the rows and the cost."""
+    will remember of it, PERSONA_CONCURRENCY_LIMIT at a time. Words only. Returns the rows and the cost."""
     first = day.replace(day=1)
+    sem = asyncio.Semaphore(AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT)
 
     async def one(p: Persona) -> tuple[PersonMemory | None, float]:
         code = p.persona_code
@@ -219,7 +224,8 @@ async def month_round(
         }
         try:
             service = month_service_factory(p, stack)
-            text = await service.execute(build_month_user_prompt(payload))
+            async with sem:
+                text = await service.execute(build_month_user_prompt(payload))
             usage = service.last_usage() if hasattr(service, "last_usage") else {}
             cost = usage_cost(getattr(service, "answered_model", "") or p.model_key, usage)
             return PersonMemory(persona_code=code, kind="month", period_start=first, period_end=day, text=text), cost

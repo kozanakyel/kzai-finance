@@ -83,10 +83,13 @@ def test_drop_store_hides_injected_objects():
     assert drop_store({"store": object(), "symbol": "BTCUSDT"})["store"] == "<injected>"
 
 
-def _span(scope: str | None, **attributes):
+def _span(scope: str | None, failed: bool = False, **attributes):
     from types import SimpleNamespace
 
-    return SimpleNamespace(instrumentation_scope=SimpleNamespace(name=scope) if scope else None, attributes=attributes)
+    from opentelemetry.trace import Status, StatusCode
+
+    return SimpleNamespace(instrumentation_scope=SimpleNamespace(name=scope) if scope else None, attributes=attributes,
+                           status=Status(StatusCode.ERROR if failed else StatusCode.UNSET))
 
 
 def test_the_anthropic_sdk_spans_are_not_exported_and_ours_are():
@@ -94,6 +97,8 @@ def test_the_anthropic_sdk_spans_are_not_exported_and_ours_are():
 
     # The Anthropic SDK's own span carries gen_ai.* attributes: Langfuse would keep it by default.
     assert tracing._export(_span("com.anthropic.sdk.python", **{"gen_ai.provider.name": "anthropic"})) is False
+    # A failed call is kept: it has no cost, and it says why the backup model answered.
+    assert tracing._export(_span("com.anthropic.sdk.python", failed=True, **{"error.type": "rate_limit_error"})) is True
     assert tracing._export(_span(LANGFUSE_TRACER_NAME)) is True
     assert tracing._export(_span("some.lib", **{"gen_ai.request.model": "x"})) is True
     assert tracing._export(_span("httpx")) is False
