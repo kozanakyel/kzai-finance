@@ -37,22 +37,6 @@ class PersonaRelation(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-class SocietyMemory(BaseModel):
-    """What the society remembers: a day the crowd will talk about (``event``) or a month.
-    Append-only in ``society_memories``; nothing is deleted."""
-
-    id: UUID = Field(default_factory=uuid4)
-    run_id: Optional[UUID] = None
-    population_id: str = ""
-    symbol: str = ""
-    kind: str
-    period_start: date
-    period_end: date
-    text: str
-    facts: dict = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-
-
 class PersonaWake(BaseModel):
     """One person at one wake-up: whether they looked, how they felt, what they did and wrote.
     Words only. Append-only in ``persona_wakes``; posts and messages written here reach the
@@ -111,4 +95,4 @@ class PersonaMessage(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "PersonaWake", "Social", "SocietyMemory"]
+__all__ = ["Attention", "PersonaMessage", "PersonaRelation", "PersonaWake", "Social"]

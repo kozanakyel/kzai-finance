@@ -37,15 +37,6 @@ DEFAULT_POPULATION = DEFAULT_POPULATION_ID
 DEFAULT_SYMBOL = settings.default_symbol
 RECENT_MESSAGE_DAYS = 7                      # People's "recently said" window
 
-# The analyst note's four reads, in the order `main.py crowd-day` prints them.
-NARRATIVE_SECTIONS: tuple[tuple[str, str], ...] = (
-    ("Market maker", "market_maker_read"),
-    ("Game theory", "game_theory_read"),
-    ("The crowd", "crowd_read"),
-    ("What changed", "what_changed"),
-)
-
-
 # ── Shaping: pure functions over stored rows ─────────────────────────────────
 
 def crowd_days(runs: list[CrowdRunRecord]) -> list[date]:
@@ -76,14 +67,9 @@ class CrowdDay:
     n_runs_stored: int                       # >1 means the day was run more than once
     market: dict = field(default_factory=dict)
     sentiment: dict = field(default_factory=dict)
-    narrative: dict = field(default_factory=dict)
     sections_present: list[str] = field(default_factory=list)
     audit: CrowdRunAudit | None = None       # None when not computed
     messages: list[PersonaMessage] = field(default_factory=list)   # The day's words
-
-    @property
-    def has_note(self) -> bool:
-        return bool(self.narrative) and not self.narrative.get("is_fallback")
 
 
 def make_crowd_day(
@@ -100,7 +86,6 @@ def make_crowd_day(
         n_runs_stored=n_runs_stored,
         market=payload.get("market") or {},
         sentiment=payload.get("sentiment") or {},
-        narrative=payload.get("narrative") or {},
         sections_present=list(payload.get("newspaper_sections_present") or []),
         audit=audit,
         messages=[m for m in (messages or []) if m.run_id == run.run_id] or list(messages or []),
@@ -127,7 +112,7 @@ def verdict_line(run: CrowdRunRecord) -> str:
         f"(net flow {run.flow_ratio * 100:+.2f}% of equity, margin {run.verdict_margin * 100:.0f}%), "
         f"heads {run.heads_buy}/{run.heads_sell}/{run.heads_hold} buy/sell/hold"
         + (f" ({run.heads_asleep} asleep)" if run.heads_asleep else "")
-        + f", trap side {run.trap_side.replace('_', ' ')}."
+        + "."
     )
 
 
@@ -255,20 +240,6 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
             }
         )
     return rows
-
-
-def payoff_rows(run: CrowdRunRecord) -> list[dict]:
-    """The computed payoff matrix, one row per price shock."""
-    return [
-        {
-            "shock_pct": f.shock_pct,
-            "forced_sell_usd": round(f.forced_sell_usd, 2),
-            "n_forced_sellers": f.n_forced_sellers,
-            "forced_buy_usd": round(f.forced_buy_usd, 2),
-            "n_forced_buyers": f.n_forced_buyers,
-        }
-        for f in sorted(run.forced_flows, key=lambda f: f.shock_pct)
-    ]
 
 
 def is_credible(report: CrowdTrackRecord) -> bool:

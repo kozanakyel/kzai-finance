@@ -14,7 +14,7 @@ crowd
     python main.py crowd --replay-from 2026-08-15 --replay-to 2026-09-16 --skip-if-exists
 
 crowd-day
-    Print one stored crowd day in full: numbers, the analyst note, every person.
+    Print one stored crowd day in full: numbers and every person.
     Reads the DB only - zero cost.
 
     python main.py crowd-day --symbol BTCUSDT --date 2026-09-17 --journals
@@ -218,7 +218,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     crowd_day_parser = subparsers.add_parser(
         "crowd-day",
-        help="Print one stored crowd day in full: numbers, the analyst note, every person "
+        help="Print one stored crowd day in full: numbers and every person "
              "(zero LLM cost).",
     )
     crowd_day_parser.add_argument("--symbol", default=settings.default_symbol)
@@ -692,7 +692,7 @@ async def handle_crowd_command(args: argparse.Namespace, store: DataStore | None
             f"  {day}  {record.mode:6} verdict={record.verdict:8} net=${record.net_flow_usd:>12,.0f} "
             f"gross=${record.gross_flow_usd:>12,.0f} B/S/H={record.heads_buy}/{record.heads_sell}/{record.heads_hold} "
             f"fb={record.n_fallback} mm_eq=${record.market_maker.equity_usd:>10,.0f} "
-            f"trap={record.trap_side:14} cost=${record.cost_usd:.4f}{'' if stored else '  NOT STORED'}"
+            f"cost=${record.cost_usd:.4f}{'' if stored else '  NOT STORED'}"
         )
         for w in record.warnings:
             if not w.startswith("Newspaper sections unavailable"):
@@ -724,7 +724,6 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
     days = await store.fetch_persona_days(run.run_id)
     market = run.payload.get("market", {})
     sentiment = run.payload.get("sentiment", {})
-    narrative = run.payload.get("narrative") or {}
 
     _sep()
     print(f"  CROWD DAY  {run.symbol}  {run.simulation_date}  ({run.mode})   population={run.population_id}"
@@ -742,28 +741,9 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
           f"crowd equity ${run.crowd_equity_usd:,.0f}")
     mm = run.market_maker
     print(f"  Market-maker book: inventory {mm.inventory_units:+.4f} units   cash ${mm.cash_usd:,.0f}   equity ${mm.equity_usd:,.0f}   fees ${mm.fee_income_usd:,.0f}")
-    print(f"  Payoff matrix (trap side: {run.trap_side}):")
-    for f in run.forced_flows:
-        print(f"    {f.shock_pct:+.0f}%  forced sell ${f.forced_sell_usd:>12,.0f} ({f.n_forced_sellers:2} people)   forced buy ${f.forced_buy_usd:>12,.0f} ({f.n_forced_buyers:2} people)")
     print(f"  Calls {run.n_called}/{run.n_personas}  fallbacks {run.n_fallback}   cost ${run.cost_usd:.4f}")
     for w in run.warnings:
         print(f"  ! {w}")
-    _sep("-")
-    if narrative and not narrative.get("is_fallback"):
-        print(f"  ANALYST NOTE  ({narrative.get('model', '')})")
-        for label, key in (("Market maker", "market_maker_read"), ("Game theory", "game_theory_read"),
-                           ("The crowd", "crowd_read"), ("What changed", "what_changed")):
-            print(f"  {label}:")
-            print(_wrap(narrative.get(key, "")))
-        if narrative.get("watch_tomorrow"):
-            print("  Watch tomorrow:")
-            for cond in narrative["watch_tomorrow"]:
-                print(_wrap("- " + cond))
-        print(f"  {narrative.get('disclaimer', '')}")
-    elif narrative:
-        print(f"  ANALYST NOTE unavailable: {narrative.get('fallback_reason', '')}")
-    else:
-        print("  ANALYST NOTE: none stored for this day (written by runs after 2026-09-17).")
     _sep("-")
     print(f"  {'person':10}{'model':26}{'act':5}{'trigger':24}{'order $':>12}{'equity $':>13}{'pnl %':>8}  mood")
     for d in sorted(days, key=lambda x: (x.archetype, x.persona_code)):

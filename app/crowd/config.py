@@ -1,9 +1,8 @@
 """Population configuration for the ledgered crowd.
 
 What lives here: how many people each archetype gets, how much money, which pages
-they read and how deeply, what the ledger caps them at, what the payoff matrix
-assumes they do under a shock, which models the pool contains, and what a call
-costs. What does NOT live here: prompt text (``app/people/checklist_prompts.py``)
+they read and how deeply, what the ledger caps them at, which models the pool
+contains, and what a call costs. What does NOT live here: prompt text (``app/people/checklist_prompts.py``)
 and the arithmetic (``core/crowd``).
 
 The six archetype shares come from ``DEFAULT_PERSONALITY_PROFILES`` and are not
@@ -99,7 +98,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.FOMO_TRADER.value,
             max_buy_pct_cash=90.0, max_sell_pct_holdings=100.0,
-            forced_sell_pct=80.0, chase_pct=40.0,
         ),
         sections={"social_pulse": 0.9, "market_analysis": 0.4},
         optional_sections={"technical_trading": 0.3},
@@ -133,7 +131,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.METHODICAL_INVESTOR.value,
             max_buy_pct_cash=15.0, max_sell_pct_holdings=40.0,
-            forced_sell_pct=0.0, chase_pct=0.0,
         ),
         sections={"macro_economic": 0.9, "technical_trading": 0.7, "market_analysis": 0.6},
         optional_sections={"regulatory_political": 0.5},
@@ -158,7 +155,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.WHALE_ACCUMULATOR.value,
             max_buy_pct_cash=25.0, max_sell_pct_holdings=15.0,
-            forced_sell_pct=0.0, chase_pct=0.0,
         ),
         sections={"macro_economic": 1.0, "regulatory_political": 1.0, "market_analysis": 0.5},
         optional_sections={"technical_trading": 0.5, "geopolitical_global": 0.5},
@@ -180,7 +176,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.CAUTIOUS_INVESTOR.value,
             max_buy_pct_cash=10.0, max_sell_pct_holdings=25.0,
-            forced_sell_pct=25.0, chase_pct=0.0,
         ),
         sections={"regulatory_political": 0.8, "macro_economic": 0.8, "geopolitical_global": 0.6},
         optional_sections={"market_analysis": 0.3},
@@ -209,7 +204,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.SPECULATOR.value,
             max_buy_pct_cash=80.0, max_sell_pct_holdings=100.0,
-            forced_sell_pct=100.0, chase_pct=50.0,
         ),
         sections={"technical_trading": 1.0, "market_analysis": 0.6},
         optional_sections={"social_pulse": 0.3},
@@ -232,7 +226,6 @@ ARCHETYPE_TEMPLATES: dict[str, ArchetypeTemplate] = {
         spec=TradingLimits(
             archetype=FinancialPersonalityType.PANIC_SELLER.value,
             max_buy_pct_cash=50.0, max_sell_pct_holdings=100.0,
-            forced_sell_pct=100.0, chase_pct=25.0,
         ),
         sections={"social_pulse": 0.9, "regulatory_political": 0.6, "geopolitical_global": 0.6},
         optional_sections={},

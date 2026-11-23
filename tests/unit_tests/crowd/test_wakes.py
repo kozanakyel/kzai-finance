@@ -17,17 +17,11 @@ DAY = date(2026, 10, 7)
 
 
 class _WakeStore(_MemoryStore):
-    async def append_society_memories(self, memories):
-        self.society = getattr(self, "society", []) + list(memories)
-
     async def append_persona_wakes(self, wakes):
         self.wakes = getattr(self, "wakes", []) + list(wakes)
 
     async def fetch_persona_wakes(self, population_id, symbol, day):
         return sorted([w for w in getattr(self, "wakes", []) if w.simulation_date == day], key=lambda w: w.slot)
-
-    async def fetch_society_memories(self, population_id, symbol, end_date):
-        return []
 
 
 class _CannedWake:
@@ -70,7 +64,7 @@ async def test_a_wake_stores_who_looked_their_words_and_a_follow_change(hermetic
     from tests.unit_tests.crowd.test_chain_audit import _agent_factory as quiet_agents
     monkeypatch.setattr(chain, "PersonaAgent", quiet_agents())       # nobody changes follows at the close
     store = _WakeStore(DAY)
-    await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3")
     rows = await wakes_mod.run_wake("BTCUSDT", DAY, time(8, 0), store, "crowd-v3", [])
     assert rows and all(w.looked and w.mood == "anxious" and w.action == "check_price" for w in rows)
     assert {w.slot for w in rows} == {"wake-0800"} and all(w.local_time and w.cost_usd > 0 for w in rows)
@@ -88,9 +82,9 @@ async def test_the_close_reads_my_wake_notes_and_the_wake_posts(hermetic_wake, m
     seen: dict = {}
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(seen))
     store = _WakeStore(DAY)
-    await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3")
     await wakes_mod.run_wake("BTCUSDT", DAY, time(8, 0), store, "crowd-v3", [])
-    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id="crowd-v3")
     mine = seen["FOMO-03"][-1]["my_day_so_far"]
     assert mine and mine[0]["note"] == "checked on the break, still red"
     feed = seen["FOMO-02"][-1]["feed"] or []
@@ -135,7 +129,7 @@ async def test_a_wake_tells_me_about_the_move_and_keeps_what_i_looked_up(hermeti
     monkeypatch.setattr(chain, "PersonaAgent", quiet_agents())
     monkeypatch.setattr(wakes_mod, "wake_service_factory", _Looker)
     store = _Store(DAY)
-    record = await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3", narrate=False)
+    record = await chain.run_crowd_day("BTCUSDT", DAY - timedelta(days=1), store, population_id="crowd-v3")
     store.wake_calls = []
     hourly = [(datetime(DAY.year, DAY.month, DAY.day, 7, tzinfo=timezone.utc), record.close * 0.95)]
     await wakes_mod.run_wake("BTCUSDT", DAY, time(8, 0), store, "crowd-v3", hourly)

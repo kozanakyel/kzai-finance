@@ -51,13 +51,13 @@ async def test_a_change_is_stored_and_read_back_the_next_day(monkeypatch):
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(seen))
     first = date(2026, 10, 6)
     store = _RelStore(first + timedelta(days=1))
-    record = await chain.run_crowd_day("BTCUSDT", first, store, population_id="crowd-v3", narrate=False)
+    record = await chain.run_crowd_day("BTCUSDT", first, store, population_id="crowd-v3")
     assert [(r.persona_code, r.kind, r.other_code) for r in store.relations] == [("FOMO-01", "unfollow", "FOMO-03")]
     assert store.relations[0].run_id == record.run_id and store.relations[0].population_id == "crowd-v3"
     assert any(r["code"] == "FOMO-01" and "WHALE-02" in r["note"] for r in record.payload["relations_refused"])
     assert "FOMO-03" in [f["code"] for f in seen["FOMO-01"][0]["me"]["follows"]]
 
-    await chain.run_crowd_day("BTCUSDT", first + timedelta(days=1), store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", first + timedelta(days=1), store, population_id="crowd-v3")
     assert "FOMO-03" not in [f["code"] for f in seen["FOMO-01"][-1]["me"]["follows"]]
     assert all("track" in f for f in seen["FOMO-02"][-1]["me"]["follows"])
     assert seen["FOMO-01"][-1]["my_journal"] == ["2026-10-06: j"], "dated journal lines from my own days (the last 14)"
@@ -76,11 +76,11 @@ async def test_the_last_day_of_a_month_writes_each_persons_month(monkeypatch):
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(seen))
     last = date(2026, 10, 31)
     store = _MemoryStore(last)
-    await chain.run_crowd_day("BTCUSDT", last, store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", last, store, population_id="crowd-v3")
     months = [m for m in store.memories if m.kind == "month"]
     assert months and all(m.period_start == date(2026, 10, 1) and m.period_end == last for m in months)
     assert {m.persona_code for m in months} == {code for code in seen}, "everyone who decided that day wrote a month"
     nov = date(2026, 11, 1)
     store.last = nov
-    await chain.run_crowd_day("BTCUSDT", nov, store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", nov, store, population_id="crowd-v3")
     assert not [m for m in store.memories if m.kind == "month" and m.period_end == nov], "only the last day writes a month"

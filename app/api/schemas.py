@@ -24,7 +24,7 @@ class Health(BaseModel):
 
 
 class CrowdLatest(BaseModel):
-    run: CrowdRunRecord                  # payload carries the analyst note under "narrative"
+    run: CrowdRunRecord
     verdict_line: str
     n_days_stored: int
 
@@ -34,10 +34,7 @@ class CrowdDayOut(BaseModel):
     n_runs_stored: int
     market: dict[str, Any]
     sentiment: dict[str, Any]
-    narrative: dict[str, Any]
-    has_note: bool
     sections_present: list[str]
-    payoff_matrix: list[dict[str, Any]]
     people: list[dict[str, Any]]         # one row per person, journals, read, conviction and evidence included
     rule_check: dict[str, Any] | None = None   # None when not computed
     belief_line: Optional[str] = None    # None for a checklist population

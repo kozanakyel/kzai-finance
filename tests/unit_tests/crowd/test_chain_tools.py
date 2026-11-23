@@ -141,7 +141,7 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     monkeypatch.setattr(chain, "_live_searcher", lambda: fake_search)
     monkeypatch.setattr(chain, "run_mode", lambda day: "live")
     store = _ToolStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2")
     searchers = {p.persona_code for p in store.personas if (p.traits.get("tools") or {}).get("web_search")}
     assert searchers and calls, "the people with a search budget searched"
     stored = [c for c in store.tool_calls if c.tool == "web_search"]
@@ -160,7 +160,7 @@ async def test_live_searches_are_stored_and_a_replay_reads_them_without_searchin
     calls.clear()
     monkeypatch.setattr(chain, "run_mode", lambda day: "replay")
     monkeypatch.setattr(chain, "_live_searcher", lambda: (_ for _ in ()).throw(AssertionError("a replay must not build a searcher")))
-    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2", narrate=False)
+    replay = await chain.run_crowd_day("BTCUSDT", TUESDAY, store, population_id="crowd-v2")
     assert calls == [] and replay.mode == "replay"
     replayed = [c for c in store.tool_calls if c.run_id == replay.run_id and c.tool == "web_search"]
     assert replayed and all(c.ok for c in replayed) and all(json.loads(c.result)[0]["title"] == "T" for c in replayed)

@@ -35,7 +35,7 @@ ALLOWED: dict[str, tuple[str, ...]] = {
 PURE = (
     "finance",
     "society/models.py", "society/attention.py", "society/messages.py", "society/aggregate.py", "society/seeds.py",
-    "society/patterns.py", "society/network.py", "society/memory.py",
+    "society/patterns.py", "society/network.py",
     "market/assets.py", "market/market_day.py", "market/calendar.py", "market/models.py", "market/analytics",
     "people/models.py", "people/memory.py", "people/experience.py", "people/life.py",
     "crowd/models.py", "crowd/spec.py", "crowd/wallets.py", "crowd/attention.py",

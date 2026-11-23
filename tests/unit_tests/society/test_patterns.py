@@ -12,7 +12,6 @@ from app.society.patterns import (
     CANDLE_PCT,
     close_move_pct,
     day_story,
-    story_facts,
     tally,
 )
 
@@ -75,15 +74,9 @@ def test_round_b_on_the_same_side_as_a_followed_round_a_leader_is_copying():
     assert day_story(rows, 0.5, []).counts["followed_leader"] == 0, "without the follow map nobody copied"
 
 
-def test_facts_for_the_note_and_the_tally_over_days():
+def test_the_tally_over_days():
     yesterday = [_row("FOMO-01", "BUY", 100.0, YESTERDAY)]
     s = day_story([_row("FOMO-01", "SELL", 90.0)], -10.0, yesterday)
-    facts = story_facts(s)
-    assert facts["round_trips"] == [{"code": "FOMO-01", "archetype": "fomo_trader", "bought_yesterday_at": 100.0,
-                                      "sold_today_at": 90.0, "change_pct": -10.0, "sold_by": "judgement",
-                                      "sold_usd": 1000.0}]
-    assert facts["people"]["dumped_red"] == ["FOMO-01"]
-    assert facts["round_trips_by"] == {"judgement": 1}
     t = tally([s, day_story([_row("FOMO-02", "HOLD", 90.0)], 0.0, [])])
     assert t["days"] == 2 and t["events"]["round_trip"] == 1 and t["days_with"]["dumped_red"] == 1
     assert close_move_pct(105.0, 100.0) == 5.0 and close_move_pct(105.0, None) is None

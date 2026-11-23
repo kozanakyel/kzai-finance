@@ -80,7 +80,7 @@ async def _run_day(monkeypatch) -> tuple[dict, dict, dict]:
     offered: dict = {}
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(seen, offered))
     store = _PaperStore(DAY)
-    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id="crowd-v3", narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id="crowd-v3")
     [(_, days)] = store.runs
     return seen, offered, {d.persona_code: d for d in days}
 
@@ -118,7 +118,7 @@ async def test_a_population_without_written_lives_is_never_asked(jev, monkeypatc
 
     monkeypatch.setattr(chain, "PersonaAgent", rule_agents())
     store = _Store2(DAY)
-    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id=POP, narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY, store, population_id=POP)
     assert jev == [], "no life, no question: they read as before"
     assert all(d.decision.paper_opened is None for d in store.runs[0][1])
 

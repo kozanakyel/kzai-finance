@@ -129,28 +129,6 @@ def day_story(
     )
 
 
-def story_facts(story: DayStory) -> dict:
-    """The day story as the analyst note reads it: codes, prices and counts, nothing inferred."""
-    named = {p: [t.code for t in story.of(p)] for p in PATTERNS if story.of(p)}
-    return {
-        "move_pct": story.move_pct,
-        "candle_pct": story.candle_pct,
-        "counts": story.counts,
-        "people": named,
-        "round_trips": [
-            {"code": t.code, "archetype": t.archetype, "bought_yesterday_at": t.bought_price,
-             "sold_today_at": t.price, "change_pct": t.loss_pct, "sold_by": t.by, "sold_usd": t.usd}
-            for t in story.of("round_trip")
-        ],
-        # Counted here so the note never has to count: how the round trips were sold.
-        "round_trips_by": {
-            by: sum(1 for t in story.of("round_trip") if t.by == by)
-            for by in sorted({t.by or "unknown" for t in story.of("round_trip")})
-        },
-        "copied": story.copied,
-    }
-
-
 def tally(stories: Iterable[DayStory]) -> dict:
     """How often each pattern happened over a run of days, and on how many days."""
     stories = list(stories)
@@ -168,4 +146,4 @@ def close_move_pct(close: float, previous_close: float | None) -> float | None:
     return round((close / previous_close - 1) * 100, 2)
 
 
-__all__ = ["CANDLE_PCT", "PATTERNS", "DayStory", "PatternTag", "close_move_pct", "day_story", "story_facts", "tally"]
+__all__ = ["CANDLE_PCT", "PATTERNS", "DayStory", "PatternTag", "close_move_pct", "day_story", "tally"]

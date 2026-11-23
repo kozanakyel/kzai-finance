@@ -14,7 +14,6 @@ from app.infra.db.models import (
     PersonaToolCallORM,
     PersonaWakeORM,
     PersonMemoryORM,
-    SocietyMemoryORM,
 )
 from app.people.models import (
     Persona,
@@ -28,7 +27,6 @@ from app.society.models import (
     PersonaMessage,
     PersonaRelation,
     PersonaWake,
-    SocietyMemory,
 )
 
 # ── compat: JSON written before the 2026-11 rename keeps its keys ───────────
@@ -139,7 +137,7 @@ def crowd_run_orm_to_domain(row: CrowdRunORM) -> CrowdRunRecord:
             equity_usd=row.mm_equity_usd,
             fee_income_usd=row.mm_fee_income_usd,
         ),
-        forced_flows=[ForcedFlow(**f) for f in (row.forced_flows or [])],
+        forced_flows=None if row.forced_flows is None else [ForcedFlow(**f) for f in row.forced_flows],
         trap_side=row.trap_side,
         cost_usd=row.cost_usd,
         warnings=list(row.warnings or []),
@@ -186,7 +184,7 @@ def crowd_run_domain_to_orm_dict(r: CrowdRunRecord) -> dict:
         "mm_fee_income_usd": r.market_maker.fee_income_usd,
         "trap_side": r.trap_side,
         "cost_usd": r.cost_usd,
-        "forced_flows": [f.model_dump(mode="json") for f in r.forced_flows],
+        "forced_flows": None if r.forced_flows is None else [f.model_dump(mode="json") for f in r.forced_flows],
         "warnings": list(r.warnings),
         "payload": r.payload,
     }
@@ -377,24 +375,6 @@ def wake_orm_to_domain(row: PersonaWakeORM) -> PersonaWake:
 
 def wake_domain_to_orm_dict(w: PersonaWake) -> dict:
     return {f: getattr(w, f) for f in _WAKE_FIELDS}
-
-
-# ── society_memories ─────────────────────────────────────
-
-def society_memory_orm_to_domain(row: SocietyMemoryORM) -> SocietyMemory:
-    return SocietyMemory(
-        id=row.id, run_id=row.run_id, population_id=row.population_id, symbol=row.symbol, kind=row.kind,
-        period_start=row.period_start, period_end=row.period_end, text=row.text, facts=row.facts or {},
-        created_at=row.created_at,
-    )
-
-
-def society_memory_domain_to_orm_dict(m: SocietyMemory) -> dict:
-    return {
-        "id": m.id, "run_id": m.run_id, "population_id": m.population_id, "symbol": m.symbol, "kind": m.kind,
-        "period_start": m.period_start, "period_end": m.period_end, "text": m.text, "facts": m.facts,
-        "created_at": m.created_at,
-    }
 
 
 # ── person_memories ──────────────────────────────────────

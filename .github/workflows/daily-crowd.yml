@@ -1,6 +1,6 @@
 name: daily-crowd
 
-# The daily pipeline (prices -> paper -> sentiment -> crowd + analyst note) runs on the
+# The daily pipeline (prices -> paper -> sentiment -> crowd) runs on the
 # server now: the kzai-jobs container starts it at 00:17 UTC, right after the daily bar
 # closes, and retries at 01:17 (deploy/crontab). The database sits next to it and cannot
 # be reached from outside, so a GitHub runner can no longer do this work itself.

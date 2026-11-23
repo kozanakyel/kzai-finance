@@ -94,7 +94,7 @@ def group_members(socials: dict[str, Social | None]) -> dict[str, list[str]]:
 
 
 def top_posts(messages: Iterable[PersonaMessage], n: int | None = None) -> list[dict]:
-    """The day's first posts, for the mail and the analyst (words, never numbers of flow)."""
+    """The day's first posts (words, never numbers of flow)."""
     posts = [m for m in messages if m.kind == "post"]
     return [{"code": m.sender, "round": m.round, "text": m.text} for m in (posts[:n] if n else posts)]
 

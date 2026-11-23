@@ -67,7 +67,6 @@ from app.api.queries import (
     load_scorecard,
     load_tool_calls,
     messages_view,
-    payoff_rows,
     persona_rows,
     resolve_population,
     rule_check_view,
@@ -213,8 +212,8 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"no crowd run stored for {symbol}/{population} on {day}")
         return CrowdDayOut(
             run=view.run, n_runs_stored=view.n_runs_stored, market=view.market, sentiment=view.sentiment,
-            narrative=view.narrative, has_note=view.has_note, sections_present=view.sections_present,
-            payoff_matrix=payoff_rows(view.run), people=persona_rows(view.persona_days, view.audit),
+            sections_present=view.sections_present,
+            people=persona_rows(view.persona_days, view.audit),
             rule_check=rule_check_view(view.audit), belief_line=belief_line(view.run),
             messages=messages_view(view.messages),
         )

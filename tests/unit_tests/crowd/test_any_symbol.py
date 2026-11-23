@@ -106,7 +106,7 @@ def store(monkeypatch) -> tuple[_Store, list[dict]]:
 
 async def test_a_small_coin_runs_with_its_own_decimals_and_is_named_to_the_people(store) -> None:
     db, seen = store
-    record = await chain.run_crowd_day("STRKUSDT", DAY, db, population_id=POP, narrate=False)
+    record = await chain.run_crowd_day("STRKUSDT", DAY, db, population_id=POP)
     assert record is not None and record.symbol == "STRKUSDT"
     assert record.payload["market"]["close"] == 0.04, "four decimals, not two"
     assert seen and all(p["asset"] == {"symbol": "STRKUSDT", "name": "Starknet", "unit": "STRK"} for p in seen)
@@ -115,8 +115,8 @@ async def test_a_small_coin_runs_with_its_own_decimals_and_is_named_to_the_peopl
 
 async def test_each_coin_keeps_its_own_ledger_for_the_same_people(store) -> None:
     db, _ = store
-    await chain.run_crowd_day("BTCUSDT", DAY, db, population_id=POP, narrate=False)
-    await chain.run_crowd_day("STRKUSDT", DAY, db, population_id=POP, narrate=False)
+    await chain.run_crowd_day("BTCUSDT", DAY, db, population_id=POP)
+    await chain.run_crowd_day("STRKUSDT", DAY, db, population_id=POP)
     btc = {d.persona_code: d for d in db.days["BTCUSDT"]}
     strk = {d.persona_code: d for d in db.days["STRKUSDT"]}
     assert btc.keys() == strk.keys() and len(btc) == 38, "the same roster runs both coins"
@@ -128,5 +128,5 @@ async def test_each_coin_keeps_its_own_ledger_for_the_same_people(store) -> None
 async def test_an_unknown_symbol_fails_at_once_with_the_way_to_register_it(store) -> None:
     db, seen = store
     with pytest.raises(UnknownAssetError, match="assets-register"):
-        await chain.run_crowd_day("NOPEUSDT", DAY, db, population_id=POP, narrate=False)
+        await chain.run_crowd_day("NOPEUSDT", DAY, db, population_id=POP)
     assert not seen, "nobody is asked about a coin the registry does not know"

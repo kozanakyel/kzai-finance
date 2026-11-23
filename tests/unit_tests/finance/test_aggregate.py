@@ -1,19 +1,16 @@
-"""Crowd aggregation, market-maker book and payoff matrix — free tier."""
+"""Crowd aggregation and the market-maker book — free tier."""
 from __future__ import annotations
 
 import pytest
 
-from app.crowd.wallets import forced_flows
 from app.finance.flows import aggregate_flows, crowd_implied_move_pct, verdict_from_flow
 from app.finance.market_maker import update_market_maker
 from app.finance.models import (
     MarketMakerBook,
     Order,
     OrderSide,
-    TradingLimits,
     WalletState,
 )
-from app.finance.payoff import trap_side
 from app.people.models import Persona
 
 
@@ -81,38 +78,3 @@ def test_market_maker_takes_the_other_side_and_keeps_fees() -> None:
     assert later.equity_usd > book.equity_usd
 
 
-def test_forced_flows_use_real_positions_and_traits() -> None:
-    specs = {
-        "fomo_trader": TradingLimits(archetype="fomo_trader", max_buy_pct_cash=90, max_sell_pct_holdings=100, forced_sell_pct=80, chase_pct=40),
-        "methodical_investor": TradingLimits(archetype="methodical_investor", max_buy_pct_cash=15, max_sell_pct_holdings=40),
-    }
-    personas = [_persona("FOMO-01", "fomo_trader", tol=4.0), _persona("METH-01", "methodical_investor", tol=20.0)]
-    states = [_state(1_000, 0.1, entry=51_000), _state(50_000, 1.0, entry=40_000)]
-    flows = forced_flows(personas, states, specs, price=50_000, shocks_pct=(-3.0, 3.0))
-    down = next(f for f in flows if f.shock_pct == -3.0)
-    up = next(f for f in flows if f.shock_pct == 3.0)
-    # FOMO at 51k entry is -4.9% at 48.5k -> beyond 4% tolerance -> forced sale of 80%.
-    assert down.n_forced_sellers == 1
-    assert down.forced_sell_usd == pytest.approx(0.1 * 48_500 * 0.8)
-    # Methodical has no forced rule; only FOMO chases on the way up.
-    assert up.n_forced_buyers == 1
-    assert up.forced_buy_usd == pytest.approx(400)
-    assert trap_side(flows, 100_000) == "longs_exposed"
-
-
-def test_trap_side_none_without_exposure() -> None:
-    assert trap_side([], 1.0) == "none"
-
-
-def test_a_side_is_named_only_past_one_percent_of_crowd_equity() -> None:
-    from app.finance.models import ForcedFlow
-
-    def matrix(sell3: float, buy3: float) -> list[ForcedFlow]:
-        return [ForcedFlow(shock_pct=-3.0, forced_sell_usd=sell3), ForcedFlow(shock_pct=3.0, forced_buy_usd=buy3)]
-
-    equity = 8_583_128.0                                   # the crowd on 21 Nov 2026
-    assert trap_side(matrix(7_295.0, 0.0), equity) == "none", "a $7,295 stop (0.08%) exposes nobody"
-    assert trap_side(matrix(85_000.0, 0.0), equity) == "none", "just under the 1% line"
-    assert trap_side(matrix(85_832.0, 0.0), equity) == "longs_exposed"
-    assert trap_side(matrix(0.0, 90_000.0), equity) == "shorts_exposed"
-    assert trap_side(matrix(90_000.0, 88_000.0), equity) == "balanced"

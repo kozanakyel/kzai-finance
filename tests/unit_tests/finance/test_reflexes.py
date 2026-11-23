@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from app.crowd.wallets import forced_flows, initial_state
+from app.crowd.wallets import initial_state
 from app.finance.income import apply_deposit, deposit_for, income_from_traits
 from app.finance.ledger import apply_order, mark_to_market
 from app.finance.models import OrderSide, StandingOrder, TradingLimits, WalletState
@@ -213,51 +213,6 @@ def test_each_fill_conserves_money_at_the_fill_price() -> None:
         )
 
 
-# ── the payoff matrix reads each person's own book ───────────────────────────
-
-def test_payoff_matrix_uses_the_persons_own_stops_and_bands_and_falls_back_otherwise() -> None:
-    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100,
-                                forced_sell_pct=80, chase_pct=40)}
-    own = Persona(population_id="t", persona_code="OWN", symbol="BTCUSDT", archetype="x", model_provider="openai",
-                  model="m", initial_cash_usd=1, traits={"loss_tolerance_pct": 4.0,
-                                                          "reflexes": {"stop_loss_pct": 4.0, "stop_sell_pct": 50.0,
-                                                                       "take_profit_pct": 2.0, "take_profit_sell_pct": 25.0}})
-    band = own.model_copy(update={"persona_code": "BAND", "traits": {"reflexes": {"rebalance": {"target_asset_weight": 0.5, "band": 0.005}}}})
-    legacy = own.model_copy(update={"persona_code": "OLD", "traits": {"loss_tolerance_pct": 4.0}})
-    price = 100_000.0
-    s_own = _state(1_000, 1.0, 100_000, price)                 # flat P&L
-    s_band = _state(50_000, 0.5, 100_000, price)               # exactly 50%
-    s_old = _state(1_000, 1.0, 100_000, price)
-    flows = forced_flows([own, band, legacy], [s_own, s_band, s_old], specs, price, shocks_pct=(-5.0, 3.0))
-    down = next(f for f in flows if f.shock_pct == -5.0)
-    up = next(f for f in flows if f.shock_pct == 3.0)
-    # Down 5%: OWN's stop sells 50% of 1 BTC at 95k; OLD's archetype rule sells 80%;
-    # BAND at 48.7% BTC weight is outside the 0.5% band and buys back toward 50%.
-    assert down.n_forced_sellers == 2
-    assert down.forced_sell_usd == pytest.approx(0.5 * 95_000 + 0.8 * 95_000)
-    assert down.n_forced_buyers == 1 and 0 < down.forced_buy_usd < 50_000
-    # Up 3%: OWN's target (2%) sells 25%; OLD chases 40% of cash; BAND sells its excess.
-    assert up.n_forced_sellers == 2 and up.forced_sell_usd == pytest.approx(0.25 * 103_000 + (0.5 * 103_000 / (50_000 + 0.5 * 103_000) - 0.5) * (50_000 + 0.5 * 103_000))
-    assert up.n_forced_buyers == 1 and up.forced_buy_usd == pytest.approx(400.0)
-
-
-def test_payoff_matrix_skips_an_exit_that_already_fired() -> None:
-    """A stop that fired is disarmed until P&L crosses back; the matrix counts it like the engine does."""
-    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100,
-                                forced_sell_pct=80, chase_pct=40)}
-    person = Persona(population_id="t", persona_code="OWN", symbol="BTCUSDT", archetype="x", model_provider="openai",
-                     model="m", initial_cash_usd=1, traits={"reflexes": {"stop_loss_pct": 8.0, "stop_sell_pct": 50.0}})
-    price = 72_000.0
-    armed = _state(1_000, 1.0, 100_000, price)                                  # -28%, far under the -8% stop
-    fired = armed.model_copy(update={"disarmed_reflexes": ["stop_loss"]})
-    assert evaluate_reflexes(effective_reflexes(person.traits, fired), fired, price, TUE) is None
-    for shock in (-5.0, -3.0, 3.0, 5.0):
-        (row,) = forced_flows([person], [fired], specs, price, shocks_pct=(shock,))
-        assert row.forced_sell_usd == 0 and row.n_forced_sellers == 0
-    (down,) = forced_flows([person], [armed], specs, price, shocks_pct=(-3.0,))
-    assert down.n_forced_sellers == 1 and down.forced_sell_usd == pytest.approx(0.5 * price * 0.97)
-
-
 # ── 2026-11-21: no band rebuy while a stop is out, dip tranches ─────────────
 
 def test_a_band_does_not_buy_back_while_the_persons_own_stop_is_still_out() -> None:
@@ -296,17 +251,3 @@ def test_a_dip_tranche_buys_each_step_under_the_average_and_then_waits() -> None
     assert standing_orders_block(r)["dip_buy"] == {"each_time_pnl_pct_is": -15.0, "buys_pct_of_cash": 10.0}
 
 
-def test_the_payoff_matrix_counts_a_dip_tranche_as_a_forced_buyer_and_no_band_rebuy_after_a_stop() -> None:
-    from app.finance.rules import DipBuy
-
-    specs = {"x": TradingLimits(archetype="x", max_buy_pct_cash=90, max_sell_pct_holdings=100)}
-    whale = Persona(population_id="t", persona_code="W", symbol="BTCUSDT", archetype="x", model_provider="openai",
-                    model="m", initial_cash_usd=1, traits={"reflexes": {"dip_buy": {"every_pct": 15.0, "buy_pct_cash": 10.0}}})
-    band = whale.model_copy(update={"persona_code": "C", "traits": {"reflexes": {
-        "stop_loss_pct": 8.0, "stop_sell_pct": 50.0, "rebalance": {"target_asset_weight": 0.35, "band": 0.08}}}})
-    price = 88_000.0
-    s_whale = _state(100_000, 1.0, 100_000, price)                 # -12%: a -5% shock takes it past -15%
-    s_band = _state(50_000, 0.2, 100_000, price).model_copy(update={"disarmed_reflexes": ["stop_loss"]})
-    (down,) = forced_flows([whale, band], [s_whale, s_band], specs, price, shocks_pct=(-5.0,))
-    assert down.n_forced_buyers == 1 and down.forced_buy_usd == pytest.approx(10_000)
-    assert down.n_forced_sellers == 0, "a fired stop is not counted again"

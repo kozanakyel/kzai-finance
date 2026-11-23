@@ -44,7 +44,7 @@ import logging
 import os
 import sys
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 # Allow `python scripts/daily_run.py` from any working directory.
@@ -148,12 +148,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Report what would run, and the estimated cost, without spending anything.",
     )
     parser.add_argument(
-        "--no-mail",
-        action="store_true",
-        help="Do not send the daily result email (sent once per flow when a crowd day was "
-        "produced or a step failed; needs RESEND_API_KEY and DAILY_MAIL_TO).",
-    )
-    parser.add_argument(
         "--no-newspaper",
         action="store_true",
         help="Skip the daily newspaper step. Every persona then reads my_pages = null "
@@ -201,8 +195,7 @@ async def run_headlines_one(symbol: str, target_date: date, store: DataStore) ->
     """Front-page headlines for the stored global edition and the coin's desk. Never raises.
 
     Presentation only and after the paper is stored: nobody in the crowd reads them. Its
-    status is logged, not mailed, so a failure here never turns the day's mail into FAILED;
-    the paper and the run publish either way."""
+    status is logged and stays out of the exit code; the paper and the run publish either way."""
     from app.market.newspaper.headlines import headline_edition
     from app.market.newspaper.sections import GLOBAL_SYMBOL
 
@@ -336,8 +329,7 @@ async def run_anchor_one(symbol: str, target_date: date, store: DataStore, popul
     """Fingerprint the stored day, chain it and timestamp the root on Bitcoin. Never raises.
 
     Tamper evidence, written after the day is stored and before the next close is known.
-    It changes nothing the crowd or the mail reads: its status is logged, not mailed, and
-    is not part of the exit code. Idempotent, so the 01:17 retry finds the row; a night
+    It changes nothing the crowd reads: its status is logged and is not part of the exit code. Idempotent, so the 01:17 retry finds the row; a night
     it fails on is caught up by the next run (``app/anchors/service.py``).
     """
     from app.anchors.service import anchor_day
@@ -374,7 +366,7 @@ async def run_symbol_one(
 
     The root is one Langfuse trace (in the day's session, with the two wake-ups); prices / newspaper /
     sentiment / crowd hang under it, and the crowd step carries the 36 persona
-    calls and the analyst note. Returns the per-step status map.
+    calls. Returns the per-step status map.
     """
     span = get_current_run_tree()
     if span is not None:
@@ -387,7 +379,7 @@ async def run_symbol_one(
     if paper_enabled:
         results["paper"] = await run_paper_one(symbol, target_date, store)
         # Headlines are written from the stored paper beside sentiment and the crowd; they
-        # change nothing either reads, and their status stays out of the mailed results.
+        # change nothing either reads, and their status stays out of the results.
         headlines = asyncio.create_task(run_headlines_one(symbol, target_date, store))
     # Sentiment is scored from the stored paper, so it may run for past dates too.
     results["sentiment"] = await run_sentiment_one(symbol, target_date, store)
@@ -395,62 +387,12 @@ async def run_symbol_one(
         symbol, target_date, store, population_id, seed, skip_if_exists
     )
     # The day is stored (or was found stored): anchor it. Like the headlines, its status
-    # stays out of the mailed results, so it can never turn the day into a failure.
+    # stays out of the results, so it can never turn the day into a failure.
     if results["crowd"] in ("ok", "skipped"):
         await run_anchor_one(symbol, target_date, store, population_id)
     if headlines is not None:
         await headlines
     return results
-
-
-async def mail_results(
-    symbols: list[str], target_date: date, population_id: str, results: dict[str, str], store: DataStore
-) -> None:
-    """One email per symbol at the end of the flow. Never raises, never changes the exit code.
-
-    Quiet when nothing new happened (the 04:17 retry finding the day stored):
-    see ``app/infra/mail/daily_mail.py::should_send``.
-    """
-    from app.infra.mail.daily_mail import (
-        compose_daily_mail,
-        send_daily_mail,
-        should_send,
-    )
-
-    for symbol in symbols:
-        mine = {k: v for k, v in results.items() if k.startswith(f"{symbol}:")}
-        if not should_send(mine):
-            logger.info("daily_mail skipped for %s - nothing new and nothing failed", symbol)
-            continue
-        try:
-            runs = await store.fetch_crowd_runs(population_id, symbol, target_date, target_date)
-            record = max(runs, key=lambda r: r.generated_at) if runs else None
-        except Exception as exc:  # noqa: BLE001 - still send the failure mail
-            logger.error("daily_mail could not load the crowd run for %s: %r", symbol, exc)
-            record = None
-        audit = None
-        if record is not None:
-            try:   # a missing audit prints "not computed"
-                audits = await store.fetch_crowd_run_audits(population_id, symbol, target_date, target_date)
-                mine_audits = [a for a in audits if a.run_id == record.run_id]
-                audit = max(mine_audits, key=lambda a: a.computed_at) if mine_audits else None
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("daily_mail could not load the run audit for %s: %r", symbol, exc)
-        day_records, history = None, None
-        if record is not None:
-            try:   # every person's dot and the last 14 verdicts; without them the HTML is simpler, never missing
-                day_records = await store.fetch_persona_days(record.run_id)
-                recent = await store.fetch_crowd_runs(population_id, symbol, target_date - timedelta(days=20), target_date)
-                latest = {r.simulation_date: r for r in sorted(recent, key=lambda r: r.generated_at)}
-                history = [latest[d] for d in sorted(latest)][-14:]
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("daily_mail could not load the people or the history for %s: %r", symbol, exc)
-        try:
-            content = compose_daily_mail(target_date, symbol, mine, record, audit, day_records=day_records, history=history)
-        except Exception as exc:  # noqa: BLE001
-            logger.error("daily_mail compose FAILED for %s: %r", symbol, exc)
-            continue
-        await send_daily_mail(content)
 
 
 async def main_async(argv: list[str] | None = None) -> int:
@@ -519,8 +461,6 @@ async def main_async(argv: list[str] | None = None) -> int:
 
     ran = sum(1 for k, v in results.items() if k.endswith(":crowd") and v == "ok")
     bad = [s for s, v in results.items() if v not in ("ok", "skipped")]
-    if not args.no_mail:
-        await mail_results(symbols, args.date, args.population, results, store)
     logger.info(
         "daily_run done - %s | crowd days ran=%d est. spend $%.3f",
         ", ".join(f"{s}={v}" for s, v in results.items()),

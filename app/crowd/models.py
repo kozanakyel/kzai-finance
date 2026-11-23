@@ -59,8 +59,10 @@ class CrowdRunRecord(BaseModel):
     pent_up_sell_usd: Optional[float] = None
 
     market_maker: MarketMakerBook = Field(default_factory=MarketMakerBook)
-    forced_flows: list[ForcedFlow] = Field(default_factory=list)
-    trap_side: str = "none"            # "longs_exposed" | "shorts_exposed" | "none"
+    # Kept for the days stored before 2026-11-23 (their anchors hash them); new days are null:
+    # KZAI no longer computes a payoff matrix or a trap label.
+    forced_flows: Optional[list[ForcedFlow]] = None
+    trap_side: Optional[str] = None
 
     cost_usd: float = 0.0
     warnings: list[str] = Field(default_factory=list)

@@ -104,7 +104,7 @@ def _agent_factory(deviant: str | None = None):
 async def test_every_run_gets_an_audit_and_rule_followers_score_one(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store()
-    record = await chain.run_crowd_day(SYM, DAY, store, population_id=POP, narrate=False)
+    record = await chain.run_crowd_day(SYM, DAY, store, population_id=POP)
     assert record is not None and len(store.runs) == 1
     [audit] = store.audits
     assert audit.run_id == record.run_id and audit.rule_version == "018"
@@ -118,7 +118,7 @@ async def test_every_run_gets_an_audit_and_rule_followers_score_one(monkeypatch)
 async def test_one_person_off_the_rules_shows_up_by_name(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory(deviant="CAUT-01"))
     store = _Store()
-    await chain.run_crowd_day(SYM, DAY, store, population_id=POP, narrate=False)
+    await chain.run_crowd_day(SYM, DAY, store, population_id=POP)
     [audit] = store.audits
     off = [i for i in audit.items if i.match is False]
     assert [i.persona_code for i in off] == ["CAUT-01"]
@@ -129,7 +129,7 @@ async def test_one_person_off_the_rules_shows_up_by_name(monkeypatch) -> None:
 async def test_a_failed_audit_write_never_sinks_the_stored_run(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(fail_audit=True)
-    record = await chain.run_crowd_day(SYM, DAY, store, population_id=POP, narrate=False)
+    record = await chain.run_crowd_day(SYM, DAY, store, population_id=POP)
     assert record is not None and len(store.runs) == 1
     assert not any("NOT STORED" in w for w in record.warnings)
     assert store.audits == []
@@ -140,8 +140,8 @@ async def test_rebuilt_inputs_are_byte_identical_to_what_the_agents_saw(monkeypa
     yesterday's retail chatter and whale alert, so the rebuild must match exactly."""
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store()
-    first = await chain.run_crowd_day(SYM, DAY - timedelta(days=1), store, population_id=POP, narrate=False)
-    second = await chain.run_crowd_day(SYM, DAY, store, population_id=POP, narrate=False)
+    first = await chain.run_crowd_day(SYM, DAY - timedelta(days=1), store, population_id=POP)
+    second = await chain.run_crowd_day(SYM, DAY, store, population_id=POP)
     _, day_one = store.runs[0]
     _, day_two = store.runs[1]
 

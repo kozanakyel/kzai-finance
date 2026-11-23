@@ -2,10 +2,9 @@
 
 Reads the ``MarketDay``, wakes everyone up (mark to market, deposits, reflexes), draws who
 looks, asks the awake people in two rounds, applies every order through the ledger, computes
-flows, the book, the matrix and the verdict, lets the people talk and reflect, adds the
-analyst's note and appends the run. Only the persona calls and the analyst touch a language
-model; the numbers never depend on either succeeding. Nothing here fetches market data: a
-day with no stored close does not run.
+flows, the book and the verdict, lets the people talk and reflect, and appends the run. Only
+the persona calls touch a language model; the numbers never depend on them succeeding.
+Nothing here fetches market data: a day with no stored close does not run.
 """
 from __future__ import annotations
 
@@ -14,7 +13,6 @@ import json
 from datetime import date, datetime, timedelta
 
 from app.config.ai_settings import AI_SETTINGS
-from app.crowd.analyst import narrate_day
 from app.crowd.attention import is_bored, looks_today
 from app.crowd.audit import audit_day
 from app.crowd.config import ARCHETYPE_LIMITS, DEFAULT_POPULATION_ID
@@ -29,8 +27,7 @@ from app.crowd.paper import PaperDraw, draw_papers, paper_state
 from app.crowd.population import load_judgement_stack, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
-from app.crowd.society_month import society_month
-from app.crowd.wallets import belief_balance, forced_flows, initial_state
+from app.crowd.wallets import belief_balance, initial_state
 from app.finance.flows import (
     DEFAULT_IMPACT_COEFFICIENT,
     DEFAULT_VERDICT_MARGIN,
@@ -49,7 +46,6 @@ from app.finance.ledger import (
 )
 from app.finance.market_maker import update_market_maker
 from app.finance.models import MarketMakerBook, OrderSide, WalletState
-from app.finance.payoff import trap_side
 from app.finance.reflexes import (
     apply_standing_orders,
     disarm_reflex,
@@ -82,7 +78,6 @@ from app.people.tools import (
 )
 from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
-from app.society.memory import day_event, talk_of_the_town
 from app.society.messages import (
     build_feed,
     group_members,
@@ -95,7 +90,6 @@ from app.society.models import (
     PersonaRelation,
     PersonaWake,
     Social,
-    SocietyMemory,
 )
 from app.society.network import (
     accept_changes,
@@ -160,7 +154,7 @@ def _crowd_day_summary(record):
         return {"ran": False, "reason": "no stored close for the day"}
     return {
         "ran": True, "run_id": str(record.run_id), "mode": record.mode, "close": record.close,
-        "verdict": record.verdict, "verdict_margin": record.verdict_margin, "trap_side": record.trap_side,
+        "verdict": record.verdict, "verdict_margin": record.verdict_margin,
         "net_flow_usd": record.net_flow_usd, "gross_flow_usd": record.gross_flow_usd,
         "flow_ratio": record.flow_ratio, "activity_ratio": record.activity_ratio,
         "heads": {"buy": record.heads_buy, "sell": record.heads_sell, "hold": record.heads_hold, "asleep": record.heads_asleep},
@@ -170,7 +164,6 @@ def _crowd_day_summary(record):
         "n_reflex_orders": record.n_reflex_orders, "deposits_usd": record.deposits_usd,
         "belief_balance": record.belief_balance, "pent_up_buy_usd": record.pent_up_buy_usd,
         "cost_usd": record.cost_usd, "warnings": record.warnings,
-        "narrative_fallback": (record.payload.get("narrative") or {}).get("is_fallback"),
     }
 
 
@@ -185,13 +178,8 @@ async def run_crowd_day(
     verdict_margin: float = DEFAULT_VERDICT_MARGIN,
     impact_coefficient: float = DEFAULT_IMPACT_COEFFICIENT,
     concurrency: int | None = None,
-    narrate: bool = True,
 ) -> CrowdRunRecord | None:
-    """Run one day and append it. Returns the record, or None when the day has no close.
-
-    ``narrate`` adds the analyst's note (one gpt-5-mini call) to the row's payload
-    before it is written; the numbers never depend on it.
-    """
+    """Run one day and append it. Returns the record, or None when the day has no close."""
     mode = run_mode(day)
     warnings: list[str] = []
     span = get_current_run_tree()
@@ -349,13 +337,6 @@ async def run_crowd_day(
         except Exception as exc:  # noqa: BLE001 - a database without the table still runs
             warnings.append(f"Memories could not be read: {exc!r}")
     layers = {code: memory_layers([m for m in memories if m.persona_code == code]) for code in judging}
-    society: list[SocietyMemory] = []
-    if judging:
-        try:
-            society = await store.fetch_society_memories(population_id, symbol, day - timedelta(days=1))
-        except Exception as exc:  # noqa: BLE001 - a database without the table still runs
-            warnings.append(f"Society memories could not be read: {exc!r}")
-    town = talk_of_the_town(society, day)
 
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
@@ -368,7 +349,6 @@ async def run_crowd_day(
             follows=follows_view(code, follows_now, my_days, close, day),
             seen_around=seen_around(code, follows_now, friends_of, mates, roles, posts),
             journal=journals.get(code, []),
-            talk_of_the_town=town,
             day_so_far=day_so_far(wakes_today, code),
             last_outlook=last_outlook_block(my_days.get(code, []), close),
         )
@@ -524,7 +504,6 @@ async def run_crowd_day(
 
     flows = aggregate_flows(orders, states_after)
     book = update_market_maker(book, orders, close)
-    matrix = forced_flows(personas, states_after, ARCHETYPE_LIMITS, close)
     reflex_fills = [
         {"code": d.persona_code, "name": d.decision.trigger, "source": d.decision.order_source,
          "side": d.order.side.value, "usd": d.order.usd}
@@ -610,8 +589,6 @@ async def run_crowd_day(
             "pent_up_buy_usd": beliefs["pent_up_buy_usd"],
             "pent_up_sell_usd": beliefs["pent_up_sell_usd"],
             "market_maker": book,
-            "forced_flows": matrix,
-            "trap_side": trap_side(matrix, flows["crowd_equity_usd"]),
             "cost_usd": round(sum(d.cost_usd for d in day_records) + talk_cost + reflect_cost + month_cost, 6),
             "warnings": warnings,
             "payload": {
@@ -645,7 +622,7 @@ async def run_crowd_day(
     )
 
     # The day's patterns, from the ledger: who chased the candle, who sold yesterday's buy
-    # lower today, who copied whom. Words for the note and the site; no money moves.
+    # lower today, who copied whom. Words for the site; no money moves.
     last = prev_runs[-1] if prev_runs else None
     move = (
         close_move_pct(close, last.close) if last and last.simulation_date == day - timedelta(days=1)
@@ -653,37 +630,6 @@ async def run_crowd_day(
     )
     story = day_story(day_records, move, yesterday.values(), follows_now)
     record = record.model_copy(update={"payload": {**record.payload, "day_story": story.model_dump(mode="json")}})
-
-    if narrate:
-        narrative, narrative_cost = await narrate_day(
-            record, day_records, digest, prev_runs[-1] if prev_runs else None
-        )
-        extra_warning = (
-            [f"Analyst note unavailable: {narrative.fallback_reason}"] if narrative.is_fallback else []
-        )
-        record = record.model_copy(
-            update={
-                "payload": {**record.payload, "narrative": narrative.model_dump(mode="json")},
-                "cost_usd": round(record.cost_usd + narrative_cost, 6),
-                "warnings": record.warnings + extra_warning,
-            }
-        )
-
-    # What the society will remember of today, and of the month on its last day.
-    new_society: list[SocietyMemory] = []
-    event = day_event(story, (record.payload.get("narrative") or {}).get("crowd_memory"))
-    if event is not None:
-        new_society.append(event)
-    if judging and is_month_end(day):
-        first = day.replace(day=1)
-        events = [m for m in society if m.kind == "event" and m.period_end >= first] + [e for e in new_society]
-        text, cost = await society_month(events, first, day)
-        if text:
-            new_society.append(SocietyMemory(kind="month", period_start=first, period_end=day, text=text))
-            record = record.model_copy(update={"cost_usd": round(record.cost_usd + cost, 6)})
-    if new_society:
-        record = record.model_copy(update={"payload": {**record.payload, "society_memory": [
-            {"kind": m.kind, "text": m.text} for m in new_society]}})
 
     try:
         await store.append_crowd_run(record, day_records)
@@ -724,7 +670,6 @@ async def run_crowd_day(
         write("relations", [r.model_copy(update=stamp) for r in new_relations], lambda rows: store.append_persona_relations(rows)),
         write("beliefs", [b.model_copy(update=stamp) for b in new_beliefs], lambda rows: store.append_persona_beliefs(rows)),
         write("memories", [m.model_copy(update=stamp) for m in new_memories], lambda rows: store.append_person_memories(rows)),
-        write("society", [m.model_copy(update=stamp) for m in new_society], lambda rows: store.append_society_memories(rows)),
         write_audit(),
     )
 
