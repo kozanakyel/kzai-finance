@@ -38,7 +38,7 @@ const SENTIMENT_KEYS = ['overall', 'asset', 'trader', 'fed', 'politics'] as cons
 const DID_KEYS = [
   'n_personas', 'heads_buy', 'heads_sell', 'heads_hold', 'heads_asleep', 'buy_usd', 'sell_usd', 'net_flow_usd',
   'gross_flow_usd', 'crowd_equity_usd', 'flow_ratio', 'activity_ratio', 'headcount_herding', 'capital_herding',
-  'crowd_implied_move_pct', 'n_reflex_orders', 'deposits_usd', 'pent_up_buy_usd', 'pent_up_sell_usd',
+  'n_reflex_orders', 'deposits_usd', 'pent_up_buy_usd', 'pent_up_sell_usd',
 ] as const
 const SCORED_KEYS = ['population_id', 'first_day', 'last_day', 'days_scored', 'mode_counts', 'calls', 'directional', 'neutral', 'money'] as const
 
@@ -140,45 +140,6 @@ export function dayView(raw: Raw) {
   }
 }
 
-/** The day's ledger patterns, by temperament. From /crowd/story/{symbol}/{day}. */
-export function storyView(raw: Raw) {
-  const story: Raw = raw.story ?? {}
-  const groups = new Map<string, { pattern: string; temperament: string; n: number; usd: number; sold_by: Record<string, number> }>()
-  for (const t of (story.tags ?? []) as Raw[]) {
-    const temperament = typeof t.archetype === 'string' ? t.archetype : temperamentOf(t.code) ?? 'unknown'
-    const key = `${t.pattern}|${temperament}`
-    let g = groups.get(key)
-    if (!g) {
-      g = { pattern: String(t.pattern), temperament, n: 0, usd: 0, sold_by: {} }
-      groups.set(key, g)
-    }
-    g.n += 1
-    g.usd = round(g.usd + (num(t.usd) ?? 0))
-    if (t.by) count(g.sold_by, t.by)
-  }
-  // The API sends `copied` as leader -> [followers].
-  const copied = new Map<string, number>()
-  const raw_copied = story.copied
-  if (raw_copied && typeof raw_copied === 'object' && !Array.isArray(raw_copied)) {
-    for (const [leader, followers] of Object.entries(raw_copied as Record<string, unknown>)) {
-      for (const f of Array.isArray(followers) ? followers : [followers]) {
-        const k = `${temperamentOf(leader) ?? 'unknown'}|${temperamentOf(f) ?? 'unknown'}`
-        copied.set(k, (copied.get(k) ?? 0) + 1)
-      }
-    }
-  }
-  return {
-    move_pct: num(story.move_pct),
-    candle_pct: num(story.candle_pct),
-    counts: story.counts ?? null,
-    by_pattern_and_temperament: [...groups.values()].map((g) => (Object.keys(g.sold_by).length ? g : { ...g, sold_by: undefined })),
-    copied: [...copied.entries()].map(([k, n]) => {
-      const [leader, follower] = k.split('|')
-      return { leader_temperament: leader, follower_temperament: follower, n }
-    }),
-  }
-}
-
 /** The newest run's identity. From /crowd/latest/{symbol}. */
 export function latestView(raw: Raw) {
   const run: Raw = raw.run ?? {}
@@ -202,7 +163,7 @@ export function recordView(raw: Raw) {
   const record: Raw = raw.record ?? {}
   const kept: Raw = {}
   for (const [k, v] of Object.entries(record)) {
-    if (k === 'models' || k === 'total_cost_usd' || k === 'subtype_cohorts') continue
+    if (k === 'models' || k === 'total_cost_usd' || k === 'subtype_cohorts' || k === 'corr_implied_real') continue
     kept[k] = v
   }
   kept.cohorts = ((record.cohorts ?? []) as Raw[]).map((row) => {

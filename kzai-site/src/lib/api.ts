@@ -77,24 +77,6 @@ export type StandingOrder = {
   sell_pct: number
 }
 
-/** The checklist audit: would the pre-019 rule table have given the same
- *  orders? Null for a checklist population, where the question is moot. */
-export type RuleCheck = {
-  n_people: number
-  n_evaluated: number
-  n_match: number
-  match_share: number | null
-  n_judgement: number
-  n_rule_trades: number
-  n_llm_trades: number
-  n_can_buy: number
-  n_can_sell: number
-  cash_share: number | null
-  rule_version: string | null
-  summary: string | null
-  [key: string]: unknown
-}
-
 /** Liveness only: the API process answers. It reads no database. */
 export type Health = {
   status: string
@@ -150,7 +132,6 @@ export type CrowdRun = {
   deposits_usd: number
   headcount_herding: number | null
   capital_herding: number | null
-  crowd_implied_move_pct: number | null
   verdict: Verdict
   verdict_margin: number
   /** What people believe, −1…+1, shown beside the verdict and never counted as money. */
@@ -188,9 +169,6 @@ export type PersonDay = {
   deposit_usd: number
   round: Round | null
   asleep: boolean
-  /** What the old rule table would have fired, and whether it agrees. Null where not evaluated. */
-  rule_trigger: string | null
-  rule_match: boolean | null
   /** `018` checklist, `019` judgement. */
   prompt_version: string
   read: Read | null
@@ -226,7 +204,6 @@ export type CrowdDay = {
   people: PersonDay[]
   /** One line on what the crowd believes. Null for a checklist population. */
   belief_line: string | null
-  rule_check: RuleCheck | null
   /** The same rows as /crowd/messages/{date}. */
   messages: Message[]
 }
@@ -284,7 +261,6 @@ export type CrowdTrackRecord = {
   mm_fee_income_usd: number
   corr_activity_absret: number | null
   corr_flow_nextret: number | null
-  corr_implied_real: number | null
   n_corr: number
   verdict_hit_rate: number | null
   verdict_n: number
@@ -389,36 +365,6 @@ export type Beliefs = {
   start: string | null
   end: string | null
   beliefs: Belief[]
-}
-
-/** One person's pattern on one day, checked in code against the ledger. */
-export type PatternTag = {
-  code: string
-  archetype: string
-  pattern: 'chased_green' | 'dumped_red' | 'round_trip' | 'stopped_out' | 'followed_leader'
-  side: string
-  usd: number
-  price: number
-  leader: string | null
-  bought_price: number | null
-  bought_usd: number | null
-  loss_pct: number | null
-  by: string | null
-}
-
-export type DayStoryOut = {
-  population: string
-  symbol: string
-  date: string
-  story: {
-    date: string
-    move_pct: number | null
-    previous_date: string | null
-    candle_pct: number
-    tags: PatternTag[]
-    counts: Record<string, number>
-    copied: Record<string, string[]>
-  }
 }
 
 export type ToolCalls = {

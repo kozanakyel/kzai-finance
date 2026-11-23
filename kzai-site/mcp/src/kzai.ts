@@ -116,7 +116,6 @@ export async function getView<T>(
 export const paths = {
   latest: () => `/crowd/latest/${SYMBOL}`,
   day: (d: string) => `/crowd/days/${SYMBOL}/${d}`,
-  story: (d: string) => `/crowd/story/${SYMBOL}/${d}`,
   newspaper: (d: string) => `/newspaper/${SYMBOL}/${d}`,
   record: () => `/crowd/record/${SYMBOL}`,
   scorecard: () => `/crowd/scorecard/${SYMBOL}`,

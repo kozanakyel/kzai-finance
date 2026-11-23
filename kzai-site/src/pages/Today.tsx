@@ -3,7 +3,6 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
-import { DayStory } from '../components/sections/DayStory'
 import { Channels } from '../components/today/Channels'
 import { DayLine } from '../components/today/DayLine'
 import { WhoTraded } from '../components/today/WhoTraded'
@@ -366,15 +365,6 @@ function PersonRows({
                   )}
                   <p className="num mt-1 text-[10px] text-ink-faint">result text is not served; only the call is</p>
                 </div>
-                {p.rule_trigger !== null && (
-                  <div>
-                    <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">checklist audit</p>
-                    <p className="num mt-1 text-xs text-ink-dim">
-                      the old rule table would fire <strong className="text-ink">{p.rule_trigger}</strong> ·{' '}
-                      {p.rule_match === null ? 'not compared' : p.rule_match ? 'same order' : 'different order'}
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
           </td>
@@ -493,7 +483,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
   }, [toolCalls])
   const nSearches = toolCalls.status === 'ok' ? toolCalls.data.tool_calls.filter((t) => t.tool === 'web_search').length : null
   const spoke = new Set(day.messages.map((m) => m.from)).size
-  const isJudgement = day.people.some((p) => p.prompt_version === '019')
 
   return (
     <div className="space-y-16">
@@ -504,8 +493,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           <Caption>this day was run {day.n_runs_stored} times — the newest run is shown; the others stay in the record</Caption>
         )}
       </Reveal>
-
-      <DayStory date={date} />
 
       {/* what they said */}
       <Reveal>
@@ -574,7 +561,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
               <Row label="net flow · share of equity">{ratioPctSigned(r.flow_ratio)}</Row>
               <Row label="gross flow">{usd(r.gross_flow_usd)}</Row>
               <Row label="activity · gross ÷ equity">{ratioPct(r.activity_ratio)}</Row>
-              <Row label="crowd-implied move">{pctSigned(r.crowd_implied_move_pct)}</Row>
               <Row label="deposits · not flow">{usd(r.deposits_usd)}</Row>
               <Row label="fee">{r.payload.fee_bps !== undefined ? `${r.payload.fee_bps} bps` : 'n/a'}</Row>
             </div>
@@ -628,14 +614,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* small print */}
       <Reveal>
         <div className="flex flex-col gap-4 border-t border-line pt-8">
-          <p className="text-sm leading-relaxed text-ink-dim">
-            <b className="text-ink">Checklist audit.</b>{' '}
-            {day.rule_check
-              ? `The old rule table${day.rule_check.rule_version ? ` (${day.rule_check.rule_version})` : ''} would have given the same order for ${ofN(day.rule_check.n_match, day.rule_check.n_evaluated)} decisions${day.rule_check.match_share !== null ? ` (${ratioPct(day.rule_check.match_share, 0)})` : ''}.`
-              : isJudgement
-                ? 'No audit stored for this day.'
-                : 'This population is the rule table; there is nothing to compare it against.'}
-          </p>
           <p className="num text-xs text-ink-faint">
             warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
           </p>

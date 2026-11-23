@@ -48,7 +48,7 @@ export const METRICS: MetricExplainer[] = [
     plain:
       'Two alignment gauges. Headcount herding asks how one-sided the people are; capital herding asks how one-sided the money is. Both are null — shown as n/a — on a day when nobody trades, because alignment of nothing is not zero.',
     why:
-      'When headcount is low and capital is high, the big wallets sat still while the small ones moved. That divergence is where a trap starts.',
+      'When headcount is low and capital is high, the big wallets sat still while the small ones moved.',
   },
   {
     id: 'market-maker',

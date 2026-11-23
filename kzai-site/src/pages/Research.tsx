@@ -1,15 +1,13 @@
 import { useState } from 'react'
-import { ArrowRight, Check, ChevronDown, FileText } from 'lucide-react'
-import { Container } from '../components/layout/Container'
+import { ArrowRight, ChevronDown, FileText } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Badge } from '../components/ui/Badge'
 import { LinkButton, RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
-import { AUDIT_TO_CROWD, TIMELINE } from '../data/history'
+import { TIMELINE } from '../data/history'
 import { PAPERS, PAPER_NUMBERS } from '../data/paper'
-import { APPARATUS, CAUSES, FINDINGS, HIT_RATES, REMOVED } from '../data/science'
-import { TRACK_RECORD } from '../data/trackRecord'
+import { APPARATUS } from '../data/science'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { CallLegend, CallStrip, cardFor } from '../components/ui/CallStrip'
@@ -303,153 +301,21 @@ export function Research() {
             <LogEntry key={e.id} e={e} />
           ))}
         </ol>
+        <div className="mt-12 flex flex-wrap items-center gap-3">
+          <RouteButton to="/today" variant="ghost">
+            What the crowd did today
+            <ArrowRight size={15} />
+          </RouteButton>
+          <RouteButton to="/record" variant="ghost">
+            How it scores so far
+            <ArrowRight size={15} />
+          </RouteButton>
+          <RouteButton to="/how-it-works" variant="ghost">
+            How the simulation works
+            <ArrowRight size={15} />
+          </RouteButton>
+        </div>
       </Section>
-
-      <section id="v1" className="border-t border-line py-16 sm:py-24">
-        <Container>
-          <Reveal>
-            <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">History</p>
-            <h2 className="mt-3 font-display text-[28px] font-semibold leading-tight text-ink sm:text-[40px]">The first audit, in full.</h2>
-            <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-dim">
-              The v1 audit is where the scoreboard proved itself. Its full account stays here for anyone who wants the detail behind the first paper.
-            </p>
-          </Reveal>
-          <details className="group mt-7 overflow-hidden rounded-[14px] border-[1.5px] border-ink">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15.5px] font-semibold text-ink">
-              <span>The v1 post-mortem, in full · the measured result, the diagnosis, the reset and the five priorities</span>
-              <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="flex flex-col gap-14 border-t border-line bg-bg p-5 sm:p-8">
-      <div className="flex flex-col gap-3">
-        <p className="num text-[12px] uppercase tracking-[0.08em] text-sea">v1 · The measured result</p>
-        <h3 className="font-display text-[24px] font-semibold leading-tight text-ink sm:text-[30px]">Worse than doing nothing</h3>
-        <p className="max-w-3xl text-[15px] leading-relaxed text-ink-dim">Over the 31-run window the market was dead flat — 19 of 32 days closed inside the ±1% scoring band, so 'say NEUTRAL every day' scored 56.7%. Any claim of skill had to clear that bar. The simulation finished last.</p>
-        <div className="mt-3">
-        <Reveal>
-          <div className="panel overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-line text-ink-faint">
-                  <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">Predictor</th>
-                  <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">Hit rate @ 1 day</th>
-                  <th className="num px-5 py-3.5 text-xs font-medium uppercase tracking-wider">Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {HIT_RATES.map((row) => (
-                  <tr key={row.predictor} className={`border-b border-line/50 last:border-0 ${row.isSimulation ? 'bg-panel-2/60' : ''}`}>
-                    <td className="px-5 py-4 font-medium text-ink">{row.predictor}</td>
-                    <td className={`num px-5 py-4 font-bold ${row.isSimulation ? 'text-bearish' : 'text-ink-dim'}`}>{row.atOneDay}</td>
-                    <td className="px-5 py-4 leading-relaxed text-ink-dim">{row.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="num mt-3 text-xs text-ink-faint">
-            Short-term bias at the 1-day horizon, all prompt versions pooled, ±1% band. At 7 days the simulation
-            scored 16.7% (4/24) against a best baseline of 37.5%. History: the v1 window, {TRACK_RECORD.liveSince}{' '}
-            is when the live crowd record began with the checklist crowd.
-          </p>
-        </Reveal>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          {FINDINGS.map((f, i) => (
-            <Reveal key={f.id} delay={i * 0.06} className="h-full">
-              <article className="panel h-full p-6">
-                <p className="num text-3xl font-bold text-ink">{f.stat}</p>
-                <p className="num mt-1 text-xs uppercase tracking-wider text-ink-faint">{f.label}</p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-dim">{f.plain}</p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p className="num text-[12px] uppercase tracking-[0.08em] text-sea">v1 · The diagnosis</p>
-        <h3 className="font-display text-[24px] font-semibold leading-tight text-ink sm:text-[30px]">Why it failed — structurally, not statistically</h3>
-        <p className="max-w-3xl text-[15px] leading-relaxed text-ink-dim">Small-sample caveats are real: n=30, one regime, one asset. What survives them is a pattern with a mechanism. Three causes, in order of weight.</p>
-        <div className="mt-3">
-        <div className="grid gap-5 lg:grid-cols-3">
-          {CAUSES.map((c, i) => (
-            <Reveal key={c.id} delay={i * 0.08} className="h-full">
-              <article className="panel relative h-full overflow-hidden p-6">
-                <span aria-hidden className="num pointer-events-none absolute -right-2 -top-4 text-7xl font-bold text-ink/5">
-                  {i + 1}
-                </span>
-                <h3 className="text-lg font-semibold leading-snug text-ink">{c.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-ink-dim">{c.plain}</p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p className="num text-[12px] uppercase tracking-[0.08em] text-sea">v1 · The reset</p>
-        <h3 className="font-display text-[24px] font-semibold leading-tight text-ink sm:text-[30px]">What was removed on 2026-08-15</h3>
-        <p className="max-w-3xl text-[15px] leading-relaxed text-ink-dim">Core = the simulation, nothing else. These were live, shipped components — deleted because a measured audit showed they carried no information, not because they were unfinished. Saying that out loud is the point: the removal is the story.</p>
-        <div className="mt-3">
-        <div className="space-y-4">
-          {REMOVED.map((r, i) => (
-            <Reveal key={r.id} delay={i * 0.05}>
-              <article className="panel flex flex-col gap-2 p-5 sm:flex-row sm:items-baseline sm:gap-6">
-                <h3 className="num shrink-0 text-sm font-bold text-ink sm:w-64">{r.name}</h3>
-                <p className="text-sm leading-relaxed text-ink-dim">{r.verdict}</p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p className="num text-[12px] uppercase tracking-[0.08em] text-sea">What the audit pointed to, and what shipped</p>
-        <h3 className="font-display text-[24px] font-semibold leading-tight text-ink sm:text-[30px]">Five priorities, four shipped</h3>
-        <p className="max-w-3xl text-[15px] leading-relaxed text-ink-dim">The post-mortem ended with five ordered development priorities. They were the crowd's design brief. Four of them are how the crowd works today; the fifth is still open, and says so.</p>
-        <div className="mt-3">
-        <div className="space-y-4">
-          {AUDIT_TO_CROWD.map((m, i) => (
-            <Reveal key={m.id} delay={i * 0.05}>
-              <article className="panel p-6">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="num text-xs uppercase tracking-[0.16em] text-signature">{m.priority}</span>
-                  <Badge tone={m.status === 'shipped' ? 'bullish' : 'warn'}>{m.status === 'shipped' ? 'shipped' : 'open'}</Badge>
-                </div>
-                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-dim">{m.pointedTo}</p>
-                <p className="mt-3 flex max-w-3xl items-start gap-2.5 border border-line bg-panel-2 px-4 py-3 text-sm leading-relaxed text-ink">
-                  <Check size={15} className={`mt-0.5 shrink-0 ${m.status === 'shipped' ? 'text-bullish' : 'text-warn'}`} aria-hidden />
-                  {m.shipped}
-                </p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-
-        </div>
-      </div>
-
-            </div>
-          </details>
-          <div className="mt-12 flex flex-wrap items-center gap-3">
-            <RouteButton to="/today" variant="ghost">
-              What the crowd did today
-              <ArrowRight size={15} />
-            </RouteButton>
-            <RouteButton to="/record" variant="ghost">
-              How it scores so far
-              <ArrowRight size={15} />
-            </RouteButton>
-            <RouteButton to="/how-it-works" variant="ghost">
-              How the simulation works
-              <ArrowRight size={15} />
-            </RouteButton>
-          </div>
-        </Container>
-      </section>
     </>
   )
 }

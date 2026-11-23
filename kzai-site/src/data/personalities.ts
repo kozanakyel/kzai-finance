@@ -75,7 +75,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Overconfidence Bias · Anchoring Bias (fixates on chart levels)',
     innerVoice: 'The level breaks or it doesn’t — either way I’m sized for it.',
     rules:
-      'Trades levels with the tightest loss tolerance and the only leverage above 1×; the first cohort stopped out by a down shock.',
+      'Trades levels with tight stops and the highest leverage in the crowd.',
     tone: 'signature',
   },
   {
@@ -86,7 +86,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Loss Aversion (Kahneman & Tversky, 1981) · Recency Bias (extrapolates the drop)',
     innerVoice: 'Out now, think later.',
     rules:
-      'Dumps a share of holdings when a shock passes their loss tolerance.',
+      'Their own stop-loss sells for them, with no model call, once their position is down past it.',
     tone: 'bearish',
   },
   {

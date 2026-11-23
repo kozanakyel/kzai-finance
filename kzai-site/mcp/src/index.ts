@@ -24,7 +24,6 @@ import {
   recordView,
   scorecardFor,
   scorecardView,
-  storyView,
 } from './views'
 
 type Ctx = ExecutionContext
@@ -107,14 +106,10 @@ function modeOf(mode: unknown) {
   return mode === 'live' || mode === 'replay' ? { mode, mode_meaning: MODE_MEANING[mode] } : { mode: mode ?? null }
 }
 
-/** One stored day with its ledger patterns and how its call turned out. */
+/** One stored day and how its call turned out. */
 async function fullDay(env: Env, ctx: Ctx, date: string, crowd?: (typeof CROWDS)[number]) {
-  const [day, story, score] = await Promise.all([
+  const [day, score] = await Promise.all([
     getView(env, ctx, paths.day(date), { crowd, day: date, viewName: 'day' }, dayView),
-    getView(env, ctx, paths.story(date), { crowd, day: date, viewName: 'story' }, storyView).catch((err) => {
-      if (err instanceof KzaiError) return null
-      throw err
-    }),
     getView(env, ctx, paths.scorecard(), { viewName: 'scorecard' }, scorecardView).catch(() => null),
   ])
   const scored = score ? crowdScore(score, crowd ?? day.crowd ?? undefined)?.days.find((d) => d.date === date) : undefined
@@ -139,7 +134,6 @@ async function fullDay(env: Env, ctx: Ctx, date: string, crowd?: (typeof CROWDS)
     ...modeOf(day.mode),
     verdict_rule: VERDICT_RULE,
     how_it_turned_out: outcome,
-    ledger_patterns: story,
   }
 }
 
@@ -159,7 +153,7 @@ function createServer(env: Env, ctx: Ctx) {
     {
       title: 'The newest day',
       description:
-        "The newest stored day of KZAI's simulated Bitcoin crowd: the verdict (bullish, bearish or neutral by net flow), what the crowd said (reads of the day) against what it did (buys, sells, holds and simulated dollars), flows and orders by temperament (own decision or standing order) and ledger patterns (chased candles, copy trades, stop-outs). Marked live or replay. Use it for 'what did the crowd do yesterday'.",
+        "The newest stored day of KZAI's simulated Bitcoin crowd: the verdict (bullish, bearish or neutral by net flow), what the crowd said (reads of the day) against what it did (buys, sells, holds and simulated dollars), and flows and orders by temperament (own decision or standing order). Marked live or replay. Use it for 'what did the crowd do yesterday'.",
       annotations: { ...READ_ONLY, title: 'The newest day' },
     },
     () =>
@@ -176,7 +170,7 @@ function createServer(env: Env, ctx: Ctx) {
     {
       title: 'One stored day',
       description:
-        "One stored day of KZAI's simulated Bitcoin crowd, by date: the same shape as crowd_today (verdict, said against did, flows and orders by temperament, ledger patterns), plus how that day's call turned out at the next close. Marked live or replay. Use it to explain a single day, for example a wrong call.",
+        "One stored day of KZAI's simulated Bitcoin crowd, by date: the same shape as crowd_today (verdict, said against did, flows and orders by temperament), plus how that day's call turned out at the next close. Marked live or replay. Use it to explain a single day, for example a wrong call.",
       inputSchema: z.object({ date: Date_, crowd: Crowd_ }),
       annotations: { ...READ_ONLY, title: 'One stored day' },
     },

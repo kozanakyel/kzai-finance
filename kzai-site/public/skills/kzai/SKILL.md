@@ -30,7 +30,7 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 
 | to know | tool |
 |---|---|
-| the newest stored day: verdict, said against did, flows and orders by temperament, ledger patterns | `crowd_today` |
+| the newest stored day: verdict, said against did, flows and orders by temperament | `crowd_today` |
 | the same for any stored day, plus how that day's call turned out | `crowd_day` (date `YYYY-MM-DD`) |
 | every stored day in one line: mode, close, verdict, next move, outcome | `crowd_calendar` |
 | the record and scorecard: every call and how it turned out, the wrong days, profit and loss by temperament, the crowd's money against simply holding | `crowd_record` |
@@ -61,7 +61,7 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 
 **Flows by temperament.** Who moved the money and who sat still, with the number of people behind each: three whales are three people.
 
-**A mistake explained** is the most useful thing KZAI offers. For a wrong day, read that day's ledger patterns (who chased the candle, who copied whom, which stops fired) and the flows by temperament.
+**A mistake explained** is the most useful thing KZAI offers. For a wrong day, read that day's flows by temperament and which orders were standing orders.
 
 **Small samples.** n goes in the same sentence as the result, with what it can carry. A hit rate is never forecast accuracy.
 

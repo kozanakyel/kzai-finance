@@ -36,7 +36,6 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/scorecard\/BTCUSDT$/,
   /^\/crowd\/people\/BTCUSDT$/,
   /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
-  /^\/crowd\/story\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
 ]
 
@@ -71,7 +70,7 @@ const PERSON: Shape = {
 
 const PERSON_DAY: Shape = {
   code: true, archetype: true, subtype: true, action: true, trigger: true, order_source: true,
-  deposit_usd: true, round: true, asleep: true, rule_trigger: true, rule_match: true,
+  deposit_usd: true, round: true, asleep: true,
   prompt_version: true, read: true, read_note: true, conviction: true,
   evidence: { source: true, quote: true, value: true }, grounding_ok: true, n_tool_calls: true,
   standing_orders: { kind: true, pct: true, sell_pct: true }, order_usd: true,
