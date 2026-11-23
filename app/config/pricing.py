@@ -10,7 +10,7 @@ MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     "groq:openai/gpt-oss-120b": (0.15, 0.60),
     "groq:openai/gpt-oss-20b": (0.075, 0.30),
     # Anthropic list prices, 2026-10-08. Haiku 5.5 doubles to (0.50, 2.50) above a
-    # 100K-token prompt; a persona or analyst prompt is far below that.
+    # 100K-token prompt; a persona prompt is far below that.
     "anthropic:claude-haiku-5-5": (0.10, 0.50),
     "anthropic:claude-sonnet-5-5": (2.00, 10.00),
     # The backup when Claude cannot answer. DeepSeek's first-party rate as most

@@ -20,15 +20,6 @@ def test_sentiment_service_config_has_json_format():
     assert cfg.model
 
 
-def test_crowd_analyst_config_has_json_format():
-    from app.config.ai_settings import AI_SETTINGS
-
-    cfg = AI_SETTINGS.CROWD_ANALYST_CONFIG
-    assert cfg.response_format == {"type": "json_object"}
-    assert cfg.system_prompt
-    assert cfg.model
-    assert cfg.reasoning_effort == "medium"
-
 
 def test_legacy_chain_configs_are_gone():
     """The six-archetype configs must not quietly come back."""
@@ -56,7 +47,6 @@ def test_every_daily_llm_call_is_on_claude() -> None:
         "NEWSPAPER_WRITER_CONFIG": ("claude-haiku-5-5", "low"),
         "SENTIMENT_SERVICE_CONFIG": ("claude-sonnet-5-5", "medium"),
         "PERSONA_ONBOARD_CONFIG": ("claude-sonnet-5-5", "medium"),
-        "CROWD_ANALYST_CONFIG": ("claude-sonnet-5-5", "medium"),
     }
     for name, (model, effort) in expected.items():
         cfg = getattr(AI_SETTINGS, name)

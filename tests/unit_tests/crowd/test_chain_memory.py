@@ -27,7 +27,7 @@ async def _run_week(store: _Store, through: date) -> list:
     d = MONDAY
     while d <= through:
         store.last = d
-        records.append(await chain.run_crowd_day(SYM, d, store, population_id="crowd-v2", narrate=False))
+        records.append(await chain.run_crowd_day(SYM, d, store, population_id="crowd-v2"))
         d += timedelta(days=1)
     return records
 
@@ -48,7 +48,7 @@ async def test_sunday_writes_beliefs_from_facts_and_monday_reads_them(monkeypatc
     assert sunday.cost_usd > sum(d.cost_usd for _, days in store.runs[-1:] for d in days), "the reflection is paid for and disclosed"
     # Monday: the stack carries the beliefs layer; the input carries the facts; the money is unchanged.
     store.last = SUNDAY + timedelta(days=1)
-    monday = await chain.run_crowd_day(SYM, SUNDAY + timedelta(days=1), store, population_id="crowd-v2", narrate=False)
+    monday = await chain.run_crowd_day(SYM, SUNDAY + timedelta(days=1), store, population_id="crowd-v2")
     prompt = _JudgeAgent.prompts["CAUT-04"]
     assert "# What I wrote to myself last Sunday" in prompt and caut[0].text in prompt
     assert prompt.index("# My card") < prompt.index("# What I wrote to myself last Sunday") < prompt.index("# My voice")
@@ -79,13 +79,13 @@ async def test_an_ungrounded_or_failed_reflection_keeps_last_weeks_beliefs(monke
     store.last = SUNDAY
     # The chain stores whatever the service returns; grounding is the service's job (pinned
     # in test_experience.py). A failed call stores nothing and sinks nothing.
-    record = await chain.run_crowd_day(SYM, SUNDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, SUNDAY, store, population_id="crowd-v2")
     assert record is not None and not any(b.persona_code == "CAUT-04" for b in getattr(store, "beliefs", []))
 
 
 async def test_v1_has_no_memory_and_no_reflection(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
     store = _Store(SUNDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, SUNDAY, store, population_id="crowd-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, SUNDAY, store, population_id="crowd-v1")
     assert record.payload.get("n_beliefs") == 0 and not hasattr(store, "beliefs")
     assert "my_experience" not in _JudgeAgent.seen["CAUT-04"]

@@ -12,8 +12,7 @@ The tree we want, one trace per run with every step a branch under it:
         ├── population
         ├── paper_draws → jev × 38             did each person open the paper?
         ├── persona CAUT-01 … WHALE-03         each → persona_decide_service → the agent's model and tool calls
-        ├── talk, reflect, month               the evening and the Sunday / month-end notes
-        └── analyst_note → crowd_analyst_service
+        └── talk, reflect, month               the evening and the Sunday / month-end notes
 
     wake BTCUSDT 2026-11-09 08:00              app/crowd/wakes.py              (same session as the day)
     ├── jev × 38                               look / mood / action

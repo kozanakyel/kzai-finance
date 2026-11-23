@@ -39,7 +39,7 @@ class Asset(BaseModel):
         return f"{value:{'+' if signed else ''},.4f} {self.unit_name}"
 
     def prompt_block(self) -> dict[str, str]:
-        """What a person and the analyst are told about the coin they are looking at."""
+        """What a person is told about the coin they are looking at."""
         return {"symbol": self.symbol, "name": self.display_name, "unit": self.unit_name}
 
 

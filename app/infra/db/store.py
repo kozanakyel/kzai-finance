@@ -28,7 +28,6 @@ from app.society.models import (
     PersonaMessage,
     PersonaRelation,
     PersonaWake,
-    SocietyMemory,
 )
 
 
@@ -330,24 +329,6 @@ class DataStore(IDataStore, IAnchorStore):
         async with self.uow_factory() as uow:
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_wakes(population_id, symbol, day)
-        return rows
-
-    # ── society memories ──────────────────────────────────
-
-    async def append_society_memories(self, memories: Iterable[SocietyMemory]) -> None:
-        await self._ensure_initialized()
-        items = list(memories)
-        if not items:
-            return
-        async with self.uow_factory() as uow:
-            assert uow.crowd_runs is not None
-            await uow.crowd_runs.append_society_memories(items)
-
-    async def fetch_society_memories(self, population_id: str, symbol: str, end_date: date) -> list[SocietyMemory]:
-        await self._ensure_initialized()
-        async with self.uow_factory() as uow:
-            assert uow.crowd_runs is not None
-            rows = await uow.crowd_runs.fetch_society_memories(population_id, symbol, end_date)
         return rows
 
     # ── memories ──────────────────────────────────────────

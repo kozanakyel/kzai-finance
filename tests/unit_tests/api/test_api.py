@@ -228,20 +228,22 @@ def test_unset_key_closes_the_api(client, monkeypatch):
     assert client.get("/health").status_code == 200
 
 
-def test_latest_returns_the_newest_day_with_narrative_and_line(client):
+def test_latest_returns_the_newest_day_and_its_line(client):
     body = client.get("/crowd/latest/BTCUSDT", headers=AUTH).json()
     assert body["run"]["simulation_date"] == "2026-09-18"
-    assert body["run"]["payload"]["narrative"]["crowd_read"] == "They bought."
     assert "BULLISH" in body["verdict_line"] and body["n_days_stored"] == 2
+    assert "trap" not in body["verdict_line"]
 
 
-def test_day_carries_people_payoff_and_note(client):
+def test_day_carries_people_and_no_analyst_or_matrix(client):
     r = client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH)
     body = r.json()
-    assert body["n_runs_stored"] == 1 and body["has_note"] is True
+    assert body["n_runs_stored"] == 1
     assert [p["code"] for p in body["people"]] == ["A-01", "B-01"]
     assert body["people"][0]["action"] == "BUY" and body["people"][0]["pnl_pct"] is None
-    assert body["payoff_matrix"][0]["shock_pct"] == -5
+    assert not {"narrative", "has_note", "payoff_matrix"} & body.keys(), "removed on 2026-11-23"
+    # An older day still carries what it stored: its anchor hashes these run fields.
+    assert body["run"]["trap_side"] == "shorts_exposed" and body["run"]["forced_flows"][0]["shock_pct"] == -5
     assert r.headers["Cache-Control"] == "private, max-age=60"
 
 

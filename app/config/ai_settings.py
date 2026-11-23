@@ -12,7 +12,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.crowd.analyst_prompt import CROWD_ANALYST_SYSTEM_PROMPT
 from app.infra.llm.enums import ClaudeModelEnums
 from app.infra.llm.interfaces import IChatCompletionModel
 from app.market.sentiment.newspaper_sentiment_prompt import (
@@ -89,23 +88,6 @@ class AISettings(BaseModel):
         )
     )
 
-    # The crowd analyst writes the daily note over the
-    # ledger's numbers. It explains and never votes, so it gets a real writing
-    # model at medium effort. Sonnet 5.5 since 2026-10-08 (was gpt-5-mini): measured
-    # on the stored runs at ~1.2K output tokens, ~10 s, ~$0.024/day
-    # (Claude model trial, 2026-10-08). The Anthropic adapter ignores
-    # response_format; it stays for `analyst_config` on an OpenAI model.
-    CROWD_ANALYST_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_anthropic(),
-            system_prompt=CROWD_ANALYST_SYSTEM_PROMPT,
-            model=ClaudeModelEnums.SONNET_5_5,
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-            reasoning_effort="medium",
-        )
-    )
-
     # Drafts a new person's card and voice from their persona.yaml.
     # One call per person, once; a human reviews the folder before it is synced.
     PERSONA_ONBOARD_CONFIG: LLMModelServiceConfig = Field(
@@ -153,15 +135,6 @@ class AISettings(BaseModel):
             )
         # groq was removed on 2026-10-08; crowd-v1 folders and stored rows still name it.
         raise ValueError(f"unknown persona model provider in {model_key!r}")
-
-    def analyst_config(self, model_key: str) -> LLMModelServiceConfig:
-        """The crowd analyst on another ``provider:model`` (the model trial). The daily
-        pipeline reads ``CROWD_ANALYST_CONFIG``; this only swaps service and model."""
-        provider, model = model_key.split(":", 1)
-        makers = {"openai": _make_openai, "anthropic": _make_anthropic}
-        if provider not in makers:
-            raise ValueError(f"unknown analyst model provider in {model_key!r}")
-        return self.CROWD_ANALYST_CONFIG.model_copy(update={"service": makers[provider](), "model": model})
 
     model_config = {"arbitrary_types_allowed": True}
 

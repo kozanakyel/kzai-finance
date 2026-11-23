@@ -6,8 +6,8 @@ migration renames the columns, and the JSON inside the rows keeps its old keys, 
 what the database mapper reads after the migration.
 
 Replaying it through today's code with those same answers must reproduce every order, every
-wallet, the flows, the book and the verdict the older code stored (the payoff matrix no longer
-counts exits that already fired, see the run-numbers test). The
+wallet, the flows, the book and the verdict the older code stored (the payoff matrix and the
+trap label are no longer computed since 2026-11-23, see the run-numbers test). The
 words a model wrote never reach a number, so this pins the whole money path.
 """
 from __future__ import annotations
@@ -134,7 +134,7 @@ async def replayed(monkeypatch) -> _Store:
     store = _Store()
     monkeypatch.setattr(chain, "looks_today", looks_today)       # the real seeded draw
     monkeypatch.setattr(chain, "PersonaAgent", _answering_with_the_stored_decision(store))
-    await chain.run_crowd_day(SYM, DAY, store, population_id=POP, narrate=False)
+    await chain.run_crowd_day(SYM, DAY, store, population_id=POP)
     assert store.record is not None
     return store
 
@@ -176,14 +176,10 @@ async def test_the_run_numbers_and_the_verdict_are_identical(replayed: _Store) -
     assert record.heads_hold == STORED_RUN.heads_hold + len(CHANGED_ON_PURPOSE)
     assert record.n_reflex_orders == STORED_RUN.n_reflex_orders - len(CHANGED_ON_PURPOSE)
     assert record.heads_asleep == STORED_RUN.heads_asleep + 1, "CAUT-01 did not look"
-    # The payoff matrix is the one number that moved on purpose (2026-11-21): the stored row
-    # counted stops that had already fired, today's matrix leaves a disarmed exit out as the
-    # reflex engine does. Same shocks, never more forced selling than the stored row.
-    assert [f.shock_pct for f in record.forced_flows] == [f.shock_pct for f in STORED_RUN.forced_flows]
-    for now, then in zip(record.forced_flows, STORED_RUN.forced_flows):
-        assert now.forced_sell_usd <= then.forced_sell_usd and now.n_forced_sellers <= then.n_forced_sellers
-    down5 = record.forced_flows[0]
-    assert (down5.n_forced_sellers, down5.forced_sell_usd) == (13, 675963.03)
+    # KZAI stopped computing the payoff matrix and the trap label on 2026-11-23: a replay
+    # leaves both empty, while the stored row keeps what the older code wrote.
+    assert record.forced_flows is None and record.trap_side is None
+    assert STORED_RUN.forced_flows and STORED_RUN.trap_side
     assert record.payload["market"] == STORED_RUN.payload["market"]
     assert record.payload["sentiment"] == STORED_RUN.payload["sentiment"], "old rows read back with the asset key"
     untouched = lambda rows: [r for r in rows if r["archetype"] != "cautious_investor"]  # noqa: E731

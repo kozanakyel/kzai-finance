@@ -222,10 +222,10 @@ class CrowdRunORM(Base):
     mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
     mm_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
     mm_fee_income_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    trap_side: Mapped[str] = mapped_column(String(16), nullable=False)
+    trap_side: Mapped[str | None] = mapped_column(String(16), nullable=True)   # null since 2026-11-23
 
     cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    forced_flows = mapped_column(JSONB, nullable=False)
+    forced_flows = mapped_column(JSONB, nullable=True)                         # null since 2026-11-23
     warnings = mapped_column(JSONB, nullable=False)
     payload = mapped_column(JSONB, nullable=False)
 

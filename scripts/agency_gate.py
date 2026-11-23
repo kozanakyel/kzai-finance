@@ -108,7 +108,7 @@ async def main(argv: list[str]) -> int:
     day = args.start
     while day <= args.end:
         store.carry = True
-        record = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population, narrate=False)
+        record = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population)
         if record is None:
             print(f"{day}: no close stored")
             day += timedelta(days=1)
@@ -118,7 +118,7 @@ async def main(argv: list[str]) -> int:
               f"reflex {record.n_reflex_orders} fallback {record.n_fallback} cost ${record.cost_usd:.4f}")
         store.carry = False
         for i in range(args.retest):
-            r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population, narrate=False)
+            r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population)
             costs.append(r.cost_usd)
             retest.setdefault(day, []).append(store.scratch[-1][1])
             print(f"{day} retest {i + 1} B/S/H {r.heads_buy}/{r.heads_sell}/{r.heads_hold} cost ${r.cost_usd:.4f}")
@@ -126,7 +126,7 @@ async def main(argv: list[str]) -> int:
             original = load_day.digest_or_none
             load_day.digest_or_none = lambda paper: None
             try:
-                r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population, narrate=False)
+                r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population)
             finally:
                 load_day.digest_or_none = original
             costs.append(r.cost_usd)
@@ -141,7 +141,7 @@ async def main(argv: list[str]) -> int:
                 stack.card_overrides[b] = stack.homes[a].card
             chain.load_judgement_stack = lambda population_id: stack
             try:
-                r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population, narrate=False)
+                r = await chain.run_crowd_day(args.symbol, day, store, population_id=args.population)
             finally:
                 chain.load_judgement_stack = original_loader
             costs.append(r.cost_usd)

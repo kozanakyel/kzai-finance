@@ -33,7 +33,6 @@ from app.people.tools import ToolRunner, ToolSnapshot, paper_sections, tool_sche
 from app.people.wake_service import PersonaWakeService
 from app.shared.logger import get_logger
 from app.society.attention import attention_from_traits
-from app.society.memory import talk_of_the_town
 from app.society.messages import build_feed, group_members, social_from_traits
 from app.society.models import PersonaRelation, PersonaWake, Social
 from app.society.network import (
@@ -154,7 +153,6 @@ async def _run_wake(
         if d.simulation_date < day:
             my_days.setdefault(d.persona_code, []).append(d)
     memories = await _optional(store.fetch_person_memories(population_id, symbol, day - timedelta(days=1)), [])
-    town = talk_of_the_town(await _optional(store.fetch_society_memories(population_id, symbol, day - timedelta(days=1)), []), day)
     papers = await store.fetch_newspapers(symbol, day - timedelta(days=1), day - timedelta(days=1))
     digest = (papers[-1].digest or None) if papers else None
     prices: list[DailyPrice] = await store.fetch_prices(symbol, day - timedelta(days=40), day - timedelta(days=1))
@@ -211,7 +209,6 @@ async def _run_wake(
             "my_pages": pages_for(p, digest),
             "feed": feed,
             "seen_around": around,
-            "talk_of_the_town": town,
             "my_day_so_far": day_so_far(earlier, code),
             "my_journal": recent_journal(my_days.get(code, []), day),
         }

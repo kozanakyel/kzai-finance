@@ -168,7 +168,6 @@ def build_judgement_payload(
     follows: list[dict] | None = None,
     seen_around: list[dict] | None = None,
     journal: list[str] | None = None,
-    talk_of_the_town: dict | None = None,
     day_so_far: list[dict] | None = None,
     last_outlook: dict | None = None,
 ) -> dict:
@@ -204,7 +203,6 @@ def build_judgement_payload(
         "my_pages": pages_for(persona, digest),
         "feed": feed,
         "seen_around": seen_around,
-        "talk_of_the_town": talk_of_the_town,
         "my_day_so_far": day_so_far,
         "my_last_outlook": last_outlook,
         "wallet": wallet_block(state),

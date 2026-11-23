@@ -261,7 +261,6 @@ def compute(rows: dict) -> dict:
         "mm_equity_end_usd": round(L[-1]["mm_equity_usd"]),
         "mm_fees_usd": round(L[-1]["mm_fee_income_usd"]),
         "mm_inventory_min_btc": _r(min(r["mm_inventory_units"] for r in L)),
-        "trap_side": dict(Counter(r["trap_side"] for r in L)),
     }
 
     # ---------------- echo, not forecast ----------------

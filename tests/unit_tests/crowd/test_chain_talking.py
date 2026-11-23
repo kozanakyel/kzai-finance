@@ -57,7 +57,7 @@ def talking(monkeypatch):
 
 async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomorrow(talking) -> None:
     store = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
     by_code = {d.persona_code: d for d in days}
     early = {d.persona_code for d in days if d.round == "A"}
@@ -83,7 +83,7 @@ async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomo
     assert record.cost_usd > sum(d.cost_usd for d in days), "the evening round is paid for and disclosed"
     # Next day: yesterday's Round B posts, DMs and group messages are in the feed.
     store.last = TUESDAY + timedelta(days=1)
-    await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="crowd-v2", narrate=False)
+    await chain.run_crowd_day(SYM, TUESDAY + timedelta(days=1), store, population_id="crowd-v2")
     group_readers = [c for c, p in _TalkingAgent.seen.items() if p.get("feed") and any(f["kind"] == "group" for f in p["feed"])]
     assert group_readers, "group messages are read the next day"
 
@@ -91,7 +91,7 @@ async def test_round_a_posts_reach_round_b_the_same_day_and_everything_else_tomo
 async def test_asleep_people_get_a_row_no_call_and_keep_the_sums(talking, monkeypatch) -> None:
     monkeypatch.setattr(chain, "looks_today", lambda pop, code, day, att, state, move, traits: not code.startswith("CAUT-0"))
     store = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
     asleep = [d for d in days if d.decision.asleep]
     assert {d.persona_code for d in asleep} == {f"CAUT-0{i}" for i in range(1, 10)} - {d.persona_code for d in days if d.decision.order_source in ("reflex", "schedule")}
@@ -108,9 +108,9 @@ async def test_asleep_people_get_a_row_no_call_and_keep_the_sums(talking, monkey
 
 async def test_bored_people_are_told_and_v1_has_no_rounds(talking) -> None:
     store = _TalkStore(TUESDAY, last_change=0.1)
-    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2", narrate=False)
+    await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
     assert all("bored" in p["me"] for c, p in _TalkingAgent.seen.items() if "feed" in p)
     v1 = _TalkStore(TUESDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, TUESDAY, v1, population_id="crowd-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, TUESDAY, v1, population_id="crowd-v1")
     _, days = v1.runs[0]
     assert record.heads_asleep == 0 and all(d.round is None for d in days) and not getattr(v1, "messages", [])

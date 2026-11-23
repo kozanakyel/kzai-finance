@@ -592,10 +592,7 @@
   },
   "mm_equity_end_usd": -61779,
   "mm_fees_usd": 3677,
-  "mm_inventory_min_btc": -14.6,
-  "trap_side": {
-   "shorts_exposed": 17
-  }
+  "mm_inventory_min_btc": -14.6
  },
  "echo": {
   "n": 17,

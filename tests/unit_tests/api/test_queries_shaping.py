@@ -76,9 +76,9 @@ def test_newest_run_takes_latest_generated_of_newest_day():
     assert queries.newest_run([]) is None
 
 
-def test_verdict_line_carries_margin_heads_and_trap_side():
+def test_verdict_line_carries_margin_and_heads():
     line = queries.verdict_line(_run(D1, T0, verdict="bearish"))
-    assert "BEARISH" in line and "+1.23%" in line and "10/6/20" in line and "longs exposed" in line
+    assert "BEARISH" in line and "+1.23%" in line and "10/6/20" in line and "trap" not in line
 
 
 def test_persona_rows_keep_none_pnl_and_sort_by_archetype_then_code():
@@ -93,12 +93,6 @@ def test_persona_rows_keep_none_pnl_and_sort_by_archetype_then_code():
     assert rows[0]["pnl_pct"] is None
     assert rows[2]["pnl_pct"] == -7.5 and rows[2]["action"] == "SELL" and rows[2]["mood"] == "anxious"
     assert rows[2]["order_usd"] == -100.0 and rows[2]["journal"] == "wrote"
-
-
-def test_payoff_rows_sorted_by_shock():
-    rows = queries.payoff_rows(_run(D1, T0))
-    assert [r["shock_pct"] for r in rows] == [-5, 5]
-    assert rows[0]["forced_sell_usd"] == 20 and rows[0]["n_forced_sellers"] == 2
 
 
 def test_equity_series_buy_and_hold_rides_close_from_crowd_start_equity():

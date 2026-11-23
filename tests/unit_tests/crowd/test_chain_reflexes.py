@@ -109,7 +109,7 @@ class _Store:
 async def test_a_population_with_homes_is_synced_from_them_on_first_use(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2")
     assert record is not None and record.n_personas == 38
     assert all(p.subtype and p.home_path for p in store.personas)
     assert DEFAULT_POPULATION_ID == "crowd-v3", "written lives replace crowd-v2 (2026-11-09)"
@@ -126,7 +126,7 @@ async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatc
 
     monkeypatch.setattr(chain, "PersonaAgent", _Counting)
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
     scheduled = [d for d in days if d.decision.order_source == "schedule"]
     codes = {d.persona_code for d in scheduled}
@@ -147,7 +147,7 @@ async def test_monday_schedules_fire_without_a_call_and_are_disclosed(monkeypatc
 async def test_friday_deposits_land_before_the_order_and_are_never_flow(monkeypatch) -> None:
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(FRIDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
     by_code = {p.persona_code: p for p in store.personas}
     expected = sum(deposit_for(income_from_traits(p.traits), FRIDAY) for p in store.personas)
@@ -168,7 +168,7 @@ async def test_equity_sums_hold_across_a_deposit_day_and_a_reflex_day(monkeypatc
     + what the orders moved in value terms (fees out), on the day's close."""
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(FRIDAY, last_change=0.1)
-    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2", narrate=False)
+    record = await chain.run_crowd_day(SYM, FRIDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
     before = sum(d.state_before.equity_usd for d in days)   # includes today's deposits
     fees = sum(d.order.fee_usd for d in days)
@@ -181,7 +181,7 @@ async def test_v1_population_is_untouched_by_stage_two(monkeypatch) -> None:
     """crowd-v1 has no reflexes, no schedules and no income: every order is still a decision."""
     monkeypatch.setattr(chain, "PersonaAgent", _agent_factory())
     store = _Store(MONDAY)
-    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v1", narrate=False)
+    record = await chain.run_crowd_day(SYM, MONDAY, store, population_id="crowd-v1")
     _, days = store.runs[0]
     assert record.n_reflex_orders == 0 and record.deposits_usd == 0.0 and record.payload["reflex_fills"] == []
     assert all(d.decision.order_source == "decision" and d.deposit_usd == 0.0 for d in days)

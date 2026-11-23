@@ -20,19 +20,15 @@ class OrderSide(str, Enum):
 
 
 class TradingLimits(BaseModel):
-    """What one kind of trader may move in a day, and what a price shock forces them to do.
+    """What one kind of trader may move in a day.
 
     ``max_buy_pct_cash`` / ``max_sell_pct_holdings`` cap one day's order whatever was
-    asked for. ``forced_sell_pct`` and ``chase_pct`` drive the payoff matrix: the share
-    of holdings dumped when a shock passes the holder's loss tolerance, and the share
-    of cash chased with when a shock runs away from them.
+    asked for.
     """
 
     archetype: str
     max_buy_pct_cash: float = Field(ge=0.0, le=100.0)
     max_sell_pct_holdings: float = Field(ge=0.0, le=100.0)
-    forced_sell_pct: float = Field(ge=0.0, le=100.0, default=0.0)
-    chase_pct: float = Field(ge=0.0, le=100.0, default=0.0)
 
 
 class StandingOrder(BaseModel):
@@ -124,7 +120,8 @@ class MarketMakerBook(BaseModel):
 
 
 class ForcedFlow(BaseModel):
-    """Payoff matrix cell: what the holders' own rules would force at a price shock."""
+    """Payoff matrix cell: what the holders' own rules would force at a price shock. Only days
+    stored before 2026-11-23 carry them; KZAI no longer computes the matrix."""
 
     shock_pct: float
     forced_sell_usd: float = 0.0

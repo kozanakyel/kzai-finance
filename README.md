@@ -18,11 +18,11 @@ Each person is a folder: `app/people/personas/<population>/<CODE>/`
 
 ## The money
 
-<img src="docs/readme/money.svg" width="100%" alt="Money stacks from each person's wallet, reflexes, limits and ledger up to the crowd's flows, the market maker's book, the payoff matrix and one verdict.">
+<img src="docs/readme/money.svg" width="100%" alt="Money stacks from each person's wallet, reflexes, limits and ledger up to the crowd's flows, the market maker's book and one verdict.">
 
 ## A day
 
-<img src="docs/readme/day.svg" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then the note and store. Tomorrow starts from what was stored.">
+<img src="docs/readme/day.svg" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store. Tomorrow starts from what was stored.">
 
 ## The code
 

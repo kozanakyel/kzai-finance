@@ -22,7 +22,6 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("ANTHROPIC_API_KEY", "KZAI_ANTHROPIC_API_KEY"),
     )
-    resend_api_key: str = ""
     # DeepSeek Flash answers when Claude cannot (rate limit, overload, outage).
     deepseek_api_key: str = ""
     # Jev (TypeSafe's decision model) decides wake-ups, served by OpenRouter's System One API.
@@ -33,12 +32,6 @@ class Settings(BaseSettings):
     langfuse_base_url: str = Field(default="https://cloud.langfuse.com",
                                    validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST"))
     langfuse_tracing_enabled: bool = True
-
-    # Daily result email: the runner mails the
-    # day's crowd result once per flow. Empty recipient = no mail. The sender must
-    # be on a domain verified in Resend (kzai.org since 2026-09-18).
-    daily_mail_to: str = ""
-    daily_mail_from: str = "KZAI Finance <daily@kzai.org>"
 
     # Read-only API. One bearer key; empty = the API is closed.
     kzai_api_key: str = ""
