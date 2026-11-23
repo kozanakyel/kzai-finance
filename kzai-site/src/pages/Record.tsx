@@ -6,12 +6,14 @@ import { BookSpark, EquityChart, shortDate } from '../components/diagrams/Equity
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
+import { FollowHeadline, FollowKey, FollowNote } from '../components/record/FollowCompare'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
 import { archetypeHex, archetypeLabel } from '../data/personalities'
 import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
+import { LINE, followLines } from '../lib/follow'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
@@ -395,6 +397,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
 
   const corrs = [r.corr_activity_absret, r.corr_flow_nextret].filter((v): v is number => v !== null)
   const weak = corrs.length > 0 && corrs.every((v) => Math.abs(v) < 0.2)
+  const follow = followLines(equity.dates, equity.buy_and_hold_equity, card)
   const popLabel = POPULATIONS.find((p) => p.id === r.population_id)?.label ?? r.population_id
 
   return (
@@ -461,6 +464,14 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
               start={r.crowd_start_equity_usd}
               modes={modes}
               deposits={r.crowd_deposits_usd}
+              followers={
+                follow
+                  ? [
+                      { key: 'every', label: 'every call', color: LINE.every, values: follow.every.values },
+                      { key: 'up', label: 'up only', color: LINE.upOnly, values: follow.upOnly.values },
+                    ]
+                  : []
+              }
             />
           </div>
           <div className="flex max-w-[420px] flex-[1_1_280px] flex-col gap-2.5 rounded-[16px] border-[1.5px] border-line bg-panel p-5">
@@ -476,6 +487,24 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
             </p>
           </div>
         </div>
+        {follow && crowd !== null && hold !== null && (
+          <div className="mt-5 rounded-[16px] border-[1.5px] border-line bg-panel p-4 sm:p-6">
+            <p className="num mb-1.5 text-[11.5px] uppercase tracking-[0.08em] text-sea">What if someone only followed the calls?</p>
+            <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">
+              The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the
+              crowd’s daily call, each with one simple rule.
+            </p>
+            <div className="flex flex-wrap items-stretch gap-x-9 gap-y-5">
+              <div className="min-w-0 flex-[1.5_1_420px]">
+                <FollowKey lines={follow} crowdPct={crowd} holdPct={hold} people={r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null} />
+              </div>
+              <FollowHeadline lines={follow} holdPct={hold} className="flex-[1_1_280px]" />
+            </div>
+            <div className="mt-4">
+              <FollowNote days={equity.dates.length} live={modes.filter((m) => m === 'live').length || null} holdPct={hold} shaded={false} />
+            </div>
+          </div>
+        )}
       </Reveal>
 
       {/* who lost least */}

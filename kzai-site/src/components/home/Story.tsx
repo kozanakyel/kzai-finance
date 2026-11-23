@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
 import { CallLegend, CallStrip } from '../ui/CallStrip'
-import { EquityChart } from '../diagrams/EquityChart'
+import { FollowChart, FollowHeadline, FollowKey, FollowNote } from '../record/FollowCompare'
+import { followLines } from '../../lib/follow'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
 import { PAPERS } from '../../data/paper'
@@ -331,36 +332,18 @@ function LedgerCard({ day }: { day: CrowdDay }) {
   )
 }
 
-/** Step five: the crowd's money against simply holding, the same chart as the record. */
+/** Step five breaks the zigzag: words and the headline on top, then the
+ *  chart and its key side by side, full width. */
 function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Scorecard> }) {
   const { record: r, equity } = record
   const n = equity.dates.length
   const card = score.status === 'ok' ? (score.data.crowds.find((c) => c.population_id === r.population_id) ?? null) : null
-  // Replayed days are shaded only when the record's own days say where they end.
-  const modeOf = new Map(card?.days.map((d) => [d.date, d.mode]) ?? [])
-  const modes = equity.dates.map((d, i, all) => modeOf.get(d) ?? (i === all.length - 1 ? modeOf.get(all[i - 1]) : undefined) ?? null)
+  const lines = n > 1 ? followLines(equity.dates, equity.buy_and_hold_equity, card) : null
   const intro =
     'One run a day, appended, never rewritten. Each day is marked to the real close that followed, and the misses stay in the record.'
-  // Words on top, the chart under them at full width: a half column is too narrow for its axis.
-  return (
-    <Reveal className="flex flex-col gap-6 py-7">
-      <div className="flex max-w-2xl flex-col gap-3.5">
-        <span className="num text-[13px] font-semibold text-signature">05</span>
-        <h3 className="font-display text-[26px] font-semibold leading-[1.08] text-ink sm:text-[36px]">Every day is scored. Misses stay.</h3>
-        <p className="text-[16.5px] leading-relaxed text-ink-dim">{intro}</p>
-        <TextLink to="/record">The full record</TextLink>
-      </div>
-      {n > 1 ? (
-        <EquityChart
-          dates={equity.dates}
-          crowd={equity.crowd_equity}
-          hold={equity.buy_and_hold_equity}
-          closes={equity.closes}
-          start={r.crowd_start_equity_usd}
-          modes={modes}
-          deposits={r.crowd_deposits_usd}
-        />
-      ) : (
+  if (!lines || r.crowd_pnl_pct === null || r.buy_and_hold_pct === null) {
+    return (
+      <Step n={5} title="Every day is scored. Misses stay." text={intro} cta="The full record" to="/record">
         <Card>
           <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink">
             <span>
@@ -372,7 +355,54 @@ function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Sc
             <span className="text-ink-faint">{r.n_days_scored} days</span>
           </div>
         </Card>
-      )}
+      </Step>
+    )
+  }
+  // Live days are shaded only when they are one block at the end.
+  const modeOf = new Map(card?.days.map((d) => [d.date, d.mode]) ?? [])
+  const modes = equity.dates.map((d, i, all) => modeOf.get(d) ?? (i === all.length - 1 ? modeOf.get(all[i - 1]) : undefined) ?? null)
+  const firstLive = modes.indexOf('live')
+  const liveTail = firstLive > 0 && modes.slice(firstLive).every((m) => m === 'live') ? firstLive : null
+  const people = r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null
+  return (
+    <Reveal className="flex flex-col gap-6 py-7">
+      <div className="flex flex-wrap items-stretch gap-x-14 gap-y-6">
+        <div className="flex min-w-0 flex-[1.6_1_440px] flex-col justify-center gap-3.5">
+          <span className="num text-[13px] font-semibold text-signature">05</span>
+          <h3 className="font-display text-[26px] font-semibold leading-[1.08] text-ink sm:text-[36px]">Every day is scored. Misses stay.</h3>
+          <p className="max-w-2xl text-[16.5px] leading-relaxed text-ink-dim">
+            {intro} The red line is the crowd’s own money; the green and blue lines are two people who only act on the crowd’s daily call, each with one
+            simple rule.
+          </p>
+          <TextLink to="/record">The full record</TextLink>
+        </div>
+        <FollowHeadline lines={lines} holdPct={r.buy_and_hold_pct} className="flex-[1_1_300px]" />
+      </div>
+      <Card className="gap-4 p-4 sm:p-7">
+        <div className="num flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-[11.5px] text-ink-faint">
+          <span className="uppercase tracking-[0.08em]">Same {n} days, four ways</span>
+          <span>
+            {shortDay(equity.dates[0])} → {shortDay(equity.dates[n - 1])} · from the same starting money
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-9 gap-y-2">
+          <div className="min-w-0 flex-[1.7_1_480px]">
+            <FollowChart
+              dates={equity.dates}
+              hold={equity.buy_and_hold_equity}
+              crowd={equity.crowd_equity}
+              lines={lines}
+              crowdPct={r.crowd_pnl_pct}
+              holdPct={r.buy_and_hold_pct}
+              firstLive={liveTail}
+            />
+          </div>
+          <div className="min-w-0 flex-[1_1_300px]">
+            <FollowKey lines={lines} crowdPct={r.crowd_pnl_pct} holdPct={r.buy_and_hold_pct} people={people} />
+          </div>
+        </div>
+        <FollowNote days={n} live={liveTail === null ? null : n - liveTail} holdPct={r.buy_and_hold_pct} />
+      </Card>
     </Reveal>
   )
 }
