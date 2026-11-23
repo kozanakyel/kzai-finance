@@ -1,5 +1,4 @@
 import type { CrowdDay } from '../../lib/api'
-import { TRAP_LABEL } from '../../lib/api'
 import { ratioPct, ratioPctSigned, usd } from '../../lib/format'
 import { readersSummary } from '../../lib/newspaper'
 
@@ -78,7 +77,6 @@ export function DayLine({ day }: { day: CrowdDay }) {
           <span className={pill}>
             net flow {ratioPctSigned(run.flow_ratio)} of equity · margin ±{ratioPct(run.verdict_margin, 0)}
           </span>
-          <span className={pill}>trap · {TRAP_LABEL[run.trap_side]}</span>
           <span className={pill}>{run.mode}</span>
         </div>
       </div>

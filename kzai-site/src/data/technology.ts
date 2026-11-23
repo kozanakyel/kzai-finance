@@ -41,7 +41,7 @@ export const ENGINEERING_RULES: EngineeringRule[] = [
     short: 'Net flow against a margin, from filled orders.',
     term: 'No language model votes on the verdict',
     plain:
-      'The verdict is net flow against a margin, computed from filled orders. What the crowd believes is published beside it, marked as opinion, and is never counted. The analyst note is written afterwards from the numbers and may not contain a figure that is not in its input.',
+      'The verdict is net flow against a margin, computed from filled orders. What the crowd believes is published beside it, marked as opinion, and is never counted.',
     featured: true,
   },
   {

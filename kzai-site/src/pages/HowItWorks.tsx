@@ -3,7 +3,6 @@ import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Container } from '../components/layout/Container'
 import { Section } from '../components/layout/Section'
 import { RouteButton } from '../components/ui/Button'
-import { Loading } from '../components/ui/DataState'
 import { Reveal } from '../components/ui/Reveal'
 import { DayRing, FeedNetwork, PersonLayers, WorldsVenn } from '../components/diagrams/HowItWorksArt'
 import {
@@ -20,10 +19,7 @@ import {
   type Domain,
 } from '../data/howItWorks'
 import { ENGINEERING_RULES } from '../data/technology'
-import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
-import type { CrowdLatest } from '../lib/api'
-import { SYMBOL } from '../lib/api'
 
 const JUMP = [
   ['worlds', 'Three worlds'],
@@ -65,7 +61,6 @@ export function HowItWorks() {
     'How it works',
     'One day in the KZAI simulation: named people with wallets read the day’s paper, talk to each other and place one order each; a ledger does the rest and no model votes.',
   )
-  const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
 
   return (
     <>
@@ -202,7 +197,7 @@ export function HowItWorks() {
         id="feed"
         eyebrow="The feed & the society"
         title="Words travel. Money doesn’t."
-        lede="Early movers post first; friends message; groups talk after the close. What happens to several people at once becomes something the whole crowd remembers."
+        lede="Early movers post first; friends message; groups talk after the close."
         className="border-t border-line"
       >
         <Reveal>
@@ -217,15 +212,6 @@ export function HowItWorks() {
                   </div>
                 </div>
               ))}
-            </div>
-            <div className="panel flex flex-col gap-3 p-5">
-              <p className="num text-[11.5px] uppercase tracking-[0.08em] text-signature">What the crowd remembers</p>
-              <p className="text-[15px] leading-relaxed">
-                A day becomes an <b>event</b> when at least three people fall into the same pattern, or two bought the day before
-                and sold lower. On a month’s last day the month is written up. Everyone reads the last 30 days of events and
-                every month before. Nothing is deleted.
-              </p>
-              <NewestEvent latest={latest.status === 'ok' ? latest.data : null} loading={latest.status === 'loading'} />
             </div>
           </Pair>
         </Reveal>
@@ -320,8 +306,8 @@ export function HowItWorks() {
         <Reveal>
           <Pair art={<MoneyStack />}>
             <p className="text-lg leading-relaxed text-ink-dim">
-              Each person’s wallet, reflexes and limits feed one ledger. The ledger’s fills add up to the crowd’s flows, the market
-              maker’s book and the payoff matrix, and those to a single verdict.
+              Each person’s wallet, reflexes and limits feed one ledger. The ledger’s fills add up to the crowd’s flows and the
+              market maker’s book, and the flows to a single verdict.
             </p>
             {(() => {
               const r = ruleText('no-vote')
@@ -397,27 +383,6 @@ function FeedSwatch({ kind }: { kind: (typeof FEED_KINDS)[number]['id'] }) {
     <span aria-hidden className="num w-[34px] shrink-0 text-center text-[13px] font-semibold text-olive">
       $ ✕
     </span>
-  )
-}
-
-/** The newest stored day's own memory, if anything happened to several people at once. */
-function NewestEvent({ latest, loading }: { latest: CrowdLatest | null; loading: boolean }) {
-  if (loading) return <Loading lines={2} />
-  if (!latest) return null
-  const memory = latest.run.payload.society_memory
-  const events = Array.isArray(memory)
-    ? memory.filter((m): m is { kind: string; text: string } => !!m && typeof m === 'object' && 'text' in m && typeof (m as { text: unknown }).text === 'string')
-    : []
-  const date = latest.run.simulation_date
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border border-dashed border-terracotta-deep bg-bg px-4 py-3">
-      <p className="num text-[11px] uppercase tracking-wider text-ink-faint">
-        {events.length ? `${events[events.length - 1].kind} · ${date} · from the record` : `${date} · from the record`}
-      </p>
-      <p className="font-display text-[17px] leading-snug">
-        {events.length ? events[events.length - 1].text : 'Nothing happened to three people at once on the newest day, so the crowd remembers nothing new from it.'}
-      </p>
-    </div>
   )
 }
 

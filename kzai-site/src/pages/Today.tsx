@@ -14,13 +14,12 @@ import { Row } from '../components/ui/Stat'
 import { ActionBadge } from '../components/ui/VerdictBadge'
 import { METRICS } from '../data/metrics'
 import { archetypeLabel } from '../data/personalities'
-import { SITE } from '../data/site'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, TRAP_LABEL, SYMBOL, paperSections } from '../lib/api'
-import { citationsBySection, frontPageItems, quoters, sectionLayout, sentences } from '../lib/newspaper'
+import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
+import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
 import {
   coins,
   num,
@@ -93,108 +92,6 @@ function DatePicker({
       </button>
       <span className="num text-[11px] text-ink-faint">{dates.length} stored days</span>
     </div>
-  )
-}
-
-function PayoffMatrix({ day }: { day: CrowdDay }) {
-  const rows = [...day.payoff_matrix].sort((a, b) => a.shock_pct - b.shock_pct)
-  const side = day.run.trap_side
-  return (
-    <div className="panel overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-sm">
-        <thead>
-          <tr className="border-b border-line text-ink-faint">
-            {['shock', 'forced sell', 'sellers', 'forced buy', 'buyers'].map((h) => (
-              <th key={h} className="num px-4 py-3 text-[10px] font-medium uppercase tracking-wider">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const exposed =
-              (side === 'shorts_exposed' && r.shock_pct > 0) || (side === 'longs_exposed' && r.shock_pct < 0)
-            return (
-              <tr key={r.shock_pct} className={`border-b border-line/50 last:border-0 ${exposed ? 'bg-panel-2/70' : ''}`}>
-                <td className="num px-4 py-3 font-bold text-ink">
-                  {pctSigned(r.shock_pct, 0)}
-                  {exposed && <span className="ml-2 text-[10px] uppercase tracking-wider text-warn">exposed</span>}
-                </td>
-                <td className="num px-4 py-3 text-bearish">{usd(r.forced_sell_usd)}</td>
-                <td className="num px-4 py-3 text-ink-dim">{r.n_forced_sellers}</td>
-                <td className="num px-4 py-3 text-bullish">{usd(r.forced_buy_usd)}</td>
-                <td className="num px-4 py-3 text-ink-dim">{r.n_forced_buyers}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function AnalystNote({ day }: { day: CrowdDay }) {
-  const [open, setOpen] = useState(false)
-  const n = day.narrative
-  if (!day.has_note) {
-    return (
-      <ErrorNote
-        what="the analyst note"
-        detail={n.fallback_reason ? `note unavailable: ${n.fallback_reason}` : 'note unavailable for this day'}
-      />
-    )
-  }
-  const read = sentences(n.crowd_read?.trim() ?? '')
-  const lead = read.slice(0, 3).join(' ')
-  const rest = read.slice(3).join(' ')
-  const reads: { title: string; text?: string }[] = [
-    { title: 'What changed', text: n.what_changed },
-    { title: 'The market maker', text: n.market_maker_read },
-    { title: 'The payoff matrix', text: n.game_theory_read },
-  ]
-  return (
-    <article className="panel flex flex-col gap-4 p-6 sm:p-8">
-      <p className="font-display text-[19px] leading-normal text-ink sm:text-[21px]">“{lead || 'n/a'}”</p>
-      {open && (
-        <>
-          {rest && <p className="text-[15px] leading-relaxed text-ink-dim">{rest}</p>}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {reads.map((p) => (
-              <div key={p.title} className="rounded-[14px] border border-line bg-bg p-4">
-                <h3 className="num text-[11.5px] uppercase tracking-[0.08em] text-signature">{p.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-dim">{p.text?.trim() || 'n/a'}</p>
-              </div>
-            ))}
-            {n.watch_tomorrow && n.watch_tomorrow.length > 0 && (
-              <div className="rounded-[14px] border border-line bg-bg p-4">
-                <h3 className="num text-[11.5px] uppercase tracking-[0.08em] text-signature">Watch tomorrow</h3>
-                <ul className="mt-2 space-y-2">
-                  {n.watch_tomorrow.map((w) => (
-                    <li key={w} className="text-sm leading-relaxed text-ink-dim">
-                      {w}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="min-h-11 rounded-full border-[1.5px] border-ink px-5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
-        >
-          {open ? 'Fold the note' : 'Read the whole note'}
-        </button>
-        <span className="num text-[11.5px] text-ink-faint">
-          {n.model ?? 'model n/a'} · explains, never votes{n.is_fallback ? ' · fallback' : ''} · {n.disclaimer || SITE.noteDisclaimer}
-        </span>
-      </div>
-    </article>
   )
 }
 
@@ -548,7 +445,7 @@ export function Today() {
       <PageHeader
         eyebrow={`Today · BTC arena · published after the ${PIPELINE_TIME}`}
         title="One day of the crowd."
-        lede="Who looked and who slept, what they read, what they said to each other on their feed, and what each of them did and why. Then what the ledger filled and the analyst note that explains those numbers without changing them. Every figure is the stored run."
+        lede="Who looked and who slept, what they read, what they said to each other on their feed, and what each of them did and why. Then what the ledger filled. Every figure is the stored run."
       />
 
       <Section>
@@ -598,10 +495,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
   const spoke = new Set(day.messages.map((m) => m.from)).size
   const isJudgement = day.people.some((p) => p.prompt_version === '019')
 
-  const memory = (Array.isArray(r.payload.society_memory) ? r.payload.society_memory : [])
-    .map((m) => (m && typeof m === 'object' && 'text' in m ? String((m as { text: unknown }).text) : null))
-    .filter((t): t is string => !!t)
-
   return (
     <div className="space-y-16">
       {/* the day in one line */}
@@ -612,19 +505,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
         )}
       </Reveal>
 
-      <DayStory date={date} changed={day.narrative.what_changed ?? null} memory={memory} />
-
-      {/* analyst note */}
-      <Reveal>
-        <h2 className="text-2xl text-ink sm:text-3xl">The analyst note</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          Written after the numbers, from the numbers only. It may not contain a figure that is not in its input,
-          and it makes no forecast.
-        </p>
-        <div className="mt-5">
-          <AnalystNote day={day} />
-        </div>
-      </Reveal>
+      <DayStory date={date} />
 
       {/* what they said */}
       <Reveal>
@@ -730,14 +611,6 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
               The book takes the other side of the net flow and is marked to the close.
             </p>
           </div>
-        </div>
-        <h3 className="mt-8 text-xl text-ink">Payoff matrix · trap side {TRAP_LABEL[r.trap_side]}</h3>
-        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-dim">
-          What the crowd’s own stops would force at each shock, computed from the wallets after today’s fills. The
-          exposed side is the one carrying more forced flow.
-        </p>
-        <div className="mt-4">
-          <PayoffMatrix day={day} />
         </div>
       </Reveal>
 

@@ -30,7 +30,7 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 
 | to know | tool |
 |---|---|
-| the newest stored day: verdict, said against did, flows and orders by temperament, ledger patterns, KZAI's analyst note | `crowd_today` |
+| the newest stored day: verdict, said against did, flows and orders by temperament, ledger patterns | `crowd_today` |
 | the same for any stored day, plus how that day's call turned out | `crowd_day` (date `YYYY-MM-DD`) |
 | every stored day in one line: mode, close, verdict, next move, outcome | `crowd_calendar` |
 | the record and scorecard: every call and how it turned out, the wrong days, profit and loss by temperament, the crowd's money against simply holding | `crowd_record` |
@@ -65,11 +65,11 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 
 **Small samples.** n goes in the same sentence as the result, with what it can carry. A hit rate is never forecast accuracy.
 
-**The book.** The cash share, the cash of bears with no coins to sell (pent-up selling), and the shock table: what standing orders would sell or buy at ±3% and ±5% from the last close, and how many people. It shows sensitivity, not a forecast.
+**The book.** The cash share and the cash of bears with no coins to sell (pent-up selling). Neither is a forecast.
 
 **Two closes.** The crowd's close is taken when it decides; an exchange's daily close can differ by a percent or two. Use the crowd's close for the crowd, the market's for the market, never both in one sentence.
 
-**Words.** KZAI's analyst note is written by a model on KZAI's side: attribute it, and do not adopt its reading as a finding. Set the newspaper's themes against what the crowd then did.
+**Words.** Set the newspaper's themes against what the crowd then did.
 
 ## What not to do
 

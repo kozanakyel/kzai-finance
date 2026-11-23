@@ -84,7 +84,7 @@ export const HONESTY_RULES = [
     id: 'no-vote',
     term: 'No model votes',
     plain:
-      'The verdict is arithmetic over orders. The analyst note explains the numbers afterwards and may not write one that is not in its input.',
+      'The verdict is arithmetic over orders. What the crowd believes is published beside it and never counted.',
   },
   {
     id: 'conserved',

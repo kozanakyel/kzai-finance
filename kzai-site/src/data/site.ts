@@ -12,8 +12,6 @@ export const SITE = {
   contactEmail: 'kozanakyel@gmail.com',
   /** The site's only compliance line, printed once in the footer. */
   disclaimer: 'KZAI publishes simulated research for information only. It is not investment advice.',
-  /** Pinned under every analyst note, verbatim from the API's own line. */
-  noteDisclaimer: 'Simulated analysis only. Not financial advice.',
   kirkeUrl: 'https://kirkeai.org',
 } as const
 

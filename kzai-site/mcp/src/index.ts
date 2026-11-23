@@ -159,7 +159,7 @@ function createServer(env: Env, ctx: Ctx) {
     {
       title: 'The newest day',
       description:
-        "The newest stored day of KZAI's simulated Bitcoin crowd: the verdict (bullish, bearish or neutral by net flow), what the crowd said (reads of the day) against what it did (buys, sells, holds and simulated dollars), flows and orders by temperament (own decision or standing order), the shock table, ledger patterns (chased candles, copy trades, stop-outs) and KZAI's analyst note. Marked live or replay. Use it for 'what did the crowd do yesterday'.",
+        "The newest stored day of KZAI's simulated Bitcoin crowd: the verdict (bullish, bearish or neutral by net flow), what the crowd said (reads of the day) against what it did (buys, sells, holds and simulated dollars), flows and orders by temperament (own decision or standing order) and ledger patterns (chased candles, copy trades, stop-outs). Marked live or replay. Use it for 'what did the crowd do yesterday'.",
       annotations: { ...READ_ONLY, title: 'The newest day' },
     },
     () =>
@@ -176,7 +176,7 @@ function createServer(env: Env, ctx: Ctx) {
     {
       title: 'One stored day',
       description:
-        "One stored day of KZAI's simulated Bitcoin crowd, by date: the same shape as crowd_today (verdict, said against did, flows and orders by temperament, shock table, ledger patterns, analyst note), plus how that day's call turned out at the next close. Marked live or replay. Use it to explain a single day, for example a wrong call.",
+        "One stored day of KZAI's simulated Bitcoin crowd, by date: the same shape as crowd_today (verdict, said against did, flows and orders by temperament, ledger patterns), plus how that day's call turned out at the next close. Marked live or replay. Use it to explain a single day, for example a wrong call.",
       inputSchema: z.object({ date: Date_, crowd: Crowd_ }),
       annotations: { ...READ_ONLY, title: 'One stored day' },
     },

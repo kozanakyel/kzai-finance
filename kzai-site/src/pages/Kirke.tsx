@@ -53,7 +53,7 @@ const MCP_URL = 'https://mcp.kzai.org/mcp'
 const SKILL_URL = '/skills/kzai/SKILL.md'
 
 const TOOLS = [
-  ['crowd_today', 'The newest day: verdict, said vs did, flows and orders by temperament, KZAI’s analyst note.'],
+  ['crowd_today', 'The newest day: verdict, said vs did, flows and orders by temperament, ledger patterns.'],
   ['crowd_day(date)', 'Any stored day, the same shape, with how its call turned out.'],
   ['crowd_calendar', 'Every stored day in one line: live or replay, close, verdict, outcome.'],
   ['crowd_record', 'Every call and how it turned out, the crowd’s money against holding.'],

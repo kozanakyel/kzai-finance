@@ -1,5 +1,4 @@
 import type { CrowdRun } from '../lib/api'
-import { TRAP_LABEL } from '../lib/api'
 import { coins, num, numSigned, ofN, ratioPctSigned, usd, usdSigned } from '../lib/format'
 
 /**
@@ -50,16 +49,6 @@ export const METRICS: MetricExplainer[] = [
       'Two alignment gauges. Headcount herding asks how one-sided the people are; capital herding asks how one-sided the money is. Both are null — shown as n/a — on a day when nobody trades, because alignment of nothing is not zero.',
     why:
       'When headcount is low and capital is high, the big wallets sat still while the small ones moved. That divergence is where a trap starts.',
-  },
-  {
-    id: 'trap-side',
-    label: 'Trap side',
-    sample: (r) => TRAP_LABEL[r.trap_side],
-    tone: 'bearish',
-    plain:
-      'Which side the payoff matrix says is exposed. The matrix asks what the crowd’s own loss tolerances would force at −5%, −3%, +3% and +5% shocks; whichever direction carries more forced flow is the side that gets squeezed.',
-    why:
-      'It replaces a narrated guess with a computed one: the dollars and the number of people who would be forced to act are printed beside it.',
   },
   {
     id: 'market-maker',

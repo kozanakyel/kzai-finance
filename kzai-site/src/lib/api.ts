@@ -12,7 +12,6 @@
  */
 
 export type Verdict = 'bullish' | 'bearish' | 'neutral'
-export type TrapSide = 'longs_exposed' | 'shorts_exposed' | 'none'
 export type Action = 'BUY' | 'SELL' | 'HOLD'
 
 /** Where a person's order came from. `decision` is a model judgement;
@@ -110,26 +109,6 @@ export type MarketMakerBook = {
   fee_income_usd: number
 }
 
-export type ForcedFlow = {
-  shock_pct: number
-  forced_sell_usd: number
-  forced_buy_usd: number
-  n_forced_sellers: number
-  n_forced_buyers: number
-}
-
-export type Narrative = {
-  model?: string
-  crowd_read?: string
-  market_maker_read?: string
-  game_theory_read?: string
-  what_changed?: string
-  watch_tomorrow?: string[]
-  disclaimer?: string
-  is_fallback?: boolean
-  fallback_reason?: string
-}
-
 export type MarketSnapshot = {
   date?: string
   close?: number
@@ -180,15 +159,12 @@ export type CrowdRun = {
   pent_up_buy_usd: number | null
   pent_up_sell_usd: number | null
   market_maker: MarketMakerBook
-  forced_flows: ForcedFlow[]
-  trap_side: TrapSide
   cost_usd: number
   warnings: string[]
   payload: {
     fee_bps?: number
     market?: MarketSnapshot
     sentiment?: SentimentScores
-    narrative?: Narrative
     newspaper_sections_present?: string[]
     [key: string]: unknown
   }
@@ -246,10 +222,7 @@ export type CrowdDay = {
   n_runs_stored: number
   market: MarketSnapshot
   sentiment: SentimentScores
-  narrative: Narrative
-  has_note: boolean
   sections_present: string[]
-  payoff_matrix: ForcedFlow[]
   people: PersonDay[]
   /** One line on what the crowd believes. Null for a checklist population. */
   belief_line: string | null
@@ -522,12 +495,6 @@ export const SENTIMENT_KEYS: { id: string; label: string }[] = [
   { id: 'fed', label: 'fed' },
   { id: 'politics', label: 'politics' },
 ]
-
-export const TRAP_LABEL: Record<TrapSide, string> = {
-  longs_exposed: 'longs exposed',
-  shorts_exposed: 'shorts exposed',
-  none: 'none',
-}
 
 /** The coin this site shows. The API holds others; the public site is Bitcoin. */
 export const SYMBOL = 'BTCUSDT'

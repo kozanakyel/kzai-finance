@@ -2,7 +2,7 @@
  * Content for /how-it-works. Source of truth: the kzai-finance README
  * (people, the feed, the money, a day, the code) and the code it points to —
  * app/market/newspaper (the paper since 2026-11-09), app/people (a person,
- * their tools and written life) and app/society (the feed and its memory).
+ * their tools and written life) and app/society (the feed).
  * Prose only: no live number lives here.
  */
 
@@ -38,7 +38,7 @@ export const DAY_STEPS: { label: string; plain: string; domain: Domain }[] = [
   { label: 'Ledger', plain: 'orders fill at the real close, capped, with a fee', domain: 'money' },
   { label: 'Book · verdict', plain: 'the market maker takes the other side; the verdict is arithmetic', domain: 'money' },
   { label: 'Evening talk', plain: 'groups write tomorrow’s feed; words move no money', domain: 'society' },
-  { label: 'Note · store', plain: 'the analyst explains and never votes; every row is appended', domain: 'day' },
+  { label: 'Store', plain: 'every row is appended; tomorrow starts from it', domain: 'day' },
 ]
 
 /** The six prompt layers of a person, outside in. */
@@ -116,7 +116,7 @@ export const PAPER_RULES = [
 /** The money, top down: the crowd's three layers, then each person's four. */
 export const MONEY_LAYERS: { title: string; plain: string; group: 'crowd' | 'person' }[] = [
   { title: 'Verdict', plain: 'neutral unless net flow passes the margin of equity', group: 'crowd' },
-  { title: 'Book · payoff', plain: 'the market maker · who is forced at a ±3% or ±5% shock', group: 'crowd' },
+  { title: 'Book', plain: 'the market maker · inventory · cash · fees', group: 'crowd' },
   { title: 'Flows', plain: 'net · gross · herding by heads and by capital', group: 'crowd' },
   { title: 'Ledger', plain: 'fills at the close · fee · money conserved', group: 'person' },
   { title: 'Limits', plain: 'max buy · max sell', group: 'person' },

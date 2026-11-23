@@ -6,7 +6,7 @@
  * single wallets never leave the API answer. Groups smaller than two people
  * (single-person subtypes) are not reported.
  */
-import { LABELS, TEMPERAMENTS, scrub, scrubDeep, temperamentOf } from './scrub'
+import { LABELS, TEMPERAMENTS, scrub, temperamentOf } from './scrub'
 
 type Raw = Record<string, any>
 
@@ -33,25 +33,14 @@ export const VERDICT_RULE =
 export const HOW_SCORED =
   "KZAI's scorecard: only bullish and bearish days are calls. A call is right when the next close moved the same way (by sign alone; a zero move is a miss). Neutral days are not calls; 'flat' counts the neutral days whose next close stayed inside the band. One horizon only: the next day. The newest day waits for its next close."
 
-const NOTE_KEYS = ['crowd_read', 'what_changed', 'watch_tomorrow', 'game_theory_read', 'market_maker_read', 'crowd_memory'] as const
 const MARKET_KEYS = ['close', 'rsi', 'volatility', 'vol_regime', 'price_change_24h_pct', 'price_change_7d_pct'] as const
 const SENTIMENT_KEYS = ['overall', 'asset', 'trader', 'fed', 'politics'] as const
 const DID_KEYS = [
   'n_personas', 'heads_buy', 'heads_sell', 'heads_hold', 'heads_asleep', 'buy_usd', 'sell_usd', 'net_flow_usd',
   'gross_flow_usd', 'crowd_equity_usd', 'flow_ratio', 'activity_ratio', 'headcount_herding', 'capital_herding',
-  'crowd_implied_move_pct', 'n_reflex_orders', 'deposits_usd', 'trap_side', 'pent_up_buy_usd', 'pent_up_sell_usd',
+  'crowd_implied_move_pct', 'n_reflex_orders', 'deposits_usd', 'pent_up_buy_usd', 'pent_up_sell_usd',
 ] as const
 const SCORED_KEYS = ['population_id', 'first_day', 'last_day', 'days_scored', 'mode_counts', 'calls', 'directional', 'neutral', 'money'] as const
-
-/** The analyst note is written by a model on KZAI's side; scrubbed of codes. */
-function analystNote(narrative: Raw | null | undefined) {
-  if (!narrative) return null
-  return {
-    written_by: "a language model on KZAI's side, from the day's numbers; attribute it, do not treat it as a finding",
-    is_fallback: narrative.is_fallback ?? null,
-    ...scrubDeep(pick(narrative, NOTE_KEYS)),
-  }
-}
 
 type TempRow = {
   temperament: string
@@ -144,14 +133,10 @@ export function dayView(raw: Raw) {
       side: f.side ?? null,
       usd: num(f.usd),
     })),
-    forced_flows_at_shocks: ((run.forced_flows ?? []) as Raw[]).map((f) =>
-      pick(f, ['shock_pct', 'forced_sell_usd', 'forced_buy_usd', 'n_forced_sellers', 'n_forced_buyers']),
-    ),
     cash_share_before_orders: num(raw.rule_check?.cash_share),
     market_maker_book: pick(run.market_maker, ['inventory_units', 'cash_usd', 'equity_usd', 'fee_income_usd']),
     messages: { n: messages.length, by_kind: messageKinds },
     newspaper_sections_present: payload.newspaper_sections_present ?? raw.sections_present ?? null,
-    analyst_note: analystNote(raw.narrative ?? payload.narrative),
   }
 }
 

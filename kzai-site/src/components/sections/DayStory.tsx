@@ -28,22 +28,10 @@ function Codes({ tags, note }: { tags: PatternTag[]; note?: (t: PatternTag) => s
   )
 }
 
-export function DayStory({ date, changed, memory }: { date: string; changed?: string | null; memory?: string[] }) {
+export function DayStory({ date }: { date: string }) {
   const { withPop } = usePopulation()
   const res = useApi<DayStoryOut>(withPop(`/crowd/story/${SYMBOL}/${date}`))
-  const remembered = memory ?? []
-  if (res.status !== 'ok') {
-    if (!changed && remembered.length === 0) return null
-    return (
-      <Reveal>
-        <article className="panel border-l-4 border-l-signature p-6 sm:p-8">
-          <h2 className="text-2xl text-ink sm:text-3xl">The day's story</h2>
-          {changed && <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">{changed}</p>}
-          <Remembered texts={remembered} />
-        </article>
-      </Reveal>
-    )
-  }
+  if (res.status !== 'ok') return null
   const s = res.data.story
   const of = (p: PatternTag['pattern']) => s.tags.filter((t) => t.pattern === p)
   const trips = of('round_trip')
@@ -93,7 +81,6 @@ export function DayStory({ date, changed, memory }: { date: string; changed?: st
           <h2 className="text-2xl text-ink sm:text-3xl">The day's story</h2>
           <span className="num text-[11px] uppercase tracking-wider text-ink-faint">from the ledger · no model</span>
         </div>
-        {changed && <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">{changed}</p>}
         {quiet ? (
           <p className="mt-3 text-sm leading-relaxed text-ink-dim">
             A quiet day. Nobody chased a candle, sold yesterday's buy lower or copied someone they follow.
@@ -108,25 +95,7 @@ export function DayStory({ date, changed, memory }: { date: string; changed?: st
             ))}
           </ul>
         )}
-        <Remembered texts={remembered} />
       </article>
     </Reveal>
-  )
-}
-
-/** What the society keeps from this day: its event, if several people shared one. */
-function Remembered({ texts }: { texts: string[] }) {
-  if (texts.length === 0) return null
-  return (
-    <div className="mt-6 flex flex-wrap items-center gap-3.5 rounded-[14px] border-[1.5px] border-dashed border-terracotta-deep bg-bg px-4 py-3.5">
-      <span className="num text-[11.5px] font-semibold uppercase tracking-[0.06em] text-signature">What the crowd will remember</span>
-      <div className="flex flex-[1_1_480px] flex-col gap-2">
-        {texts.map((t) => (
-          <p key={t} className="font-display text-[17px] leading-snug text-ink">
-            {t}
-          </p>
-        ))}
-      </div>
-    </div>
   )
 }

@@ -28,7 +28,7 @@ export type Archetype = {
   biases: string
   /** First-person line. */
   innerVoice: string
-  /** What the archetype's caps and forced-flow rules mean in practice. */
+  /** What the archetype's caps and standing rules mean in practice. */
   rules: string
   tone: Tone
 }
@@ -53,7 +53,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Herd Mentality (Asch, 1951) · Recency Bias · Overconfidence in euphoria',
     innerVoice: "It's already up — I'm getting left behind.",
     rules:
-      'Buys a capped share of cash when price and retail chatter run up together; the payoff matrix counts them among the forced buyers on a +3% or +5% shock.',
+      'Buys a capped share of cash when price and retail chatter run up together.',
     tone: 'warn',
   },
   {
@@ -75,7 +75,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Overconfidence Bias · Anchoring Bias (fixates on chart levels)',
     innerVoice: 'The level breaks or it doesn’t — either way I’m sized for it.',
     rules:
-      'Trades levels with the tightest loss tolerance and the only leverage above 1×; the first cohort stopped out by a down shock and a standing forced buyer on an up shock.',
+      'Trades levels with the tightest loss tolerance and the only leverage above 1×; the first cohort stopped out by a down shock.',
     tone: 'signature',
   },
   {
@@ -86,7 +86,7 @@ export const ARCHETYPES: Archetype[] = [
     biases: 'Loss Aversion (Kahneman & Tversky, 1981) · Recency Bias (extrapolates the drop)',
     innerVoice: 'Out now, think later.',
     rules:
-      'Dumps a share of holdings when a shock passes their loss tolerance — the forced-sell side of the payoff matrix is where this cohort shows up first.',
+      'Dumps a share of holdings when a shock passes their loss tolerance.',
     tone: 'bearish',
   },
   {
