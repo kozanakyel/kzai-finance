@@ -72,6 +72,8 @@ services:
     environment:
       PRICE_PROVIDER_ORDER: '["treg_tiingo","coingecko","binance","treg_twelvedata","yfinance"]'
       CROWD_SYMBOLS: '["BTCUSDT"]'
+      # Langfuse environment of the server's traces (app/infra/services/tracing.py); laptops are "local".
+      KZAI_ENV: server
     command: ["supercronic", "/etc/kzai/crontab"]
     restart: unless-stopped
     volumes:

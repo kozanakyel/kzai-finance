@@ -141,8 +141,11 @@ class NewspaperSearch:
         self.perplexity = perplexity or perplexity_search   # (query, start, end, max_results) -> TregSearch
         self.log: list[dict] = []
 
+    # The trace keeps the whole page the section's writer reads (every article with its date and
+    # text), so a search can be checked from Langfuse alone.
     @traceable(run_type="tool", name="newspaper_search", process_inputs=lambda i: {k: i.get(k) for k in ("provider", "query", "short", "category")},
-               process_outputs=lambda r: {"provider": r.source_name, "usable": usable(r), "n": (r.raw_data or {}).get("n_results") if isinstance(r.raw_data, dict) else None})
+               process_outputs=lambda r: {"provider": r.source_name, "usable": usable(r),
+                                          "search": r.raw_data if isinstance(r.raw_data, dict) else None, "page": r.content})
     async def _news(self, provider: str, query: str, short: str, category: str, start: date, end: date) -> SourceResult:
         q = (short or query) if provider == "tinyfish" else query
         try:
@@ -186,7 +189,8 @@ class NewspaperSearch:
         return best
 
     @traceable(run_type="tool", name="newspaper_x", process_inputs=lambda i: {"asset": i.get("asset"), "day": str(i.get("report_date"))},
-               process_outputs=lambda r: {"served_by": r.source_name, "usable": usable(r)})
+               process_outputs=lambda r: {"served_by": r.source_name, "usable": usable(r), "query": r.query,
+                                          "search": r.raw_data if isinstance(r.raw_data, dict) else None, "page": r.content})
     async def x(self, asset: str, report_date: date, budget: SearchBudget) -> SourceResult:
         """The day's top X posts about the coin (registry terms), TikHub first, then AnyAPI."""
         known = asset_for_base(asset)
