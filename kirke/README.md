@@ -25,7 +25,7 @@ flowchart LR
 - **Questions.** Stored, read by the Jev guard, acknowledged ("within two days"), listed for the
   owner once a day. Nothing is answered by itself. The owner picks one; the agents answer it; the
   owner reads the draft and says "send".
-- **Night mail.** After KZAI's night run the owner gets one short mail per closed day, computed in
+- **Night mail.** One hour after KZAI's night run (01:17 UTC) the owner gets one short mail per closed day, computed in
   code from KZAI's API (no model): the verdict and its meter, a dot per person by temperament, the
   day in lines, the last 14 verdicts. When the day is still missing at 02:30 UTC, a mail says so.
 - **The agents.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
