@@ -132,12 +132,15 @@ class AISettings(BaseModel):
         if provider == "anthropic":
             # Thinking is on by default and shares the cap with the answer, hence twice
             # the budget; the answer is parsed from text (no JSON mode on this API).
+            # Medium effort since 2026-11-27 (was low): Anthropic's guidance for Haiku 5.5 is that
+            # low effort with a long system prompt stops early. On 13-26 Nov people used 1 of the
+            # 27 web searches a day they could make and never opened price_history.
             return LLMModelServiceConfig(
                 service=_make_anthropic(),
                 system_prompt="",
                 model=model,
                 max_tokens=2 * self.PERSONA_CALL_MAX_TOKENS,
-                reasoning_effort="low",
+                reasoning_effort="medium",
             )
         # groq was removed on 2026-10-08; crowd-v1 folders and stored rows still name it.
         raise ValueError(f"unknown persona model provider in {model_key!r}")

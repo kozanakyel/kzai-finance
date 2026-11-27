@@ -108,7 +108,7 @@ def test_persona_config_routes_to_claude() -> None:
 
     persona = AI_SETTINGS.persona_config("anthropic:claude-haiku-5-5")
     assert isinstance(persona.service.primary, AnthropicService)
-    assert persona.model == "claude-haiku-5-5" and persona.reasoning_effort == "low"
+    assert persona.model == "claude-haiku-5-5" and persona.reasoning_effort == "medium"
     assert persona.response_format is None
     assert persona.max_tokens == 2 * AI_SETTINGS.PERSONA_CALL_MAX_TOKENS
 
