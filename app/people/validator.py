@@ -52,7 +52,7 @@ class ValidationResult(BaseModel):
 
 _PUNCT = re.compile(r"[^\w\s%$.+-]", re.UNICODE)
 _ELLIPSIS = re.compile(r"\s*(?:\.\.\.|…|\[\.\.\.\]|\[…\])\s*")
-_BLOCKS_WITHNUMBERS = ("market", "sentiment", "wallet", "me", "my_standing_orders")
+_BLOCKS_WITHNUMBERS = ("market", "sentiment", "wallet", "me", "my_standing_orders", "my_desk")
 
 
 def _norm(text: str) -> str:
@@ -253,6 +253,13 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     if outlook and tomorrow is None:
         notes.append(f"outlook.tomorrow {outlook.get('tomorrow')!r} read as unsure")
         tomorrow = "unsure"
+    chance_up_week = None
+    raw_chance = outlook.get("chance_up_this_week")
+    if raw_chance is not None:
+        try:
+            chance_up_week = max(0.0, min(100.0, float(str(raw_chance).strip().rstrip("%"))))
+        except ValueError:
+            notes.append(f"outlook.chance_up_this_week {raw_chance!r} is not a number")
     read = read_from_outlook(tomorrow) if tomorrow else str(parsed.get("read", "") or "").strip().lower()
     if read not in READS:
         errors.append(f"read must be one of {READS}, got {read!r}")
@@ -327,6 +334,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         outlook_tomorrow=tomorrow,
         outlook_week=week,
         outlook_change=str(outlook.get("would_change_my_mind") or "").strip(),
+        chance_up_week=chance_up_week,
         plan=str(parsed.get("plan") or "").strip(),
         conviction=conviction,
         evidence=evidence,

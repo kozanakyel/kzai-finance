@@ -80,6 +80,9 @@ class WalletState(BaseModel):
     last_dip_price: Optional[float] = None
     # Quiet days since the last filled order.
     days_since_trade: int = 0
+    # Days in a row the position has been under water (unrealized P&L below zero). None on
+    # states stored before 2026-11-27; the first mark then starts from the days in position.
+    days_under_water: Optional[int] = None
 
 
 # Where a day's order came from: a judgement, a standing order, a schedule, or nobody looked.

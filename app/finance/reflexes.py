@@ -27,7 +27,7 @@ from pydantic import BaseModel
 
 from app.finance.ledger import MIN_ORDER_USD
 from app.finance.models import OrderIntent, OrderSide, StandingOrder, WalletState
-from app.finance.rules import DcaSchedule, DipBuy, RebalanceBand, Reflexes
+from app.finance.rules import DcaSchedule, DipBuy, HolderCycle, RebalanceBand, Reflexes
 
 REFLEX_NAMES: tuple[str, ...] = ("stop_loss", "take_profit", "rebalance_sell", "rebalance_buy", "dip_buy", "dca")
 SCHEDULE_NAMES: tuple[str, ...] = ("dca",)
@@ -128,6 +128,31 @@ def dip_fill(dip: DipBuy, state: WalletState, price: float) -> Optional[ReflexFi
                 f"I bought a tranche of {dip.buy_pct_cash:g}% of my cash, as planned.")
 
 
+def holder_cycle_fill(
+    hc: HolderCycle, state: WalletState, price: float, day: date, recent_closes: Optional[list[float]]
+) -> Optional[ReflexFill]:
+    """A slice into a rally while in profit, or a slice given up on a sharp down day after a long
+    time under water; nothing in between. ``recent_closes`` are the closes before today, oldest first."""
+    pnl = state.unrealized_pnl_pct
+    if pnl is None or state.units * price < MIN_ORDER_USD or not recent_closes:
+        return None
+    if state.last_sale_date is not None and (day - state.last_sale_date).days < hc.cooldown_days:
+        return None
+    low = min(recent_closes[-30:])
+    rise = (price / low - 1.0) * 100.0 if low > 0 else 0.0
+    if pnl >= hc.rally_profit_pct and rise >= hc.rally_rise_pct:
+        return _sell("holder_rally", hc.rally_sell_pct,
+                     f"I am {pnl:+.1f}% on my coins and the price is {rise:+.1f}% off its 30-day low: "
+                     f"I sold {hc.rally_sell_pct:g}% into the rally, the way I always have.")
+    drop = (price / recent_closes[-1] - 1.0) * 100.0 if recent_closes[-1] > 0 else 0.0
+    under = state.days_under_water or 0
+    if under >= hc.give_up_days and pnl <= -hc.give_up_loss_pct and drop <= -hc.give_up_drop_pct:
+        return _sell("holder_give_up", hc.give_up_sell_pct,
+                     f"{under} days under water, {pnl:+.1f}% on my coins, and {drop:+.1f}% today: "
+                     f"I gave up {hc.give_up_sell_pct:g}% of my coins.")
+    return None
+
+
 def dca_fill(dca: DcaSchedule, state: WalletState, day: date) -> Optional[ReflexFill]:
     if day.weekday() != dca.weekday or state.cash_usd <= 0:
         return None
@@ -168,10 +193,11 @@ def disarm_reflex(state: WalletState, name: str, price: Optional[float] = None) 
 
 
 def evaluate_reflexes(
-    reflexes: Optional[Reflexes], state: WalletState, price: float, day: date
+    reflexes: Optional[Reflexes], state: WalletState, price: float, day: date,
+    recent_closes: Optional[list[float]] = None,
 ) -> Optional[ReflexFill]:
-    """The day's reflex order, or None when nothing applies. Priority: stop, target,
-    rebalance, DCA. Only one fires: the one-order rule. A disarmed exit is skipped."""
+    """The day's reflex order, or None when nothing applies. Priority: stop, target, holder
+    cycle, rebalance, dip, DCA. Only one fires: the one-order rule. A disarmed exit is skipped."""
     if reflexes is None:
         return None
     pnl = state.unrealized_pnl_pct
@@ -187,12 +213,18 @@ def evaluate_reflexes(
         return _sell("take_profit", reflexes.take_profit_sell_pct,
                      f"My target at +{reflexes.take_profit_pct:g}% was hit: I am {pnl:+.1f}% and banked "
                      f"{reflexes.take_profit_sell_pct:g}% of my coins as planned.")
+    if reflexes.holder_cycle is not None:
+        fill = holder_cycle_fill(reflexes.holder_cycle, state, price, day, recent_closes)
+        if fill is not None:
+            return fill
     stopped_out = "stop_loss" in disarmed
     if reflexes.rebalance is not None:
         fill = rebalance_fill(reflexes.rebalance, state, price, buy_allowed=not stopped_out)
         if fill is not None:
             return fill
-    if reflexes.dip_buy is not None and not stopped_out:
+    # A dip ladder keeps buying after the holder's own stop fired (2026-11-27, owner): a small holder
+    # who was stopped out still buys the fall in steps. The rebalance band above still waits.
+    if reflexes.dip_buy is not None:
         fill = dip_fill(reflexes.dip_buy, state, price)
         if fill is not None:
             return fill
@@ -219,6 +251,16 @@ def standing_orders_block(reflexes: Optional[Reflexes]) -> Optional[dict]:
                             "buys_pct_of_cash": reflexes.dip_buy.buy_pct_cash}
     if reflexes.dca is not None:
         block["dca"] = reflexes.dca.model_dump(mode="json", exclude_none=True)
+    if reflexes.holder_cycle is not None:
+        hc = reflexes.holder_cycle
+        block["holder_cycle"] = {
+            "in_profit_rally": {"at_pnl_pct_at_least": hc.rally_profit_pct,
+                                "price_above_30d_low_pct": hc.rally_rise_pct, "sells_pct_of_holdings": hc.rally_sell_pct},
+            "giving_up": {"after_days_under_water": hc.give_up_days, "at_pnl_pct_at_most": -hc.give_up_loss_pct,
+                          "on_a_day_down_pct": -hc.give_up_drop_pct, "sells_pct_of_holdings": hc.give_up_sell_pct},
+            "under_water_otherwise": "hold",
+            "at_most_one_slice_every_days": hc.cooldown_days,
+        }
     return block or None
 
 

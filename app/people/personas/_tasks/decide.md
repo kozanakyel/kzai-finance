@@ -25,6 +25,7 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
   "outlook": {
     "tomorrow": "up" | "down" | "flat" | "unsure",
     "this_week": "up" | "down" | "flat" | "unsure",
+    "chance_up_this_week": <0-100: how likely you think the price is higher a week from tonight than at tonight's close>,
     "because": "<one sentence: why you expect it, from what you read and saw>",
     "would_change_my_mind": "<one sentence: what you would have to see to think otherwise>"
   },
@@ -56,6 +57,10 @@ Rules for this task:
 - `outlook` is your view of what comes next even when your wallet cannot act on it. A person
   with no cash still says "up"; a person with no coins still says "down". "flat" means you
   expect little movement; "unsure" means you honestly cannot call it.
+- `chance_up_this_week` is your own number, the way this person would put it: 50 means you
+  cannot call it, 30 that you lean to lower, 80 that you are fairly sure of higher.
+- `my_desk`, when you have one, is your own page of facts beside the paper; cite it as
+  `my_desk.<field>` with its value.
 - `action` is what you actually do with your money tonight. It may follow your outlook or go
   against it, the way people sometimes buy what they expect to fall. `conviction` picks your
   size from your own table in `me.sizes` (light / normal / heavy); you never write a percent.

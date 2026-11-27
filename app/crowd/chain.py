@@ -36,6 +36,7 @@ from app.finance.flows import (
     crowd_implied_move_pct,
     verdict_from_flow,
 )
+from app.crowd.desk import desk_for, load_desks
 from app.finance.income import apply_deposit, deposit_for, income_from_traits
 from app.finance.ledger import (
     MIN_ORDER_USD,
@@ -215,6 +216,7 @@ async def run_crowd_day(
     # arrives today on a schedule, then run the reflexes.
     states_before: dict[str, WalletState] = {}
     deposits: dict[str, float] = {}
+    closes_before = [float(x.close) for x in sorted(prices, key=lambda x: x.date) if x.date < day]
     fills: dict[str, PersonaCallResult] = {}
     for p in personas:
         prev = previous.get(p.persona_code)
@@ -225,7 +227,7 @@ async def run_crowd_day(
         deposits[p.persona_code] = usd
         reflexes = effective_reflexes(p.traits, state)
         state = rearm_reflexes(state, reflexes)
-        fill = evaluate_reflexes(reflexes, state, close, day)
+        fill = evaluate_reflexes(reflexes, state, close, day, recent_closes=closes_before)
         if fill is not None:
             # The one-order rule: a standing order or a schedule is the day's order and
             # the person is not asked. No call, no tokens, an automatic journal line.
@@ -338,6 +340,10 @@ async def run_crowd_day(
             warnings.append(f"Memories could not be read: {exc!r}")
     layers = {code: memory_layers([m for m in memories if m.persona_code == code]) for code in judging}
 
+    # Desk pages (E): facts computed from the price history up to today, one page per kind a person
+    # has on their desk (``traits.desk``). Nobody with a desk: nothing is loaded.
+    desks = await load_desks(market_day.asset, day, [p for p in personas if p.persona_code in judging], warnings)
+
     def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
         code = p.persona_code
         opened = paper[code].opened if code in paper else True
@@ -351,6 +357,7 @@ async def run_crowd_day(
             journal=journals.get(code, []),
             day_so_far=day_so_far(wakes_today, code),
             last_outlook=last_outlook_block(my_days.get(code, []), close),
+            desk=desk_for(p, desks),
         )
 
     payloads = {

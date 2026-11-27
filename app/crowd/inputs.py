@@ -170,6 +170,7 @@ def build_judgement_payload(
     journal: list[str] | None = None,
     day_so_far: list[dict] | None = None,
     last_outlook: dict | None = None,
+    desk: dict | None = None,
 ) -> dict:
     """The ten-block user message of the ``decide`` task. The person's
     own size table, friends and tools ride in ``me``; the standing orders that run for
@@ -201,6 +202,7 @@ def build_judgement_payload(
         "market": market,
         "sentiment": sentiment,
         "my_pages": pages_for(persona, digest),
+        "my_desk": desk,
         "feed": feed,
         "seen_around": seen_around,
         "my_day_so_far": day_so_far,
@@ -212,6 +214,8 @@ def build_judgement_payload(
         "my_journal": list(journal) if journal is not None else list(state.journal),
         "tool_results": tool_results,
     }
+    if desk is None:
+        payload.pop("my_desk")
     if life_written:
         payload["me"] = {k: v for k, v in payload["me"].items() if k not in LIFE_HIDDEN_ME_KEYS}
     return payload
