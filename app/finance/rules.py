@@ -44,6 +44,23 @@ class DipBuy(BaseModel):
     buy_pct_cash: float = Field(gt=0, le=100)
 
 
+class HolderCycle(BaseModel):
+    """A long-time holder's three states (2026-11-27 research: Glassnode cohort studies 2022-2026,
+    BIS Bulletin 69). In profit, they sell a slice into a rally. Under water, they hold. Only after
+    a long time under water, and deep enough, does a sharp down day make them give up a slice.
+    A fixed "sell every N% down" is not what holders did. At most one slice every
+    ``cooldown_days``; none in the middle of a fall."""
+
+    rally_profit_pct: float = Field(gt=0, description="in profit by at least this (unrealized P&L %)")
+    rally_rise_pct: float = Field(gt=0, description="price this far above the lowest close of the last 30 days")
+    rally_sell_pct: float = Field(gt=0, le=100, description="share of the coins sold into a rally")
+    give_up_days: int = Field(gt=0, description="days in a row under water before giving up is possible")
+    give_up_loss_pct: float = Field(gt=0, description="and at least this far under water")
+    give_up_drop_pct: float = Field(gt=0, description="on a day the close falls at least this much")
+    give_up_sell_pct: float = Field(gt=0, le=100)
+    cooldown_days: int = Field(default=14, ge=1)
+
+
 class Reflexes(BaseModel):
     """Standing orders evaluated in code before anyone is asked."""
 
@@ -54,11 +71,13 @@ class Reflexes(BaseModel):
     dca: Optional[DcaSchedule] = None
     rebalance: Optional[RebalanceBand] = None
     dip_buy: Optional[DipBuy] = None
+    holder_cycle: Optional[HolderCycle] = None
 
     def is_empty(self) -> bool:
         return (
             self.stop_loss_pct is None and self.take_profit_pct is None
             and self.dca is None and self.rebalance is None and self.dip_buy is None
+            and self.holder_cycle is None
         )
 
 
@@ -98,4 +117,4 @@ class Sizes(BaseModel):
         return value
 
 
-__all__ = ["CONVICTIONS", "Conviction", "DcaSchedule", "DipBuy", "IncomeSchedule", "RebalanceBand", "Reflexes", "Sizes"]
+__all__ = ["CONVICTIONS", "Conviction", "DcaSchedule", "DipBuy", "HolderCycle", "IncomeSchedule", "RebalanceBand", "Reflexes", "Sizes"]

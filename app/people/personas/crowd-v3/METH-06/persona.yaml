@@ -4,6 +4,7 @@ subtype: macro_liquidity
 model: anthropic:claude-haiku-5-5
 backstory: 58, retired teacher, trims into strength, adds into fear.
 traits:
+  desk: trend            # 2026-11-27 (E): own page of facts beside the paper
   loss_tolerance_pct: 20.4
   patience_days: 20
   leverage: 1.0
@@ -12,7 +13,7 @@ wallet:
   initial_cash_usd: 313799.44
   initial_asset_fraction: 0.651
 reads:
-  front_page: full
+  front_page: headlines   # 2026-11-27 (E): the shared front page in headlines only
   macro_economic: full
   regulatory_political: headlines
   markets: headlines

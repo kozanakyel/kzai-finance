@@ -138,6 +138,10 @@ def mark_to_market(
             "peak_equity_usd": round(peak, 2),
             "drawdown_pct": round(drawdown, 4),
             "days_in_position": state.days_in_position + 1 if held else 0,
+            "days_under_water": (
+                ((state.days_under_water if state.days_under_water is not None else state.days_in_position) + 1)
+                if unrealized is not None and unrealized < 0 else 0
+            ),
             "losing_streak": losing_streak,
             "regret_flag": regret,
         }

@@ -29,6 +29,10 @@ reflexes:
   stop_sell_pct: 60.0
   take_profit_pct: 15.7
   take_profit_sell_pct: 30.0
+  # 2026-11-27 (F): a small holder buys the fall in steps, also after a stop fired.
+  dip_buy:
+    every_pct: 10.5
+    buy_pct_cash: 6.9
 income:
   usd: 814.57
   every: weekly

@@ -148,17 +148,26 @@ async def test_the_same_people_are_asked_and_the_same_people_sleep(replayed: _St
         c: d.decision.order_source for c, d in STORED_DAYS.items() if c not in CHANGED_ON_PURPOSE}
 
 
+# Wallet fields added after the stored day (2026-11-27: days under water); the stored rows do
+# not carry them, so a replay is compared on every field the stored day knew.
+ADDED_SINCE = {"days_under_water"}
+
+
+def _wallet(state) -> dict:
+    return state.model_dump(mode="json", exclude=ADDED_SINCE)
+
+
 async def test_every_order_and_wallet_is_identical(replayed: _Store) -> None:
     assert len(replayed.days) == len(STORED_DAYS) == 38
     for d in replayed.days:
         stored = STORED_DAYS[d.persona_code]
         if d.persona_code in CHANGED_ON_PURPOSE:
             assert d.order.side == OrderSide.HOLD and stored.order.side == OrderSide.BUY, d.persona_code
-            assert d.state_before.model_dump(mode="json") == stored.state_before.model_dump(mode="json"), d.persona_code
+            assert _wallet(d.state_before) == _wallet(stored.state_before), d.persona_code
             continue
         assert d.order.model_dump() == stored.order.model_dump(), d.persona_code
-        assert d.state_before.model_dump(mode="json") == stored.state_before.model_dump(mode="json"), d.persona_code
-        assert d.state_after.model_dump(mode="json") == stored.state_after.model_dump(mode="json"), d.persona_code
+        assert _wallet(d.state_before) == _wallet(stored.state_before), d.persona_code
+        assert _wallet(d.state_after) == _wallet(stored.state_after), d.persona_code
         assert d.deposit_usd == stored.deposit_usd, d.persona_code
 
 

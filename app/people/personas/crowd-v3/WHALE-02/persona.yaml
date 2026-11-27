@@ -4,6 +4,7 @@ subtype: og_holder
 model: anthropic:claude-haiku-5-5
 backstory: Early holder, distributes into euphoria in tranches, never sells below cost.
 traits:
+  desk: cycle            # 2026-11-27 (E): own page of facts beside the paper
   loss_tolerance_pct: 28.2
   patience_days: 56
   leverage: 1.0
@@ -12,7 +13,7 @@ wallet:
   initial_cash_usd: 1050000.0
   initial_asset_fraction: 0.639
 reads:
-  front_page: full
+  front_page: headlines   # 2026-11-27 (E): the shared front page in headlines only
   macro_economic: full
   regulatory_political: full
   geopolitical_global: full
@@ -25,6 +26,18 @@ reflexes:
   stop_sell_pct: 100.0
   take_profit_pct: 34.5
   take_profit_sell_pct: 10.0
+  # 2026-11-27, owner's choice from the whale research: a long-time holder's state decides,
+  # not a fixed step. In profit, a slice into rallies; under water, hold; only after half a
+  # year under water, 25% down and a sharp day does he give up a slice.
+  holder_cycle:
+    rally_profit_pct: 20.0
+    rally_rise_pct: 15.0
+    rally_sell_pct: 5.0
+    give_up_days: 180
+    give_up_loss_pct: 25.0
+    give_up_drop_pct: 8.0
+    give_up_sell_pct: 10.0
+    cooldown_days: 14
 sizes:
   buy:
     light: 3.0

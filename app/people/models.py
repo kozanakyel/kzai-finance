@@ -117,6 +117,9 @@ class PersonaDecision(OrderIntent):
     # is Jev's probability of "yes", None when Jev did not answer and the paper stayed open.
     paper_opened: Optional[bool] = None
     paper_opened_p: Optional[float] = None
+    # How likely they think the coin is higher a week from tonight (0-100), when they said it.
+    # A record of their belief only; it moves no money.
+    chance_up_week: Optional[float] = None
 
 
 class PersonaDayRecord(BaseModel):

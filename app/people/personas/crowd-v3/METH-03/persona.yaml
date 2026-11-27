@@ -4,6 +4,7 @@ subtype: on_chain_analyst
 model: anthropic:claude-haiku-5-5
 backstory: 37, data analyst, keeps a spreadsheet of every entry.
 traits:
+  desk: trend            # 2026-11-27 (E): own page of facts beside the paper
   loss_tolerance_pct: 17.4
   patience_days: 27
   leverage: 1.0
@@ -12,7 +13,7 @@ wallet:
   initial_cash_usd: 415966.14
   initial_asset_fraction: 0.54
 reads:
-  front_page: full
+  front_page: headlines   # 2026-11-27 (E): the shared front page in headlines only
   macro_economic: full
   markets: headlines
   coin_news: headlines

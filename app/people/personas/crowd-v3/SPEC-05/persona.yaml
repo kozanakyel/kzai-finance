@@ -4,6 +4,7 @@ subtype: fader
 model: anthropic:claude-haiku-5-5
 backstory: 44, day trader since 2017, anchors on prior highs.
 traits:
+  desk: derivatives            # 2026-11-27 (E): own page of facts beside the paper
   loss_tolerance_pct: 4.5
   patience_days: 1
   leverage: 2.8
@@ -12,7 +13,7 @@ wallet:
   initial_cash_usd: 68473.06
   initial_asset_fraction: 0.242
 reads:
-  front_page: full
+  front_page: headlines   # 2026-11-27 (E): the shared front page in headlines only
   geopolitical_global: headlines
   markets: full
   coin_news: headlines
