@@ -11,7 +11,8 @@ such. Head counts are never typed: the crowd is whatever `/crowd/people`
 returns.
 
 React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
-(`kzai-site`) and deployed by Workers Builds on every push to `main`.
+(`kzai-site`) and deployed by `.github/workflows/deploy-kzai-site.yml` (repo root) when
+`kzai-site/` changes on `main`.
 
 ## Pages
 
@@ -82,9 +83,9 @@ npm run preview:worker    # build, then run the real Worker locally (key in .dev
 ```
 
 `.env` and `.dev.vars` are gitignored. `npm run build` and `npm run lint` must
-be clean before a commit; Workers Builds builds and deploys every push to
-`main` (`npm run build`, then `npx wrangler deploy`), and its log is under the
-Worker's Deployments tab.
+be clean before a commit; `deploy-kzai-site.yml` builds and deploys every push to
+`main` that changes `kzai-site/` (`npm run build`, then `npx wrangler deploy`), and its log
+is under the repo's Actions tab.
 
 ## Rules the site keeps
 

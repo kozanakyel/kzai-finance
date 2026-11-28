@@ -8,8 +8,8 @@ name: daily-crowd
 # What is left here is the hand trigger. It logs in to the server and runs the same
 # command inside kzai-jobs: for a missed day, or for another symbol.
 #
-# Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY (the same pair deploy-api.yml uses). The app's
-# keys live in /srv/kzai/.env on the server.
+# Secret: PROD_ENV; the ssh host and key come from its DEPLOY-ONLY part, as in deploy-kzai.yml.
+# The app's keys live in /srv/kzai/.env on the server, written by deploy-kzai.yml from PROD_ENV.
 
 on:
   workflow_dispatch:
@@ -32,16 +32,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Read PROD_ENV
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/prod_env.py mask
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          python3 .github/scripts/prod_env.py get DEPLOY_SSH_KEY > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "HOST=$(python3 .github/scripts/prod_env.py get DEPLOY_HOST)" >> "$GITHUB_ENV"
+
       - name: Daily run on the server
         env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DATE: ${{ github.event.inputs.date }}
           SYMBOLS: ${{ github.event.inputs.symbols }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           ARGS="--skip-if-exists"
           if [ -n "$SYMBOLS" ]; then ARGS="$ARGS --symbols $SYMBOLS"; fi

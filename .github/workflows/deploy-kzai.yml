@@ -1,0 +1,109 @@
+name: deploy-kzai
+
+# KZAI engine (kzai/). Build the image once on GitHub (the server never builds), push it to
+# GHCR, write the server's .env from PROD_ENV, then ssh in, hand the server a short-lived pull
+# token, `docker compose pull && up -d`, and check /health. The same image runs the API
+# (kzai-api) and the scheduled jobs (kzai-jobs), so a deploy restarts both; the database
+# (kzai-pg) is left alone. Runs only when kzai/ changes on main, and by hand.
+#
+# Secret: PROD_ENV (the repo's .env.prod). The server's /srv/kzai/.env is everything above its
+# DEPLOY-ONLY line; the ssh host and key come from below that line and never reach the server.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kzai/app/**"
+      - "kzai/scripts/**"
+      - "kzai/alembic/**"
+      - "kzai/alembic.ini"
+      - "kzai/main.py"
+      - "kzai/requirements.txt"
+      - "kzai/Dockerfile"
+      - "kzai/.dockerignore"
+      - "kzai/deploy/**"
+      - ".github/workflows/deploy-kzai.yml"
+      - ".github/scripts/prod_env.py"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-kzai
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read PROD_ENV
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/prod_env.py mask
+          python3 .github/scripts/prod_env.py server --require DATABASE_URL KZAI_API_DATABASE_URL KZAI_PG_PASSWORD KZAI_API_KEY > "$RUNNER_TEMP/kzai.env"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          python3 .github/scripts/prod_env.py get DEPLOY_SSH_KEY > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "HOST=$(python3 .github/scripts/prod_env.py get DEPLOY_HOST)" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: kzai
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=kzai
+          cache-to: type=gha,mode=max,scope=kzai
+
+      - name: Deploy over ssh
+        env:
+          PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes root@$HOST"
+          scp -r -i ~/.ssh/deploy -o StrictHostKeyChecking=yes kzai/deploy/docker-compose.yml kzai/deploy/Caddyfile kzai/deploy/crontab kzai/deploy/backup "root@$HOST:/srv/kzai/"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "$RUNNER_TEMP/kzai.env" "root@$HOST:/srv/kzai/.env.new"
+          # The old .env is kept beside the new one (the last three), then the new one takes its place.
+          $SSH "set -e; cd /srv/kzai; chmod 600 .env.new
+            if [ -f .env ]; then cp -p .env .env.bak-\$(date -u +%Y%m%d%H%M%S); fi
+            ls -1t .env.bak-* 2>/dev/null | tail -n +4 | xargs -r rm -f
+            mv .env.new .env
+            echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
+            docker logout ghcr.io >/dev/null
+            docker image prune -f >/dev/null"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "http://$HOST/health" | tee /tmp/health.json | grep -q '"status":"ok"'; then
+              echo; echo "healthy:"; cat /tmp/health.json; exit 0
+            fi
+            sleep 5
+          done
+          echo "API did not become healthy" >&2; exit 1

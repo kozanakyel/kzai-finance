@@ -18,7 +18,7 @@ The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-
 
 ## Deploy
 
-A push to `main` deploys by itself: Cloudflare Workers Builds is connected to this repository, runs `npm run build`, then `npx wrangler deploy` for the Worker `kirke-site` on kirkeai.org and www.kirkeai.org. The Worker's one secret, `KIRKE_API_KEY`, is set on Cloudflare and survives deploys.
+A push to `main` that changes `kirke-site/` deploys it: `.github/workflows/deploy-kirke-site.yml` at the repo root runs `npm run build`, then `npx wrangler deploy` for the Worker `kirke-site` on kirkeai.org and www.kirkeai.org, then sends the Worker's secrets (`KIRKE_API_KEY`, `TURNSTILE_SECRET`) from the repo's `PROD_ENV` secret. A name left empty there is not sent, and the value on Cloudflare stays.
 
 ## Pages
 

@@ -78,9 +78,10 @@ Files always go to R2 through the site Worker (`KIRKE_API_KEY`); there is no loc
 
 ## Deploy
 
-A push to `main` builds the image, pushes it to GHCR, runs the migrations on the server and restarts
-`kirke-api` and `kirke-worker` (`.github/workflows/deploy.yml`). The server keeps only `/srv/kirke/.env`
-and the compose file.
+A push to `main` that changes `kirke/` builds the image, pushes it to GHCR, writes `/srv/kirke/.env`
+from the repo's `PROD_ENV` secret, runs the migrations on the server and restarts `kirke-api` and
+`kirke-worker` (`.github/workflows/deploy-kirke.yml` at the repo root). The server keeps only that
+`.env` and the compose file.
 
 ## Test
 

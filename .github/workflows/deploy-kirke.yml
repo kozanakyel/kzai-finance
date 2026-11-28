@@ -1,34 +1,35 @@
-name: deploy
+name: deploy-kirke
 
-# Build the desk's image once on GitHub (the server never builds), push it to GHCR, then ssh
-# in, hand the server a short-lived pull token, run the database migrations in the new image,
-# `docker compose up -d`, and check that the API answers with this commit. The same image runs
-# kirke-api and kirke-worker, so a deploy restarts both; the database (kirke-pg) is left alone.
-# Runs on pushes to main that touch the desk or the deploy files, and by hand.
+# Kirke desk (kirke/). Build the desk's image once on GitHub (the server never builds), push it
+# to GHCR, write the server's .env from PROD_ENV, then ssh in, hand the server a short-lived pull
+# token, run the database migrations in the new image, `docker compose up -d`, and check that
+# the API answers with this commit. The same image runs kirke-api and kirke-worker, so a deploy
+# restarts both; the database (kirke-pg) is left alone. Runs only when kirke/ changes on main,
+# and by hand.
 #
-# Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY (the dedicated deploy key in root's authorized_keys on
-# the server). The desk's own secrets live in /srv/kirke/.env on the server, written once by
-# hand, never by this workflow.
+# Secret: PROD_ENV (the repo's .env.prod). The server's /srv/kirke/.env is everything above its
+# DEPLOY-ONLY line; the ssh host and key come from below that line and never reach the server.
 
 on:
   push:
     branches: [main]
     paths:
-      - "app/**"
-      - "prompts/**"
-      - "skills/**"
-      - "alembic/**"
-      - "alembic.ini"
-      - "main.py"
-      - "requirements.txt"
-      - "Dockerfile"
-      - ".dockerignore"
-      - "deploy/**"
-      - ".github/workflows/deploy.yml"
+      - "kirke/app/**"
+      - "kirke/prompts/**"
+      - "kirke/skills/**"
+      - "kirke/alembic/**"
+      - "kirke/alembic.ini"
+      - "kirke/main.py"
+      - "kirke/requirements.txt"
+      - "kirke/Dockerfile"
+      - "kirke/.dockerignore"
+      - "kirke/deploy/**"
+      - ".github/workflows/deploy-kirke.yml"
+      - ".github/scripts/prod_env.py"
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  group: deploy-kirke
   cancel-in-progress: false
 
 permissions:
@@ -36,7 +37,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/kozanakyel/kirke-sipa
+  IMAGE: ghcr.io/kozanakyel/kirke
 
 jobs:
   build-and-deploy:
@@ -44,6 +45,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read PROD_ENV
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/prod_env.py mask
+          python3 .github/scripts/prod_env.py server --require KIRKE_DATABASE_URL KIRKE_PG_PASSWORD KIRKE_API_KEY ANTHROPIC_API_KEY > "$RUNNER_TEMP/kirke.env"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          python3 .github/scripts/prod_env.py get DEPLOY_SSH_KEY > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "HOST=$(python3 .github/scripts/prod_env.py get DEPLOY_HOST)" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -56,14 +68,14 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: kirke
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
           build-args: GIT_SHA=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=kirke
+          cache-to: type=gha,mode=max,scope=kirke
 
       # Start the new image here, exactly as the server will, before the server is touched: a
       # broken start command or import stops the deploy with the old containers still serving.
@@ -79,19 +91,20 @@ jobs:
 
       - name: Deploy over ssh
         env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes root@$HOST"
-          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes deploy/docker-compose.yml "root@$HOST:/srv/kirke/docker-compose.yml"
-          $SSH "set -e; cd /srv/kirke; test -f .env || { echo 'missing /srv/kirke/.env' >&2; exit 1; }
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes kirke/deploy/docker-compose.yml "root@$HOST:/srv/kirke/docker-compose.yml"
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "$RUNNER_TEMP/kirke.env" "root@$HOST:/srv/kirke/.env.new"
+          # The old .env is kept beside the new one (the last three), then the new one takes its place.
+          $SSH "set -e; cd /srv/kirke; chmod 600 .env.new
+            if [ -f .env ]; then cp -p .env .env.bak-\$(date -u +%Y%m%d%H%M%S); fi
+            ls -1t .env.bak-* 2>/dev/null | tail -n +4 | xargs -r rm -f
+            mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             export KIRKE_IMAGE='$IMAGE:$SHA'
             docker compose pull -q kirke-api kirke-worker

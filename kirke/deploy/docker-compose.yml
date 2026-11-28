@@ -22,7 +22,7 @@ x-logging: &logging
 
 services:
   kirke-api:
-    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
+    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke:latest}
     container_name: kirke-api
     # The API faces the internet, so it gets only what it reads: no model, search, mail or
     # KZAI key. The worker keeps the whole .env. When the intake flow starts sending
@@ -52,7 +52,7 @@ services:
   # it drafts the weekly issue. The agents' runs the owner
   # asks for (answer, publish, send) run here too, through `docker compose exec`.
   kirke-worker:
-    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke-sipa:latest}
+    image: ${KIRKE_IMAGE:-ghcr.io/kozanakyel/kirke:latest}
     container_name: kirke-worker
     env_file: .env
     environment:

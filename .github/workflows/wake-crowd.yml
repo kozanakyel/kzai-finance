@@ -8,7 +8,7 @@ name: wake-crowd
 # What is left here is the hand trigger, for a wake-up that was missed. It logs in to the
 # server and runs the same command inside kzai-jobs.
 #
-# Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY (the same pair deploy-api.yml uses).
+# Secret: PROD_ENV; the ssh host and key come from its DEPLOY-ONLY part, as in deploy-kzai.yml.
 
 on:
   workflow_dispatch:
@@ -29,15 +29,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Read PROD_ENV
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/prod_env.py mask
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          python3 .github/scripts/prod_env.py get DEPLOY_SSH_KEY > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "HOST=$(python3 .github/scripts/prod_env.py get DEPLOY_HOST)" >> "$GITHUB_ENV"
+
       - name: Wake on the server
         env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SLOT: ${{ github.event.inputs.slot }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "root@$HOST" \
             "docker exec -e TZ=UTC kzai-jobs timeout 20m python main.py wake --slot $SLOT"
