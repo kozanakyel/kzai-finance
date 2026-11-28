@@ -1,0 +1,167 @@
+/* The page of every publication: a printed sheet on a desk, one reading column (issue 1's look).
+   Colour means provenance: sea blue is KZAI's simulated crowd, terracotta is Kirke's own research on
+   the market. The sheet keeps its paper colours in both viewer themes on purpose (charts are drawn in
+   ink on paper). The print rules at the end lay the same page out on A4 for the PDF. */
+:root{
+  color-scheme:light;
+  --desk:#e9dfcb; --paper:#f7f0e2; --bone:#f2e9d8; --ink:#17120e; --dim:#4a4038; --faint:#6b5f53; --line:#d8cdb8;
+  --band:#a8441f; --kir:#b04a22; --sea:#23465a; --sea-bright:#1a6f9e; --saffron:#b9801c;
+  --display:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6}
+p,h1,h2,h3,ol,ul,dl,dd,figure,blockquote{margin:0;padding:0}
+a{color:inherit}
+a:focus-visible{outline:2px solid var(--saffron);outline-offset:2px;border-radius:3px}
+
+/* the site's own links around the sheet */
+.site-nav{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 22px;font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--faint);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.site-nav a{text-decoration:none;padding:4px 0}
+.site-nav a:hover{color:var(--band)}
+.site-nav a:first-child{margin-right:auto}
+.site-nav.top{padding-top:18px;margin-bottom:-10px}
+.site-nav.bottom{margin-top:-34px;padding-bottom:40px}
+.short .site-nav{max-width:660px}
+
+/* the sheet and its masthead */
+.page{padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet{max-width:760px;margin:0 auto;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 14px 34px rgba(23,18,14,.16)}
+.sheet.short{max-width:660px}
+.band{background:var(--band);color:var(--bone);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:16px clamp(18px,5vw,48px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:52px;height:52px;border-radius:50%;display:block;flex:none}
+.brand b{display:block;font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:.18em;line-height:1.1}
+.brand span{display:block;font-size:14px}
+.meta{font-family:var(--mono);font-size:13px;line-height:1.6;text-align:right}
+.short .band{padding-block:12px}
+.short .brand svg{width:42px;height:42px}
+.body{padding:34px clamp(18px,5vw,48px) 10px;display:flex;flex-direction:column;gap:34px}
+.short .body{gap:28px}
+
+/* the head of the piece: what it answers, the headline, the dek */
+.eyebrow,.kicker,.label{font-family:var(--mono);font-size:12.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+.eyebrow{color:var(--band)}
+.question{font-family:var(--display);font-style:italic;font-weight:500;font-size:20px;line-height:1.35;margin-top:4px}
+.reframed{font-size:15px;line-height:1.5;color:var(--dim);margin-top:10px;border-left:2px solid var(--kir);padding-left:12px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,6.2vw,44px);line-height:1.1;letter-spacing:-.012em;text-wrap:balance;margin-top:22px}
+.short h1{font-size:clamp(26px,5.4vw,36px)}
+.lead>h1:first-child{margin-top:0}
+.standfirst{font-size:19px;line-height:1.55;color:var(--dim);margin-top:16px;text-wrap:pretty}
+
+/* key numbers */
+.strip{display:grid;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line)}
+.strip.c1{grid-template-columns:minmax(0,1fr)}
+.strip.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.strip.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.strip>div{padding:12px;min-width:0;border-left:1px solid var(--line)}
+.strip.c1>div,.strip.c2>div:nth-child(2n+1),.strip.c3>div:nth-child(3n+1),.strip.c4>div:nth-child(4n+1){padding-left:0;border-left:0}
+.strip.c3>div:nth-child(n+4){border-top:1px solid var(--line)}
+.strip b{display:block;font-family:var(--mono);font-weight:600;font-size:19px;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.strip b.crowd{color:var(--sea)} .strip b.market{color:var(--kir)}
+.strip span{display:block;font-size:14px;line-height:1.3;margin-top:2px}
+.strip i{display:block;font-style:normal;font-size:12.5px;color:var(--faint);line-height:1.3;margin-top:1px}
+
+/* the answer itself (a short answer) or its bottom line */
+.answer p{font-size:18.5px;line-height:1.6;text-wrap:pretty}
+.answer p+p{margin-top:12px}
+.in-short{border-top:1.5px solid var(--ink);padding-top:10px}
+.in-short p{font-size:17.5px;line-height:1.55;margin-top:6px;text-wrap:pretty}
+.label{color:var(--faint);font-size:12.5px}
+
+/* sections */
+.sec{display:flex;flex-direction:column;gap:14px}
+.kicker{color:var(--ink)}
+.kicker.crowd{color:var(--sea-bright)} .kicker.market,.kicker.context{color:var(--kir)}
+.kicker.both::before{content:"";display:inline-block;width:14px;height:8px;margin-right:8px;vertical-align:1px;background:linear-gradient(90deg,var(--sea-bright) 50%,var(--kir) 50%);border-radius:1px}
+.sec h2{font-family:var(--display);font-weight:700;font-size:clamp(23px,4.4vw,28px);line-height:1.18;text-wrap:balance;margin-top:-8px}
+.sec .kicker+h2{margin-top:-8px}
+.sec h2:first-child{margin-top:0}
+.sec p{text-wrap:pretty}
+sup.src{font-family:var(--mono);font-size:.62em;font-weight:600;line-height:0;vertical-align:super;margin-left:.15em;white-space:nowrap}
+sup.src a{text-decoration:none;padding:0 .12em}
+sup.src a+a::before{content:"·";color:var(--faint);margin-right:.2em}
+sup.src .crowd,.sources .crowd b,.legend .crowd{color:var(--sea-bright)} sup.src .market,.sources .market b,.legend .market{color:var(--kir)}
+figure{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0 12px;margin:4px 0}
+figure h3{font-family:var(--sans);font-weight:600;font-size:16.5px;line-height:1.35;text-wrap:balance}
+figure svg{display:block;width:100%;height:auto;margin-top:10px}
+figure svg text{font-family:var(--sans)}
+figcaption{font-size:13.5px;line-height:1.45;color:var(--faint);margin-top:8px}
+figcaption .reading{display:block;color:var(--dim)}
+figcaption .from{display:block;margin-top:3px}
+blockquote{padding:2px 0 2px 18px;border-left:2px solid var(--ink)}
+.crowd blockquote{border-left-color:var(--sea)} .market blockquote,.context blockquote{border-left-color:var(--kir)}
+blockquote p{font-family:var(--display);font-style:italic;font-weight:500;font-size:18.5px;line-height:1.45}
+
+/* what would change the reading */
+.watch ol{list-style:none;counter-reset:w;display:flex;flex-direction:column;border-top:1.5px solid var(--ink);margin-top:10px}
+.watch li{counter-increment:w;display:grid;grid-template-columns:30px 1fr;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.5}
+.watch li::before{content:counter(w);font-family:var(--mono);font-weight:600;color:var(--band);font-size:14px;line-height:1.75}
+
+/* sources and method */
+.sources ol{list-style:none;margin-top:10px;columns:2 300px;column-gap:28px;font-size:13px;line-height:1.4}
+.sources li{break-inside:avoid;display:grid;grid-template-columns:24px 1fr;gap:0 4px;padding:4px 0}
+.sources li b{font-family:var(--mono);font-weight:600}
+.sources li a{text-decoration-color:var(--line);text-underline-offset:2px;overflow-wrap:anywhere}
+.sources li i{grid-column:2;font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.legend{font-size:13px;color:var(--faint);margin-top:6px}
+.method p{font-size:15px;line-height:1.55;color:var(--dim);margin-top:8px}
+.method .fine{font-size:13.5px;color:var(--faint)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;margin:26px clamp(18px,5vw,48px) 0;padding:14px 0 26px;border-top:1.5px solid var(--ink);font-family:var(--mono);font-size:12px;color:var(--faint)}
+
+@media (max-width:560px){
+  body{font-size:16px}
+  .strip.c3,.strip.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strip.c3>div:nth-child(n),.strip.c4>div:nth-child(n){padding-left:12px;border-left:1px solid var(--line);border-top:0}
+  .strip.c3>div:nth-child(2n+1),.strip.c4>div:nth-child(2n+1){padding-left:0;border-left:0}
+  .strip.c3>div:nth-child(n+3),.strip.c4>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .meta{text-align:left}
+  .standfirst{font-size:17.5px}
+  .answer p{font-size:17px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* A4: cream to the edge of every page, the masthead at the top of the first, the running title and
+   the page number at the foot of each. */
+@page{size:A4;margin:13mm 0 15mm;background:#f7f0e2;
+  @bottom-left{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:7.5pt;color:#6b5f53;padding-left:16mm}
+  @bottom-right{content:counter(page) " / " counter(pages);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:7.5pt;color:#6b5f53;padding-right:16mm}}
+@page :first{margin-top:0}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:var(--paper)}
+  body{font-size:10.5pt;line-height:1.5}
+  .site-nav{display:none}
+  .page{padding:0}
+  .sheet,.sheet.short{max-width:none;box-shadow:none}
+  .band,.short .band{padding:12px 16mm}
+  .body{padding:22px 16mm 0;gap:22px}
+  .short .body{gap:20px}
+  .foot{margin:18px 16mm 0;padding-bottom:0}
+  a{text-decoration:none}
+  h1{font-size:25pt;margin-top:14px}
+  .short h1{font-size:21pt}
+  .question{font-size:13pt}
+  .standfirst{font-size:12.5pt;margin-top:10px}
+  .strip b{font-size:13pt}
+  .strip span{font-size:9.5pt}
+  .strip i{font-size:8.5pt}
+  .answer p{font-size:12pt}
+  .in-short p{font-size:11.5pt}
+  .sec{gap:10px}
+  .sec h2{font-size:16.5pt}
+  figure{padding:10px 0 8px}
+  figure h3{font-size:11pt}
+  figcaption{font-size:8.5pt}
+  blockquote p{font-size:12pt}
+  .watch li{font-size:10.5pt;padding:8px 0}
+  .sources ol{font-size:8.5pt;columns:2}
+  .sources li i{font-size:7.5pt}
+  .method p{font-size:9.5pt}
+  .method .fine,.legend{font-size:8.5pt}
+  .lead,figure,blockquote,.strip,.in-short,.watch li,.sources li,.method{break-inside:avoid}
+  .kicker,.sec h2,figure h3,.label{break-after:avoid}
+}

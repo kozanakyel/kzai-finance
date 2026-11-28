@@ -1,0 +1,23 @@
+# Local development only: Kirke's own Postgres. On the server kirke-pg is a service in the
+# shared compose project and is never published on the host.
+name: kirke
+services:
+  kirke-pg:
+    image: postgres:17
+    container_name: kirke-pg
+    environment:
+      POSTGRES_USER: kirke
+      POSTGRES_PASSWORD: kirke
+      POSTGRES_DB: kirke
+    ports:
+      - "127.0.0.1:${KIRKE_PG_PORT:-5443}:5432"
+    volumes:
+      - kirke_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kirke -d kirke"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  kirke_pgdata:

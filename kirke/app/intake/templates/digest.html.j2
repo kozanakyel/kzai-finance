@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kirke: {{ n }} new question{{ '' if n == 1 else 's' }}</title></head>
+<body style="margin:0;padding:0;background:#f2e9d8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2e9d8;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffaf0;border:1px solid #d8cdb8;border-radius:12px;overflow:hidden;font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#17120e;font-size:15px;line-height:1.5;">
+    <tr><td style="background:#a8441f;padding:14px 22px;color:#f2e9d8;">
+      <span style="font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:bold;letter-spacing:3px;">KIRKE</span>
+      <span style="font-size:13px;">&nbsp;· questions · {{ day }}</span>
+    </td></tr>
+    <tr><td style="padding:20px 22px 4px;">
+      <h1 style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;">{{ n }} new question{{ '' if n == 1 else 's' }}</h1>
+      <p style="margin:0 0 6px;font-size:13.5px;color:#4a4038;">No answer was sent. Askers only got the “we have your question, within two days” mail.</p>
+    </td></tr>
+    {% for r in rows %}
+    <tr><td style="padding:14px 22px 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #d8cdb8;">
+        <tr><td style="padding:12px 0 0;font-family:'IBM Plex Mono',Consolas,monospace;font-size:12px;color:#6b5f53;">#{{ r.id }} · {{ r.when }} · {{ r.lang }}</td></tr>
+        <tr><td style="padding:4px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.35;">“{{ r.question }}”</td></tr>
+        <tr><td style="padding:6px 0 0;font-size:14px;"><a href="mailto:{{ r.email }}" style="color:#1a6f9e;">{{ r.email }}</a></td></tr>
+        <tr><td style="padding:6px 0 0;font-size:13.5px;color:#4a4038;">
+          {% if r.reading.read %}<b style="color:#23465a;">Jev:</b> {{ r.reading.parts | join(' · ') }}{% if r.reading.unsure %} <span style="color:#a8441f;">· unsure: {{ r.reading.unsure | join(', ') }}</span>{% endif %}
+          {% else %}<span style="color:#a8441f;">The guard has not read this question yet.</span>{% endif %}
+        </td></tr>
+      </table>
+    </td></tr>
+    {% endfor %}
+    <tr><td style="padding:18px 22px 20px;">
+      <p style="margin:0;border-top:1px solid #e4d9c3;padding-top:12px;font-size:12.5px;color:#6b5f53;">This list comes at most once a day, and only when there are new questions. Kirke prepares no answer or report by itself.</p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
