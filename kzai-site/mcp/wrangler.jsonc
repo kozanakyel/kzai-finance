@@ -1,0 +1,29 @@
+// KZAI's MCP server: open, read-only, rate-limited. https://mcp.kzai.org/mcp
+// Local: `npx wrangler dev` with a .dev.vars holding KZAI_API_KEY (gitignored).
+// Deploy: `npx wrangler secret put KZAI_API_KEY`, then `npx wrangler deploy`.
+// The custom domain below creates the DNS record for mcp.kzai.org on deploy
+// (the kzai.org zone must be on the same Cloudflare account).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kzai-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "mcp.kzai.org", "custom_domain": true }],
+  // Served on the custom domain only: the Cache API does nothing on workers.dev.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Requests per IP per minute. namespace_id is any account-unique integer;
+  // the site's API_LIMITER uses 1001.
+  "ratelimits": [
+    { "name": "MCP_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "vars": {
+    "KZAI_API_BASE": "https://api.kzai.org"
+  },
+  // The reading guide is the site's public skill file, bundled as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "observability": {
+    "enabled": true
+  }
+}

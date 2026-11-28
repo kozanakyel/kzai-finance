@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { SITE } from '../../data/site'
+import { PAPERS } from '../../data/paper'
+import { POPULATIONS } from '../../data/trackRecord'
+import { Container } from './Container'
+import { Wordmark } from './Wordmark'
+
+const link = 'text-[15px] text-paper transition-colors hover:text-saffron'
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="num text-xs font-medium uppercase tracking-[0.08em] text-saffron">{title}</p>
+      {children}
+    </div>
+  )
+}
+
+export function Footer() {
+  return (
+    <footer className="bg-ink text-paper">
+      <div className="meander" aria-hidden />
+      <Container>
+        <div className="flex flex-col gap-12 py-14 lg:flex-row lg:justify-between">
+          <div className="flex max-w-sm flex-col gap-5">
+            <Wordmark onDark />
+            <p className="font-display text-2xl">{SITE.slogan}</p>
+          </div>
+
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 lg:gap-14">
+            <Column title="Pages">
+              <Link to="/how-it-works" className={link}>How it works</Link>
+              <Link to="/today" className={link}>Today</Link>
+              <Link to="/newspaper" className={link}>Newspaper</Link>
+              <Link to="/record" className={link}>Record</Link>
+              <Link to="/population" className={link}>Population</Link>
+              <Link to="/research" className={link}>Research</Link>
+            </Column>
+            <Column title="Voyages">
+              {[...POPULATIONS].reverse().map((p) => (
+                <Link key={p.id} to={p.live ? '/record' : `/record?population=${p.id}`} className={link}>
+                  {p.label} · {p.live ? 'live' : 'archived'}
+                </Link>
+              ))}
+            </Column>
+            <Column title="Builders">
+              <Link to="/kirke#ways" className={link}>MCP server</Link>
+              <a href="/skills/kzai/SKILL.md" download="SKILL.md" className={link}>Agent skill</a>
+              {PAPERS.map((p) => (
+                <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                  {p.shortTitle} (PDF)
+                </a>
+              ))}
+            </Column>
+            <Column title="Family">
+              <a href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" className={link}>Kirke · kirkeai.org</a>
+              <Link to="/kirke#fit" className={link}>Tiresias</Link>
+              <a href={`mailto:${SITE.contactEmail}`} className={link}>Get in touch</a>
+            </Column>
+          </nav>
+        </div>
+
+        <div className="border-t border-paper/20 py-6">
+          <p className="num text-xs text-paper-dim">{SITE.disclaimer}</p>
+        </div>
+      </Container>
+    </footer>
+  )
+}

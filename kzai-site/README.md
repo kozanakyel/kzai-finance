@@ -1,0 +1,99 @@
+# kzai.org — Watch the crowd
+
+The public site for KZAI Finance: a simulated crowd of investors with wallets,
+memories and opinions trades one market on paper every day, talks it over, and
+this site shows what they did, what they said, how the record scores so far,
+and who those people are. Every live number is read from the record's
+read-only API (`https://api.kzai.org`, schema at `/docs`); constants are
+allowed only for history (the post-mortem numbers), the 30-day credibility
+floor and the names of the populations that have run, and all are labelled as
+such. Head counts are never typed: the crowd is whatever `/crowd/people`
+returns.
+
+React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
+(`kzai-site`) and deployed by Workers Builds on every push to `main`.
+
+## Pages
+
+| Route         | Reads                                   | Shows                                                                                   |
+| :------------ | :-------------------------------------- | :-------------------------------------------------------------------------------------- |
+| `/`           | `/crowd/latest`, `/crowd/people`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record` | the hero and its live town-square graph (unchanged); yesterday in one line with the record line; a five-step tour of a day, each step beside the real thing (the paper's front, the talk counted by channel, said vs did, the ledger and why each order was placed, crowd vs holding); the honest number; heads against money and the six voices; the papers; KZAI, Kirke and Tiresias in one row; first questions; three ways in |
+| `/today`      | `/crowd/record` (dates), `/crowd/days/{date}`, `/crowd/tool-calls/{date}`, `/newspaper/{date}` | one stored day: verdict with belief, flows, who moved, the day's messages by round, one row per person with evidence and tool calls, a front-page teaser of the paper |
+| `/newspaper`  | `/crowd/record` (dates), `/newspaper/{date}`, `/crowd/days/{date}`, `/crowd/people` | "The Morning Paper": one stored paper laid out as a front page. Sections in the order of how many people quoted them as evidence; headlines are each section's own first line or sentence; the most-quoted sentence marked; margin notes are the readers' stored reasons (traders first); a dot strip of who read each section in full or by headline; said vs did; back issues. The Morning Paper is numbered from 2026-11-09 (No. 1), when the paper became a global edition with a front page; earlier days print as "wire briefings", their short notes as stored, listed under "Before the paper". `?date=` and `?population=` as on `/today` |
+| `/record`     | `/crowd/record`, `/crowd/days/{date}` (the replay → live boundary only) | the record as one sentence with four numbers, crowd vs holding by day (replayed days shaded when the boundary checks out, hover or arrow keys for a day, table view), the market-maker book, cohorts ranked against holding with the full tables folded, correlations and verdict vs always-neutral in plain words, model line, scoring rules folded, archive links at the foot |
+| `/population` | `/crowd/people`, `/crowd/record`        | the crowd's make-up only, never one person's life, rules or words: heads against money by temperament, sub-type counts, loss tolerance / patience / leverage as unlabelled dots, follows counted temperament by temperament, evening groups, mood, coins vs cash and position P&L across the crowd |
+| `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
+| `/research`  | `/crowd/record?population=` for each crowd | every version of the crowd side by side (the first from its paper, the rest from the record today): what it was, money against holding, direction against always-neutral, its lesson; the three papers with two-sentence briefs and PDFs; what actually worked; the log one line per step |
+
+Old paths are 301 redirects in `public/_redirects` (`/history` and `/science`
+→ `/research`, `/tiresias` → `/kirke#fit`, `/ask` → `https://kirkeai.org/#ask`,
+and others). `public/robots.txt` allows every crawler, AI crawlers named;
+`public/llms.txt` is the plain-text summary for agents. The prerender step puts
+schema.org Organization and WebSite JSON-LD in every page's head and adds its
+sha256 to the CSP's `script-src` in `dist/_headers`.
+
+## Populations
+
+The API serves more than one crowd. Without `?population=` a request resolves
+to the newest population with stored runs, and the site never names that
+default; every page prints the population the response came back with. With
+`?population=btc-v1` on `/today`, `/record` or `/people` the page shows that
+crowd instead (the hook `usePopulation` threads the parameter onto every API
+path and keeps it on in-site links), and the badge says the URL pinned it. The
+footer and the Record page link each population on record. A population with
+no stored day yet renders its 404 reason where the numbers would be.
+
+The plan 019 keys (`asleep`, `round`, `order_source`, `read`, `conviction`,
+`evidence`, messages, beliefs, tool calls, `belief_line`) are
+null or empty on the checklist population `btc-v1`; the pages render that as
+"no judgement" / `n/a`, never as zero or neutral.
+
+## Hosting, the proxy and the two variables
+
+`wrangler.jsonc` serves `./dist` as static assets with single-page-app
+fallback; static files never run any code. `worker/index.ts` runs only for
+`/api/*` (`run_worker_first`). The browser never holds the API key: the Worker
+allowlists the nine endpoints the site reads (and the `symbol`, `population`,
+`start`, `end` query parameters), adds `Authorization: Bearer ${KZAI_API_KEY}`
+server-side, forwards the upstream status and body verbatim (so a 404's
+`detail` reaches the page) and keeps successful answers in Cloudflare's edge
+cache for five minutes, so one upstream call per path serves every visitor.
+
+| Variable        | Value                    | Where                                                          |
+| :-------------- | :----------------------- | :------------------------------------------------------------- |
+| `KZAI_API_KEY`  | the read-only bearer key | Worker `kzai-site` → Settings → Variables and secrets (secret) |
+| `KZAI_API_BASE` | `https://api.kzai.org`   | `vars` in `wrangler.jsonc`                                     |
+
+Neither has a `VITE_` prefix, so Vite never inlines them into the bundle.
+`grep -r "kzai_" dist/` must stay empty. A `wrangler deploy` keeps the secret;
+set or rotate it with `npx wrangler secret put KZAI_API_KEY` or the dashboard.
+
+Custom domains `kzai.org` and `www.kzai.org` are attached to the Worker
+(Domains tab); `api.kzai.org` is a plain DNS-only A record to the API server
+and does not pass through the Worker.
+
+## Local development
+
+```bash
+npm install
+cp .env.example .env      # then paste the two values from the juve project's .env
+npm run dev               # Vite; /api/* is proxied to the API with the key from .env
+npm run preview:worker    # build, then run the real Worker locally (key in .dev.vars)
+```
+
+`.env` and `.dev.vars` are gitignored. `npm run build` and `npm run lint` must
+be clean before a commit; Workers Builds builds and deploys every push to
+`main` (`npm run build`, then `npx wrangler deploy`), and its log is under the
+Worker's Deployments tab.
+
+## Rules the site keeps
+
+- No number about the present is typed by hand — not even the head count.
+- Every rate travels with its denominator; null renders as `n/a`, never 0.
+- Below 30 scored days the site says so, above the fold.
+- Degraded beats fake: an API error prints its reason where the numbers would be.
+- The retired six-agent chain is history, not present — it lives only on `/history`; the checklist crowd (`btc-v1`) is an archive, reachable by `?population=`.
+- Words are published beside money and never counted as money: the belief line, pent-up demand and every quote carry an "opinion, not money" or "simulated" label.
+- The disclaimer stays on every page that shows numbers.
+
+*For informational purposes only. Not financial advice.*
