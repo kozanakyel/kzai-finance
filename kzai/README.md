@@ -1,0 +1,48 @@
+# KZAI
+
+**We don't predict the market. We simulate the people in it.**
+
+Give it any coin. Named people with wallets read the day's paper, talk to each other and place one order each. A ledger does the rest; no model votes.
+
+<img src="docs/readme/worlds.svg" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
+
+## A person
+
+<img src="docs/readme/person.svg" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
+
+Each person is a folder: `app/people/personas/<population>/<CODE>/`
+
+## The feed
+
+<img src="docs/readme/feed.svg" width="100%" alt="Early movers post to their followers the same day, friends send direct messages, groups talk in the evening. Words never move money.">
+
+## The money
+
+<img src="docs/readme/money.svg" width="100%" alt="Money stacks from each person's wallet, reflexes, limits and ledger up to the crowd's flows, the market maker's book and one verdict.">
+
+## A day
+
+<img src="docs/readme/day.svg" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store. Tomorrow starts from what was stored.">
+
+## The code
+
+<img src="docs/readme/code.svg" width="100%" alt="One folder per domain under app. Imports only go down, and a test enforces it.">
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python -m alembic upgrade head
+
+python scripts/daily_run.py --skip-if-exists              # the scheduled day
+python scripts/daily_run.py --symbols STRKUSDT --no-mail  # another coin
+python main.py assets-register --symbol ARBUSDT           # add a coin
+uvicorn app.api.main:app --port 8000                      # the API
+python -m pytest                                          # free tests
+```
+
+## Papers
+
+[When Six Agents Always Have an Opinion](docs/paper/kzai-v1-postmortem-v1.0.pdf) · [Thirty-Six Personas, Six If-Statements](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
+
+<sub>For informational purposes only. Not financial advice. No accuracy claims.</sub>

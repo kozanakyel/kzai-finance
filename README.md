@@ -1,48 +1,73 @@
-# KZAI
+# KZAI and Kirke
 
-**We don't predict the market. We simulate the people in it.**
+One repository, five modules side by side. Each module deploys on its own, and only when its
+own folder changes on `main`.
 
-Give it any coin. Named people with wallets read the day's paper, talk to each other and place one order each. A ledger does the rest; no model votes.
-
-<img src="docs/readme/worlds.svg" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
-
-## A person
-
-<img src="docs/readme/person.svg" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
-
-Each person is a folder: `app/people/personas/<population>/<CODE>/`
-
-## The feed
-
-<img src="docs/readme/feed.svg" width="100%" alt="Early movers post to their followers the same day, friends send direct messages, groups talk in the evening. Words never move money.">
-
-## The money
-
-<img src="docs/readme/money.svg" width="100%" alt="Money stacks from each person's wallet, reflexes, limits and ledger up to the crowd's flows, the market maker's book and one verdict.">
-
-## A day
-
-<img src="docs/readme/day.svg" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store. Tomorrow starts from what was stored.">
-
-## The code
-
-<img src="docs/readme/code.svg" width="100%" alt="One folder per domain under app. Imports only go down, and a test enforces it.">
-
-## Run it
-
-```bash
-pip install -r requirements.txt
-python -m alembic upgrade head
-
-python scripts/daily_run.py --skip-if-exists              # the scheduled day
-python scripts/daily_run.py --symbols STRKUSDT --no-mail  # another coin
-python main.py assets-register --symbol ARBUSDT           # add a coin
-uvicorn app.api.main:app --port 8000                      # the API
-python -m pytest                                          # free tests
+```mermaid
+flowchart LR
+    subgraph repo[kzai-finance]
+        K[kzai/]
+        R[kirke/]
+        KS[kzai-site/]
+        RS[kirke-site/]
+        M[kzai-mcp/]
+    end
+    K -->|deploy-kzai| S1[(server · kzai-api + kzai-jobs)]
+    R -->|deploy-kirke| S2[(server · kirke-api + kirke-worker)]
+    KS -->|deploy-kzai-site| C1[Cloudflare · kzai.org]
+    RS -->|deploy-kirke-site| C2[Cloudflare · kirkeai.org]
+    M -->|deploy-kzai-mcp| C3[Cloudflare · mcp.kzai.org]
+    S1 -. read-only API .-> C1
+    S1 -. read-only API .-> C3
+    S1 -. read-only API .-> S2
+    S2 -. desk API .-> C2
 ```
 
-## Papers
+| Module | What it is | Runs where |
+|---|---|---|
+| [`kzai/`](kzai/README.md) | **KZAI.** A simulated crowd of named investors reads the day's paper, talks, and places one order each; a ledger turns their money into the day's verdict. Python, its own database and migrations. | server: the nightly run, the wake-ups and the read-only API (api.kzai.org) |
+| [`kirke/`](kirke/README.md) | **Kirke.** A team of agents writes a weekly research letter on Bitcoin and on KZAI's crowd, and answers readers' questions the owner picks. Reads KZAI only through its API. Python, its own database and migrations. | server: the desk API (api.kirkeai.org) and its scheduled jobs |
+| [`kzai-site/`](kzai-site/README.md) | **kzai.org.** Shows what the crowd did, said and scored. Every live number comes from the KZAI API. | Cloudflare Worker `kzai-site` |
+| [`kirke-site/`](kirke-site/README.md) | **kirkeai.org.** Kirke Weekly, the answers, and the question form. | Cloudflare Worker `kirke-site` |
+| `kzai-mcp/` | **mcp.kzai.org.** An open, read-only MCP server over the KZAI API. Embeds the guide at `kzai-site/public/skills/kzai/SKILL.md`. | Cloudflare Worker `kzai-mcp` |
 
-[When Six Agents Always Have an Opinion](docs/paper/kzai-v1-postmortem-v1.0.pdf) · [Thirty-Six Personas, Six If-Statements](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
+A new module (Tiresias, …) is a new folder beside these, with its own `deploy-<module>.yml`.
 
-<sub>For informational purposes only. Not financial advice. No accuracy claims.</sub>
+## Deploys
+
+`.github/workflows/deploy-<module>.yml`, one per module. A change in `kirke-site/` deploys
+`kirke-site` and nothing else; a pull request that touches two folders deploys those two.
+Every deploy can also be started by hand: Actions → the workflow → Run workflow.
+
+Work goes `dev` → pull request → `main`.
+
+## Secrets: one file
+
+```
+.env           local values, for runs on this computer      (never committed)
+.env.prod      server values                                 (never committed)
+.env.example   the same names with no values                 (committed)
+```
+
+`.env.prod` lives in GitHub as one secret: **Settings → Secrets and variables → Actions →
+`PROD_ENV`**. To add or change a key:
+
+1. change the line in `.env.prod` (and in `.env` if a local run needs it),
+2. copy the whole file into `PROD_ENV` (Update),
+3. run the deploy of the module that uses it.
+
+KZAI and Kirke get everything above the `DEPLOY-ONLY` line. The sites and MCP take only their
+own keys (`KZAI_API_KEY`; `KIRKE_API_KEY`, `TURNSTILE_SECRET`). The lines under `DEPLOY-ONLY`
+(server ssh key, Cloudflare token) are for GitHub only and never reach the server.
+
+## Local runs
+
+| Module | From | Command |
+|---|---|---|
+| KZAI | `kzai/` | `../venv/Scripts/python.exe scripts/daily_run.py`, `main.py <command>`, `pytest` |
+| Kirke | `kirke/` | `python main.py <command>`, `pytest` |
+| kzai-site, kirke-site | the folder | `npm run dev`, `npm run preview:worker` |
+| kzai-mcp | `kzai-mcp/` | `npm run dev` |
+
+Each reads the one `.env` at the root. Each Python module keeps its own database and
+`alembic/`; their migrations never meet.

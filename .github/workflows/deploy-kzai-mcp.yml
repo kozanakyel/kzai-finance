@@ -1,0 +1,58 @@
+name: deploy-kzai-mcp
+
+# KZAI MCP server (kzai-mcp/) on Cloudflare Workers: mcp.kzai.org. Deploy with wrangler, then upload the
+# worker's secrets (KZAI_API_KEY) from PROD_ENV; a name left empty there is not sent, so the
+# value already on Cloudflare stays. Runs only when kzai-mcp/ (or the guide it embeds) changes on main, and by hand.
+# The Cloudflare token and account id come from PROD_ENV's DEPLOY-ONLY part.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kzai-mcp/**"
+      - "kzai-site/public/skills/kzai/SKILL.md"   # the guide the MCP server embeds
+      - ".github/workflows/deploy-kzai-mcp.yml"
+      - ".github/scripts/prod_env.py"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-kzai-mcp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: kzai-mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read PROD_ENV
+        working-directory: .
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/prod_env.py mask
+          echo "CLOUDFLARE_API_TOKEN=$(python3 .github/scripts/prod_env.py get CLOUDFLARE_API_TOKEN)" >> "$GITHUB_ENV"
+          echo "CLOUDFLARE_ACCOUNT_ID=$(python3 .github/scripts/prod_env.py get CLOUDFLARE_ACCOUNT_ID)" >> "$GITHUB_ENV"
+          python3 .github/scripts/prod_env.py json KZAI_API_KEY > "$RUNNER_TEMP/secrets.json"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kzai-mcp/package-lock.json
+
+      - run: npm ci
+
+      - run: npx wrangler deploy
+
+      - name: Worker secrets
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/secrets.json")" != "{}" ]; then npx wrangler secret bulk "$RUNNER_TEMP/secrets.json"; fi

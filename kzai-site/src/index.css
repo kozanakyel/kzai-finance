@@ -1,0 +1,175 @@
+/* Self-hosted fonts with font-display: swap. The unicode-range on each face
+   means a browser only downloads the subsets a page uses; latin-ext stays in
+   for names such as Uğur. Marcellus is the wordmark only. */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/marcellus/latin.css';
+/* Caveat is the margin-note hand on the Newspaper page only. */
+@import '@fontsource/caveat/500.css';
+
+@import 'tailwindcss';
+
+@theme {
+  /* KZAI brand kit: terracotta, glaze black, saffron, bone and the
+     wine-dark sea, plus olive and clay for charts only. The older token
+     names (bg, panel, ink, signature…) are kept so every page reads the
+     new palette without a rename. */
+  --color-terracotta: #c2552b;
+  --color-terracotta-deep: #a8441f;
+  --color-black: #17120e;
+  --color-saffron: #e8a93b;
+  --color-bone: #f2e9d8;
+  --color-sea: #23465a;
+  --color-olive: #6e7238;
+  --color-clay: #d9a27e;
+
+  --color-bg: #f2e9d8;
+  --color-panel: #f7f0e2;
+  --color-panel-2: #e9dfcb;
+  --color-line: #d8cdb8;
+  --color-brand: #c2552b;
+  --color-accent: #23465a;
+  --color-accent-soft: #d9a27e;
+  /* No green and red: buying and selling are told apart by word first,
+     then by sea and deep terracotta, never as a trading colour code. */
+  --color-bullish: #23465a;
+  --color-bearish: #a8441f;
+  --color-warn: #8a5a1c;
+  --color-ink: #17120e;
+  --color-ink-dim: #4a4038;
+  --color-ink-faint: #6b5f53;
+
+  /* Text on the dark surfaces (black and sea bands). */
+  --color-paper: #f2e9d8;
+  --color-paper-dim: #cfc6b6;
+
+  /* Signature is mostly small text (eyebrows, links), so it takes the deep
+     terracotta: 7.3:1 on bone. Bright terracotta behind or as small text
+     is 3.8:1, below WCAG AA. */
+  --color-signature: #a8441f;
+  --color-signature-soft: #d9a27e;
+  --color-on-signature: #f2e9d8;
+
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-wordmark: 'Marcellus', Georgia, serif;
+  --font-hand: 'Caveat', 'Bradley Hand', cursive;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 560;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-terracotta);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-bg);
+  }
+}
+
+@layer components {
+  /* Bone card with the brand's black outline. */
+  .panel {
+    background-color: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Mono eyebrow over a section title. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-sea);
+  }
+
+  /* The newspaper's opening letter. */
+  .drop-cap::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 4.4em;
+    line-height: 0.8;
+    padding: 0.06em 0.12em 0 0;
+    color: var(--color-signature);
+  }
+
+  /* Greek key band above the footer. */
+  .meander {
+    height: 26px;
+    background-color: var(--color-terracotta);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='26'%3E%3Cpath d='M2 20H34V6H16V14H26' fill='none' stroke='%23f2e9d8' stroke-width='3'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wordmark {
+    font-family: var(--font-wordmark);
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* The first section under a page header sits close to it: the header's own
+   bottom padding is the gap, not the header's plus the section's. Unlayered,
+   so it wins over the section's padding utility. */
+[data-page-header] + section {
+  padding-top: 1.5rem;
+}
+@media (min-width: 640px) {
+  [data-page-header] + section {
+    padding-top: 2rem;
+  }
+}

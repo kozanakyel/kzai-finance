@@ -1,0 +1,98 @@
+# Kirke
+
+A research letter on Bitcoin and on KZAI's simulated crowd, written by a team of agents: a weekly
+issue on kirkeai.org, and answers to readers' questions the owner chooses.
+
+```mermaid
+flowchart LR
+    SUN([Sunday]) --> L
+    F([form on kirkeai.org]) --> Q[stored · Jev guard reads it ·<br/>asker acknowledged · owner's daily list]
+    Q --> O{{the owner picks one}}
+    O -->|main.py answer N| L
+    L[main agent · Sonnet 5.5<br/>sizes the answer · loads skills · briefs · edits]
+    L --> D[7 desks · Haiku<br/>crowd · on chain · Ethereum · flows ·<br/>derivatives · macro · news]
+    L --> W[writers and editor · Haiku]
+    D --> T[(tools and sources<br/>code computes every number)]
+    W --> C[draw_chart]
+    L --> P[page · PDF]
+    P --> R2[(R2 · drafts)]
+    R2 --> M([mail to the owner:<br/>the preview link])
+    M -->|publish / send| PUB([kirkeai.org/weekly · the asker's mail])
+```
+
+- **Weekly issue.** The worker drafts it every Sunday for the Sunday-to-Saturday week that ended.
+  The owner gets a mail with the draft's link and says "publish"; only then is it issue N.
+- **Questions.** Stored, read by the Jev guard, acknowledged ("within two days"), listed for the
+  owner once a day. Nothing is answered by itself. The owner picks one; the agents answer it; the
+  owner reads the draft and says "send".
+- **Night mail.** One hour after KZAI's night run (01:17 UTC) the owner gets one short mail per closed day, computed in
+  code from KZAI's API (no model): the verdict and its meter, a dot per person by temperament, the
+  day in lines, the last 14 verdicts. When the day is still missing at 02:30 UTC, a mail says so.
+- **The agents.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
+  analysis, medium report, long report, weekly issue), loads the skills that size needs, briefs the
+  desks in parallel, writes the thesis and outline, has Haiku writers write the sections (their
+  own headings; no fixed template) and a Haiku editor check them. Every figure is computed by code
+  and cited to an evidence row. Every chart is drawn from the run's own data and written to R2.
+  Every Claude model falls back to DeepSeek Flash. Every run is one Langfuse trace.
+
+The full design is in [docs/architecture.md](docs/architecture.md).
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `main.py worker` | stays up: questions (read, acknowledge, daily list), the night mail and the Sunday weekly draft |
+| `main.py questions` | questions from the site that wait for a person |
+| `main.py answer N [--note "..."]` | the agents answer question N; the owner gets the draft |
+| `main.py weekly [--start --end --note]` | draft the weekly issue now |
+| `main.py runs` | the latest runs: kind, status, size, window, cost, title |
+| `main.py publish N` | the weekly draft of run N becomes the next issue |
+| `main.py send N` | mail the answer of run N to the person who asked |
+| `main.py discard N` | drop a draft |
+| `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |
+| `main.py close N` | a question has been dealt with, without an answer |
+| `main.py digest` | mail the owner the new questions now |
+| `main.py daily-mail [DAY] [--dry-run]` | the night mail for a closed KZAI day now (`--dry-run` prints it) |
+
+On the server the owner's word becomes:
+
+```bash
+ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python main.py publish 12"
+```
+
+## Run locally
+
+```bash
+docker compose up -d
+```
+
+```bash
+./venv/Scripts/python.exe -m alembic upgrade head
+```
+
+```bash
+./venv/Scripts/python.exe main.py answer 7
+```
+
+Files always go to R2 through the site Worker (`KIRKE_API_KEY`); there is no local folder.
+
+## Deploy
+
+A push to `main` that changes `kirke/` builds the image, pushes it to GHCR, writes `/srv/kirke/.env`
+from the repo's `PROD_ENV` secret, runs the migrations on the server and restarts `kirke-api` and
+`kirke-worker` (`.github/workflows/deploy-kirke.yml` at the repo root). The server keeps only that
+`.env` and the compose file.
+
+## Test
+
+```bash
+./venv/Scripts/python.exe -m pytest
+```
+
+```bash
+./venv/Scripts/python.exe -m pytest --paid
+```
+
+The free suite runs on real sources, the real KZAI API and a real Postgres, with a memory store and a
+scripted model for the main agent's plumbing. `--paid` adds the DeepSeek fallback, every desk once, a
+short answer end to end and the twenty-question size evaluation.

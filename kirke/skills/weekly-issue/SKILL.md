@@ -1,0 +1,67 @@
+---
+name: weekly-issue
+description: Working detail for the Sunday weekly issue covering the cover list every issue must have, the balance of the crowd half and the market half, 10 to 14 charts, the steps in order with the seven desk briefs, and the checklist. Loaded by assess for weekly_issue.
+---
+
+# The weekly issue
+
+Kirke's weekly is a research letter on Bitcoin in two halves of about equal weight: what KZAI's simulated crowd read and did this week, and what the real market did, told from real data as well as the best on-chain letters tell it. The crowd is Kirke's signature; nobody else has it. The market half must stand next to Glassnode's The Week On-chain on its own. Where the two meet is the section only Kirke can write.
+
+The run gives you the issue number, the week (seven UTC days ending with the last close) and the previous issue's watch list. You return a draft; the owner reads it, and it is published only when he says so.
+
+## The cover list
+
+Every issue covers these five. After the first, their headings, order, number of sections and length are yours, decided from this week's findings.
+
+1. **Last week's conditions, checked**, first: each condition on the previous watch list, whether it happened, with its figure. Say plainly when the market went against last week's reading. The first issue has none.
+2. **The crowd.** This week's calls inside the whole scorecard, with the wrong dates and the base rate; what the crowd read against what it did; who moved the money, by temperament, and whether by decision or by standing order; what it said in its messages and read in its newspaper; the earlier days like this week's last day, and what followed them.
+3. **The market.** Where holders stand (cost basis, MVRV); where capital goes (ETF flows, stablecoins, the Coinbase premium); the chain (exchange flows and balance, activity); leverage and positioning (funding, open interest, long share, options, liquidations); macro (rates, the dollar, stocks and gold); the news that moved it.
+4. **Where they diverge.** The crowd beside the real market on the same questions (fear, positioning, who sold), concretely: "in futures three in four accounts are long; in the crowd 60% of equity is cash".
+5. **What to watch next week.** Three to five checkable conditions in `watch`, each with a level or a date and what it would mean. Next week's issue opens by checking them.
+
+## Balance
+
+About half the words and half the charts on each side, with the divergence section between them. An issue that is 80% crowd fails, however good the crowd half is. A market section is not a recap: one claim, a number with a yardstick from the series' own history ("in the lowest 4% of two years", "the lowest close since 16 August"), its source named, and what the reading means for holders, buyers or leverage.
+
+## Charts: 10 to 14
+
+Plan them in the outline, at most two per section, so the briefs add up to 10 to 14; choose the kinds that carry this week's claims and never draw one to fill a slot. A usual spread: four to six crowd charts (`scorecard` or `price_verdicts`, `said_vs_did`, `sell_source`, `flow_by_temperament`, `similar_days`), five to seven market charts, and `crowd_vs_market` for the divergence. If the writers drew fewer than ten, ask for the missing kinds in `rewrite_section` notes.
+
+## The steps
+
+1. `assess` has run: `weekly_issue`, the week, all seven desks. Load the mail skill too.
+2. One `ask_desks` call with the seven briefs below. Each of last week's conditions goes into the brief of the desk that can check it, with the level the last issue named, inside an existing question when the brief already has six.
+3. Read the reports. Settle each condition (met, not met, not checkable) with its evidence id. Use the second desk round only for a gap that blocks a cover item.
+4. Thesis and outline, 5 to 10 written sections, as the report skill describes. s1 checks last week's conditions, with your verdicts and their evidence ids in its angle; when the verdicts are plain, write it yourself as a short o1 instead. The rest is an argument, not the cover list in order.
+5. `write_sections(thesis, outline)`.
+6. Your parts, from the sections: the title, the dek, four to six `key_numbers`, the `watch` list.
+7. `edit(title, dek)`; fix with `rewrite_section`; a second `edit` only if figures changed. Check an o1 yourself: the editor does not read it.
+8. `prepare_mail` with the week's finding as its subject, for the owner's preview. Return. Code renders the page and the PDF, stores the draft and mails the owner; no reader gets anything.
+
+## The seven briefs
+
+The window is the week for all seven. Tool calls in brackets. Each objective names the issue and the week; each question asks for its yardstick.
+
+- **crowd** (10). The crowd half. Each day's reads, buyers and sellers, net flow, verdict, live or replay; this week's calls within the whole scorecard, the wrong dates, the base rate; flows by temperament and selling by standing order against decision; messages worth quoting, by temperament, from those who traded and those who sat still, and what the newspaper led with; the days in the record like the week's last day, and what followed; the book now (cash share, moods, what standing orders do at plus and minus 3% and 5%). Boundaries: no market data beyond the crowd's own close.
+- **bitcoin_chain** (6). Price against the realized price, the short-term holders' cost and the 200-week average; MVRV and when it was last this low or high; exchange net flows and balance over 7 and 30 days, and whether they agree; activity against the year. Boundaries: say which series run late.
+- **ethereum** (4). USDT and USDC supply on Ethereum and the week's change against the year; WBTC supply; ETH/BTC this week and against the year. Boundaries: only what bears on Bitcoin.
+- **flows** (6). Daily US spot ETF net flows, any streak, the 20-session sum against its history, the data's last date; IBIT holdings; the Coinbase premium and the days it was negative; total stablecoin supply over 7 and 30 days. Boundaries: stablecoins on Ethereum alone belong to the ethereum desk.
+- **derivatives** (6). Funding (7-day average) against its range; open interest in dollars and in BTC; the long share of all accounts and of the largest; taker buying against selling; put/call and implied volatility; liquidations by side on the week's biggest days. Boundaries: name the venues behind each figure.
+- **macro** (5). Bitcoin, the S&P 500, the Nasdaq, gold and the dollar over the week and since a fixed start; the 2- and 10-year yields and the gap to the Fed rate; next week's calendar. Boundaries: each series' last date.
+- **news** (6). What happened this week that moved Bitcoin, with outlet and date; what X and Reddit talked about; search interest; the Fear and Greed index against its history. Boundaries: what happened kept apart from what was said.
+
+## What a good issue reads like
+
+Claims as headings: "The week's selling was stop-loss orders, not decisions"; "Long positions still pay funding, but dollar open interest has shrunk". Every figure with its date, yardstick and citation. A crowd message, by temperament, where it shows the mechanism better than a count. A divergence section with figures from both sides in one paragraph. Watch conditions with levels. Those two headings are from the first issue (16 November 2026) and show the form only: never reuse them. This week's headings come from this week's findings.
+
+## Before you return
+
+- [ ] The five cover items, last week's conditions first.
+- [ ] Crowd and market about equal in words and charts, with one divergence section.
+- [ ] 10 to 14 charts, at most two per section, no kind twice, each titled with a claim.
+- [ ] 1,800 to 3,000 words in 5 to 10 written sections.
+- [ ] Every figure cited, dated and set against a yardstick; the crowd's close and the market's close never in one sentence; late series dated.
+- [ ] The scorecard in counts with the base rate and the wrong dates; replay days named once.
+- [ ] Three to five watch conditions, each checkable next Sunday.
+- [ ] No advice, no forecast, no simulated person named.
+- [ ] `prepare_mail` called for the owner's preview; nothing sent.

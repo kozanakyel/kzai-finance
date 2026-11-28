@@ -1,0 +1,3 @@
+Inter (Rasmus Andersson) and IBM Plex Mono (IBM) are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). These are static instances with the Latin and Latin Extended glyphs,
+used by matplotlib when it draws the report charts.
