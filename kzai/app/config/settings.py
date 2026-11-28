@@ -1,8 +1,15 @@
 """Application settings shared across layers."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# The one .env of the repo sits at its root, beside kzai/, kirke/ and the sites. Inside the
+# server image there is no such file: the container gets its values from the environment.
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
@@ -27,8 +34,9 @@ class Settings(BaseSettings):
     # Jev (TypeSafe's decision model) decides wake-ups, served by OpenRouter's System One API.
     open_router_api_key: str = Field(default="", validation_alias=AliasChoices("OPEN_ROUTER_API_KEY", "OPENROUTER_API_KEY"))
     # Langfuse tracing (since 2026-11-09, replaced LangSmith). No keys = no tracing.
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
+    # KZAI and Kirke trace to two projects; the shared .env names KZAI's keys KZAI_LANGFUSE_*.
+    langfuse_public_key: str = Field(default="", validation_alias=AliasChoices("KZAI_LANGFUSE_PUBLIC_KEY", "LANGFUSE_PUBLIC_KEY"))
+    langfuse_secret_key: str = Field(default="", validation_alias=AliasChoices("KZAI_LANGFUSE_SECRET_KEY", "LANGFUSE_SECRET_KEY"))
     langfuse_base_url: str = Field(default="https://cloud.langfuse.com",
                                    validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST"))
     langfuse_tracing_enabled: bool = True
@@ -78,7 +86,7 @@ class Settings(BaseSettings):
         )
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(REPO_ROOT / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

@@ -99,9 +99,10 @@ class Settings(BaseSettings):
     report_store_url: str = "https://kirkeai.org"
     public_base_url: str = "https://kirkeai.org"
 
-    # Langfuse tracing (no keys = no tracing)
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
+    # Langfuse tracing (no keys = no tracing). KZAI and Kirke trace to two projects; the shared
+    # .env names Kirke's keys KIRKE_LANGFUSE_*.
+    langfuse_public_key: str = Field(default="", validation_alias=AliasChoices("KIRKE_LANGFUSE_PUBLIC_KEY", "LANGFUSE_PUBLIC_KEY"))
+    langfuse_secret_key: str = Field(default="", validation_alias=AliasChoices("KIRKE_LANGFUSE_SECRET_KEY", "LANGFUSE_SECRET_KEY"))
     langfuse_base_url: str = Field(default="https://cloud.langfuse.com",
                                    validation_alias=AliasChoices("LANGFUSE_BASE_URL", "LANGFUSE_HOST"))
     langfuse_tracing_enabled: bool = True
@@ -111,7 +112,7 @@ class Settings(BaseSettings):
         url = self.kirke_database_url
         return url if url.startswith("postgresql+asyncpg://") else url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-    model_config = SettingsConfigDict(env_file=str(REPO_ROOT / ".env"), env_file_encoding="utf-8",
+    model_config = SettingsConfigDict(env_file=str(REPO_ROOT.parent / ".env"), env_file_encoding="utf-8",
                                       case_sensitive=False, extra="ignore")
 
 

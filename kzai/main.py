@@ -82,6 +82,7 @@ import argparse
 import asyncio
 import json
 from datetime import date, datetime
+from pathlib import Path
 from typing import Sequence
 
 from app.config.settings import settings
@@ -980,7 +981,7 @@ async def main_async(argv: Sequence[str] | None = None):
         except Exception:  # noqa: BLE001 - not a real console
             pass
     from dotenv import load_dotenv
-    load_dotenv(override=True)
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)   # the repo's one .env, at its root
 
     from app.config.settings import settings as _settings
     print("Langfuse:", _settings.langfuse_base_url,

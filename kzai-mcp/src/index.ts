@@ -10,7 +10,7 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
 import { z } from 'zod'
-import GUIDE from '../../public/skills/kzai/SKILL.md'
+import GUIDE from '../../kzai-site/public/skills/kzai/SKILL.md'   // the guide the site also serves at /skills/kzai/SKILL.md
 import { CROWDS, KzaiError, getView, paths, possibleDay, type Env } from './kzai'
 import { guard } from './scrub'
 import {

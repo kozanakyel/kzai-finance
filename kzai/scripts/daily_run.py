@@ -398,7 +398,7 @@ async def run_symbol_one(
 async def main_async(argv: list[str] | None = None) -> int:
     from dotenv import load_dotenv
 
-    load_dotenv(REPO_ROOT / ".env", override=True)
+    load_dotenv(REPO_ROOT.parent / ".env", override=True)   # the repo's one .env, at its root
 
     from app.market.calendar import settled_day
 

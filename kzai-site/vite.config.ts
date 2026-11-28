@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -6,12 +7,12 @@ import tailwindcss from '@tailwindcss/vite'
 // In production `/api/*` is served by the Cloudflare Worker (worker/index.ts),
 // which holds the API key as a secret. In `npm run dev` the Vite dev server
 // stands in for it: it forwards `/api/*` to the record API and adds the
-// bearer key from a local, gitignored `.env` — in the Node config process
+// bearer key from the repo's one gitignored `.env` at its root — in the Node config process
 // only. Nothing without a VITE_ prefix ever reaches the client bundle.
 // The endpoint allowlist lives in the Worker; run `npm run preview:worker`
 // to exercise the real Worker locally.
 export default defineConfig(({ mode, isSsrBuild }) => {
-  const env = loadEnv(mode, process.cwd(), 'KZAI_')
+  const env = loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), 'KZAI_')
   const base = (env.KZAI_API_BASE || 'https://api.kzai.org').replace(/\/$/, '')
   const headers: Record<string, string> = {}
   if (env.KZAI_API_KEY) headers.Authorization = `Bearer ${env.KZAI_API_KEY}`

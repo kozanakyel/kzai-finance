@@ -109,7 +109,7 @@ def _enc(o):
 
 async def fetch_rows() -> dict:
     from dotenv import load_dotenv
-    load_dotenv(REPO / ".env", override=True)
+    load_dotenv(REPO.parent / ".env", override=True)
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 

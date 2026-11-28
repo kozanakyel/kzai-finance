@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && tsc -p worker && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "preview:worker": "npm run build && wrangler dev --no-infer-origin-from-routes",
+    "preview:worker": "npm run build && wrangler dev --no-infer-origin-from-routes --env-file ../.env",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

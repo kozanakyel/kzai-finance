@@ -66,7 +66,7 @@ def _grid(ax, axis="y"):
 # --------------------------------------------------------------------- fig 1
 async def fetch_closes() -> tuple[list[date], list[float]]:
     from dotenv import load_dotenv
-    load_dotenv(REPO / ".env", override=True)
+    load_dotenv(REPO.parent / ".env", override=True)
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
     from core.config.settings import settings
