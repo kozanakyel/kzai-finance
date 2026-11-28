@@ -1,0 +1,77 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+dist/
+eggs/
+*.egg-info/
+pip-wheel-metadata/
+*.egg
+*.whl
+
+# Installer logs
+pip-log.txt
+
+# Unit test / coverage reports (pytest)
+.pytest_cache/
+.coverage
+coverage.xml
+*.cover
+htmlcov/
+.noseids
+.hypothesis/
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Jupyter
+.ipynb_checkpoints
+
+# Type checkers / caches
+.mypy_cache/
+.pyre/
+.cache/
+
+# Environment files
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project data folder (ignored as requested)
+data/
+*.db
+finance.db
+
+# log files
+logs/
+*.log
+
+# outputs
+outputs/
+# Claude Code workspace: local settings and worktrees stay out; the shared hook ships
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+
+# Throwaway copies of crowd-v3 made by trial scripts (crowd-v3r, crowd-v3w, ...)
+app/people/personas/crowd-v3?/

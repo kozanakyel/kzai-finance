@@ -61,7 +61,7 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export DATABASE_URL=\"${LOCAL_URL}\"" >> "$CLAUDE_ENV_FILE"
 fi
 
-cd "${CLAUDE_PROJECT_DIR:-/home/user/kzai-finance}" || exit 0
+cd "${CLAUDE_PROJECT_DIR:-/home/user/kzai-finance}/kzai" || exit 0
 if ! out=$(DATABASE_URL="$LOCAL_URL" alembic -q upgrade head 2>&1); then
   echo "session-start: WARN alembic upgrade head failed:" >&2
   echo "$out" | tail -5 >&2
