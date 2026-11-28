@@ -1,0 +1,40 @@
+import type { Copy } from '../copy';
+import { issueHref, pdfHref, useIssues, weekOf } from '../issues';
+
+// /weekly: every issue of the weekly, newest first, from the list in the bucket.
+export function Weekly({ t }: { t: Copy }) {
+  const list = useIssues();
+  return (
+    <main style={{ background: '#f2e9d8' }}>
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '72px 28px 96px' }}>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', color: '#a8441f' }}>{t.weeklyName} · BITCOIN</div>
+        <h1 style={{ font: '600 clamp(36px, 5vw, 60px)/1.04 var(--serif)', letterSpacing: '-0.015em', margin: '16px 0 0', textWrap: 'balance' }}>{t.indexTitle}</h1>
+        <p style={{ fontSize: 18, color: '#4a4038', maxWidth: '34em', margin: '20px 0 0' }}>{t.indexLede}</p>
+        {list.state === 'ready' && list.issues.length > 0 && (
+          <ol style={{ listStyle: 'none', margin: '44px 0 0', padding: 0, borderBottom: '1px solid #d8cdb8' }}>
+            {list.issues.map((issue) => {
+              const pdf = pdfHref(issue);
+              return (
+                <li key={issue.number} style={{ borderTop: '2px solid #17120e' }}>
+                  <a href={issueHref(issue)} className="k-issue" style={{ display: 'block', padding: pdf ? '22px 0 0' : '22px 0 24px', textDecoration: 'none', color: '#17120e' }}>
+                    <span style={{ font: '500 13.5px var(--mono)', color: '#a8441f' }}>{t.issueWord} {issue.number} · {weekOf(issue)}</span>
+                    <span className="k-issue-title" style={{ display: 'block', font: '600 clamp(24px, 3vw, 32px)/1.15 var(--serif)', marginTop: 6, textWrap: 'balance' }}>{issue.title}</span>
+                    {issue.dek && <span style={{ display: 'block', fontSize: 16.5, color: '#4a4038', maxWidth: '40em', marginTop: 8 }}>{issue.dek}</span>}
+                  </a>
+                  {pdf && (
+                    <p style={{ margin: 0, padding: '10px 0 22px', font: '500 13px var(--mono)' }}>
+                      <a href={pdf}>{t.issuePdf}</a>
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {list.state === 'ready' && list.issues.length === 0 && <p style={{ margin: '44px 0 0', color: '#4a4038' }}>{t.indexEmpty}</p>}
+        {list.state === 'failed' && <p style={{ margin: '44px 0 0', color: '#a8441f' }}>{t.indexFailed}</p>}
+        <p style={{ margin: '30px 0 0' }}><a href="/#ask" style={{ fontWeight: 600 }}>{t.navAsk}</a></p>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,6 @@
+# The weekly moved from /haftalik to /weekly when the site became English only.
+/haftalik /weekly 301
+/haftalik/ /weekly 301
+/haftalik/1 /weekly/1 301
+/haftalik/1/ /weekly/1 301
+/haftalik/1.html /weekly/1 301

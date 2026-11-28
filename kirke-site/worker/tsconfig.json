@@ -1,0 +1,16 @@
+{
+  // Type-checks the Worker (npm run build runs `tsc -p worker`); wrangler bundles it.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["index.ts", "../src/week.ts"]
+}
