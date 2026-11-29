@@ -2,9 +2,12 @@ name: deploy-kzai
 
 # KZAI engine (kzai/). Build the image once on GitHub (the server never builds), push it to
 # GHCR, write the server's .env from PROD_ENV, then ssh in, hand the server a short-lived pull
-# token, `docker compose pull && up -d`, and check /health. The same image runs the API
-# (kzai-api) and the scheduled jobs (kzai-jobs), so a deploy restarts both; the database
-# (kzai-pg) is left alone. Runs only when kzai/ changes on main, and by hand.
+# token, pull, run the database migrations in the new image, `docker compose up -d`, and check
+# that /health answers with this commit. The same image runs the API (kzai-api) and the
+# scheduled jobs (kzai-jobs), so a deploy restarts both; the database (kzai-pg) is left alone.
+# The migrations run as kzai-jobs: the API's database role is read-only. A failed migration
+# stops the deploy with the old containers still running. Runs only when kzai/ changes on main,
+# and by hand.
 #
 # Secret: PROD_ENV (the repo's .env.prod). The server's /srv/kzai/.env is everything above its
 # DEPLOY-ONLY line; the ssh host and key come from below that line and never reach the server.
@@ -93,17 +96,20 @@ jobs:
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose run --rm -T --no-deps kzai-jobs alembic upgrade head
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
             docker logout ghcr.io >/dev/null
             docker image prune -f >/dev/null"
 
       - name: Health check
+        env:
+          SHA: ${{ github.sha }}
         run: |
-          for i in $(seq 1 12); do
-            if curl -fsS "http://$HOST/health" | tee /tmp/health.json | grep -q '"status":"ok"'; then
-              echo; echo "healthy:"; cat /tmp/health.json; exit 0
+          for i in $(seq 1 18); do
+            if curl -fsS "http://$HOST/health" | tee /tmp/health.json | grep -q "\"version\":\"${SHA:0:12}\""; then
+              echo; echo "healthy, running this commit:"; cat /tmp/health.json; exit 0
             fi
             sleep 5
           done
-          echo "API did not become healthy" >&2; exit 1
+          echo "the API did not come up on commit ${SHA:0:12}" >&2; cat /tmp/health.json || true; exit 1

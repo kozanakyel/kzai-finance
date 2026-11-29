@@ -62,6 +62,14 @@ ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python m
 
 ## Run locally
 
+From `kirke/`. Settings come from the one `.env` at the repo root (gitignored); Kirke has its
+own virtual environment in `kirke/venv`, made once:
+
+```bash
+python -m venv venv
+./venv/Scripts/python.exe -m pip install -r requirements.txt
+```
+
 ```bash
 docker compose up -d
 ```

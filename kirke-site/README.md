@@ -12,6 +12,8 @@ npm run build            # type-check the app and the Worker, build into ./dist,
 npm run preview:worker   # build, then the Worker and the pages together on http://localhost:8787 (a local bucket)
 ```
 
+`preview:worker` reads the Worker's keys (`KIRKE_API_KEY`, `TURNSTILE_SECRET` when set) from the one `.env` at the repo root; there is no `.env` or `.dev.vars` in this folder.
+
 `npm run preview:worker` uses a local, empty copy of the bucket; `node scripts/move-issue-1.mjs --local` puts issue 1 in it. It runs `wrangler dev --no-infer-origin-from-routes`: without that flag wrangler dev shows the Worker the address http://kirkeai.org, and the Worker's http-to-https redirect sends every request away.
 
 The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-server.tsx`): `dist/index.html`, `weekly.html`, `how-it-works.html` and `privacy.html` carry their text, so a reader without JavaScript, a crawler or an agent reads them; the browser then hydrates them. `unsubscribe.html` is drawn in the browser.
