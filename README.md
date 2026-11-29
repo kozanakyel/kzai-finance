@@ -65,9 +65,10 @@ own keys (`KZAI_API_KEY`; `KIRKE_API_KEY`, `TURNSTILE_SECRET`). The lines under 
 | Module | From | Command |
 |---|---|---|
 | KZAI | `kzai/` | `../venv/Scripts/python.exe scripts/daily_run.py`, `main.py <command>`, `pytest` |
-| Kirke | `kirke/` | `python main.py <command>`, `pytest` |
+| Kirke | `kirke/` | `./venv/Scripts/python.exe main.py <command>`, `-m pytest` (its own `kirke/venv`) |
 | kzai-site, kirke-site | the folder | `npm run dev`, `npm run preview:worker` |
 | kzai-mcp | `kzai-mcp/` | `npm run dev` |
 
 Each reads the one `.env` at the root. Each Python module keeps its own database and
-`alembic/`; their migrations never meet.
+`alembic/`; their migrations never meet. The KZAI and Kirke deploys run their own migrations
+before they restart, and wait until `/health` answers with the new commit.

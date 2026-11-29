@@ -77,12 +77,12 @@ and does not pass through the Worker.
 
 ```bash
 npm install
-cp .env.example .env      # then paste the two values from the juve project's .env
-npm run dev               # Vite; /api/* is proxied to the API with the key from .env
-npm run preview:worker    # build, then run the real Worker locally (key in .dev.vars)
+npm run dev               # Vite; /api/* is proxied to the API with KZAI_API_KEY from the repo's root .env
+npm run preview:worker    # build, then run the real Worker locally (it reads the root .env too)
 ```
 
-`.env` and `.dev.vars` are gitignored. `npm run build` and `npm run lint` must
+There is no `.env` in this folder: the site reads `KZAI_API_KEY` and `KZAI_API_BASE` from the
+one `.env` at the repo root, which is gitignored. `npm run build` and `npm run lint` must
 be clean before a commit; `deploy-kzai-site.yml` builds and deploys every push to
 `main` that changes `kzai-site/` (`npm run build`, then `npx wrangler deploy`), and its log
 is under the repo's Actions tab.
