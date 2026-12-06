@@ -8,7 +8,8 @@ logger = get_logger("test.db_schema")
 
 
 def test_schema_has_expected_tables():
-    """The ORM after the 2026-08-15 reset (news, calibration_runs dropped) and the ledgered crowd.
+    """The ORM after the 2026-08-15 reset (news, calibration_runs dropped), the ledgered crowd,
+    the v3 society (migrations 0019-0023) and the anchor chain (0024).
 
     `calibration_runs` still exists in Supabase as a retained append-only log, but no
     ORM model maps it any more — it is scored from its rows, never written.
@@ -18,14 +19,20 @@ def test_schema_has_expected_tables():
         "prices",
         "sentiments",
         "daily_newspapers",
+        "newspaper_headlines",
         "simulation_runs",
         "personas",
         "crowd_runs",
         "persona_days",
         "crowd_run_audits",
         "persona_tool_calls",
+        "persona_relations",
         "persona_messages",
+        "persona_wakes",
+        "society_memories",
+        "person_memories",
         "persona_beliefs",
+        "anchors",
     }
 
 
