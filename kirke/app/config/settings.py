@@ -21,7 +21,12 @@ class Settings(BaseSettings):
     # Every agent on Claude falls back to this one model when Claude cannot answer
     # (rate limit, overload, outage). Empty, or no DEEPSEEK_API_KEY, means no fallback.
     fallback_model: str = "deepseek:deepseek-flash"
-    anthropic_api_key: str = ""
+    # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not take that name, so
+    # there the same key goes in as KZAI_ANTHROPIC_API_KEY (KZAI reads the same pair).
+    anthropic_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "KZAI_ANTHROPIC_API_KEY"),
+    )
     deepseek_api_key: str = ""
     openai_api_key: str = ""
 

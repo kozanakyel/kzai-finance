@@ -1,10 +1,11 @@
 #!/bin/bash
 # kzai-finance — SessionStart hook for Claude Code on the web.
 #
-# Cloud sessions cannot reach the production database (it is not exposed outside its
-# server), so tests (`pytest --run-db`) and `alembic upgrade head` run against a throw-away
-# local PostgreSQL 16 + pgvector on port 5433. Production migrations run on the server:
-# `docker exec kzai-jobs alembic upgrade head`.
+# Cloud sessions cannot reach the production databases (they are not exposed outside their
+# server), so KZAI's tests (`pytest --run-db`), Kirke's tests and both `alembic upgrade head`
+# run against a throw-away local PostgreSQL 16 + pgvector on port 5433: database kzai_test
+# for KZAI (DATABASE_URL) and kirke for Kirke (KIRKE_DATABASE_URL; its tests make their own
+# kirke_test beside it). Production migrations run on the server, by the deploys.
 #
 #
 # Idempotent. The environment setup script may already have installed pgvector and run
@@ -21,6 +22,8 @@ PGD=/var/lib/postgresql/kzai_local
 PORT=5433
 DB=kzai_test
 LOCAL_URL="postgresql://postgres@127.0.0.1:${PORT}/${DB}"
+KIRKE_DB=kirke
+KIRKE_LOCAL_URL="postgresql://postgres@127.0.0.1:${PORT}/${KIRKE_DB}"
 PSQL="psql -q -h 127.0.0.1 -p ${PORT} -U postgres"
 
 if [ ! -x "$PGBIN/postgres" ]; then
@@ -54,18 +57,25 @@ fi
 $PSQL -tc "select 1 from pg_database where datname='${DB}'" | grep -q 1 \
   || $PSQL -c "create database ${DB}"
 $PSQL -d "$DB" -c "create extension if not exists vector" >/dev/null 2>&1
+$PSQL -tc "select 1 from pg_database where datname='${KIRKE_DB}'" | grep -q 1 \
+  || $PSQL -c "create database ${KIRKE_DB}"
 
-# Point the app at the local DB for this session. Written last so a session without
+# Point both apps at the local DB for this session. Written last so a session without
 # a working local DB keeps whatever the environment provides.
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export DATABASE_URL=\"${LOCAL_URL}\"" >> "$CLAUDE_ENV_FILE"
+  echo "export KIRKE_DATABASE_URL=\"${KIRKE_LOCAL_URL}\"" >> "$CLAUDE_ENV_FILE"
 fi
 
-cd "${CLAUDE_PROJECT_DIR:-/home/user/kzai-finance}/kzai" || exit 0
-if ! out=$(DATABASE_URL="$LOCAL_URL" alembic -q upgrade head 2>&1); then
-  echo "session-start: WARN alembic upgrade head failed:" >&2
+ROOT="${CLAUDE_PROJECT_DIR:-/home/user/kzai-finance}"
+if ! out=$(cd "$ROOT/kzai" && DATABASE_URL="$LOCAL_URL" alembic -q upgrade head 2>&1); then
+  echo "session-start: WARN kzai alembic upgrade head failed:" >&2
+  echo "$out" | tail -5 >&2
+fi
+if ! out=$(cd "$ROOT/kirke" && alembic -q -x "url=${KIRKE_LOCAL_URL}" upgrade head 2>&1); then
+  echo "session-start: WARN kirke alembic upgrade head failed:" >&2
   echo "$out" | tail -5 >&2
 fi
 
-echo "session-start: local postgres ready on ${LOCAL_URL}"
+echo "session-start: local postgres ready: kzai ${LOCAL_URL}, kirke ${KIRKE_LOCAL_URL}"
 exit 0
