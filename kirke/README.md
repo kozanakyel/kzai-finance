@@ -47,6 +47,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py weekly [--start --end --note]` | draft the weekly issue now |
 | `main.py runs` | the latest runs: kind, status, size, window, cost, title |
 | `main.py publish N` | the weekly draft of run N becomes the next issue |
+| `main.py reprint weekly/drafts/<secret> [--force]` | print that stored draft page and store only its `report.pdf` |
 | `main.py send N` | mail the answer of run N to the person who asked |
 | `main.py discard N` | drop a draft |
 | `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |

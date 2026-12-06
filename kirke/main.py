@@ -8,6 +8,7 @@
     python main.py weekly [--note ..]   draft the weekly issue now (last full Sunday-to-Saturday week)
     python main.py runs                 the latest runs and their state
     python main.py publish 12           the weekly draft of run 12 becomes the next issue on kirkeai.org/weekly
+    python main.py reprint weekly/drafts/<secret> [--force]   print that stored draft page and store only its report.pdf
     python main.py send 15              mail the answer of run 15 to the person who asked
     python main.py discard 15           drop a draft
     python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
@@ -177,6 +178,17 @@ async def cmd_discard(args: argparse.Namespace) -> None:
     say(f"run {done['run_id']} discarded")
 
 
+async def cmd_reprint(args: argparse.Namespace) -> None:
+    from app.documents.reprint import reprint
+
+    done = await reprint(args.page, force=args.force)
+    say(done["pdf"])
+    say(f"    {done['pages']} pages, {done['bytes']} bytes")
+    say("   ", done["pdf_link"])
+    if done["replaced"]:
+        say("    replaced the PDF that was already stored")
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Kirke")
     commands = root.add_subparsers(dest="command", required=True)
@@ -202,6 +214,10 @@ def parser() -> argparse.ArgumentParser:
     runs = commands.add_parser("runs", help="the latest runs")
     runs.add_argument("--limit", type=int, default=20)
     runs.set_defaults(run=cmd_runs)
+    reprint = commands.add_parser("reprint", help="print a stored draft page and store only its PDF")
+    reprint.add_argument("page", metavar="draft", help="weekly/drafts/<secret>, or that page's address")
+    reprint.add_argument("--force", action="store_true", help="replace report.pdf if it is already stored")
+    reprint.set_defaults(run=cmd_reprint)
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
                                 ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)
