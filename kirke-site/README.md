@@ -14,7 +14,7 @@ npm run preview:worker   # build, then the Worker and the pages together on http
 
 `preview:worker` reads the Worker's keys (`KIRKE_API_KEY`, `TURNSTILE_SECRET` when set) from the one `.env` at the repo root; there is no `.env` or `.dev.vars` in this folder.
 
-`npm run preview:worker` uses a local, empty copy of the bucket; `node scripts/move-issue-1.mjs --local` puts issue 1 in it. It runs `wrangler dev --no-infer-origin-from-routes`: without that flag wrangler dev shows the Worker the address http://kirkeai.org, and the Worker's http-to-https redirect sends every request away.
+`npm run preview:worker` uses a local, empty copy of the bucket, so the weekly list is empty there. It runs `wrangler dev --no-infer-origin-from-routes`: without that flag wrangler dev shows the Worker the address http://kirkeai.org, and the Worker's http-to-https redirect sends every request away.
 
 The build pre-renders the app's pages (`scripts/prerender.mjs`, from `src/entry-server.tsx`): `dist/index.html`, `weekly.html`, `how-it-works.html` and `privacy.html` carry their text, so a reader without JavaScript, a crawler or an agent reads them; the browser then hydrates them. `unsubscribe.html` is drawn in the browser.
 
@@ -52,7 +52,6 @@ What the form says for each answer: 201 the question arrived; 409 this email alr
 - `src/entry-server.tsx`, `scripts/prerender.mjs`: the build-time pre-render.
 - `src/styles.css`: base, animations, hover and responsive rules. The rest of the styling is inline, as in the design.
 - `public/og/kirke-og.png`: the share image (1200×630) for every page and issue.
-- `scripts/move-issue-1.mjs`: moves issue 1, which was a static page here (`public/weekly/1.html`), into the bucket. Run once; then the file can go.
 - `worker/index.ts`: the only script, run first for every request. It sends http:// and www.kirkeai.org to https://kirkeai.org (301), puts the security headers on every page (HSTS, a Content-Security-Policy for the app and a stricter one for the pages from the bucket, `X-Frame-Options: DENY`, `Referrer-Policy`), serves the app's pages and answers 404 for anything else, writes robots.txt, the sitemap and the llms files. It serves the weekly, its drafts and the answers from the `kirke-reports` bucket (and the old reports at `/r/{code}/{id}`). It only reads the bucket: the desk writes its files straight to R2 over the S3 API. It forwards the question form (`/api/requests`) and the unsubscribe button (`/api/unsubscribe`) to the desk's API at api.kirkeai.org.
 - `worker/tsconfig.json`: type-checks the Worker (part of `npm run build`).
 - `wrangler.jsonc`: the Worker's config: custom domains, the R2 binding, the script runs first for every path, the rate limit.

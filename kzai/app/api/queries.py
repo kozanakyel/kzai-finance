@@ -523,8 +523,15 @@ async def load_people(store, population_id: str, symbol: str) -> list[dict]:
 
 
 async def load_anchors(store, population_id: str, symbol: str) -> list[dict]:
-    """The anchor chain of one crowd, oldest first."""
-    return anchors_view(await store.fetch_anchors(population_id, symbol))
+    """The anchor chain of one crowd, oldest first, with the time each row's Bitcoin block
+    was mined (None while pending, or when the explorer does not answer)."""
+    from app.infra.services.bitcoin_blocks import block_times
+
+    rows = anchors_view(await store.fetch_anchors(population_id, symbol))
+    times = await block_times(r["bitcoin_height"] for r in rows)
+    for r in rows:
+        r["bitcoin_time"] = times.get(r["bitcoin_height"])
+    return rows
 
 
 async def load_anchor_proof(store, population_id: str, symbol: str, day: date) -> bytes | None:

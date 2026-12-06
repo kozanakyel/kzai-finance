@@ -124,6 +124,7 @@ class AnchorOut(BaseModel):
     manifest: dict[str, Any]             # what was hashed: {"spec", "tables": {table: [column]}, "run_keys"}
     ots_status: str                      # "pending" until a Bitcoin attestation is in the proof, then "confirmed"
     bitcoin_height: int | None = None
+    bitcoin_time: datetime | None = None   # when that block was mined (UTC), from a public block explorer
     created_at: datetime
     note: str | None = None
 

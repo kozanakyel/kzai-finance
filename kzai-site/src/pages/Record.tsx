@@ -7,6 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
 import { FollowHeadline, FollowKey, FollowNote } from '../components/record/FollowCompare'
+import { SealedSection } from '../components/record/Sealed'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -546,6 +547,11 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           <Foresight c={card} label={popLabel} r={r} />
         </Reveal>
       )}
+
+      {/* sealed on Bitcoin: the chain of daily fingerprints */}
+      <Reveal>
+        <SealedSection />
+      </Reveal>
 
       {/* small print */}
       <Reveal>

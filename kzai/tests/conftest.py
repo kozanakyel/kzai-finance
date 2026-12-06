@@ -301,6 +301,7 @@ _NETWORK_BASENAMES = {
     "test_ccxt_provider.py",
     "test_yfinance_provider.py",
     "test_price_agent_provider.py",
+    "test_bitcoin_blocks.py",
 }
 # Pure tests that happen to live under a heavier directory (none today).
 _FORCE_FREE_BASENAMES: set[str] = set()

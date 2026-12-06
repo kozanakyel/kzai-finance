@@ -19,6 +19,7 @@ import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
 import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
 import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
+import { SealedLine } from '../components/record/Sealed'
 import {
   coins,
   num,
@@ -489,6 +490,9 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* the day in one line */}
       <Reveal>
         <DayLine day={day} />
+        <div className="mt-4">
+          <SealedLine date={date} />
+        </div>
         {day.n_runs_stored > 1 && (
           <Caption>this day was run {day.n_runs_stored} times — the newest run is shown; the others stay in the record</Caption>
         )}

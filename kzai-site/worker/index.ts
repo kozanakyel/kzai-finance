@@ -37,7 +37,13 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/people\/BTCUSDT$/,
   /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
+  /^\/anchors\/BTCUSDT$/,
+  /^\/anchors\/BTCUSDT\/\d{4}-\d{2}-\d{2}\/proof$/,
 ]
+
+// A day's OpenTimestamps proof is a small binary file: it passes through byte for
+// byte and downloads under a readable name.
+const PROOF = /^\/anchors\/BTCUSDT\/(\d{4}-\d{2}-\d{2})\/proof$/
 
 // The crowds a page can pin (the server picks the newest with runs when none
 // is asked for). No other query reaches the API or the cache key.
@@ -126,7 +132,7 @@ function json(body: unknown, status: number): Response {
 }
 
 function possibleDay(path: string): boolean {
-  const day = path.match(/\d{4}-\d{2}-\d{2}$/)
+  const day = path.match(/\d{4}-\d{2}-\d{2}(?=(\/proof)?$)/)
   if (!day) return true
   const ms = Date.parse(`${day[0]}T00:00:00Z`)
   return ms >= FIRST_DAY_MS && ms <= Date.now() + ONE_DAY_MS
@@ -198,6 +204,20 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'unknown error'
     return json({ detail: `the record API did not answer (${reason})` }, 502)
+  }
+
+  const proofDay = res.ok ? path.match(PROOF)?.[1] : undefined
+  if (proofDay) {
+    const bytes = await res.arrayBuffer()
+    const name = `kzai-btc-${proofDay}${population === null ? '' : `-${population}`}.ots`
+    const fileHeaders = { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"` }
+    ctx.waitUntil(
+      cache.put(cacheKey, new Response(bytes.slice(0), { status: 200, headers: { ...fileHeaders, 'Cache-Control': `public, max-age=${EDGE_TTL_SECONDS}` } })),
+    )
+    return new Response(bytes, {
+      status: 200,
+      headers: { ...fileHeaders, 'Cache-Control': `public, max-age=${BROWSER_TTL_SECONDS}`, 'X-Content-Type-Options': 'nosniff' },
+    })
   }
 
   const raw = await res.text()
