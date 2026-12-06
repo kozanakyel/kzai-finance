@@ -124,3 +124,27 @@ jobs:
             sleep 5
           done
           echo "the API did not come up on commit ${SHA:0:12}" >&2; cat /tmp/health.json || true; exit 1
+
+      # The worker writes Kirke's files straight to R2 with the R2 key in .env. A key that was rolled
+      # or lost kirke-reports from its scope fails here, not in Sunday's weekly: write a small file
+      # under runs/_probe/, read it back and delete the folder.
+      - name: R2 check
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "root@$HOST" \
+            "cd /srv/kirke && docker compose exec -T kirke-worker python -" <<'PY'
+          import asyncio, time
+          from app.infra.storage.base import report_storage
+
+          async def main():
+              store = report_storage()
+              key = f"runs/_probe/{int(time.time())}.txt"
+              await store.put(key, b"probe", "text/plain")
+              assert await store.get(key) == b"probe", "read back a different file"
+              assert await store.delete_prefix("runs/_probe") >= 1, "the probe was not deleted"
+              assert not await store.exists(key), "the probe is still there"
+              assert await store.exists("weekly/index.json"), "weekly/index.json is missing"
+              print(f"R2 ok: {type(store).__name__} wrote, read and deleted {store.location(key)}")
+
+          asyncio.run(main())
+          PY
