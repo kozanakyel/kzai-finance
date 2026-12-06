@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     digest_to: str = ""              # where the owner's mails go; empty = every subscriber with the owner role
 
     intake_open: bool = False        # the site may take questions
-    kirke_api_key: str = ""          # the bearer key the site Worker sends; empty = the API is closed
+    kirke_api_key: str = ""          # the bearer key the site Worker sends to the API; empty = the API is closed
     worker_every_seconds: int = 300  # how often the worker looks for work
     symbol: str = "BTCUSDT"
 
@@ -99,9 +99,13 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     mail_from: str = "Kirke <kirke@kzai.org>"
 
-    # Every file Kirke writes goes to the R2 bucket through the site Worker (bearer KIRKE_API_KEY).
-    # There is no local folder; tests use a memory store.
-    report_store_url: str = "https://kirkeai.org"
+    # Every file Kirke writes goes straight to the R2 bucket over the S3 API, with the account's R2 key
+    # (the same lines KZAI's backup reads; the key is scoped to kzai-backups and kirke-reports). The
+    # site's Worker only reads the bucket. There is no local folder; tests use a memory store.
+    r2_endpoint: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    report_bucket: str = "kirke-reports"
     public_base_url: str = "https://kirkeai.org"
 
     # Langfuse tracing (no keys = no tracing). KZAI and Kirke trace to two projects; the shared

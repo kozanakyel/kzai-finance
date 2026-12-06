@@ -1,4 +1,4 @@
-"""Where Kirke's files live: the R2 bucket ``kirke-reports``, reached through the site Worker.
+"""Where Kirke's files live: the R2 bucket ``kirke-reports``, written by the desk over the S3 API.
 
 Keys (the site serves the public ones; ``runs/`` is never served):
 
@@ -80,10 +80,10 @@ def public_url(base: str, code: str, day: date, rid: str) -> str:
 
 
 def report_storage() -> "ReportStorage":
-    """The R2 bucket, through the site Worker. There is no local folder: tests pass a memory store."""
-    from app.infra.storage.site import SiteStorage
+    """The R2 bucket, written directly. There is no local folder: tests pass a memory store."""
+    from app.infra.storage.r2 import R2Storage
 
-    return SiteStorage()
+    return R2Storage()
 
 
 class ReportStorage(Protocol):

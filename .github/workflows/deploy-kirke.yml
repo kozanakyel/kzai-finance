@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/prod_env.py mask
-          python3 .github/scripts/prod_env.py server --require KIRKE_DATABASE_URL KIRKE_PG_PASSWORD KIRKE_API_KEY ANTHROPIC_API_KEY > "$RUNNER_TEMP/kirke.env"
+          python3 .github/scripts/prod_env.py server --require KIRKE_DATABASE_URL KIRKE_PG_PASSWORD KIRKE_API_KEY ANTHROPIC_API_KEY R2_ENDPOINT R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY > "$RUNNER_TEMP/kirke.env"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           python3 .github/scripts/prod_env.py get DEPLOY_SSH_KEY > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           echo "HOST=$(python3 .github/scripts/prod_env.py get DEPLOY_HOST)" >> "$GITHUB_ENV"
