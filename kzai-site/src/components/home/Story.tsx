@@ -16,6 +16,7 @@ import { MORNING_PAPER_SINCE, NEWSPAPER_SECTIONS } from '../../lib/api'
 import { pctSigned, usd, usdSigned } from '../../lib/format'
 import { citationsBySection, quoters, readersSummary, splitSection } from '../../lib/newspaper'
 import { dayLine } from '../today/DayLine'
+import { SealedBox } from '../record/Sealed'
 
 /*
  * The home page below the hero: one day told as a story with the real
@@ -374,6 +375,7 @@ function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Sc
             {intro} The red line is the crowd’s own money; the green and blue lines are two people who only act on the crowd’s daily call, each with one
             simple rule.
           </p>
+          <SealedBox />
           <TextLink to="/record">The full record</TextLink>
         </div>
         <FollowHeadline lines={lines} holdPct={r.buy_and_hold_pct} className="flex-[1_1_300px]" />

@@ -421,6 +421,25 @@ export const PAPER_EDITION_LABEL: Record<PaperEdition, string> = {
 
 /** The sections a stored paper actually has, in print order; a key the site does not
  *  know yet is shown last under its own id rather than hidden. */
+/** One row of the tamper-evidence chain (GET /anchors/{symbol}). A day's root is
+ *  timestamped on Bitcoin through OpenTimestamps; the first row may be a genesis row
+ *  covering every day stored before sealing began. */
+export type Anchor = {
+  day: string
+  public_hash: string
+  full_hash: string
+  prev_root: string
+  root: string
+  manifest: Record<string, unknown>
+  ots_status: string
+  bitcoin_height: number | null
+  bitcoin_time?: string | null
+  created_at: string
+  note: string | null
+}
+
+export type Anchors = { population: string; symbol: string; anchors: Anchor[] }
+
 export function paperSections(digest: Record<string, string | null>) {
   const known = NEWSPAPER_SECTIONS.filter((s) => s.id in digest)
   const extra = Object.keys(digest)

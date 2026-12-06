@@ -22,7 +22,8 @@ GET /crowd/beliefs/{symbol}             current beliefs per person, or a date ra
 GET /crowd/tool-calls/{symbol}/{date}   who looked what up behind the day's run, without the result text
 GET /crowd/story/{symbol}/{date}        the day's patterns: chased candles, round trips, who copied whom
 GET /newspaper/{symbol}/{date}          digest sections, sources_ok, warnings (no raw payload)
-GET /anchors/{symbol}                   the tamper-evidence chain: each day's hashes, manifest, root, proof status
+GET /anchors/{symbol}                   the tamper-evidence chain: each day's hashes, manifest, root, proof status,
+                                       Bitcoin block and the time it was mined
 GET /anchors/{symbol}/{date}/proof      that day's OpenTimestamps proof, the raw .ots file
 
 ``symbol`` is a registered Binance-style pair (``BTCUSDT``); an unknown one is a 404.
