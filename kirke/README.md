@@ -83,7 +83,8 @@ docker compose up -d
 ./venv/Scripts/python.exe main.py answer 7
 ```
 
-Files always go to R2 through the site Worker (`KIRKE_API_KEY`); there is no local folder.
+Files always go straight to the R2 bucket `kirke-reports` over the S3 API (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`); there is no local folder. The site's Worker only reads the bucket.
 
 ## Deploy
 

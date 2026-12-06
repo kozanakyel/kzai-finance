@@ -11,8 +11,9 @@
 #   docker compose exec -T kirke-worker python main.py publish 12  # the owner's word
 #   docker compose exec kirke-pg psql -U kirke kirke   # a shell on Kirke's rows
 #
-# Files are not kept here: they go to R2 through the site (REPORT_STORE_URL, default kirkeai.org).
-# `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY, REPORT_STORE_URL and
+# Files are not kept here: the worker writes them straight to the R2 bucket kirke-reports with the
+# account's R2 key (R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, the backup's lines).
+# `.env` holds the keys plus KIRKE_PG_PASSWORD, KIRKE_API_KEY, those three R2 lines and
 # KIRKE_DATABASE_URL=postgresql://kirke:<that password>@kirke-pg:5432/kirke
 name: kirke
 

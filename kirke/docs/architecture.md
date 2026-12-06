@@ -41,7 +41,7 @@ flowchart TB
   end
   subgraph O["6 · Output · plain code"]
     O1["page and PDF"]
-    O2["R2 (kirke-reports) through the site Worker"]
+    O2["R2 (kirke-reports), written over the S3 API;<br/>the site Worker only reads it"]
     O3["mail: the owner's preview;<br/>the asker only on 'send'"]
   end
   T --> L

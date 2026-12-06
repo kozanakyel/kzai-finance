@@ -62,8 +62,10 @@ def evidence_rows(state: "RunState") -> list[dict[str, Any]]:
 async def store_draft(state: "RunState", publication: Publication, html: str, pdf: bytes | None = None, *,
                       secret: str, code: str | None = None, base: str | None = None) -> dict[str, str | None]:
     """Store a run's page (and PDF, for a weekly or a printed tier) at its unlisted address, and the
-    run's record under ``runs/{run_id}/``. ``secret`` is the run's own secret; ``code`` is the asker's
-    folder code (answers only). Returns every key written and the links to the page and its PDF."""
+    run's record under ``runs/{run_id}/``. The page and the record go up first and the PDF after
+    them, so a failed PDF leaves the page in place. ``secret`` is the run's own secret; ``code`` is
+    the asker's folder code (answers only). Returns every key written and the links to the page
+    and its PDF."""
     prefix = draft_prefix(state, secret, code)
     printed = state.kind == "weekly" or publication.tier in PRINTED_TIERS
     keys: dict[str, str | None] = {
@@ -78,9 +80,10 @@ async def store_draft(state: "RunState", publication: Publication, html: str, pd
               state.store.put(keys["evidence"], _json(evidence_rows(state)), JSON),
               state.store.put(keys["findings"], _json(findings), JSON),
               state.store.put(keys["cost"], _json(state.cost.as_dict()), JSON)]
-    if keys["pdf"]:
-        writes.append(state.store.put(keys["pdf"], pdf, PDF))
     await asyncio.gather(*writes)
+    pdf_key = keys["pdf"]
+    if pdf_key is not None and pdf is not None:
+        await state.store.put(pdf_key, pdf, PDF)
     link = public_link(prefix, base)
     return {**keys, "link": link, "pdf_link": f"{link}/report.pdf" if keys["pdf"] else None}
 
