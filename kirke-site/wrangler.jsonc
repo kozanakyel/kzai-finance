@@ -1,7 +1,7 @@
 // Cloudflare Workers config for kirkeai.org: static assets (the app), the weekly and the report pages from R2, and the /api proxy.
 // Build: `npm run build` -> ./dist. Deploy: `npx wrangler deploy`.
 // Secrets are never in this file:
-//   npx wrangler secret put KIRKE_API_KEY       the key the Worker sends to the desk's API
+//   npx wrangler secret put KIRKE_API_KEY       the key shared with the desk (its API, and its file uploads)
 //   npx wrangler secret put TURNSTILE_SECRET    Cloudflare Turnstile, server side. Leave it unset: the form has no
 //                                               Turnstile widget yet, so with this set every question is refused.
 {
@@ -26,7 +26,7 @@
     // security headers on every page, writes the newest issue into the home page, and answers the 404s.
     "run_worker_first": true
   },
-  // The bucket, read only here (the desk writes it over the S3 API): weekly/index.json, weekly/{n}/ and weekly/drafts/{secret}/ (index.html, report.pdf),
+  // The bucket: weekly/index.json, weekly/{n}/ and weekly/drafts/{secret}/ (index.html, report.pdf),
   // answers/{code}/{secret}/, runs/{run_id}/ (the desk's record, never served), u/{code}/{yymmdd}-{rid}/ (old reports).
   "r2_buckets": [
     { "binding": "REPORTS", "bucket_name": "kirke-reports" }
