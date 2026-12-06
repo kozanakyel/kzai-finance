@@ -1,9 +1,10 @@
 """What every run shares: open the row and the state, run the main agent, then the code steps.
 
     open_run      a runs row (status running) and the RunState; KZAI's days brought up to date
-    execute       the main agent, then render the page, print the PDF when the tier is printed,
-                  store the draft and the run's record in R2, mail the owner a preview
-                  (status draft), or record the failure and tell the owner (status failed)
+    execute       the main agent, then the piece is saved on the row, the page is rendered,
+                  the PDF printed when the tier is printed, the draft stored in R2, and the
+                  owner mailed a preview (status draft). A failure is recorded (status failed);
+                  the piece stays on the row once it has been written
 
 One Langfuse trace per run, named after it, with the run id as the session: under it the main
 agent, every desk, writer and editor run, every tool call, every model request with its tokens,
@@ -90,7 +91,10 @@ async def run_secret(run_id: int) -> str:
 
 
 async def execute(state: RunState, task: str, *, code: str | None = None) -> dict[str, Any]:
-    """Run the main agent on ``task`` and turn its piece into a stored draft the owner is told about."""
+    """Run the main agent on ``task`` and turn its piece into a stored draft the owner is told about.
+
+    The piece and its draft address are written on the row before any file is uploaded, so a
+    storage failure still leaves the text."""
     from app.documents.mail import owner_draft_mail
     from app.documents.pdf import print_pdf
     from app.documents.render import render_page
@@ -100,16 +104,21 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
     instrument_agents()
     secret = await run_secret(state.run_id)
     outcome: dict[str, Any] = {"run_id": state.run_id, "kind": state.kind}
+    publication: Publication | None = None
+    links: dict[str, str] | None = None
+    number: int | None = None
+    trace_id: str | None = None
     try:
         with trace_attributes(session_id=f"kirke-run-{state.run_id}", tags=[state.kind, "kirke"],
                               metadata={"run_id": state.run_id}):
             async with trace(f"{state.kind} run {state.run_id}", run_type="chain",
                              inputs={"task": task, "window": f"{state.window_start}..{state.window_end}"}) as span:
                 trace_id = current_trace_id()
-                output, publication = await run_lead(state, task)
-                number = await next_issue_number(state.store) if state.kind == "weekly" else None
-                printed = publication.tier in PRINTED_TIERS
+                _, publication = await run_lead(state, task)
                 links = draft_links(state, secret, code)
+                number = await next_issue_number(state.store) if state.kind == "weekly" else None
+                await _keep(state, publication, links, trace_id=trace_id, number=number)
+                printed = publication.tier in PRINTED_TIERS
                 async with trace("render", run_type="chain") as step:
                     html = render_page(publication, state, number=number, pdf_url=links["pdf_link"] if printed else None)
                     pdf = await print_pdf(html) if printed else None
@@ -130,7 +139,9 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
         logger.exception("run %s failed", state.run_id)
         error = f"{type(exc).__name__}: {exc}"
         outcome.update(status="failed", error=error, cost=state.cost.as_dict(), notes=list(state.notes))
-        await _finish(state, status="failed", error=error)
+        kept = _page_links(state, publication, links) if publication is not None and links is not None else None
+        await _finish(state, status="failed", error=error, publication=publication, stored=kept,
+                      trace_id=trace_id, number=number)
         await mail_owner({"subject": f"Kirke: run {state.run_id} ({state.kind}) failed",
                           "html": f"<p>Run {state.run_id} ({state.kind}) failed after spending ${state.cost.total_usd:.2f}.</p>"
                                   f"<p>{error}</p><p>Notes: {'; '.join(state.notes) or 'none'}</p>"}, tag=f"{state.kind}-failed")
@@ -138,6 +149,36 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
         current_run.reset(token)
         flush()
     return outcome
+
+
+def _page_links(state: RunState, publication: Publication, links: dict[str, str]) -> dict[str, str | None]:
+    """The draft's address, and its PDF's when this run prints one."""
+    printed = state.kind == "weekly" or publication.tier in PRINTED_TIERS
+    return {"prefix": links["prefix"], "link": links["link"], "pdf_link": links["pdf_link"] if printed else None}
+
+
+def _output(state: RunState, publication: Publication, stored: dict[str, Any] | None, number: int | None) -> dict[str, Any]:
+    return {"publication": publication.model_dump(mode="json"), "notes": list(state.notes),
+            "assessment": state.assessment, "mail": state.mail, "number": number,
+            "links": {k: stored.get(k) for k in ("link", "pdf_link")} if stored else None,
+            "charts": {cid: c.model_dump(mode="json") for cid, c in state.charts.items()}}
+
+
+async def _keep(state: RunState, publication: Publication, links: dict[str, str], *,
+                trace_id: str | None, number: int | None = None) -> None:
+    """Write the piece and its draft address before any file is uploaded.
+
+    The run stays ``running``. ``_finish`` later marks it draft or failed. A storage failure,
+    or the process stopping during an upload, still leaves the text on the row."""
+    record = _page_links(state, publication, links)
+    async with session() as db:
+        row = await db.get(Run, state.run_id)
+        row.tier = state.tier
+        row.title = publication.title
+        row.draft_key = record["prefix"]
+        row.output = _output(state, publication, record, number)
+        if trace_id:
+            row.trace_id = trace_id
 
 
 async def _finish(state: RunState, *, status: str, publication: Publication | None = None,
@@ -154,11 +195,8 @@ async def _finish(state: RunState, *, status: str, publication: Publication | No
             row.trace_id = trace_id
         if publication is not None:
             row.title = publication.title
-            row.output = {"publication": publication.model_dump(mode="json"), "notes": state.notes,
-                          "assessment": state.assessment, "mail": state.mail, "number": number,
-                          "links": {k: stored.get(k) for k in ("link", "pdf_link")} if stored else None,
-                          "charts": {cid: c.model_dump(mode="json") for cid, c in state.charts.items()}}
-        if stored:
+            row.output = _output(state, publication, stored, number)
+        if stored and stored.get("prefix"):
             row.draft_key = stored.get("prefix")
         if row.request_id and state.kind == "answer":
             request = await db.get(Request, row.request_id)

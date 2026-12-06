@@ -15,6 +15,7 @@
 //                                                                  /a/:code/:secret[/report.pdf]
 //   - serves an old report from the bucket                    GET  /r/:code/:id[/report.pdf | /cN.png]
 //   - takes the desk's files into the bucket                  PUT  /api/files/<key>        (desk key)
+//     when R2 cannot take a file, the answer is JSON 503      {"error":"storage_unavailable"}
 //     and lets the desk read or remove them                   GET, HEAD /api/files/<key>, DELETE /api/files?prefix=
 //   - checks the question form and forwards it to the desk    POST /api/requests
 //   - forwards the "stop these mails" button to the desk      POST /api/unsubscribe
@@ -598,7 +599,16 @@ async function files(request: Request, url: URL, env: Env): Promise<Response> {
   if (!storable(key)) return json({ error: 'bad_key' }, 400);
   if (request.method === 'PUT') {
     const contentType = request.headers.get('content-type') ?? 'application/octet-stream';
-    await env.REPORTS.put(key, await request.arrayBuffer(), { httpMetadata: { contentType } });
+    const body = await request.arrayBuffer();
+    try {
+      await env.REPORTS.put(key, body, { httpMetadata: { contentType } });
+    } catch (error) {
+      // R2 answers a transient outage (code 10043, Service Unavailable) by throwing, and a thrown
+      // error becomes Cloudflare's HTML 500. The desk retries a JSON 503; it cannot retry that page.
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(JSON.stringify({ event: 'reports_put_failed', key, detail }));
+      return json({ error: 'storage_unavailable' }, 503);
+    }
     return json({ key });
   }
   if (request.method === 'HEAD') return new Response(null, { status: (await env.REPORTS.head(key)) ? 200 : 404 });
