@@ -9,6 +9,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 import './hiw.css';
+import './cup.css';
 import { App } from './App';
 
 // The home page and /weekly come pre-rendered (scripts/prerender.mjs): the app takes over the markup
