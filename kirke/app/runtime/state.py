@@ -53,6 +53,8 @@ class RunState:
     outline: list[Any] = field(default_factory=list)               # the SectionBriefs, in reading order
     edit_rounds: int = 0
     mail: dict[str, Any] | None = None                             # what prepare_mail set for the asker's mail
+    conversation_id: int | None = None                             # a chat: its conversation
+    memory: list[dict[str, Any]] = field(default_factory=list)     # a chat: what the owner asked to keep
     _chart_seq: int = 0
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 

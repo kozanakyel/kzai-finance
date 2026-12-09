@@ -13,6 +13,8 @@
     python main.py discard 15           drop a draft
     python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
     python main.py daily-mail 2026-11-22 [--dry-run]   the night mail for a closed KZAI day now (--dry-run prints it, sends nothing)
+    python main.py chat [--conversation 3] [--list]    talk to Kirke (owner only); every turn is kept in the database
+    python main.py playground [--agent chat] [--port 7932]   any agent in a browser, on this machine only (127.0.0.1)
 """
 from __future__ import annotations
 
@@ -179,6 +181,39 @@ async def cmd_reprint(args: argparse.Namespace) -> None:
         say("    replaced the PDF that was already stored")
 
 
+async def cmd_chat(args: argparse.Namespace) -> None:
+    from app.conversation.store import conversations
+    from app.workflows.agentic.chat.flow import chat_turn
+
+    if args.list:
+        for row in await conversations():
+            say(f"{row['id']:>4}  {row['updated_at']:%Y-%m-%d %H:%M}  {row['agent']:<6} {row['title'] or ''}")
+        return
+    conversation = args.conversation
+    say("Kirke chat. An empty line or 'exit' ends it." + (f" Conversation {conversation}." if conversation else ""))
+    while True:
+        try:
+            message = (await asyncio.to_thread(input, "you> ")).strip()
+        except EOFError:
+            break
+        if not message or message.lower() in ("exit", "quit"):
+            break
+        done = await chat_turn(message, conversation, agent=args.agent)
+        conversation = done["conversation_id"]
+        say(f"kirke> {done['reply']}")
+        say(f"       (conversation {conversation}, turn {done['turn']}, ${done['cost_usd']:.3f})")
+
+
+async def cmd_playground(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from app.playground.web import playground_app
+
+    app = await playground_app(args.agent)
+    say(f"playground for {args.agent} on http://127.0.0.1:{args.port} (this machine only; ctrl-c ends it)")
+    await uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning")).serve()
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Kirke")
     commands = root.add_subparsers(dest="command", required=True)
@@ -208,6 +243,15 @@ def parser() -> argparse.ArgumentParser:
     reprint.add_argument("page", metavar="draft", help="weekly/drafts/<secret>, or that page's address")
     reprint.add_argument("--force", action="store_true", help="replace report.pdf if it is already stored")
     reprint.set_defaults(run=cmd_reprint)
+    chat = commands.add_parser("chat", help="talk to Kirke (owner only)")
+    chat.add_argument("--conversation", type=int, help="go on with this conversation")
+    chat.add_argument("--agent", default="chat", help="the agent to talk to (default: chat)")
+    chat.add_argument("--list", action="store_true", help="the latest conversations")
+    chat.set_defaults(run=cmd_chat)
+    playground = commands.add_parser("playground", help="any agent in a browser, on 127.0.0.1 only")
+    playground.add_argument("--agent", default="chat", help="an agent name from agents/ (default: chat)")
+    playground.add_argument("--port", type=int, default=7932)
+    playground.set_defaults(run=cmd_playground)
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
                                 ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)

@@ -60,6 +60,25 @@ async def receive(email: str, question: str, lang: str, *, weekly_opt_in: bool =
         return request
 
 
+async def owner_question(question: str, lang: str = "en") -> int:
+    """File a question as the owner's own (from the chat): it waits as ``received`` like any other,
+    outside the readers' daily count. The owner is the first subscriber with the owner role, else DIGEST_TO."""
+    question = question.strip()
+    if not question:
+        raise QueueRuleError("the question is empty")
+    async with session() as db:
+        owner = await db.scalar(select(Subscriber).where(Subscriber.role == "owner").order_by(Subscriber.id).limit(1))
+        if owner is None:
+            address = next((a.strip() for a in settings.digest_to.split(",") if a.strip()), "")
+            if not address:
+                raise QueueRuleError("there is no owner: set DIGEST_TO or add a subscriber with the owner role")
+            owner = await _subscriber(db, address, lang, "owner")
+        request = Request(subscriber_id=owner.id, question=question, lang=lang, status="received", queued_at=utcnow())
+        db.add(request)
+        await db.flush()
+        return request.id
+
+
 async def open_questions() -> list[dict[str, Any]]:
     """Every question that still waits for a person, oldest first."""
     async with session() as db:

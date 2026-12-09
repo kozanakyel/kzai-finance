@@ -6,6 +6,8 @@
     tools     the spec's tools and toolsets, imported by name
     skills    deferred capabilities with the tools they open (app/agents/skills.py)
     guards    output validators: each may send the model back with ModelRetry
+    dynamic   instructions written per run from the deps (the chat's memory), after the text
+    history   history processors run before each model request (the chat's trimming)
 
 One agent per name, built once. ``model_key`` and ``usage_limits`` give the run code the agent's model
 (for the bill) and its limits.
@@ -17,6 +19,7 @@ from functools import lru_cache
 from typing import Any, Callable
 
 from pydantic_ai import Agent, RunContext
+from pydantic_ai.capabilities import ProcessHistory
 from pydantic_ai.usage import UsageLimits
 
 from app.agents.prompts import with_skills
@@ -68,7 +71,10 @@ def _guard(agent: AgentSpec, check: Callable[..., Any]) -> Callable[[RunContext[
 def build_agent(name: str) -> Agent[Any, Any]:
     agent = spec(name)
     row = role(agent.role)
-    kwargs: dict[str, Any] = {"output_type": load(agent.output), "instructions": instructions(agent),
+    text: Any = instructions(agent)
+    if agent.dynamic_instructions:
+        text = [text, *(load(ref) for ref in agent.dynamic_instructions)]
+    kwargs: dict[str, Any] = {"output_type": load(agent.output), "instructions": text,
                               "name": agent.name, "retries": agent.retries}
     if agent.deps == "run":
         from app.runtime.state import RunState
@@ -81,6 +87,7 @@ def build_agent(name: str) -> Agent[Any, Any]:
     capabilities = [skill_capability(s.name, [load(ref) for ref in s.tools]) for s in agent.skill_refs]
     capabilities += [bundle_capability(b.name, b.description, b.instructions, [load(ref) for ref in b.tools])
                      for b in agent.bundles]
+    capabilities += [ProcessHistory(load(ref)) for ref in agent.history]
     if capabilities:
         kwargs["capabilities"] = capabilities
     settings = row.settings()

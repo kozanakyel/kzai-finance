@@ -1,0 +1,19 @@
+# Kirke's chat: the owner talks to Kirke from the command line (main.py chat) or the playground
+# (main.py playground). Owner only; never served by kirke-api. One turn = one run of this agent.
+name: chat
+role: chat
+description: "The owner's research chat: answers from the desks, keeps what the owner asks it to remember, files full reports as questions."
+instructions: instructions.md
+inline_skills: [kzai-crowd]
+output: builtins:str
+retries: 2
+limits: {requests: 20, tool_calls: 30}
+toolsets: [market]                  # app/tools/market.py: price, candles, indicators
+tools:
+  - app.agents.chat.tools:ask_desks
+  - app.agents.chat.tools:remember
+  - app.agents.chat.tools:forget
+  - app.agents.chat.tools:draft_report
+skills: [research-craft]            # loaded on demand, like the lead's skills
+dynamic_instructions: [app.agents.chat.tools:kept_in_memory]
+history: [app.agents.chat.tools:recent_turns]

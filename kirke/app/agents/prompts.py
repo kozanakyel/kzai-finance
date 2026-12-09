@@ -49,7 +49,7 @@ def with_skills(text: str, skills: list[str] | tuple[str, ...]) -> str:
 @lru_cache
 def prompt_version() -> str:
     digest = hashlib.sha256()
-    paths = [*REPO_ROOT.glob("agents/**/*.md"), *REPO_ROOT.glob("agents/**/agent.yaml"),
+    paths = [*(p for p in REPO_ROOT.glob("agents/**/*.md") if p.name != "README.md"), *REPO_ROOT.glob("agents/**/agent.yaml"),
              *REPO_ROOT.glob("skills/*/SKILL.md"), REPO_ROOT / "config" / "models.yaml"]
     for path in sorted(paths):
         digest.update(path.relative_to(REPO_ROOT).as_posix().encode())

@@ -26,10 +26,8 @@ class Settings(BaseSettings):
     max_searches: int = 8                   # paid news and social searches per run, all desks together
     run_cost_cap_usd: float = 1.50          # model spend of one answer; past it, tools say "budget" and the lead wraps up
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
-    chat_cost_cap_usd: float = 0.50         # the same for one turn of the owner's chat
+    chat_cost_cap_usd: float = 0.50         # one turn of the owner's chat (main.py chat / playground)
 
-    # The owner's chat (POST /chat): its own bearer key, never the site's. Empty = the chat endpoint is closed.
-    kirke_owner_key: str = ""
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
     weekly_auto: bool = True                # verified end to end on 2026-11-15 (trial run 1 on the server)

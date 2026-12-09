@@ -64,6 +64,8 @@ class AgentSpec(BaseModel):
     skills: list[str | SkillRef] = Field(default_factory=list)
     bundles: list[Bundle] = Field(default_factory=list)
     guards: list[str] = Field(default_factory=list)
+    dynamic_instructions: list[str] = Field(default_factory=list)   # module:function(ctx) -> str, per run
+    history: list[str] = Field(default_factory=list)                # module:function(ctx, messages) -> messages
     folder: Path = Field(default=AGENTS_DIR, exclude=True)
 
     @property
