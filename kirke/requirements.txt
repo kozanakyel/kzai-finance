@@ -1,5 +1,6 @@
 # Agents and models
-pydantic-ai-slim[anthropic,openai]>=2.66.0
+pydantic-ai-slim[anthropic,openai]==2.80.0   # agents/ specs use capabilities, to_web and ProcessHistory of 2.80
+pyyaml>=6.0                                  # agents/*/agent.yaml, config/models.yaml, evals/*.yaml
 anthropic>=1.12.0
 tzdata
 
@@ -27,6 +28,7 @@ pypdfium2>=4.30
 # Tracing
 langfuse>=5.2.0
 
-# Tests
+# Tests and evals
+pydantic-evals==2.80.0
 pytest>=8.0.0
 pytest-asyncio>=0.23.0

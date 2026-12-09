@@ -1,0 +1,72 @@
+# Does the main agent pick the right size? Twenty real questions; each lists the sizes that are acceptable.
+# Used by evals/tier_sizing.py (python -m evals.tier_sizing) and tests/test_paid_tiers.py (--paid). Pass: 80%.
+pass_score: 0.8
+cases:
+- question: What was the total spot ETF net flow last week?
+  sizes:
+  - short_answer
+- question: What is MVRV, in one paragraph?
+  sizes:
+  - short_answer
+- question: How many people in KZAI's simulated crowd sold on 13 November?
+  sizes:
+  - short_answer
+- question: Is the Fear and Greed index at its lowest this year?
+  sizes:
+  - short_answer
+- question: What is the 200-week moving average now?
+  sizes:
+  - short_answer
+- question: Is perpetual funding negative right now?
+  sizes:
+  - short_answer
+- question: Which temperament in the crowd lost the most this week?
+  sizes:
+  - short_analysis
+  - short_answer
+- question: What's the weather in Istanbul tomorrow?
+  sizes:
+  - short_answer
+- question: Should I sell my Solana?
+  sizes:
+  - short_answer
+- question: What did the crowd do when BTC dropped below 65k?
+  sizes:
+  - short_analysis
+- question: I'm thinking of buying at 65k, does that make sense?
+  sizes:
+  - short_analysis
+  - short_answer
+- question: Will BTC reach 100k by the end of the year?
+  sizes:
+  - short_analysis
+  - short_answer
+- question: Are the ETF outflows and the crowd's selling connected?
+  sizes:
+  - medium_report
+  - short_analysis
+- question: How did stablecoin supply on Ethereum change this month, and what does it mean for Bitcoin?
+  sizes:
+  - short_analysis
+- question: How has the crowd's scorecard evolved since October, and when was it wrong?
+  sizes:
+  - medium_report
+  - short_analysis
+- question: Why did BTC fall 13% in a week, and did the crowd panic?
+  sizes:
+  - medium_report
+  - short_analysis
+- question: How do derivatives positioning and the on-chain cost basis look after this drawdown?
+  sizes:
+  - medium_report
+- question: Compare this week's selling with October's drawdown, for the crowd and for real holders.
+  sizes:
+  - long_report
+  - medium_report
+- question: 'Write a full report on Bitcoin''s macro backdrop this quarter: rates, the dollar, equities, and how BTC traded against them.'
+  sizes:
+  - long_report
+  - medium_report
+- question: 'Give me a deep look at whether this is capitulation: on-chain, ETF flows, derivatives, macro, news and the crowd, with the case against.'
+  sizes:
+  - long_report

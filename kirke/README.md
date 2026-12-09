@@ -37,6 +37,18 @@ flowchart LR
 
 The full design is in [docs/architecture.md](docs/architecture.md).
 
+## Where things live
+
+| You want to change | Look in |
+|---|---|
+| what an agent is told | `agents/<name>/instructions.md` (desks: `agents/desks/<desk>/`) |
+| an agent's model, tools, skills, limits, output check | `agents/<name>/agent.yaml` |
+| which model a role uses (lead, desk, writer, editor, guard, chat) | `config/models.yaml` |
+| a skill | `skills/<name>/SKILL.md` |
+| a workflow | `app/workflows/agentic/<flow>/flow.py` (a model decides) or `app/workflows/deterministic/<flow>/flow.py` (plain code) |
+| what the worker runs, in what order | `SCHEDULE` in `app/workflows/__init__.py` |
+| add an agent or a desk | the recipe in [agents/README.md](agents/README.md) |
+
 ## Commands
 
 | Command | Does |
@@ -54,6 +66,8 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py close N` | a question has been dealt with, without an answer |
 | `main.py digest` | mail the owner the new questions now |
 | `main.py daily-mail [DAY] [--dry-run]` | the night mail for a closed KZAI day now (`--dry-run` prints it) |
+| `main.py chat [--conversation N] [--list]` | talk to Kirke (owner only); every turn is kept in the database |
+| `main.py playground [--agent NAME] [--port 7932]` | any agent in a browser chat, on 127.0.0.1 only |
 
 On the server the owner's word becomes:
 
@@ -105,4 +119,5 @@ from the repo's `PROD_ENV` secret, runs the migrations on the server and restart
 
 The free suite runs on real sources, the real KZAI API and a real Postgres, with a memory store and a
 scripted model for the main agent's plumbing. `--paid` adds the DeepSeek fallback, every desk once, a
-short answer end to end and the twenty-question size evaluation.
+short answer end to end and the twenty-question size evaluation (`evals/`; alone:
+`python -m evals.tier_sizing`).

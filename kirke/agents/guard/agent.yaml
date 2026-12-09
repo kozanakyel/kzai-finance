@@ -1,0 +1,9 @@
+# The guard at the door: reads a question left on the site and returns typed picks with
+# probabilities. It decides nothing: the reading is stored with the question for the owner.
+name: guard
+role: guard
+description: "Reads a question from the site (scope, kind, advice, forecast, size) with a probability for each pick."
+instructions: instructions.md
+output: app.intake.guard:Door
+deps: none
+retries: 1

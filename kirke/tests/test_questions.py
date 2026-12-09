@@ -16,6 +16,8 @@ from app.config.settings import settings
 from app.infra.db.models import Request, Run, Subscriber
 from app.infra.db.session import session
 from app.intake import questions
+from app.workflows.agentic.intake import flow as intake
+from app.workflows.deterministic.digest import flow as digest
 from app.shared.clock import utcnow
 from app.shared.errors import QueueRuleError
 
@@ -37,7 +39,8 @@ class Outbox:
 @pytest.fixture
 def desk(monkeypatch):
     Outbox.sent = []
-    monkeypatch.setattr(questions, "ResendService", Outbox)
+    monkeypatch.setattr(intake, "ResendService", Outbox)
+    monkeypatch.setattr(digest, "ResendService", Outbox)
     monkeypatch.setattr(settings, "questions_per_day", 10_000)
     monkeypatch.setattr(settings, "digest_to", "owner@example.test")
     monkeypatch.setattr(settings, "digest_hour_utc", 0)
@@ -45,7 +48,7 @@ def desk(monkeypatch):
     async def read(question: str) -> dict:
         return dict(READING)
 
-    monkeypatch.setattr(questions, "read_question", read)
+    monkeypatch.setattr(intake, "read_question", read)
     return Outbox
 
 
@@ -82,7 +85,7 @@ async def test_the_desk_takes_a_set_number_a_day(desk, monkeypatch):
 
 async def test_the_worker_reads_and_acknowledges_but_answers_nothing(desk, monkeypatch):
     request = await questions.receive("reader-tr@example.test", "Kalabalık bu hafta panikledi mi?", "tr")    # asked in Turkish, answered in English
-    assert await questions.handle_received() == {"read": 1, "acknowledged": 1}
+    assert await intake.handle_received() == {"read": 1, "acknowledged": 1}
     async with session() as db:
         row = await db.get(Request, request.id)
         assert row.status == "received" and row.guard["kind"] == "event" and row.ack_sent_at is not None
@@ -90,14 +93,14 @@ async def test_the_worker_reads_and_acknowledges_but_answers_nothing(desk, monke
     (mail,) = desk.sent
     assert mail["to"] == ["reader-tr@example.test"] and mail["subject"] == "We have your question"
     assert "within two days" in mail["html"] and "Kalabalık bu hafta panikledi mi?" in mail["html"] and "/unsubscribe?token=" in mail["html"]
-    assert await questions.handle_received() == {"read": 0, "acknowledged": 0}, "a second round does nothing twice"
+    assert await intake.handle_received() == {"read": 0, "acknowledged": 0}, "a second round does nothing twice"
 
     async def cannot(question: str) -> dict:
         return {"ok": False, "error": "the guard is down"}
 
-    monkeypatch.setattr(questions, "read_question", cannot)
+    monkeypatch.setattr(intake, "read_question", cannot)
     kept = await questions.receive("guard-down@example.test", "Is this question kept when the guard is down?", "en")
-    assert await questions.handle_received() == {"read": 0, "acknowledged": 1}
+    assert await intake.handle_received() == {"read": 0, "acknowledged": 1}
     async with session() as db:
         assert (await db.get(Request, kept.id)).guard is None, "an unread question is tried again next round"
     await _close_all()
@@ -105,23 +108,23 @@ async def test_the_worker_reads_and_acknowledges_but_answers_nothing(desk, monke
 
 async def test_the_owner_gets_one_list_a_day_and_only_when_there_is_something(desk):
     await _close_all()
-    assert await questions.send_digest_if_due() == 0, "no new question, no mail"
+    assert await digest.send_digest_if_due() == 0, "no new question, no mail"
     first = await questions.receive("list-one@example.test", "How often has the crowd been right?", "en")
-    await questions.handle_received()
+    await intake.handle_received()
     desk.sent.clear()
-    assert await questions.send_digest_if_due() == 1
+    assert await digest.send_digest_if_due() == 1
     (mail,) = desk.sent
     assert mail["to"] == ["owner@example.test"] and "1 new question" in mail["subject"]
     assert "list-one@example.test" in mail["html"] and "How often has the crowd been right?" in mail["html"]
     assert "unsure: kind" in mail["html"] and "a short answer would do" in mail["html"]
 
     await questions.receive("list-two@example.test", "A question that arrives later the same day?", "en")
-    assert await questions.send_digest_if_due() == 0, "one list a day"
+    assert await digest.send_digest_if_due() == 0, "one list a day"
     async with session() as db:                                # the next day
         (await db.get(Request, first.id)).digested_at = utcnow() - timedelta(days=1)
-    assert await questions.send_digest_if_due() == 1
+    assert await digest.send_digest_if_due() == 1
     assert "list-two@example.test" in desk.sent[-1]["html"] and "list-one@example.test" not in desk.sent[-1]["html"]
-    assert await questions.send_digest_if_due(force=True) == 0, "nothing new, even when forced"
+    assert await digest.send_digest_if_due(force=True) == 0, "nothing new, even when forced"
     await _close_all()
 
 

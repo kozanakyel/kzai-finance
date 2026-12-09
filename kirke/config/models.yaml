@@ -1,0 +1,57 @@
+# Which model each role runs on, and with what settings. One line moves a role to another model.
+#
+# Every agent in agents/*/agent.yaml names a role; the agent takes its model and settings from here.
+# A key is "provider:model": anthropic, deepseek, openai, or openrouter (TypeSafe's typed models).
+# Every Claude model falls back to `fallback` when Claude cannot answer (rate limit, overload,
+# outage); with no DEEPSEEK_API_KEY there is no fallback.
+#
+# settings: max_tokens; effort (Claude's effort); cache_instructions / cache_tool_definitions
+# (a TTL such as 5m); cache_messages (cache the growing transcript). Providers other than Anthropic
+# ignore the cache and effort settings.
+
+fallback: deepseek:deepseek-flash
+
+roles:
+  # The main agent: decides, briefs, reads and edits; writes only the short parts.
+  lead:
+    model: anthropic:claude-sonnet-5-5
+    max_tokens: 16000
+    effort: medium
+    cache_instructions: 5m
+    cache_tool_definitions: 5m
+    cache_messages: true
+
+  # The seven research desks.
+  desk:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 16000
+    cache_instructions: 5m
+    cache_messages: true
+
+  # The section writers.
+  writer:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 12000
+    cache_instructions: 5m
+    cache_messages: true
+
+  # The editor and checker.
+  editor:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 12000
+    cache_instructions: 5m
+    cache_messages: true
+
+  # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with
+  # probabilities). No fallback: a question the guard cannot read waits for the owner.
+  guard:
+    model: openrouter:typesafe/jev-1.14
+
+  # The owner's chat with Kirke (main.py chat, the playground, POST /chat).
+  chat:
+    model: anthropic:claude-sonnet-5-5
+    max_tokens: 8000
+    effort: medium
+    cache_instructions: 5m
+    cache_tool_definitions: 5m
+    cache_messages: true

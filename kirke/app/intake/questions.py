@@ -1,8 +1,8 @@
 """Questions left on the site. Nothing is answered by itself.
 
     form -> kirke-api      receive()            the question and the email are stored as `received`
-    kirke-worker           handle_received()    the guard reads it; the asker gets "we have your question"
-    kirke-worker, daily    send_digest_if_due() the owner gets one mail with the new questions and emails
+    kirke-worker           app/workflows/agentic/intake         the guard reads it; the asker gets "we have your question"
+    kirke-worker, daily    app/workflows/deterministic/digest   the owner gets one mail with the new questions and emails
     the owner              close()              dealt with (answered by hand, or no reply needed)
 
 Kirke prepares no answer and no report for a question by itself. ``receive`` touches only the database, because the API holds no model or mail key. The guard
@@ -17,12 +17,9 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from app.intake.guard import read_question
 from app.config.settings import settings
 from app.infra.db.models import Request, Subscriber
 from app.infra.db.session import session
-from app.infra.mail.resend import ResendService
-from app.intake import mail
 from app.intake.service import LANGUAGES, _has_open_request, _subscriber
 from app.shared.clock import today, utcnow
 from app.shared.errors import QueueRuleError
@@ -63,80 +60,23 @@ async def receive(email: str, question: str, lang: str, *, weekly_opt_in: bool =
         return request
 
 
-async def handle_received() -> dict[str, int]:
-    """One worker round over the stored questions: read the ones the guard has not read, and
-    acknowledge the ones not yet acknowledged. Each step is saved as soon as it is done."""
+async def owner_question(question: str, lang: str = "en") -> int:
+    """File a question as the owner's own (from the chat): it waits as ``received`` like any other,
+    outside the readers' daily count. The owner is the first subscriber with the owner role, else DIGEST_TO."""
+    question = question.strip()
+    if not question:
+        raise QueueRuleError("the question is empty")
     async with session() as db:
-        rows = (await db.execute(
-            select(Request.id, Request.question, Request.lang, Request.guard, Request.ack_sent_at, Subscriber.email, Subscriber.unsub_token)
-            .join(Subscriber).where(Request.status == "received", (Request.guard.is_(None)) | (Request.ack_sent_at.is_(None)))
-            .order_by(Request.id))).all()
-    done = {"read": 0, "acknowledged": 0}
-    mailer = ResendService()
-    for request_id, question, lang, guard, ack_sent_at, email, token in rows:
-        if guard is None:
-            reading = await read_question(question)
-            if reading.get("ok"):                 # a guard that could not answer is tried again next round
-                async with session() as db:
-                    (await db.get(Request, request_id)).guard = reading
-                done["read"] += 1
-        if ack_sent_at is None and mailer.configured:
-            message = mail.acknowledgement(question, token)
-            try:
-                await mailer.send(to=[email], subject=message["subject"], html=message["html"], text=message["text"],
-                                  from_=settings.mail_from, tags={"kind": "question_received"})
-            except Exception as exc:  # noqa: BLE001 - one refused address must not stop the round
-                logger.warning("acknowledgement for request %s was not sent: %s", request_id, type(exc).__name__)
-                continue
-            async with session() as db:
-                (await db.get(Request, request_id)).ack_sent_at = utcnow()
-            done["acknowledged"] += 1
-    return done
-
-
-async def new_questions() -> list[dict[str, Any]]:
-    """The questions the owner has not been told about yet, oldest first."""
-    async with session() as db:
-        rows = (await db.execute(
-            select(Request, Subscriber.email).join(Subscriber)
-            .where(Request.status == "received", Request.digested_at.is_(None)).order_by(Request.id))).all()
-    return [{"id": r.id, "received_at": r.queued_at, "email": email, "lang": r.lang, "question": r.question, "guard": r.guard or {}}
-            for r, email in rows]
-
-
-async def digest_recipients() -> list[str]:
-    if settings.digest_to.strip():
-        return [a.strip() for a in settings.digest_to.split(",") if a.strip()]
-    async with session() as db:
-        return list((await db.execute(select(Subscriber.email).where(Subscriber.role == "owner"))).scalars())
-
-
-async def send_digest_if_due(*, force: bool = False) -> int:
-    """Mail the owner the new questions, once a day and only when there are any. Returns how many
-    questions the mail listed (0 when nothing was sent). ``force`` skips the hour and the
-    once-a-day rule, for the command line."""
-    now = utcnow()
-    if not force:
-        if now.hour < settings.digest_hour_utc:
-            return 0
-        async with session() as db:
-            last = await db.scalar(select(func.max(Request.digested_at)))
-        if last is not None and last.astimezone(timezone.utc).date() == now.date():
-            return 0
-    questions = await new_questions()
-    if not questions:
-        return 0
-    recipients = await digest_recipients()
-    if not recipients:
-        logger.warning("%s new question(s), but there is nobody to tell: set DIGEST_TO or file something as the owner", len(questions))
-        return 0
-    message = mail.digest(questions, now)
-    await ResendService().send(to=recipients, subject=message["subject"], html=message["html"], text=message["text"],
-                               from_=settings.mail_from, tags={"kind": "questions_digest"})
-    async with session() as db:
-        for row in (await db.execute(select(Request).where(Request.id.in_([q["id"] for q in questions])))).scalars():
-            row.digested_at = now
-    return len(questions)
+        owner = await db.scalar(select(Subscriber).where(Subscriber.role == "owner").order_by(Subscriber.id).limit(1))
+        if owner is None:
+            address = next((a.strip() for a in settings.digest_to.split(",") if a.strip()), "")
+            if not address:
+                raise QueueRuleError("there is no owner: set DIGEST_TO or add a subscriber with the owner role")
+            owner = await _subscriber(db, address, lang, "owner")
+        request = Request(subscriber_id=owner.id, question=question, lang=lang, status="received", queued_at=utcnow())
+        db.add(request)
+        await db.flush()
+        return request.id
 
 
 async def open_questions() -> list[dict[str, Any]]:

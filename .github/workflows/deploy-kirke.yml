@@ -15,7 +15,8 @@ on:
     branches: [main]
     paths:
       - "kirke/app/**"
-      - "kirke/prompts/**"
+      - "kirke/agents/**"
+      - "kirke/config/**"
       - "kirke/skills/**"
       - "kirke/alembic/**"
       - "kirke/alembic.ini"

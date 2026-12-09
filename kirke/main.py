@@ -13,6 +13,8 @@
     python main.py discard 15           drop a draft
     python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
     python main.py daily-mail 2026-11-22 [--dry-run]   the night mail for a closed KZAI day now (--dry-run prints it, sends nothing)
+    python main.py chat [--conversation 3] [--list]    talk to Kirke (owner only); every turn is kept in the database
+    python main.py playground [--agent chat] [--port 7932]   any agent in a browser, on this machine only (127.0.0.1)
 """
 from __future__ import annotations
 
@@ -52,28 +54,15 @@ def show(outcome: dict) -> None:
 
 
 async def cmd_worker(args: argparse.Namespace) -> None:
-    """What the server keeps up: look, act on what is due, sleep, look again."""
-    from app.runs import daily, weekly
+    """What the server keeps up: look, act on what is due (app/workflows SCHEDULE), sleep, look again."""
+    from app.workflows import SCHEDULE, run_round
 
     say(f"worker up: every {settings.worker_every_seconds}s; weekly draft {'on' if settings.weekly_auto else 'off'}; "
-        f"night mail {'from ' + settings.daily_mail_from_utc + ' UTC' if settings.daily_mail_auto else 'off'}")
+        f"night mail {'from ' + settings.daily_mail_from_utc + ' UTC' if settings.daily_mail_auto else 'off'}; "
+        f"workflows: {', '.join(step.name for step in SCHEDULE)}")
     while True:
         try:
-            handled = await questions.handle_received()
-            if any(handled.values()):
-                say(f"questions: {handled['read']} read by the guard, {handled['acknowledged']} acknowledged")
-            listed = await questions.send_digest_if_due()
-            if listed:
-                say(f"questions: the owner was mailed a list of {listed}")
-            try:
-                mailed = await daily.run_if_due()
-                if mailed:
-                    say(f"night mail {mailed['day']}: {mailed['status']}: {mailed['subject']}")
-            except Exception as exc:  # noqa: BLE001 - the weekly draft still gets its turn
-                say("night mail failed:", type(exc).__name__, exc)
-            outcome = await weekly.run_if_due()
-            if outcome:
-                show(outcome)
+            await run_round(say, show)
         except Exception as exc:  # noqa: BLE001 - the worker outlives a bad round
             say("worker round failed:", type(exc).__name__, exc)
         await asyncio.sleep(settings.worker_every_seconds)
@@ -97,19 +86,22 @@ async def cmd_close(args: argparse.Namespace) -> None:
 
 
 async def cmd_digest(args: argparse.Namespace) -> None:
-    handled = await questions.handle_received()
-    listed = await questions.send_digest_if_due(force=True)
+    from app.workflows.agentic.intake.flow import handle_received
+    from app.workflows.deterministic.digest.flow import send_digest_if_due
+
+    handled = await handle_received()
+    listed = await send_digest_if_due(force=True)
     say(f"{handled['read']} read, {handled['acknowledged']} acknowledged; " + (f"a list of {listed} was mailed" if listed else "nothing new to mail"))
 
 
 async def cmd_answer(args: argparse.Namespace) -> None:
-    from app.runs.answer import answer
+    from app.workflows.agentic.answer.flow import answer
 
     show(await answer(args.request, instructions=args.note))
 
 
 async def cmd_weekly(args: argparse.Namespace) -> None:
-    from app.runs.weekly import run_weekly
+    from app.workflows.agentic.weekly.flow import run_weekly
 
     start = date.fromisoformat(args.start) if args.start else None
     end = date.fromisoformat(args.end) if args.end else None
@@ -120,7 +112,7 @@ _PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(
 
 
 async def cmd_daily_mail(args: argparse.Namespace) -> None:
-    from app.runs.daily import send_daily_mail
+    from app.workflows.deterministic.daily_mail.flow import send_daily_mail
     from app.shared.clock import today
 
     day = date.fromisoformat(args.day) if args.day else today() - timedelta(days=1)
@@ -134,7 +126,7 @@ async def cmd_daily_mail(args: argparse.Namespace) -> None:
 
 
 async def cmd_runs(args: argparse.Namespace) -> None:
-    from app.runs.common import latest_runs
+    from app.workflows.agentic.common import latest_runs
 
     for row in await latest_runs(args.limit):
         cost = (row.cost or {}).get("total_usd")
@@ -158,21 +150,21 @@ async def cmd_trace(args: argparse.Namespace) -> None:
 
 
 async def cmd_publish(args: argparse.Namespace) -> None:
-    from app.runs.publish import publish
+    from app.workflows.deterministic.publish.flow import publish
 
     done = await publish(args.run_id)
     say(f"run {done['run_id']} is issue {done['issue']}: {done['url']}")
 
 
 async def cmd_send(args: argparse.Namespace) -> None:
-    from app.runs.publish import send
+    from app.workflows.deterministic.publish.flow import send
 
     done = await send(args.run_id)
     say(f"run {done['run_id']} was mailed to {done['to']} ({done['link']})")
 
 
 async def cmd_discard(args: argparse.Namespace) -> None:
-    from app.runs.publish import discard
+    from app.workflows.deterministic.publish.flow import discard
 
     done = await discard(args.run_id)
     say(f"run {done['run_id']} discarded")
@@ -187,6 +179,39 @@ async def cmd_reprint(args: argparse.Namespace) -> None:
     say("   ", done["pdf_link"])
     if done["replaced"]:
         say("    replaced the PDF that was already stored")
+
+
+async def cmd_chat(args: argparse.Namespace) -> None:
+    from app.conversation.store import conversations
+    from app.workflows.agentic.chat.flow import chat_turn
+
+    if args.list:
+        for row in await conversations():
+            say(f"{row['id']:>4}  {row['updated_at']:%Y-%m-%d %H:%M}  {row['agent']:<6} {row['title'] or ''}")
+        return
+    conversation = args.conversation
+    say("Kirke chat. An empty line or 'exit' ends it." + (f" Conversation {conversation}." if conversation else ""))
+    while True:
+        try:
+            message = (await asyncio.to_thread(input, "you> ")).strip()
+        except EOFError:
+            break
+        if not message or message.lower() in ("exit", "quit"):
+            break
+        done = await chat_turn(message, conversation, agent=args.agent)
+        conversation = done["conversation_id"]
+        say(f"kirke> {done['reply']}")
+        say(f"       (conversation {conversation}, turn {done['turn']}, ${done['cost_usd']:.3f})")
+
+
+async def cmd_playground(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from app.playground.web import playground_app
+
+    app = await playground_app(args.agent)
+    say(f"playground for {args.agent} on http://127.0.0.1:{args.port} (this machine only; ctrl-c ends it)")
+    await uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning")).serve()
 
 
 def parser() -> argparse.ArgumentParser:
@@ -218,6 +243,15 @@ def parser() -> argparse.ArgumentParser:
     reprint.add_argument("page", metavar="draft", help="weekly/drafts/<secret>, or that page's address")
     reprint.add_argument("--force", action="store_true", help="replace report.pdf if it is already stored")
     reprint.set_defaults(run=cmd_reprint)
+    chat = commands.add_parser("chat", help="talk to Kirke (owner only)")
+    chat.add_argument("--conversation", type=int, help="go on with this conversation")
+    chat.add_argument("--agent", default="chat", help="the agent to talk to (default: chat)")
+    chat.add_argument("--list", action="store_true", help="the latest conversations")
+    chat.set_defaults(run=cmd_chat)
+    playground = commands.add_parser("playground", help="any agent in a browser, on 127.0.0.1 only")
+    playground.add_argument("--agent", default="chat", help="an agent name from agents/ (default: chat)")
+    playground.add_argument("--port", type=int, default=7932)
+    playground.set_defaults(run=cmd_playground)
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
                                 ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)

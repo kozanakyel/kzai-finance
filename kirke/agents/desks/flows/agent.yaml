@@ -1,0 +1,10 @@
+# The flows desk. Run by the main agent's ask_desks, in parallel with the other desks.
+name: desk_flows
+role: desk
+description: "Spot ETF flows, IBIT holdings, the Coinbase premium, stablecoin supply."
+instructions: instructions.md
+output: app.agents.desks.types:DeskReport
+retries: 2
+limits: {requests: 14}          # tool calls: the brief's max_tool_calls + 3
+toolsets: [market, flows]         # app/tools/market.py and app/tools/flows.py
+guards: [app.agents.guards.desk:cites_its_own_rows]

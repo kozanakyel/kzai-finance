@@ -22,7 +22,7 @@ from app.infra.storage.base import (WEEKLY_INDEX, FileStore, answer_prefix, publ
 from app.shared.clock import utcnow
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 HTML = "text/html; charset=utf-8"
 PDF = "application/pdf"

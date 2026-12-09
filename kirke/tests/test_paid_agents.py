@@ -12,8 +12,8 @@ from datetime import date
 import pytest
 from pydantic_ai import Agent
 
-from app.desks.agents import run_desk
-from app.desks.types import DESKS, DeskBrief, DeskReport
+from app.agents.desks.run import run_desk
+from app.agents.desks.types import DESKS, DeskBrief, DeskReport
 from app.infra.llm import models
 from app.infra.storage.memory import MemoryStore
 
@@ -59,8 +59,8 @@ async def test_each_desk_returns_cited_findings(desk, run_state):
 async def test_a_short_answer_end_to_end(monkeypatch):
     from app.infra.db.models import Run
     from app.infra.db.session import session
-    from app.runs import common
-    from app.runs.common import execute, open_run
+    from app.workflows.agentic import common
+    from app.workflows.agentic.common import execute, open_run
 
     mailed: list[dict] = []
 

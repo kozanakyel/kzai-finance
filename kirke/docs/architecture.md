@@ -54,28 +54,31 @@ flowchart TB
 
 | Folder | What lives there |
 |---|---|
-| `app/api` | kirke-api: the form's endpoint, unsubscribe, health |
-| `app/intake` | questions: stored, read by the Jev guard, acknowledged, listed for the owner daily |
-| `app/lead` | the main agent: its tools, the size rules, the output check |
-| `app/desks` | the seven desks, the section writer, the editor, the shared fact pool |
-| `app/skills` | the nine `skills/*/SKILL.md` as capabilities loaded on demand |
+| `agents/` | **every agent is a folder**: `agent.yaml` (role, output, tools, skills, guards, limits) and `instructions.md`. `lead`, `chat`, `writer`, `editor`, `guard`, `desks/<desk>`. How to add one: `agents/README.md` |
+| `config/models.yaml` | **every model is a role**: lead, desk, writer, editor, guard, chat; max tokens, effort, caching; the fallback |
+| `skills/` | the nine skills (`SKILL.md`), loaded whole (inline) or on demand (deferred) as each spec says |
+| `app/agents` | `registry.build_agent(name)` builds any agent from its spec; `spec.py`, `prompts.py`, `skills.py`; per agent the run code (`lead/run.py`, `desks/run.py`, `writing/`), its tools (`lead/tools.py`, `chat/tools.py`), its output checks (`guards/`) and the code that writes its briefs (`briefs/`) |
+| `app/workflows` | **every workflow is a package with a `flow.py`**. `agentic/` (a model decides): `weekly`, `answer`, `intake`, `chat`; `deterministic/` (plain code, no model): `daily_mail`, `digest`, `publish`. `SCHEDULE` in `__init__.py` is what the worker runs every round |
+| `app/runtime` | `RunState`: the working state every agent of a run shares (evidence, bill, fact pool, sections) |
+| `app/conversation` | the owner's chats (`store.py`) and what Kirke was told to remember (`memory.py`) |
+| `app/playground` | `Agent.to_web` around any agent, on 127.0.0.1 only |
+| `app/api` | kirke-api: the form's endpoint, unsubscribe, health. No model keys, no chat |
+| `app/intake` | questions: stored, read by the Jev guard, acknowledged |
 | `app/tools` | the agents' tools: one toolset per desk, the shared market tools, `draw_chart` |
 | `app/sources` | one module per source: fetch, compute, return a `Datum`; made once per run, cached across runs |
 | `app/charts` | the chart catalogue: each kind's loader and drawing, the brand theme |
 | `app/documents` | the page, the PDF, the mails, storing drafts and publishing issues |
-| `app/runs` | the weekly run, the answer run, publish, send, discard; the shared run state |
 | `app/evidence` | every datum a run used, as a row cited `[E12]` in the text |
 | `app/kzai`, `app/crowd` | KZAI's read-only API (temperaments only, never one person) and the crowd arithmetic |
 | `app/infra` | database, models and prices, Langfuse tracing, HTTP, Treg, mail, R2 |
-| `prompts/` | the main agent's prompt (`lead.md`), the desks', the writer's, the editor's, the guard's |
-| `skills/` | the nine skills |
+| `evals/` | pydantic-evals datasets (YAML) and their scorers: `python -m evals.tier_sizing` |
 
 ## The main agent
 
 The main agent is not the writer. It reads the job, decides how big the answer must be, loads
 the skills that size needs, briefs the desks in parallel, reads their typed findings (never raw
 tables), writes the thesis and the outline, has the writers write, has the editor check, and
-returns the piece. Its prompt is `prompts/lead.md`.
+returns the piece. Its instructions are `agents/lead/instructions.md`; its tools, skills and limits are in `agents/lead/agent.yaml`.
 
 ```mermaid
 flowchart TD
@@ -104,7 +107,7 @@ flowchart TD
 | long report | a deep look from many angles | 5-7 | 10 | outline and thesis by the main agent; 6-10 sections | 3,000-6,000 | page, charts, PDF |
 | weekly issue | Sunday, or the owner's word | all 7 | 10 | outline, thesis, opening by the main agent; sections by writers | 1,800-3,000 | page, 10-14 charts, PDF |
 
-The numbers live in `app/lead/types.py` (`TIER_RULES`) and are enforced by the tools: a desk
+The numbers live in `app/agents/lead/types.py` (`TIER_RULES`) and are enforced by the tools: a desk
 round past the size's desks is refused, a desk's tool calls are capped, writers exist only for
 reports and the weekly. A question asking for advice is answered as a mirror (what the record
 shows people did in similar moments and what happened to them); a price forecast becomes "what
@@ -128,7 +131,7 @@ forecasts a price, never names one simulated person.
 
 Each `skills/<name>/SKILL.md` is a PydanticAI capability with `defer_loading=True`: the main agent
 sees only its name and one-line description until it is loaded; then its instructions arrive and
-its tools open (`app/skills/loader.py`).
+its tools open (`app/agents/skills.py`). Which agent gets which skill, and how, is in its `agent.yaml`: `skills` (deferred) or `inline_skills` (whole, in the instructions).
 
 | Skill | Loaded when | Holds |
 |---|---|---|
@@ -189,7 +192,7 @@ The editor never rewrites: it returns problems with fixes, and the main agent de
 sequenceDiagram
   autonumber
   participant W as worker / owner's command
-  participant R as app/runs
+  participant R as app/workflows
   participant L as main agent · Sonnet
   participant D as desks · Haiku
   participant Y as writers · Haiku
@@ -243,11 +246,26 @@ the trace's link and what it holds.
 | desks, writers, editor | Claude Haiku 5.5, prompt caching | DeepSeek Flash |
 | guard at the door | TypeSafe Jev 1.14 through OpenRouter | none (the question waits) |
 
-Every Claude model is wrapped in a `FallbackModel` with the same DeepSeek Flash behind it
-(`app/infra/llm/models.py`). Every run carries a spending cap (`RUN_COST_CAP_USD`,
+| the owner's chat | Claude Sonnet 5.5, effort medium, prompt caching | DeepSeek Flash |
+
+The roles are `config/models.yaml`; an agent names its role in its `agent.yaml`. Moving a role to
+another model is one line there (environment variables no longer choose models). Every Claude
+model is wrapped in a `FallbackModel` with the fallback behind it (`app/infra/llm/models.py`). Every run carries a spending cap (`RUN_COST_CAP_USD`,
 `WEEKLY_COST_CAP_USD`); past it, the tools answer "budget" and the main agent wraps up with what it
 has. The run's bill (each agent run and each paid data call) is stored on the run and printed by
 `main.py runs`.
+
+## The owner's chat and the playground
+
+The owner can talk to Kirke: `python main.py chat` (every turn kept in `conversations` and
+`conversation_messages`; `--conversation N` goes on with one, `--list` shows them). The chat agent
+(`agents/chat/`) asks up to three desks a call, twice a turn, keeps facts the owner asks it to
+remember (`memories`, shown in its instructions every turn) and turns a request for a full report
+into a question with the `main.py answer N` command. A turn may spend `CHAT_COST_CAP_USD`.
+
+`python main.py playground --agent desk_crowd` opens any agent in Pydantic AI's chat page on
+127.0.0.1, with a real run state, to try an agent by hand. Neither is served by kirke-api, which
+has no model keys by design; both run where the keys are (the worker container, or a laptop).
 
 ## The owner's part
 
@@ -264,4 +282,6 @@ ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python m
 - `pytest`: free; real sources, real KZAI API, real Postgres (`kirke_test`), a memory store; the
   main agent's plumbing is driven by a scripted model.
 - `pytest --paid`: the DeepSeek fallback, every desk once, a short answer end to end, and the
-  twenty-question size evaluation (`tests/test_paid_tiers.py`).
+  twenty-question size evaluation (`evals/tier_sizing.py`, run by `tests/test_paid_tiers.py`).
+- `tests/test_registry.py`: every agent builds from its spec; every desk is in the lead's and the
+  chat's desk tables; the worker's schedule names real functions.
