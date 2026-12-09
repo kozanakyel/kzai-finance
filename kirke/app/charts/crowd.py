@@ -33,7 +33,7 @@ from app.kzai.temperaments import label
 from app.shared import fmt
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 RECORD = "KZAI record, computed by Kirke"
 

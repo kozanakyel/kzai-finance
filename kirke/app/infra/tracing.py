@@ -3,7 +3,7 @@
 Copied from KZAI (app/infra/services/tracing.py) so both projects trace the same way.
 One trace per run, the run id as its session, every step a branch under it:
 
-    weekly run 12                              app/runs/common.py
+    weekly run 12                              app/workflows/agentic/common.py
     |-- lead                                   the main agent (Sonnet) and its model calls
     |   |-- assess, ask_desks, write_sections, edit ...   its tool calls
     |   |   |-- desk:flows                     a desk run (Haiku) with its tool calls

@@ -1,12 +1,8 @@
-"""PydanticAI models for Kirke's agents: Claude first, DeepSeek Flash when Claude cannot.
+"""PydanticAI models for Kirke's agents: one table of roles, Claude first, DeepSeek Flash when Claude cannot.
 
-The Anthropic SDK retries a passing failure itself, then the same call goes to DeepSeek Flash,
-the single fallback of every agent (``settings.fallback_model``). Roles:
-
-    lead     Sonnet 5.5, effort from settings: decides, briefs, reads, edits
-    desks    Haiku 5.5: the seven research desks
-    writers  Haiku 5.5: one section each
-    editor   Haiku 5.5: repetition, contradiction, unsupported numbers
+``config/models.yaml`` says which model each role runs on (lead, desk, writer, editor, guard, chat)
+and with which settings; every agent in ``agents/*/agent.yaml`` names its role. The Anthropic SDK
+retries a passing failure itself, then the same call goes to the fallback model (DeepSeek Flash).
 
 ``RunCost`` prices every model run and paid data call of a run with the table in ``pricing.py``.
 """
@@ -14,10 +10,12 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
+import yaml  # noqa: E402
 from anthropic import AsyncAnthropic  # noqa: E402
 from pydantic_ai.models import Model  # noqa: E402
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings  # noqa: E402
@@ -27,10 +25,57 @@ from pydantic_ai.providers.anthropic import AnthropicProvider  # noqa: E402
 from pydantic_ai.providers.deepseek import DeepSeekProvider  # noqa: E402
 from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
 
-from app.config.settings import settings  # noqa: E402
+from app.config.settings import REPO_ROOT, settings  # noqa: E402
 from app.infra.llm.pricing import estimate_cost_usd  # noqa: E402
 
+OPENROUTER = "https://openrouter.ai/api/v1"
+
 _MODELS: dict[str, Model] = {}
+
+
+@dataclass(frozen=True)
+class Role:
+    """One role of ``config/models.yaml``: its model and settings."""
+
+    name: str
+    model: str                                  # provider:model
+    max_tokens: int | None = None
+    effort: str | None = None
+    cache_instructions: str | None = None
+    cache_tool_definitions: str | None = None
+    cache_messages: bool = False
+
+    def settings(self) -> AnthropicModelSettings | None:
+        """The role's model settings; providers other than Anthropic ignore the ``anthropic_`` keys."""
+        out: dict[str, Any] = {}
+        if self.max_tokens:
+            out["max_tokens"] = self.max_tokens
+        if self.effort:
+            out["anthropic_effort"] = self.effort
+        if self.cache_instructions:
+            out["anthropic_cache_instructions"] = self.cache_instructions
+        if self.cache_tool_definitions:
+            out["anthropic_cache_tool_definitions"] = self.cache_tool_definitions
+        if self.cache_messages:
+            out["anthropic_cache"] = True
+        return AnthropicModelSettings(**out) if out else None  # type: ignore[typeddict-item]
+
+
+@lru_cache
+def model_table() -> dict[str, Any]:
+    """``config/models.yaml``, read once."""
+    return yaml.safe_load((REPO_ROOT / "config" / "models.yaml").read_text(encoding="utf-8")) or {}
+
+
+def role(name: str) -> Role:
+    rows = model_table().get("roles") or {}
+    if name not in rows:
+        raise KeyError(f"config/models.yaml has no role {name!r}; roles: {', '.join(rows)}")
+    return Role(name=name, **rows[name])
+
+
+def role_names() -> list[str]:
+    return list((model_table().get("roles") or {}).keys())
 
 
 def build_model(model_key: str) -> Model:
@@ -51,6 +96,16 @@ def build_model(model_key: str) -> Model:
         model = OpenAIChatModel(name, provider=OpenAIProvider(api_key=settings.openai_api_key or None))
     elif provider == "deepseek":
         model = OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key or None))
+    elif provider == "openrouter":
+        # TypeSafe's typed decision models (Jev) through OpenRouter: a pick per field with its probability.
+        from pydantic_ai.models.system_one import SystemOneModel
+        from pydantic_ai.providers.system_one import SystemOneProvider
+
+        from app.shared.errors import MissingKeyError
+
+        if not settings.open_router_api_key:
+            raise MissingKeyError("OPEN_ROUTER_API_KEY")
+        model = SystemOneModel(name, provider=SystemOneProvider(base_url=OPENROUTER, api_key=settings.open_router_api_key))
     else:
         raise ValueError(f"unknown model provider in {model_key!r}")
     _MODELS[model_key] = model
@@ -58,26 +113,14 @@ def build_model(model_key: str) -> Model:
 
 
 def fallback() -> Model | None:
-    """The one model every Claude agent falls back to (``settings.fallback_model``)."""
-    if not settings.fallback_model or not settings.deepseek_api_key:
+    """The one model every Claude agent falls back to (``fallback`` in config/models.yaml)."""
+    key = model_table().get("fallback") or ""
+    if not key or not settings.deepseek_api_key:
         return None
-    provider, name = settings.fallback_model.split(":", 1)
+    provider, name = key.split(":", 1)
     if provider != "deepseek":
-        raise ValueError(f"the fallback model must be a DeepSeek model, got {settings.fallback_model!r}")
+        raise ValueError(f"the fallback model must be a DeepSeek model, got {key!r}")
     return OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
-
-
-def lead_settings(max_tokens: int = 16_000) -> AnthropicModelSettings:
-    """The main agent: effort from settings, and its long instructions, tool list and growing
-    transcript cached (other providers ignore the ``anthropic_`` keys)."""
-    return AnthropicModelSettings(max_tokens=max_tokens, anthropic_effort=settings.lead_effort,  # type: ignore[typeddict-item]
-                                  anthropic_cache_instructions="5m", anthropic_cache_tool_definitions="5m",
-                                  anthropic_cache=True)
-
-
-def haiku_settings(max_tokens: int = 16_000) -> AnthropicModelSettings:
-    """A desk, a writer or the editor: instructions and transcript cached."""
-    return AnthropicModelSettings(max_tokens=max_tokens, anthropic_cache_instructions="5m", anthropic_cache=True)
 
 
 def answered_by(response: Any, fallback: str) -> str:

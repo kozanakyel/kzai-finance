@@ -1,0 +1,36 @@
+# The main agent: Kirke's editor in chief. It decides, briefs, reads and edits.
+name: lead
+role: lead
+description: "Sizes the answer, briefs the desks, sets thesis and outline, has the writers write and the editor check, returns the piece."
+instructions: instructions.md
+output: app.agents.lead.types:LeadOutput
+retries: 3
+limits: {requests: 40, tool_calls: 80}
+# Always open.
+tools:
+  - app.agents.lead.tools:assess
+  - app.agents.lead.tools:ask_desks
+# Deferred: the agent sees a skill's name and description until it is loaded (by `assess` from
+# code, or by the agent with load_capability); then its body arrives and its tools open.
+skills:
+  - short-answer
+  - short-analysis
+  - report
+  - weekly-issue
+  - kzai-crowd
+  - research-craft
+  - name: charts
+    tools: [app.tools.charts:draw_chart]
+  - documents
+  - name: mail
+    tools: [app.agents.lead.tools:prepare_mail]
+# A bundle is a deferred capability with no SKILL.md: tools plus a line of instructions.
+bundles:
+  - name: writing
+    description: "The section writers and the editor: write_sections, rewrite_section and edit. Opened by assess for reports and the weekly issue."
+    instructions: "The writing tools are open: brief the writers with write_sections, check the draft with edit, and fix what it finds with rewrite_section."
+    tools:
+      - app.agents.lead.tools:write_sections
+      - app.agents.lead.tools:rewrite_section
+      - app.agents.lead.tools:edit
+guards: [app.agents.guards.lead:printable]

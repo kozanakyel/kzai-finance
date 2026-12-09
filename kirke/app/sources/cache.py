@@ -1,6 +1,6 @@
 """Every source call goes through :func:`source`: made once per run, and public data once per TTL.
 
-Inside a run (``app.runs.state.current_run`` is set) a call with the same arguments is made once
+Inside a run (``app.runtime.state.current_run`` is set) a call with the same arguments is made once
 and shared, so a chart draws exactly the numbers its desk read. Across runs, a source with a
 ``ttl`` is kept in ``source_cache`` for that long (decision 4 of the plan: on-chain and ETF data
 daily, market data for half an hour). Failures are never cached.
@@ -26,7 +26,7 @@ from app.evidence.log import Datum
 from app.infra.db.models import SourceCache
 from app.infra.db.session import session
 from app.infra.tracing import trace
-from app.runs.state import current_run
+from app.runtime.state import current_run
 from app.shared.clock import utcnow
 from app.shared.logger import get_logger
 

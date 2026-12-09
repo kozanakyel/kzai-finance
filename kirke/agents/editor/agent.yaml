@@ -1,0 +1,9 @@
+# The editor and checker: reads the whole draft against the fact pool. Never rewrites. Run by edit.
+name: editor
+role: editor
+description: "Finds repetition, contradictions, unsupported numbers, missing citations, advice-like tone and length problems."
+instructions: instructions.md
+inline_skills: [research-craft]
+output: app.documents.types:EditorNotes
+retries: 2
+limits: {requests: 4}

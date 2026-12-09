@@ -11,7 +11,7 @@ from app.documents.mail import answer_mail, owner_draft_mail
 from app.documents.pdf import page_count, print_pdf
 from app.documents.render import find_problems, plain, render_page, week_of
 from app.documents.types import ChartRef, KeyNumber, Publication, Section
-from app.desks.types import DeskReport, Finding
+from app.agents.desks.types import DeskReport, Finding
 from app.evidence.log import Datum
 
 DAYS = [{"run": {"simulation_date": f"2026-11-{d:02d}", "mode": "live" if d >= 8 else "replay", "n_personas": 38}}

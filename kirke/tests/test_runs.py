@@ -13,7 +13,7 @@ from app.infra.db.models import Run
 from app.infra.db.session import session
 from app.infra.storage.base import WEEKLY_INDEX
 from app.infra.storage.memory import MemoryStore
-from app.runs.common import execute
+from app.workflows.agentic.common import execute
 from app.shared.errors import ExternalAPIError
 
 PDF = b"%PDF-1.7 a test document"
@@ -33,7 +33,7 @@ def _stand_in(monkeypatch) -> None:
     async def printed(html: str) -> bytes:
         return PDF
 
-    monkeypatch.setattr("app.runs.common.run_lead", lead)
+    monkeypatch.setattr("app.workflows.agentic.common.run_lead", lead)
     monkeypatch.setattr("app.documents.pdf.print_pdf", printed)
 
 
@@ -142,7 +142,7 @@ async def test_a_run_that_fails_before_a_piece_keeps_an_empty_output(run_state, 
     async def lead(state, task):
         raise RuntimeError("the lead did not answer")
 
-    monkeypatch.setattr("app.runs.common.run_lead", lead)
+    monkeypatch.setattr("app.workflows.agentic.common.run_lead", lead)
     outcome = await execute(run_state, "Answer the question.", code="abcd2345")
     saved = await _saved(run_state.run_id)
     assert outcome["status"] == "failed" and "RuntimeError" in outcome["error"]

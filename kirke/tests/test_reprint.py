@@ -74,8 +74,8 @@ def test_reprint_imports_neither_the_database_nor_a_model():
             imported.extend(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.append(node.module)
-    forbidden = ("app.infra.db", "app.infra.llm", "app.infra.treg", "app.infra.http", "app.sources", "app.lead",
-                 "app.tools", "app.kzai", "app.runs", "app.documents.render", "pydantic_ai", "anthropic", "langfuse")
+    forbidden = ("app.infra.db", "app.infra.llm", "app.infra.treg", "app.infra.http", "app.sources", "app.agents",
+                 "app.tools", "app.kzai", "app.workflows", "app.documents.render", "pydantic_ai", "anthropic", "langfuse")
     for name in imported:
         assert not any(name == blocked or name.startswith(blocked + ".") for blocked in forbidden), name
     assert "render_page(" not in source

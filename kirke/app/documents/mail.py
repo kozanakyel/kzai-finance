@@ -19,7 +19,7 @@ from app.documents.render import (TIER_NAMES, day_month, find_problems, plain, r
 from app.documents.types import PRINTED_TIERS, Publication
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 _ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                    autoescape=select_autoescape(["html", "j2"]), trim_blocks=True, lstrip_blocks=True)

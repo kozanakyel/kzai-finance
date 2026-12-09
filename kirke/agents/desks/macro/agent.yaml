@@ -1,0 +1,10 @@
+# The macro desk. Run by the main agent's ask_desks, in parallel with the other desks.
+name: desk_macro
+role: desk
+description: "Rates, the dollar, equities, gold, the calendar."
+instructions: instructions.md
+output: app.agents.desks.types:DeskReport
+retries: 2
+limits: {requests: 14}          # tool calls: the brief's max_tool_calls + 3
+toolsets: [market, macro]         # app/tools/market.py and app/tools/macro.py
+guards: [app.agents.guards.desk:cites_its_own_rows]

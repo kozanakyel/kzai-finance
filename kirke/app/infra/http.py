@@ -62,7 +62,7 @@ def through_unlocker(method: str, url: str, headers: dict | None) -> bool:
 def _charge(usd: float) -> None:
     """Book a paid fetch on the run that made it, when there is one."""
     try:
-        from app.runs.state import current_run
+        from app.runtime.state import current_run
 
         run = current_run.get()
         if run is not None:

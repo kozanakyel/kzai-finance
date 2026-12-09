@@ -20,7 +20,7 @@ from app.shared.errors import ExternalAPIError
 from app.shared.logger import get_logger
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 logger = get_logger("kzai.days")
 

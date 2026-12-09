@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.desks.types import DeskReport, Finding
+from app.agents.desks.types import DeskReport, Finding
 from app.documents.render import render_page
 from app.documents.store import (draft_links, issue_entry, next_issue_number, publish_issue, read_index,
                                  store_draft)
