@@ -24,7 +24,7 @@ from app.shared import fmt
 from app.shared.errors import BudgetExceeded
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 Points = list[dict[str, Any]]
 

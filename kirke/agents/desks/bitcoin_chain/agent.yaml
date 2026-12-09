@@ -1,0 +1,10 @@
+# The bitcoin_chain desk. Run by the main agent's ask_desks, in parallel with the other desks.
+name: desk_bitcoin_chain
+role: desk
+description: "Cost basis, MVRV, exchange flows and balance, activity, mining."
+instructions: instructions.md
+output: app.agents.desks.types:DeskReport
+retries: 2
+limits: {requests: 14}          # tool calls: the brief's max_tool_calls + 3
+toolsets: [market, bitcoin_chain]         # app/tools/market.py and app/tools/bitcoin_chain.py
+guards: [app.agents.guards.desk:cites_its_own_rows]

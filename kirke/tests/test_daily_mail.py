@@ -18,7 +18,7 @@ from app.infra.db.session import session
 from app.kzai.client import kzai_get
 from app.kzai.days import load_days, sync_days
 from app.kzai.temperaments import has_persona_code
-from app.runs import daily
+from app.workflows.deterministic.daily_mail import flow as daily
 
 DAY = date(2026, 11, 22)            # the first day of the forward-looking people: they carry tomorrow's outlook
 BEFORE = date(2026, 11, 21)         # a day before them: the outlook key is there, empty

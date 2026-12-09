@@ -52,28 +52,15 @@ def show(outcome: dict) -> None:
 
 
 async def cmd_worker(args: argparse.Namespace) -> None:
-    """What the server keeps up: look, act on what is due, sleep, look again."""
-    from app.runs import daily, weekly
+    """What the server keeps up: look, act on what is due (app/workflows SCHEDULE), sleep, look again."""
+    from app.workflows import SCHEDULE, run_round
 
     say(f"worker up: every {settings.worker_every_seconds}s; weekly draft {'on' if settings.weekly_auto else 'off'}; "
-        f"night mail {'from ' + settings.daily_mail_from_utc + ' UTC' if settings.daily_mail_auto else 'off'}")
+        f"night mail {'from ' + settings.daily_mail_from_utc + ' UTC' if settings.daily_mail_auto else 'off'}; "
+        f"workflows: {', '.join(step.name for step in SCHEDULE)}")
     while True:
         try:
-            handled = await questions.handle_received()
-            if any(handled.values()):
-                say(f"questions: {handled['read']} read by the guard, {handled['acknowledged']} acknowledged")
-            listed = await questions.send_digest_if_due()
-            if listed:
-                say(f"questions: the owner was mailed a list of {listed}")
-            try:
-                mailed = await daily.run_if_due()
-                if mailed:
-                    say(f"night mail {mailed['day']}: {mailed['status']}: {mailed['subject']}")
-            except Exception as exc:  # noqa: BLE001 - the weekly draft still gets its turn
-                say("night mail failed:", type(exc).__name__, exc)
-            outcome = await weekly.run_if_due()
-            if outcome:
-                show(outcome)
+            await run_round(say, show)
         except Exception as exc:  # noqa: BLE001 - the worker outlives a bad round
             say("worker round failed:", type(exc).__name__, exc)
         await asyncio.sleep(settings.worker_every_seconds)
@@ -97,19 +84,22 @@ async def cmd_close(args: argparse.Namespace) -> None:
 
 
 async def cmd_digest(args: argparse.Namespace) -> None:
-    handled = await questions.handle_received()
-    listed = await questions.send_digest_if_due(force=True)
+    from app.workflows.agentic.intake.flow import handle_received
+    from app.workflows.deterministic.digest.flow import send_digest_if_due
+
+    handled = await handle_received()
+    listed = await send_digest_if_due(force=True)
     say(f"{handled['read']} read, {handled['acknowledged']} acknowledged; " + (f"a list of {listed} was mailed" if listed else "nothing new to mail"))
 
 
 async def cmd_answer(args: argparse.Namespace) -> None:
-    from app.runs.answer import answer
+    from app.workflows.agentic.answer.flow import answer
 
     show(await answer(args.request, instructions=args.note))
 
 
 async def cmd_weekly(args: argparse.Namespace) -> None:
-    from app.runs.weekly import run_weekly
+    from app.workflows.agentic.weekly.flow import run_weekly
 
     start = date.fromisoformat(args.start) if args.start else None
     end = date.fromisoformat(args.end) if args.end else None
@@ -120,7 +110,7 @@ _PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(
 
 
 async def cmd_daily_mail(args: argparse.Namespace) -> None:
-    from app.runs.daily import send_daily_mail
+    from app.workflows.deterministic.daily_mail.flow import send_daily_mail
     from app.shared.clock import today
 
     day = date.fromisoformat(args.day) if args.day else today() - timedelta(days=1)
@@ -134,7 +124,7 @@ async def cmd_daily_mail(args: argparse.Namespace) -> None:
 
 
 async def cmd_runs(args: argparse.Namespace) -> None:
-    from app.runs.common import latest_runs
+    from app.workflows.agentic.common import latest_runs
 
     for row in await latest_runs(args.limit):
         cost = (row.cost or {}).get("total_usd")
@@ -158,21 +148,21 @@ async def cmd_trace(args: argparse.Namespace) -> None:
 
 
 async def cmd_publish(args: argparse.Namespace) -> None:
-    from app.runs.publish import publish
+    from app.workflows.deterministic.publish.flow import publish
 
     done = await publish(args.run_id)
     say(f"run {done['run_id']} is issue {done['issue']}: {done['url']}")
 
 
 async def cmd_send(args: argparse.Namespace) -> None:
-    from app.runs.publish import send
+    from app.workflows.deterministic.publish.flow import send
 
     done = await send(args.run_id)
     say(f"run {done['run_id']} was mailed to {done['to']} ({done['link']})")
 
 
 async def cmd_discard(args: argparse.Namespace) -> None:
-    from app.runs.publish import discard
+    from app.workflows.deterministic.publish.flow import discard
 
     done = await discard(args.run_id)
     say(f"run {done['run_id']} discarded")

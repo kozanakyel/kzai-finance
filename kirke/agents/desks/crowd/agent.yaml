@@ -1,0 +1,11 @@
+# The crowd desk. Run by the main agent's ask_desks, in parallel with the other desks.
+name: desk_crowd
+role: desk
+description: "KZAI's simulated crowd: verdicts, said vs did, flows by temperament, standing orders vs choices, similar days, the scorecard."
+instructions: instructions.md
+inline_skills: [kzai-crowd]
+output: app.agents.desks.types:DeskReport
+retries: 2
+limits: {requests: 14}          # tool calls: the brief's max_tool_calls + 3
+toolsets: [market, crowd]         # app/tools/market.py and app/tools/crowd.py
+guards: [app.agents.guards.desk:cites_its_own_rows]

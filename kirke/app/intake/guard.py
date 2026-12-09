@@ -4,27 +4,21 @@ and shown to the owner, who decides what happens to it.
 
 Jev is TypeSafe's decision model, served through OpenRouter (the same model KZAI's wake-ups
 use). Each field of ``Door`` is one pick-one question; the answer carries a distribution per
-field, so a pick the model was unsure of can be marked as such.
+field, so a pick the model was unsure of can be marked as such. The agent is agents/guard/
+(instructions.md, agent.yaml); its model is the role ``guard`` in config/models.yaml.
 """
 from __future__ import annotations
 
 import os
-from functools import lru_cache
 from typing import Any, Literal
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from pydantic import BaseModel, Field  # noqa: E402
 from pydantic_ai import Agent  # noqa: E402
-from pydantic_ai.models.system_one import SystemOneModel  # noqa: E402
-from pydantic_ai.providers.system_one import SystemOneProvider  # noqa: E402
 
-from app.prompts import prompt  # noqa: E402
-from app.config.settings import settings  # noqa: E402
 from app.infra.tracing import trace  # noqa: E402
-from app.shared.errors import MissingKeyError  # noqa: E402
 
-OPENROUTER = "https://openrouter.ai/api/v1"
 SURE = 0.7      # a pick below this probability is shown to the owner as unsure
 
 
@@ -41,12 +35,18 @@ class Door(BaseModel):
         "short_mail when two or three sentences from the record answer it; full_report when it needs charts, history and context"))
 
 
-@lru_cache
-def guard_agent() -> Agent[None, Door]:
-    if not settings.open_router_api_key:
-        raise MissingKeyError("OPEN_ROUTER_API_KEY")
-    model = SystemOneModel(settings.guard_model, provider=SystemOneProvider(base_url=OPENROUTER, api_key=settings.open_router_api_key))
-    return Agent(model, output_type=Door, instructions=prompt("guard"), name="guard")
+def guard_agent() -> Agent[None, "Door"]:
+    """agents/guard/: its instructions, and its model (role ``guard`` in config/models.yaml)."""
+    from app.agents.registry import build_agent
+
+    return build_agent("guard")
+
+
+def guard_model() -> str:
+    """The guard's model as the reading records it, e.g. ``typesafe/jev-1.14``."""
+    from app.agents.registry import model_key
+
+    return model_key("guard").split(":", 1)[1]
 
 
 async def read_question(question: str) -> dict[str, Any]:
@@ -56,7 +56,7 @@ async def read_question(question: str) -> dict[str, Any]:
         try:
             result = await guard_agent().run(f"The question:\n\"{question}\"")
         except Exception as exc:  # noqa: BLE001 - the question matters more than its label
-            reading = {"ok": False, "model": settings.guard_model, "error": f"{type(exc).__name__}: {exc}"[:300]}
+            reading = {"ok": False, "model": guard_model(), "error": f"{type(exc).__name__}: {exc}"[:300]}
             span.set(outputs=reading)
             return reading
         details = result.response.provider_details or {}
@@ -64,7 +64,7 @@ async def read_question(question: str) -> dict[str, Any]:
         picks = result.output.model_dump()
         sure = {name: round(float(max(dist.values())), 3) for name, dist in (distributions or {}).items()
                 if isinstance(dist, dict) and dist and name in picks}
-        reading = {"ok": True, "model": settings.guard_model, **picks, "probability": sure,
+        reading = {"ok": True, "model": guard_model(), **picks, "probability": sure,
                    "unsure": sorted(name for name, p in sure.items() if p < SURE)}
         span.set(outputs=reading)
         return reading

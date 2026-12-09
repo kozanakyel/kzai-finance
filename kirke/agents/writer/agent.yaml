@@ -1,0 +1,11 @@
+# A section writer: one per section, all working from the same fact pool. Run by write_sections.
+name: writer
+role: writer
+description: "Writes one section from the thesis, the outline, its brief and the fact pool; may draw up to two charts."
+instructions: instructions.md
+inline_skills: [research-craft, charts]
+output: app.documents.types:Section
+retries: 3
+limits: {requests: 8}
+tools: [app.tools.charts:draw_chart]
+guards: [app.agents.guards.writer:holds_to_the_pool]

@@ -15,7 +15,7 @@ from typing import Any, Awaitable, Callable
 from pydantic_ai import RunContext
 
 from app.evidence.log import Datum
-from app.runs.state import RunState
+from app.runtime.state import RunState
 from app.shared.clock import utcnow
 
 Ctx = RunContext[RunState]

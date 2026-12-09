@@ -12,10 +12,10 @@ import pytest
 from pydantic_ai import Agent
 from pydantic_ai.messages import ToolCallPart
 
-from app.config.settings import settings
 from app.infra.llm.pricing import estimate_cost_usd
-from app.lead.agent import lead_agent
-from app.runs.answer import guard_text
+from app.agents.lead.run import lead_agent
+from app.agents.registry import model_key
+from app.workflows.agentic.answer.flow import guard_text
 
 CASES = [
     ("What was the total spot ETF net flow last week?", {"short_answer"}),
@@ -52,7 +52,7 @@ async def first_decision(agent: Agent, state, question: str) -> tuple[dict | Non
         async for node in run:
             if Agent.is_call_tools_node(node):
                 usage = run.usage
-                usd = estimate_cost_usd(settings.lead_model, usage.input_tokens or 0, usage.output_tokens or 0,
+                usd = estimate_cost_usd(model_key("lead"), usage.input_tokens or 0, usage.output_tokens or 0,
                                         getattr(usage, "cache_read_tokens", 0) or 0, getattr(usage, "cache_write_tokens", 0) or 0)
                 for part in node.model_response.parts:
                     if isinstance(part, ToolCallPart) and part.tool_name == "assess":

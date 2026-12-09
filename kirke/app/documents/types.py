@@ -14,7 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.charts.kinds import ChartKind
-from app.desks.types import DeskName
+from app.agents.desks.types import DeskName
 
 Tier = Literal["short_answer", "short_analysis", "medium_report", "long_report", "weekly_issue"]
 TIERS: tuple[str, ...] = ("short_answer", "short_analysis", "medium_report", "long_report", "weekly_issue")

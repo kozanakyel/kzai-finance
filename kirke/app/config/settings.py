@@ -10,17 +10,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    # Models, as "provider:model". Change one line to move a role to another model.
-    # The main agent decides, briefs, reads and edits; it writes only the short parts.
-    lead_model: str = "anthropic:claude-sonnet-5-5"
-    lead_effort: str = "medium"
-    # The seven desks, the section writers and the editor all run on Haiku.
-    desk_model: str = "anthropic:claude-haiku-5-5"
-    writer_model: str = "anthropic:claude-haiku-5-5"
-    editor_model: str = "anthropic:claude-haiku-5-5"
-    # Every agent on Claude falls back to this one model when Claude cannot answer
-    # (rate limit, overload, outage). Empty, or no DEEPSEEK_API_KEY, means no fallback.
-    fallback_model: str = "deepseek:deepseek-flash"
+    # Which model each agent runs on, and with which settings, is config/models.yaml (by role); what each
+    # agent is made of (instructions, skills, tools, limits) is agents/*/agent.yaml.
+
     # ANTHROPIC_API_KEY everywhere. A Claude Code cloud session does not take that name, so
     # there the same key goes in as KZAI_ANTHROPIC_API_KEY (KZAI reads the same pair).
     anthropic_api_key: str = Field(
@@ -30,15 +22,14 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     openai_api_key: str = ""
 
-    # Limits of one run (PydanticAI UsageLimits) and its spending cap.
-    lead_request_limit: int = 40
-    lead_tool_calls_limit: int = 80
-    desk_request_limit: int = 14
-    writer_request_limit: int = 8
-    editor_request_limit: int = 4
+    # Spending caps of one run (each agent's own request and tool-call limits are in its agent.yaml).
     max_searches: int = 8                   # paid news and social searches per run, all desks together
     run_cost_cap_usd: float = 1.50          # model spend of one answer; past it, tools say "budget" and the lead wraps up
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
+    chat_cost_cap_usd: float = 0.50         # the same for one turn of the owner's chat
+
+    # The owner's chat (POST /chat): its own bearer key, never the site's. Empty = the chat endpoint is closed.
+    kirke_owner_key: str = ""
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
     weekly_auto: bool = True                # verified end to end on 2026-11-15 (trial run 1 on the server)
@@ -54,8 +45,7 @@ class Settings(BaseSettings):
     daily_mail_from_utc: str = "01:17"
     daily_mail_missing_utc: str = "02:30"
 
-    # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with probabilities).
-    guard_model: str = "typesafe/jev-1.14"
+    # The guard at the door (agents/guard/, role guard) runs on Jev through OpenRouter.
     open_router_api_key: str = ""
 
     # Questions left on the site. Nothing is answered by itself: the asker gets an acknowledgement and the

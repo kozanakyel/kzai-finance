@@ -32,7 +32,7 @@ from app.evidence.log import Datum
 from app.sources import bitcoin_chain, derivatives, ethereum, flows
 
 if TYPE_CHECKING:
-    from app.runs.state import RunState
+    from app.runtime.state import RunState
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 MINUS = "−"

@@ -26,7 +26,7 @@ from app.infra.db import session as db_session
 from app.infra.db.models import Run
 from app.infra.storage.base import new_secret
 from app.infra.storage.memory import MemoryStore
-from app.runs.state import RunState, current_run
+from app.runtime.state import RunState, current_run
 from app.shared.clock import today
 
 TEST_DB = "kirke_test"

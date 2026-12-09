@@ -15,13 +15,15 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.charts.spec import ChartSpec
 from app.charts.theme import finish, new_figure
-from app.desks.types import DeskReport, Finding
+from app.agents.desks.types import DeskReport, Finding
 from app.evidence.log import Datum
-from app.lead import agent as lead
-from app.lead import tools as lead_tools
-from app.lead.types import TIER_RULES, LeadOutput, assemble
-from app.runs.weekly import last_full_week
-from app.skills import loader
+from app.agents import registry
+from app.agents.guards import lead as lead_guards
+from app.agents.lead import run as lead
+from app.agents.lead import tools as lead_tools
+from app.agents.lead.types import TIER_RULES, LeadOutput, assemble
+from app.workflows.agentic.weekly.flow import last_full_week
+from app.agents import skills as loader
 from app.tools import charts as chart_tool
 
 
@@ -43,7 +45,7 @@ def scripted(monkeypatch, run_state):
     """The lead with stand-in prompts and skills, desks that file one row each, and a fake chart."""
     monkeypatch.setattr(loader, "skill_meta", lambda name: {"name": name, "description": f"the {name} skill"})
     monkeypatch.setattr(loader, "skill_text", lambda name: f"Instructions of the {name} skill.")
-    monkeypatch.setattr(lead, "prompt", lambda name: "You are the lead in a test.")
+    monkeypatch.setattr(registry, "instructions", lambda agent: "You are the lead in a test.")
     monkeypatch.setattr(chart_tool, "spec_of", lambda kind: _fake_chart() if kind == "etf_flows" else None)
     asked: list[str] = []
 
@@ -55,9 +57,9 @@ def scripted(monkeypatch, run_state):
                                             evidence=[row.key])])
 
     monkeypatch.setattr(lead_tools, "run_desk", fake_desk)
-    lead.lead_agent.cache_clear()
+    registry.build_agent.cache_clear()
     yield asked
-    lead.lead_agent.cache_clear()
+    registry.build_agent.cache_clear()
 
 
 def _calls(messages) -> list[str]:
@@ -124,7 +126,7 @@ def test_how_a_piece_was_made_stays_out_of_it():
     leaked = Publication(tier="weekly_issue", title="T", dek="D", answer="The editor round could not run: the editor tool "
                          "failed twice with a token-limit error. The owner should read the draft with that in mind.",
                          sections=[Section(id="s1", title="A", paragraphs=["The US budget deficit widened [E1]."])])
-    problems = lead.backstage_problems(leaked)
+    problems = lead_guards.backstage_problems(leaked)
     assert len(problems) == 1 and problems[0].startswith("answer"), "the budget deficit is fine; the editor note is not"
 
 
