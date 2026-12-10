@@ -24,7 +24,7 @@ export function Home() {
       <StatStrip day={day} record={record} />
       <PopulationDial latest={latest} people={people} day={day} />
       <DaySteps />
-      <TwoWays record={record} />
+      <TwoWays record={record} score={score} />
       <HonestNumber record={record} score={score} />
       <ResearchRow />
       <FamilyRow />

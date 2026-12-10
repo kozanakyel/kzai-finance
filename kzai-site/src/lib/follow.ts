@@ -35,11 +35,12 @@ export function followLines(dates: string[], hold: number[], card: CrowdScorecar
   return { upOnly, every, days: dates.length - 1 }
 }
 
+/** Brand v2: the crowd in KZAI's sea, the two followers in saffron and light sea, holding in ink. */
 export const LINE = {
-  crowd: '#c2552b',
+  crowd: '#23465a',
   hold: '#111111',
-  every: '#7fb2cc',
-  upOnly: '#23465a',
+  every: '#6fa3bf',
+  upOnly: '#b9781c',
 } as const
 
 export function pctOf(series: number[]): number {

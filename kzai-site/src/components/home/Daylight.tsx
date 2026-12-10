@@ -10,7 +10,9 @@ import { SITE } from '../../data/site'
 import { readersSummary } from '../../lib/newspaper'
 import { pctSigned } from '../../lib/format'
 import type { ApiState } from '../../hooks/useApi'
-import type { CrowdDay, CrowdLatest, CrowdRecord, People } from '../../lib/api'
+import type { CrowdDay, CrowdLatest, CrowdRecord, People, Scorecard } from '../../lib/api'
+import { FollowHeadline, FollowKey, FollowNote } from '../record/FollowCompare'
+import { followLines, LINE } from '../../lib/follow'
 
 /*
  * The KZAI home page in brand v2 daylight, section by section as drawn on the
@@ -186,60 +188,83 @@ function shortDay(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
 }
 
-/** The record as two lines: the crowd's wallets and holding the coin, both from the first day. */
-export function TwoWays({ record }: { record: ApiState<CrowdRecord> }) {
+/** The record as four lines, as on the old home page: the crowd's wallets, holding the coin, and two
+ *  people who only follow the crowd's daily call. Same starting money, close to close. */
+export function TwoWays({ record, score }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
   if (record.status !== 'ok') return null
-  const { dates, crowd_equity: crowd, buy_and_hold_equity: hold } = record.data.equity
+  const { record: r, equity } = record.data
+  const { dates, crowd_equity: crowd, buy_and_hold_equity: hold } = equity
   const n = dates.length
-  if (n < 2 || !crowd[0] || !hold[0]) return null
-  const c = crowd.map((v) => (v / crowd[0] - 1) * 100)
-  const h = hold.map((v) => (v / hold[0] - 1) * 100)
-  const W = 1180
-  const H = 300
-  const L = 60
-  const R = 1040
-  const T = 20
-  const B = 250
-  const lo = Math.floor(Math.min(...c, ...h, 0) / 10) * 10
-  const hi = Math.max(0, Math.ceil(Math.max(...c, ...h) / 10) * 10)
+  if (n < 2 || !crowd[0] || !hold[0] || r.crowd_pnl_pct === null || r.buy_and_hold_pct === null) return null
+  const card = score.status === 'ok' ? (score.data.crowds.find((c) => c.population_id === r.population_id) ?? null) : null
+  const lines = followLines(dates, hold, card)
+  const toPct = (vs: number[]) => vs.map((v) => (v / vs[0] - 1) * 100)
+  const series = [
+    { key: 'up', label: 'up only', color: LINE.upOnly, values: lines ? toPct(lines.upOnly.values) : null, dash: undefined, w: 1.6 },
+    { key: 'every', label: 'every call', color: LINE.every, values: lines ? toPct(lines.every.values) : null, dash: undefined, w: 1.6 },
+    { key: 'crowd', label: 'crowd', color: LINE.crowd, values: toPct(crowd), dash: undefined, w: 2.2, end: r.crowd_pnl_pct },
+    { key: 'hold', label: 'hold', color: LINE.hold, values: toPct(hold), dash: '3 3', w: 1.2 },
+  ].filter((x) => x.values !== null) as { key: string; label: string; color: string; values: number[]; dash?: string; w: number; end?: number }[]
+  const all = series.flatMap((x) => x.values)
+  const W = 860
+  const H = 440
+  const L = 52
+  const R = 712
+  const T = 16
+  const B = 390
+  const lo = Math.floor(Math.min(...all, 0) / 10) * 10
+  const hi = Math.max(0, Math.ceil(Math.max(...all) / 10) * 10)
   const x = (i: number) => L + ((R - L) * i) / (n - 1)
   const y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (B - T)
   const path = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   const ticks: number[] = []
   for (let v = hi; v >= lo; v -= 10) ticks.push(v)
-  const xt = [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round(((n - 1) * 3) / 4), n - 1]
+  const xt = [0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1]
+  // end labels, pushed apart so they never overlap
+  const ends = series.map((s) => ({ s, y: y(s.values[n - 1]) })).sort((a, b) => a.y - b.y)
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16
+  const people = r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null
   return (
     <section aria-labelledby="two-h" className="border-t border-hair">
-      <Container className="flex flex-col gap-7 py-16 sm:py-24">
+      <Container className="flex flex-col gap-8 py-16 sm:py-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="two-h" className="display m-0 text-[44px] leading-[1] tracking-[-2px] sm:text-[72px] sm:leading-[72px]">
-            Same {n} days, two ways
+            Same {n} days, {lines ? 'four' : 'two'} ways
           </h2>
-          <span className="num text-xs text-ink-soft">solid: the crowd’s wallets (incl. deposits) · dashed: holding Bitcoin</span>
+          <span className="num text-xs text-ink-soft">
+            {shortDay(dates[0])} → {shortDay(dates[n - 1])} · from the same starting money
+          </span>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`The crowd's wallets ended ${pctSigned(c[n - 1])} and holding Bitcoin ${pctSigned(h[n - 1])} over ${n} days.`}>
-          {ticks.map((v) => (
-            <g key={v}>
-              <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="rgba(17,17,17,0.08)" />
-              <text x={L - 12} y={y(v) + 4} textAnchor="end" fontFamily={MONO} fontSize={12} fill="#5C564E">
-                {v}%
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={series.map((s) => `${s.label} ${pctSigned(s.values[n - 1])}`).join(', ')}>
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'rgba(17,17,17,0.3)' : 'rgba(17,17,17,0.08)'} />
+                <text x={L - 10} y={y(v) + 4} textAnchor="end" fontFamily={MONO} fontSize={11} fill="#5C564E">
+                  {v}%
+                </text>
+              </g>
+            ))}
+            {xt.map((i) => (
+              <text key={i} x={x(i)} y={B + 24} textAnchor="middle" fontFamily={MONO} fontSize={11} fill="#5C564E">
+                {shortDay(dates[i])}
               </text>
-            </g>
-          ))}
-          {xt.map((i) => (
-            <text key={i} x={x(i)} y={B + 26} textAnchor="middle" fontFamily={MONO} fontSize={12} fill="#5C564E">
-              {shortDay(dates[i])}
-            </text>
-          ))}
-          <path d={path(h)} fill="none" stroke="#111111" strokeWidth={1.2} strokeDasharray="3 3" />
-          <path d={path(c)} fill="none" stroke="#23465A" strokeWidth={2} />
-          <text x={R + 10} y={y(c[n - 1]) + 4} fontFamily={MONO} fontSize={13} fill="#23465A">
-            crowd {pctSigned(c[n - 1])}
-          </text>
-          <text x={R + 10} y={y(h[n - 1]) + 4} fontFamily={MONO} fontSize={13} fill="#111111">
-            hold {pctSigned(h[n - 1])}
-          </text>
-        </svg>
+            ))}
+            {series.map((s) => (
+              <path key={s.key} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={s.w} strokeDasharray={s.dash} strokeLinejoin="round" />
+            ))}
+            {ends.map(({ s, y: ly }) => (
+              <text key={s.key} x={R + 10} y={ly + 4} fontFamily={MONO} fontSize={12} fill={s.color}>
+                {s.label} {pctSigned(s.end ?? s.values[n - 1], 1)}
+              </text>
+            ))}
+          </svg>
+          <div className="flex flex-col gap-5">
+            {lines && <FollowHeadline lines={lines} holdPct={r.buy_and_hold_pct} />}
+            {lines && <FollowKey lines={lines} crowdPct={r.crowd_pnl_pct} holdPct={r.buy_and_hold_pct} people={people} />}
+          </div>
+        </div>
+        {lines && <FollowNote days={n} live={null} holdPct={r.buy_and_hold_pct} shaded={false} />}
         <RouteButton to="/record" variant="ghost" className="self-start">
           Every day on the record
         </RouteButton>

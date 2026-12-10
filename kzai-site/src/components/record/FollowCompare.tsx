@@ -21,11 +21,10 @@ export function FollowHeadline({ lines, holdPct, className = '' }: { lines: Foll
   const points = Math.abs(gap) >= 10 ? Math.round(Math.abs(gap)).toString() : Math.abs(gap).toFixed(1)
   return (
     <div
-      className={`flex min-w-0 flex-col justify-center gap-2 rounded-none px-6 py-6 sm:px-7 ${ahead ? 'text-white' : 'border border-hair text-ink'} ${className}`}
-      style={ahead ? { backgroundColor: LINE.upOnly } : undefined}
+      className={`flex min-w-0 flex-col justify-center gap-2 rounded-none px-6 py-6 sm:px-7 ${ahead ? 'bg-black text-paper' : 'border border-hair text-ink'} ${className}`}
     >
       <span className="num text-[11.5px] uppercase tracking-[0.08em]">following only the “up” calls</span>
-      <span className="font-display text-[48px] font-light leading-[0.95] sm:text-[60px]">
+      <span className="display text-[56px] leading-[0.95] sm:text-[72px]" style={ahead ? { color: '#e8a93b' } : undefined}>
         {points} point{points === '1' ? '' : 's'}
       </span>
       <span className="text-[15px] leading-normal">
@@ -91,7 +90,7 @@ export function FollowNote({ days, live, holdPct, shaded = true }: { days: numbe
       {holdPct < 0
         ? 'Bitcoin fell over this window, so waiting in cash helped; a rising market has not tested these rules yet.'
         : 'Bitcoin rose over this window, so days in cash cost money; a falling market has not tested these rules yet.'}{' '}
-      The green and blue lines are hypothetical: close to close, no fees or slippage. Not advice.
+      The saffron and light-blue lines are hypothetical: close to close, no fees or slippage. Not advice.
     </p>
   )
 }
