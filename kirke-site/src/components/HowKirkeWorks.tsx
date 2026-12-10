@@ -1,332 +1,283 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Copy } from '../copy';
-import { Dot, Key, Wires, boardStyle, pos, type Kind, type Wire } from './hiw';
+import { boardStyle } from './hiw';
 
-// /how-it-works: the Sunday run as one graph, then one Issue 1 finding followed from the desk to the letter.
-// Wide screens draw the graph; narrow screens stack the same desks and the same checks.
+// /how-it-works, ported from the design canvas (direction A, "How it works" board):
+// #1 one run as a hairline graph on a 1184 × 1040 board, #2 the three daily KZAI steps, Α Β Γ.
+// Wide screens scale the board to fit; narrow screens stack the same boxes.
 
-const SAFFRON = '#F2E9D8';
-const RULE = '#7FB2CC';
-const TERRA = '#E2623A';
-const DESK_X = [85, 270, 455, 640, 825, 1010, 1195];
-const ISSUE_HREF = '/weekly/1';
-// Desk cards are a little taller than the mockup's 272px so the wrapped source lines are not clipped.
-const DESK_TOP = 350;
-const DESK_H = 300;
-const DESK_BOTTOM = DESK_TOP + DESK_H;
-const BUS_Y = DESK_BOTTOM + 34;
-const PIPE_TOP = BUS_Y + 48;
-const PIPE_H = 176;
-const PIPE_MID = PIPE_TOP + 88;
-const PIPE_BOTTOM = PIPE_TOP + PIPE_H;
-const GRAPH_H = PIPE_BOTTOM + 100;
+const W = 1184;
+const H = 1040;
+const LINE = 'rgba(242,233,216,0.55)';
+const BOX_LINE = 'rgba(242,233,216,0.45)';
+const DIM = 'var(--bone-dim)';
+const DESK_X = [112, 272, 432, 592, 752, 912, 1072];
 
-// Bar geometry from the approved diagram (baseline y = 150, 0.4px per $K, with a 2px minimum).
-// Days 9 and 12 are the ones whose stop-loss / other split the issue does not state in dollars.
-const BAR_H: { otherH: number; stopH?: number }[] = [
-  { otherH: 4.8 },
-  { otherH: 3.2, stopH: 68 },
-  { otherH: 2, stopH: 125.6 },
-  { otherH: 2 },
-  { otherH: 1.2, stopH: 88 },
-  { otherH: 3.6 },
-  { otherH: 2 },
+const label: CSSProperties = {
+  fontFamily: 'var(--sans)',
+  fontStretch: '75%',
+  fontWeight: 500,
+  fontSize: 14,
+  letterSpacing: 1.4,
+  textTransform: 'uppercase',
+};
+const tag: CSSProperties = { ...label, fontSize: 11, color: DIM };
+const title: CSSProperties = { fontFamily: 'var(--display)', fontWeight: 300, fontSize: 24, lineHeight: '28px' };
+
+// [x1, y1, x2, y2, arrow]
+const LINES: [number, number, number, number, boolean][] = [
+  [592, 128, 592, 226, true],
+  [198, 128, 198, 292, false],
+  [198, 292, 386, 292, true],
+  [986, 128, 986, 292, false],
+  [986, 292, 798, 292, true],
+  [592, 352, 592, 400, false],
+  [112, 400, 1072, 400, false],
+  ...DESK_X.map((x): [number, number, number, number, boolean] => [x, 400, x, 442, true]),
+  ...DESK_X.map((x): [number, number, number, number, boolean] => [x, 520, x, 568, false]),
+  [112, 568, 1072, 568, false],
+  [592, 568, 592, 610, true],
+  [592, 704, 592, 762, true],
+  [592, 856, 592, 914, true],
 ];
 
-function orchWires(): Wire[] {
-  const fans = DESK_X.flatMap((x, i): Wire[] => {
-    const travelling = i % 2 === 0;
-    return [
-      {
-        d: `M640,270 C640,312.9 ${x},305.1 ${x},348`,
-        stroke: SAFFRON,
-        w: 1.3,
-        ghost: 0.25,
-        flow: 0.85,
-        marker: 'a',
-        dots: travelling ? [{ dur: '1.8s', begin: `${-0.5 * (i / 2)}s`, r: 2.8 }] : undefined,
-      },
-      { d: `M${x},${DESK_BOTTOM} L${x},${BUS_Y}`, stroke: SAFFRON, w: 1.2, ghost: 0.22, flow: 0.76 },
-    ];
-  });
-  return [
-    { d: 'M460,66 C460,97.2 600,86.8 600,118', stroke: RULE, w: 1.5, ghost: 0.28, flow: 0.95, marker: 'r', dots: [{ dur: '2s', r: 3 }] },
-    { d: 'M820,66 C820,97.2 680,86.8 680,118', stroke: TERRA, w: 1.5, ghost: 0.28, flow: 0.95, marker: 'h' },
-    { d: 'M135,222 C135,285 40,285 40,348', stroke: RULE, w: 1.5, ghost: 0.28, flow: 0.95, marker: 'r' },
-    ...fans,
-    { d: `M85,${BUS_Y} L1195,${BUS_Y}`, stroke: SAFFRON, w: 2, ghost: 0.35 },
-    { d: `M1195,${BUS_Y} L140,${BUS_Y}`, stroke: SAFFRON, w: 2, ghost: 0, flow: 1, dots: [{ dur: '3.2s', r: 3 }, { dur: '3.2s', begin: '-1.6s', r: 3 }] },
-    { d: `M140,${BUS_Y} L140,${PIPE_TOP - 2}`, stroke: SAFFRON, w: 1.6, ghost: 0.28, flow: 0.95, marker: 'a' },
-    { d: `M260,${PIPE_MID} L303,${PIPE_MID}`, stroke: SAFFRON, w: 1.6, ghost: 0.28, flow: 0.95, marker: 'a' },
-    { d: `M545,${PIPE_MID} L588,${PIPE_MID}`, stroke: RULE, w: 1.6, ghost: 0.28, flow: 0.95, marker: 'r' },
-    { d: `M800,${PIPE_MID} L843,${PIPE_MID}`, stroke: RULE, w: 1.6, ghost: 0.28, flow: 0.95, marker: 'r' },
-    { d: `M1045,${PIPE_MID} L1088,${PIPE_MID}`, stroke: TERRA, w: 1.6, ghost: 0.28, flow: 0.95, marker: 'h' },
-    { d: `M425,${PIPE_BOTTOM} C425,${PIPE_BOTTOM + 60} 150,${PIPE_BOTTOM + 60} 150,${PIPE_BOTTOM + 4}`, stroke: RULE, w: 1.6, ghost: 1, staticDash: '5 5', marker: 'r', dots: [{ dur: '2.2s', r: 3 }] },
-  ];
-}
-
-function VLine({ kind }: { kind: Kind }) {
-  return <div className={`k-vline k-vline-${kind}`} aria-hidden="true" />;
-}
-
-function SellChart({ t }: { t: Copy }) {
+function Box({ at, tagText, name, accent }: { at: CSSProperties; tagText: string; name: string; accent?: boolean }) {
   return (
-    <figure className="k-sell">
-      <figcaption id="sell-title" className="k-ctitle">{t.traceChartTitle}</figcaption>
-      <svg viewBox="0 0 270 170" width="100%" height="170" role="img" aria-labelledby="sell-title sell-note">
-        {t.traceSell.map((row, i) => {
-          const bar = BAR_H[i];
-          if (!bar) return null;
-          const x = 14 + i * 36;
-          const stopH = bar.stopH ?? 0;
-          const otherY = 150 - bar.otherH - stopH;
-          const cx = x + 13;
-          const day = row.day.split(' ')[0];
-          return (
-            <g key={row.day}>
-              {stopH > 0 && <rect x={x} y={otherY + bar.otherH} width="26" height={stopH} fill="#E2623A" rx="2" />}
-              <rect x={x} y={otherY} width="26" height={bar.otherH} fill="#8a8178" rx="2" />
-              {row.orders !== '0' && (
-                <text x={cx} y={otherY + bar.otherH + 14} textAnchor="middle" fill="#F2E9D8" fontSize="10" fontFamily="IBM Plex Mono">{row.orders}</text>
-              )}
-              <text x={cx} y={otherY - 5} textAnchor="middle" fill="rgba(242,233,216,.6)" fontSize="9.5" fontFamily="IBM Plex Mono">{row.sold.replace('$', '').replace('K', '')}</text>
-              <text x={cx} y="164" textAnchor="middle" fill="rgba(242,233,216,.45)" fontSize="9.5" fontFamily="IBM Plex Mono">{day}</text>
-            </g>
-          );
-        })}
-      </svg>
-      <p id="sell-note" className="k-tnote">{t.traceChartNote}</p>
-      <div className="k-sr-fixed"><table>
-        <caption>Dollars sold per day, 8–14 November 2026, and how many of the sales were stop-loss orders.</caption>
-        <thead>
-          <tr><th>Day</th><th>Sold</th><th>Stop-loss orders</th></tr>
-        </thead>
-        <tbody>
-          {t.traceSell.map((row) => (
-            <tr key={row.day}><td>{row.day}</td><td>{row.sold}</td><td>{row.orders}</td></tr>
-          ))}
-        </tbody>
-      </table></div>
-    </figure>
+    <div
+      style={{
+        position: 'absolute',
+        ...at,
+        boxSizing: 'border-box',
+        padding: '12px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: 4,
+        border: `1px solid ${accent ? 'var(--kirke)' : BOX_LINE}`,
+        background: 'var(--ground)',
+      }}
+    >
+      <span style={tag}>{tagText}</span>
+      <span style={title}>{name}</span>
+    </div>
   );
 }
 
-function Step({ n, title, paper, children }: { n: string; title: string; paper?: boolean; children: ReactNode }) {
+function Stats({ t }: { t: Copy }) {
   return (
-    <div className={`k-tstep${paper ? ' k-paper' : ''}`}>
-      <div className="k-tn"><span>{n}</span>{title}</div>
-      <div className="k-tbody">{children}</div>
+    <div style={{ display: 'flex', gap: 24 }}>
+      {t.hiwStats.map((s) => (
+        <span key={s.label}>
+          <span style={{ fontFamily: 'var(--display)', fontWeight: 200, fontSize: 44, lineHeight: '48px' }}>{s.n}</span>
+          <br />
+          <span style={{ fontSize: 12, color: DIM }}>{s.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Board({ t }: { t: Copy }) {
+  const top = t.hiwInputs;
+  return (
+    <div className="k-board-fit">
+      <div className="k-board-slot" style={boardStyle(W, H)}>
+        <div className="k-board k-board-plain">
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+            <defs>
+              <marker id="hiw-a" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+                <path d="M0 0 L4 2 L0 4 Z" fill={LINE} />
+              </marker>
+            </defs>
+            {LINES.map(([x1, y1, x2, y2, arrow], i) => (
+              <line
+                key={i}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={LINE}
+                strokeWidth={1.25}
+                strokeLinecap="round"
+                markerEnd={arrow ? 'url(#hiw-a)' : undefined}
+              />
+            ))}
+          </svg>
+
+          {top.map((box, i) => (
+            <Box key={box.name} at={{ left: [48, 442, 836][i], top: 40, width: 300, height: 88 }} tagText={box.tag} name={box.name} />
+          ))}
+
+          <div
+            style={{
+              position: 'absolute',
+              left: 392,
+              top: 232,
+              width: 400,
+              height: 120,
+              boxSizing: 'border-box',
+              padding: 16,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              border: '1px solid var(--bone)',
+              background: 'var(--ground)',
+            }}
+          >
+            <img src="/brand/kirke-medallion.svg" alt="" width={80} height={80} style={{ width: 80, height: 80, borderRadius: '50%', border: '1px solid var(--bone)' }} />
+            <span>
+              <span style={tag}>{t.hiwEditorTag}</span>
+              <br />
+              <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 40, lineHeight: '48px' }}>{t.editorName}</span>
+            </span>
+          </div>
+
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {t.hiwDesks.map((desk, i) => (
+              <li
+                key={desk}
+                style={{
+                  position: 'absolute',
+                  left: 40 + i * 160,
+                  top: 448,
+                  width: 144,
+                  height: 72,
+                  boxSizing: 'border-box',
+                  padding: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  border: `1px solid ${BOX_LINE}`,
+                  background: 'var(--ground)',
+                  ...label,
+                  fontSize: 13,
+                  lineHeight: '17px',
+                }}
+              >
+                {desk}
+              </li>
+            ))}
+          </ul>
+
+          <Box at={{ left: 392, top: 616, width: 400, height: 88 }} tagText={t.hiwWritersTag} name={t.hiwWritersName} />
+          <Box at={{ left: 392, top: 768, width: 400, height: 88 }} tagText={t.hiwGateTag} name={t.yesTitle} accent />
+          <div
+            style={{
+              position: 'absolute',
+              left: 392,
+              top: 920,
+              width: 400,
+              height: 72,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'var(--bone)',
+              color: 'var(--ground)',
+              fontFamily: 'var(--display)',
+              fontWeight: 300,
+              fontSize: 26,
+            }}
+          >
+            {t.hiwPublished}
+          </div>
+
+          <div style={{ position: 'absolute', left: 846, top: 616, width: 290, ...tag }}>{t.statKicker}</div>
+          <div style={{ position: 'absolute', left: 846, top: 640, width: 290 }}><Stats t={t} /></div>
+          <p style={{ position: 'absolute', left: 48, top: 784, width: 300, margin: 0, fontSize: 14, lineHeight: '20px', color: DIM }}>{t.hiwGateNote}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Down() {
+  return <div aria-hidden="true" style={{ width: 1, height: 28, background: LINE, margin: '0 auto' }} />;
+}
+
+function MobileBox({ children, border = BOX_LINE, fill }: { children: ReactNode; border?: string; fill?: boolean }) {
+  return (
+    <div
+      style={{
+        border: `1px solid ${border}`,
+        padding: '12px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
+        background: fill ? 'var(--bone)' : 'var(--ground)',
+        color: fill ? 'var(--ground)' : undefined,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Stack({ t }: { t: Copy }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {t.hiwInputs.map((box) => (
+          <MobileBox key={box.name}><span style={tag}>{box.tag}</span><span style={title}>{box.name}</span></MobileBox>
+        ))}
+      </div>
+      <Down />
+      <div style={{ border: '1px solid var(--bone)', padding: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
+        <img src="/brand/kirke-medallion.svg" alt="" width={60} height={60} style={{ width: 60, height: 60, borderRadius: '50%', border: '1px solid var(--bone)' }} />
+        <span><span style={tag}>{t.hiwEditorTag}</span><br /><span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 34, lineHeight: '40px' }}>{t.editorName}</span></span>
+      </div>
+      <Down />
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {t.hiwDesks.map((desk) => (
+          <li key={desk} style={{ border: `1px solid ${BOX_LINE}`, minHeight: 56, padding: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', ...label, fontSize: 12, lineHeight: '16px' }}>{desk}</li>
+        ))}
+      </ul>
+      <Down />
+      <MobileBox><span style={tag}>{t.hiwWritersTag}</span><span style={title}>{t.hiwWritersName}</span></MobileBox>
+      <Down />
+      <MobileBox border="var(--kirke)"><span style={tag}>{t.hiwGateTag}</span><span style={title}>{t.yesTitle}</span></MobileBox>
+      <Down />
+      <MobileBox fill><span style={{ ...title, fontSize: 26, textAlign: 'center' }}>{t.hiwPublished}</span></MobileBox>
+      <p style={{ margin: '24px 0 0', fontSize: 14, lineHeight: '20px', color: DIM }}>{t.hiwGateNote}</p>
+      <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span style={tag}>{t.statKicker}</span>
+        <Stats t={t} />
+      </div>
     </div>
   );
 }
 
 export function HowKirkeWorks({ t }: { t: Copy }) {
-  const key = [
-    { kind: 'a' as const, label: t.legendAgentThe },
-    { kind: 'r' as const, label: t.legendRuleA },
-    { kind: 'h' as const, label: t.legendPerson },
-  ];
-  const pipe: { kind: Kind; left: number; width: number; kicker: string; title: string; body: string; sections?: readonly string[]; url?: string }[] = [
-    { kind: 'a', left: 0, width: 260, kicker: t.kindAgent, title: t.writersTitle, body: t.writersBody, sections: t.writerSections },
-    { kind: 'r', left: 305, width: 240, kicker: t.kindRule, title: t.factTitle, body: t.factBody },
-    { kind: 'r', left: 590, width: 210, kicker: t.kindRule, title: t.issueTitle, body: t.issueBody },
-    { kind: 'h', left: 845, width: 200, kicker: t.kindPerson, title: t.yesTitle, body: t.yesBody },
-    { kind: 'r', left: 1090, width: 190, kicker: t.kindRule, title: t.pubTitle, body: t.pubBody, url: t.pubUrl },
-  ];
   return (
-    <main className="k-orch">
-      <div className="k-orch-hero">
-        <div className="k-orch-wrap">
-          <div className="k-orch-head">
-            <div>
-              <p className="k-eyebrow">{t.flowEyebrow}</p>
-              <h1>{t.flowTitleBefore}<em>{t.flowTitleEm}</em></h1>
-            </div>
-            <div>
-              <p className="k-lede">{t.flowLede}</p>
-              <div className="k-lbox"><Key items={key} /></div>
-            </div>
-          </div>
-
-          <div className="k-orch-canvas k-dots">
-            <div className="k-cbar">
-              <p className="k-eyebrow">{t.orchEyebrow}</p>
-              <p className="k-live"><i className="k-live-dot" aria-hidden="true" />{t.orchLive}</p>
-            </div>
-
-            <div className="k-orch-desk">
-              <div className="k-board-fit">
-                <div className="k-board-slot" style={boardStyle(1280, GRAPH_H)}>
-                  <div className="k-board k-board-plain">
-                    <Wires id="orch" wires={orchWires()} width={1280} height={GRAPH_H}>
-                      {DESK_X.map((x) => <circle key={x} cx={x} cy={BUS_Y} r="3" fill={SAFFRON} />)}
-                    </Wires>
-
-                    <div className="k-node k-n-r k-trig" style={pos(330, 0, 260, 66)}>
-                      <Dot kind="r" />
-                      <span><span className="k-tag">{t.trigSchedule}</span><b>{t.everySunday}</b><small>{t.everySundayNote}</small></span>
-                    </div>
-                    <div className="k-node k-n-h k-trig" style={pos(690, 0, 260, 66)}>
-                      <Dot kind="h" />
-                      <span><span className="k-tag">{t.trigPerson}</span><b>{t.trigQuestion}</b><small>{t.trigQuestionNote}</small></span>
-                    </div>
-                    <div className="k-node k-n-r k-side" style={pos(0, 138, 270, 84)}>
-                      <div className="k-tag">{t.inputKicker}</div>
-                      <b>{t.inputTitle}</b>
-                      <small>{t.inputNote}</small>
-                    </div>
-                    <div className="k-node k-side k-dashed" style={pos(1010, 132, 270, 100)}>
-                      <div className="k-tag">{t.statKicker}</div>
-                      <div className="k-stats">
-                        {t.issueStats.map((stat) => (
-                          <div key={stat.label}><b>{stat.n}</b><small>{stat.label}</small></div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="k-node k-n-a k-orch-ed" style={pos(420, 120, 440, 150)}>
-                      <img src="/brand/kirke.svg" alt="" width={84} height={84} />
-                      <div>
-                        <div className="k-tag k-tag-saf">{t.editorRole}</div>
-                        <span className="k-name">{t.editorName}</span>
-                        <div className="k-chips k-chips-orch">{t.editorVerbs.map((verb) => <span key={verb}>{verb}</span>)}</div>
-                      </div>
-                    </div>
-                    <div className="k-par" style={pos(560, 296)}>{t.desksLabel}</div>
-                    <ul className="k-flat">
-                      {t.orchDesks.map((desk, i) => (
-                        <li key={desk.title} className="k-node k-n-a k-dcard" style={pos(i * 185, DESK_TOP, 170, DESK_H)}>
-                          <div className="k-dh"><Dot kind="a" /><b>{desk.title}</b></div>
-                          <div className="k-fl"><span className="k-tag">{t.goalLabel}</span><p>{desk.goal}</p></div>
-                          <div className="k-fl"><span className="k-tag">{t.sourcesLabel}</span><p className="k-src">{desk.sources}</p></div>
-                          <div className="k-out">
-                            <span className="k-tag">
-                              {t.returnsLabel}{' '}
-                              <em className={desk.badge === 'format' ? 'k-badge k-badge-format' : 'k-badge'}>{desk.badge === 'format' ? 'format' : desk.badge}</em>
-                            </span>
-                            <p>{desk.returns}</p>
-                            <small>{t.returnsMeta}</small>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="k-bus" style={pos(520, BUS_Y - 12)}>{t.findingsBus}</div>
-                    {pipe.map((card) => (
-                      <div key={card.title} className={`k-node k-n-${card.kind} k-pcard`} style={pos(card.left, PIPE_TOP, card.width, PIPE_H)}>
-                        <span className={`k-kind k-kind-${card.kind}`}>{card.kicker}</span>
-                        <div className="k-dh"><Dot kind={card.kind} /><b>{card.title}</b></div>
-                        {card.url && <p className="k-pub-url">{card.url}</p>}
-                        <p>{card.body}</p>
-                        {card.sections && <div className="k-secs">{card.sections.map((section) => <span key={section}>{section}</span>)}</div>}
-                      </div>
-                    ))}
-                    <div className="k-pass" style={pos(550, PIPE_TOP + 64)}>{t.passCheck}</div>
-                    <div className="k-ret" style={pos(205, PIPE_BOTTOM + 36)}>{t.sentBack}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="k-orch-mob">
-              <p className="k-sr">
-                {t.statKicker}: {t.issueStats.map((stat) => `${stat.n} ${stat.label}`).join(', ')}. {t.inputTitle}: {t.inputNote}.
-              </p>
-              <div className="k-mrow">
-                <div className="k-mn k-mn-r"><Dot kind="r" /><span><b>{t.everySunday}</b><small>{t.everySundayShort}</small></span></div>
-                <div className="k-mn k-mn-h"><Dot kind="h" /><span><b>{t.trigQuestion}</b><small>{t.trigQuestionNote}</small></span></div>
-              </div>
-              <VLine kind="a" />
-              <div className="k-mn k-mn-a k-med">
-                <img src="/brand/kirke.svg" alt="" width={56} height={56} />
-                <div>
-                  <span className="k-tag k-tag-saf">{t.editorRole}</span>
-                  <b className="k-name">{t.editorName}</b>
-                  <small>{t.editorMobileVerbs}</small>
-                </div>
-              </div>
-              <VLine kind="a" />
-              <div className="k-mpar">{t.desksLabel}</div>
-              <VLine kind="a" />
-              <div className="k-mdesks-col">
-                {t.orchDesks.map((desk) => (
-                  <div key={desk.title} className="k-mdc">
-                    <div className="k-dh"><Dot kind="a" /><b>{desk.title}</b></div>
-                    <p>{desk.goal}</p>
-                    <p className="k-src">{desk.sources}</p>
-                    <div className="k-mo">
-                      → {desk.returns}
-                      {desk.badge === 'Issue 1' && <em className="k-badge">{desk.badge}</em>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <VLine kind="a" />
-              <div className="k-mpar k-mbus">{t.findingsBus}</div>
-              <VLine kind="a" />
-              <div className="k-mn k-mn-a"><Dot kind="a" /><span><b>{t.writersTitle}</b><small>{t.writersMobile}</small></span></div>
-              <VLine kind="a" />
-              <div className="k-mn k-mn-r"><Dot kind="r" /><span><b>{t.factTitle}</b><small>{t.factMobile}</small></span></div>
-              <p className="k-mret">{t.sentBackMobile}</p>
-              <VLine kind="r" />
-              <div className="k-mpar k-mpass">{t.passCheck}</div>
-              <VLine kind="r" />
-              <div className="k-mn k-mn-r"><Dot kind="r" /><span><b>{t.issueTitle}</b><small>{t.issueMobile}</small></span></div>
-              <VLine kind="r" />
-              <div className="k-mn k-mn-h"><Dot kind="h" /><span><b>{t.yesTitle}</b><small>{t.yesMobile}</small></span></div>
-              <VLine kind="h" />
-              <div className="k-mn k-mn-r"><Dot kind="r" /><span><b>{t.pubTitle}</b><small>{t.pubUrl}</small></span></div>
-            </div>
-
-            <div className="k-orch-foot">
-              <span>{t.promises.map((promise) => promise.title).join(' · ')}</span>
-              <span>{t.disclaimer}</span>
-            </div>
-            <ul className="k-sr">
-              {t.promises.map((promise) => <li key={promise.title}>{promise.title}. {promise.text}</li>)}
-            </ul>
-          </div>
+    <main>
+      <section className="k-hiwa-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '96px 48px 48px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 48, alignItems: 'end' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div style={{ ...label, color: 'var(--kirke)' }}>{t.flowEyebrow}</div>
+          <h1 style={{ margin: 0, fontFamily: 'var(--display)', fontWeight: 200, fontSize: 'clamp(48px, 6.5vw, 96px)', lineHeight: 0.98, letterSpacing: -3 }}>{t.hiwTitle}</h1>
         </div>
-      </div>
+        <p style={{ margin: 0, fontSize: 18, lineHeight: '28px', color: DIM }}>{t.flowLede}</p>
+      </section>
 
-      <div className="k-trace-sec">
-        <div className="k-orch-wrap">
-          <div className="k-trace-head">
-            <div>
-              <p className="k-eyebrow">{t.traceEyebrow}</p>
-              <h2>{t.traceTitle}</h2>
-            </div>
-            <p>{t.traceLede}<a href={ISSUE_HREF}>kirkeai.org/weekly/1</a>.</p>
-          </div>
-          <div className="k-trace">
-            <Step n="01" title={t.traceStep1}>
-              <dl className="k-kvs">
-                {t.traceFinding.map((row) => (
-                  <div key={row.k} className="k-kv"><dt>{row.k}</dt><dd>{row.v}</dd></div>
-                ))}
-              </dl>
-            </Step>
-            <div className="k-tarrow" aria-hidden="true">→</div>
-            <Step n="02" title={t.traceStep2}>
-              <p className="k-calc">{t.traceCalc}<b>{t.traceCalcResult}</b></p>
-              <ul className="k-checks">
-                {t.traceChecks.map((check) => <li key={check}>✓ {check}</li>)}
-              </ul>
-              <p className="k-tnote">{t.traceCheckNote}</p>
-            </Step>
-            <div className="k-tarrow" aria-hidden="true">→</div>
-            <Step n="03" title={t.traceStep3}>
-              <SellChart t={t} />
-            </Step>
-            <div className="k-tarrow" aria-hidden="true">→</div>
-            <Step n="04" title={t.traceStep4} paper>
-              <div className="k-ptag">{t.traceLetterKicker}</div>
-              <h3>{t.letterTitle}</h3>
-              <p className="k-pq">{t.traceLetterBody}<sup><a href={`${ISSUE_HREF}#s1`}>1</a></sup>.</p>
-              <div className="k-pok"><Dot kind="h" /><span>{t.traceYes} · <a href={ISSUE_HREF}>kirkeai.org/weekly/1</a></span></div>
-            </Step>
-          </div>
-          <p className="k-disc">{t.disclaimer}</p>
+      <section className="k-hiwa-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '0 48px' }}>
+        <h2 style={{ ...label, margin: 0, color: DIM, padding: '24px 0', borderTop: '1px solid var(--hair)' }}>{t.hiwRunLabel}</h2>
+        <div style={{ paddingBottom: 24 }}>
+          <div className="k-hiwa-board"><Board t={t} /></div>
+          <div className="k-hiwa-stack"><Stack t={t} /></div>
         </div>
-      </div>
+      </section>
+
+      <section className="k-hiwa-pad" style={{ maxWidth: 1280, margin: '0 auto', padding: '48px 48px 96px' }}>
+        <h2 style={{ ...label, margin: 0, color: DIM, padding: '24px 0' }}>{t.hiwDailyLabel}</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '0 40px' }}>
+          {t.cupSteps.slice(0, 3).map((step) => (
+            <div key={step.mark} style={{ padding: '32px 0', borderTop: '1px solid var(--hair)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span aria-hidden="true" style={{ fontFamily: 'var(--display)', fontWeight: 200, fontSize: 56, lineHeight: '56px' }}>{step.mark}</span>
+              <h3 style={{ ...label, margin: 0 }}>{step.title}</h3>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: '22px', color: DIM }}>{step.note}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

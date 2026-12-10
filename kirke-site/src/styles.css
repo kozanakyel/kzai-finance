@@ -151,3 +151,11 @@ a:hover { color: var(--kirke); }
   .k-line, .k-mark, .k-dot, .k-orbit, .k-ring, .k-soon, .k-live, .k-rise, .k-open { animation: none; }
   .k-cover, .k-cta, .k-sheet { transition: none; }
 }
+
+/* /how-it-works (direction A): the board on wide screens, a stack on narrow ones */
+.k-hiwa-stack { display: none; }
+@media (max-width: 760px) {
+  .k-hiwa-board { display: none; }
+  .k-hiwa-stack { display: block; }
+  .k-hiwa-pad { padding-left: 20px !important; padding-right: 20px !important; }
+}

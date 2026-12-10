@@ -54,7 +54,7 @@ const HOW_TITLE = 'Kirke · How Kirke works';
 const HOW_DESCRIPTION =
   'Kirke is a newsroom of AI agents: one editor, seven research desks and a team of writers, with a fact-check on every number. A person says yes before anything goes out.';
 const how = render('how');
-if (!how.includes('7 desks · in parallel') || !how.includes('Trace one finding')) throw new Error('prerender: /how-it-works is missing the flow');
+if (!how.includes('One run, one issue') || !how.includes('A person says yes')) throw new Error('prerender: /how-it-works is missing the flow');
 page('how-it-works.html', how, [
   ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${HOW_TITLE}</title>`],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/how-it-works" />'],
