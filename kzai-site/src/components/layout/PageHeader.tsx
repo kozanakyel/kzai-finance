@@ -20,7 +20,7 @@ export function PageHeader({
           <div className="max-w-4xl flex-[1_1_560px]">
             <p className="eyebrow mb-4">{eyebrow}</p>
             <h1 className="text-[38px] leading-[1.04] text-ink sm:text-6xl lg:text-[76px]">{title}</h1>
-            <div className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-dim sm:text-xl">{lede}</div>
+            <div className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-soft sm:text-xl">{lede}</div>
           </div>
           {aside && <div className="flex-[0_1_300px]">{aside}</div>}
         </div>

@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import type { Copy } from '../copy';
-import { issueHref, LATEST_HREF, useIssues, weekOf } from '../issues';
+import { issueHref, LATEST_HREF, pdfHref, useIssues, weekOf } from '../issues';
 
 const sheet: CSSProperties = { width: '36%', maxWidth: 250, height: 'auto', border: '1px solid rgba(242,233,216,.2)', boxShadow: '0 24px 48px rgba(0,0,0,.6)', background: '#F7F5F0' };
 
@@ -79,6 +79,7 @@ export function LatestIssue({ t }: { t: Copy }) {
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 22px', marginTop: 28 }}>
             <a href={href} className="k-btn-bone k-label" style={{ minHeight: 44 }}>{t.readIssue}</a>
+            {newest && pdfHref(newest) && <a href={pdfHref(newest) as string} className="k-btn-line k-label">{t.downloadPdf}</a>}
             <a href="/weekly" className="k-btn-line k-label">{t.allIssues}</a>
           </div>
         </div>

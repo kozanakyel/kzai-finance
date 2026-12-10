@@ -38,8 +38,8 @@ export function followLines(dates: string[], hold: number[], card: CrowdScorecar
 export const LINE = {
   crowd: '#c2552b',
   hold: '#111111',
-  every: '#2f6690',
-  upOnly: '#2f7a45',
+  every: '#7fb2cc',
+  upOnly: '#23465a',
 } as const
 
 export function pctOf(series: number[]): number {

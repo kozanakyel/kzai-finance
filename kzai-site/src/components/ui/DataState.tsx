@@ -42,7 +42,7 @@ export function ErrorNote({
       <span className="num mr-2 text-[10px] uppercase tracking-wider text-warn">
         not available{httpStatus ? ` · ${httpStatus}` : ''}
       </span>
-      <span className="text-ink-dim">
+      <span className="text-ink-soft">
         {what[0].toUpperCase() + what.slice(1)} could not be shown: {detail}
       </span>
     </div>

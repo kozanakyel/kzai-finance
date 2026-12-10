@@ -3,7 +3,9 @@
     python brand/scripts/build.py            # write brand/dist and brand/tokens/tokens.css
     python brand/scripts/build.py --sync     # also copy the files the sites and the desk use
 
-Inputs: brand/masters/*.svg (one drawing per brand, filled with currentColor),
+Inputs: brand/sources/*-halftone.png (the halftone figures exactly as drawn on the
+design canvas; each is read back as a grid of dots and written out as vector circles),
+brand/masters/*.svg (one drawing per brand, filled with currentColor; flat marks),
 brand/tokens/tokens.json, brand/fonts/oswald-latin-300-normal.woff (OFL; used only to
 outline the wordmarks, so no font is needed to show them).
 
@@ -61,8 +63,60 @@ def figure_mask(name: str, size: int = VIEW) -> np.ndarray:
     return np.asarray(Image.open(io.BytesIO(png)).convert("L"), dtype=np.float32) / 255.0
 
 
+HALFTONE_FIT = 0.96  # the figure fills 96% of the disc, as on the canvas
+
+
+def _grid(alpha: np.ndarray, axis: int) -> tuple[float, float]:
+    """Pitch and phase of the dot grid along one axis, from the coverage profile."""
+    s = alpha.sum(axis)
+    s = s - s.mean()
+    n = np.arange(len(s))
+    spec = np.abs(np.fft.rfft(s))
+    freq = np.fft.rfftfreq(len(s))
+    k = int(np.argmax(spec[20:])) + 20
+    best = (0.0, 1 / freq[k], 0.0)
+    for p in np.arange(1 / freq[k] - 1, 1 / freq[k] + 1, 0.005):
+        z = (s * np.exp(-2j * np.pi * n / p)).sum()
+        if abs(z) > best[0]:
+            best = (abs(z), p, float(np.angle(z)))
+    _, pitch, phase = best
+    return pitch, (-phase / (2 * np.pi) * pitch) % pitch
+
+
+def canvas_dots(brand: str) -> list[tuple[float, float, float]]:
+    """The canvas halftone as circles in the 1024 medallion space.
+
+    Each grid cell's coverage becomes one circle of the same area, centred on the cell,
+    so the vector file reproduces the canvas picture dot for dot.
+    """
+    im = Image.open(BRAND / "sources" / f"{brand}-halftone.png").convert("RGBA")
+    alpha = np.asarray(im, dtype=np.float32)[:, :, 3] / 255.0
+    h, w = alpha.shape
+    px, ox = _grid(alpha, 0)
+    py, oy = _grid(alpha, 1)
+    pitch = (px + py) / 2
+    scale = VIEW * HALFTONE_FIT / max(w, h)
+    off = (VIEW - max(w, h) * scale) / 2
+    dots = []
+    for cy in np.arange(oy, h, pitch):
+        for cx in np.arange(ox, w, pitch):
+            y0, y1 = int(round(cy - pitch / 2)), int(round(cy + pitch / 2))
+            x0, x1 = int(round(cx - pitch / 2)), int(round(cx + pitch / 2))
+            cover = float(alpha[max(0, y0):y1, max(0, x0):x1].sum())
+            if cover < 0.8:
+                continue
+            r = min(math.sqrt(cover / math.pi), pitch * 0.62)
+            x, y = off + cx * scale, off + cy * scale
+            if math.hypot(x - DISC_R, y - DISC_R) > DOT_FIELD_R:
+                continue
+            dots.append((x, y, r * scale))
+    return dots
+
+
 def halftone_dots(name: str, cells: int = 84) -> list[tuple[float, float, float]]:
     """Dots on a square grid; each dot's area follows the drawing's local coverage.
+
+    Kept for drawings that have no canvas halftone; the three brands use canvas_dots.
 
     The mask is blurred by about half a cell first, so the drawing's inner lines come out
     as smaller dots (the shading) instead of vanishing between grid points.
@@ -90,10 +144,17 @@ def svg_doc(body: str, title: str, view: str = f"0 0 {VIEW} {VIEW}") -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}" role="img"><title>{title}</title>{body}</svg>\n'
 
 
+_DOTS: dict[str, list[tuple[float, float, float]]] = {}
+
+
 def medallion(name: str, dot: str, ground: str | None, ring: str | None) -> str:
-    dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}"/>' for x, y, r in halftone_dots(name))
+    brand = name.split("-")[0]
+    if brand not in _DOTS:
+        _DOTS[brand] = canvas_dots(brand) if (BRAND / "sources" / f"{brand}-halftone.png").exists() else halftone_dots(name)
+    dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.2f}"/>' for x, y, r in _DOTS[brand])
     disc = f'<circle cx="512" cy="512" r="512" fill="{ground}"/>' if ground else ""
-    hair = f'<circle cx="512" cy="512" r="505" fill="none" stroke="{ring}" stroke-width="6"/>' if ring else ""
+    # 1px bone hairline at 260px on the canvas, so about 4 units here
+    hair = f'<circle cx="512" cy="512" r="508" fill="none" stroke="{ring}" stroke-width="4"/>' if ring else ""
     return f'{disc}<g fill="{dot}">{dots}</g>{hair}'
 
 
@@ -138,7 +199,7 @@ def wordmark(text: str, colour: str = "currentColor") -> str:
 
 def lockup(brand: str, ink: str, halftone: bool) -> str:
     big, small, word, _ = BRANDS[brand]
-    mark = medallion(big, C["bone"], C["ground"], "rgba(242,233,216,0.25)") if halftone else flat_mark(small, ACCENT[brand], C["ground"])
+    mark = medallion(big, C["bone"], C["ground"], C["bone"]) if halftone else flat_mark(big, C["ink"], C["paper"])
     size = 300.0
     cap = _cap * size / _upm
     d, w = outline_text(word, size, 0.22, 1024 + 180, 512 + cap / 2)
@@ -150,7 +211,7 @@ def share_card(brand: str) -> str:
     big, _, word, tag = BRANDS[brand]
     W, H = 1200, 630
     s = 430 / VIEW
-    med = medallion(big, C["bone"], C["ground"], "rgba(242,233,216,0.25)")
+    med = medallion(big, C["bone"], C["ground"], C["bone"])
     wd, _ = outline_text(word, 120, 0.22, 80, 300)
     td, _ = outline_text(tag.upper() if len(tag) < 40 else tag, 34 if len(tag) < 40 else 30, 0.04, 82, 380)
     rule = f'<rect x="80" y="430" width="120" height="4" fill="{ACCENT[brand]}"/>'
@@ -196,11 +257,12 @@ def build() -> list[Path]:
     for brand, (big, small, word, _) in BRANDS.items():
         d = DIST / brand
         files = {
-            "medallion.svg": svg_doc(medallion(big, C["bone"], C["ground"], "rgba(242,233,216,0.25)"), f"{word} medallion"),
+            "medallion.svg": svg_doc(medallion(big, C["bone"], C["ground"], C["bone"]), f"{word} medallion"),
             "medallion-bare.svg": svg_doc(medallion(big, C["bone"], None, None), f"{word} medallion, dots only"),
             "medallion-onlight.svg": svg_doc(medallion(big, C["ink"], None, None), f"{word} medallion for light grounds"),
-            "mark.svg": svg_doc(flat_mark(small, ACCENT[brand], C["ground"]), f"{word} mark"),
-            "mark-mono.svg": svg_doc(f'<path fill="currentColor" fill-rule="evenodd" d="{master_path(small)}"/>', f"{word} mark, one colour"),
+            "mark.svg": svg_doc(flat_mark(big, C["bone"], C["ground"]), f"{word} mark"),
+            "mark-accent.svg": svg_doc(flat_mark(big, ACCENT[brand], C["ground"]), f"{word} mark in its accent"),
+            "mark-mono.svg": svg_doc(f'<path fill="currentColor" fill-rule="evenodd" d="{master_path(big)}"/>', f"{word} mark, one colour"),
             "wordmark.svg": wordmark(word),
             "lockup-night.svg": lockup(brand, C["bone"], True),
             "lockup-light.svg": lockup(brand, C["ink"], False),
@@ -210,7 +272,8 @@ def build() -> list[Path]:
             write(d / fname, text)
             made.append(d / fname)
         # rasters
-        mark = files["mark.svg"]
+        # Tiresias' small icons are flat saffron (decided on the favicon test board).
+        mark = files["mark-accent.svg"] if brand == "tiresias" else files["mark.svg"]
         for px in (16, 32, 48, 180, 192, 512, 1024):
             png(mark, d / f"icon-{px}.png", px)
         ims = [Image.open(d / f"icon-{px}.png") for px in (16, 32, 48)]
@@ -242,6 +305,7 @@ SYNC = {
         "brand/kzai-mark.svg": "kzai/mark.svg",
         "brand/kzai-medallion.svg": "kzai/medallion.svg",
         "brand/kzai-medallion-onlight.svg": "kzai/medallion-onlight.svg",
+        "brand/kzai-ship-halftone-ink.svg": "kzai/medallion-onlight.svg",
         "brand/kzai-wordmark.svg": "kzai/wordmark.svg",
         "brand/kzai-icon-512.png": "kzai/icon-512.png",
         "brand/kirke-mark.svg": "kirke/mark.svg",

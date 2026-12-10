@@ -45,7 +45,7 @@ function Rule({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 border-l-[3px] border-olive pl-4">
       <p className="num text-xs font-semibold uppercase tracking-[0.06em] text-ink">{term}</p>
-      <p className="text-[15px] leading-relaxed text-ink-dim">{children}</p>
+      <p className="text-[15px] leading-relaxed text-ink-soft">{children}</p>
     </div>
   )
 }
@@ -70,7 +70,7 @@ export function HowItWorks() {
           <div className="flex max-w-4xl flex-col gap-6 py-14 sm:py-20">
             <p className="eyebrow">How it works</p>
             <h1 className="text-[38px] leading-[1.04] text-ink sm:text-6xl lg:text-[76px]">One day in the simulation.</h1>
-            <p className="max-w-3xl text-lg leading-relaxed text-ink-dim sm:text-xl">
+            <p className="max-w-3xl text-lg leading-relaxed text-ink-soft sm:text-xl">
               Named people with wallets read the day’s paper, talk to each other and place one order each. A ledger does the
               rest; no model votes. This is the whole day, from the paper to the verdict.
             </p>
@@ -90,14 +90,14 @@ export function HowItWorks() {
       </section>
 
       {/* three worlds */}
-      <Section id="worlds" eyebrow="Three worlds" title="Three worlds meet in one day." className="border-t border-line">
+      <Section id="worlds" eyebrow="Three worlds" title="Three worlds meet in one day." className="border-t border-hair">
         <Reveal>
           <Pair art={<WorldsVenn />}>
             <p className="text-lg leading-relaxed text-ink">
               <b>People</b> are who they are and what they say. The <b>market</b> is any coin, its prices and the day’s paper.{' '}
               <b>Money</b> is wallets, the ledger and the verdict.
             </p>
-            <p className="text-lg leading-relaxed text-ink-dim">
+            <p className="text-lg leading-relaxed text-ink-soft">
               A crowd day is where all three overlap: people read the market, turn what they read into orders, and the orders
               fill at the real close.
             </p>
@@ -111,7 +111,7 @@ export function HowItWorks() {
         eyebrow="A day"
         title="Twelve steps, every day."
         lede="The run starts for the day that just ended, never during it. Tomorrow starts from what was stored."
-        className="border-t border-line"
+        className="border-t border-hair"
       >
         <Reveal>
           <Pair
@@ -120,7 +120,7 @@ export function HowItWorks() {
                 <DayRing />
                 <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2">
                   {(Object.keys(DOMAIN_LABEL) as Domain[]).map((d) => (
-                    <span key={d} className="inline-flex items-center gap-1.5 text-[13px] text-ink-dim">
+                    <span key={d} className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft">
                       <span className="inline-block size-2.5 rounded-full" style={{ background: DOMAIN_HEX[d] }} />
                       {DOMAIN_LABEL[d]}
                     </span>
@@ -131,10 +131,10 @@ export function HowItWorks() {
           >
             <ol>
               {DAY_STEPS.map((s, i) => (
-                <li key={s.label} className="grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-2.5 border-b border-line py-2">
+                <li key={s.label} className="grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-2.5 border-b border-hair py-2">
                   <span className="num text-xs font-semibold text-signature">{String(i + 1).padStart(2, '0')}</span>
                   <span className="text-[15px] leading-snug">
-                    <b>{s.label}</b> · <span className="text-ink-dim">{s.plain}</span>
+                    <b>{s.label}</b> · <span className="text-ink-soft">{s.plain}</span>
                   </span>
                 </li>
               ))}
@@ -149,7 +149,7 @@ export function HowItWorks() {
         eyebrow="A person"
         title="A person is a folder."
         lede="Shared on the outside, personal at the centre: six prompt layers, and around them what the person holds."
-        className="border-t border-line"
+        className="border-t border-hair"
       >
         <Reveal>
           <Pair art={<PersonLayers />}>
@@ -159,7 +159,7 @@ export function HowItWorks() {
                   <Dot domain={h.domain} />
                   <div>
                     <p className="text-[15px] font-semibold">{h.title}</p>
-                    <p className="text-sm text-ink-dim">{h.plain}</p>
+                    <p className="text-sm text-ink-soft">{h.plain}</p>
                   </div>
                 </div>
               ))}
@@ -170,7 +170,7 @@ export function HowItWorks() {
                 {WRITTEN_LIFE.map((f) => (
                   <div key={f.file} className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
                     <p className="num text-[13px] font-semibold">{f.file}</p>
-                    <p className="text-sm leading-relaxed text-ink-dim">{f.plain}</p>
+                    <p className="text-sm leading-relaxed text-ink-soft">{f.plain}</p>
                   </div>
                 ))}
               </div>
@@ -198,7 +198,7 @@ export function HowItWorks() {
         eyebrow="The feed & the society"
         title="Words travel. Money doesn’t."
         lede="Early movers post first; friends message; groups talk after the close."
-        className="border-t border-line"
+        className="border-t border-hair"
       >
         <Reveal>
           <Pair art={<FeedNetwork />}>
@@ -208,7 +208,7 @@ export function HowItWorks() {
                   <FeedSwatch kind={k.id} />
                   <div>
                     <p className="text-[15px] font-semibold">{k.title}</p>
-                    <p className="text-sm text-ink-dim">{k.plain}</p>
+                    <p className="text-sm text-ink-soft">{k.plain}</p>
                   </div>
                 </div>
               ))}
@@ -223,15 +223,15 @@ export function HowItWorks() {
         eyebrow="The paper"
         title="Two editions, one paper."
         lede="The global edition is written once a day and shared by every coin; each coin’s desk adds its own four pages. A reader always gets one paper, and reads only their own pages of it."
-        className="border-t border-line"
+        className="border-t border-hair"
       >
         <div className="flex flex-col gap-5">
           {PAPER_LANES.map((lane) => (
             <Reveal key={lane.id}>
               <div className={`flex flex-col gap-3 rounded-2xl border-2 bg-panel p-4 sm:p-5 ${lane.tone === 'sea' ? 'border-sea' : 'border-terracotta-deep'}`}>
                 <p className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-                  <span className="font-display text-2xl font-semibold">{lane.title}</span>
-                  <span className="num text-xs text-ink-dim">{lane.when}</span>
+                  <span className="font-display text-2xl font-light">{lane.title}</span>
+                  <span className="num text-xs text-ink-soft">{lane.when}</span>
                 </p>
                 <ol className="flex flex-wrap items-stretch gap-2.5">
                   {lane.steps.map((s, i) => (
@@ -243,7 +243,7 @@ export function HowItWorks() {
                       )}
                       <div className={`flex flex-1 flex-col gap-1 rounded-xl border-[1.5px] bg-bg px-3.5 py-3 ${lane.tone === 'sea' ? 'border-sea' : 'border-terracotta-deep'}`}>
                         <span className="text-[14.5px] font-semibold">{s.title}</span>
-                        <span className="text-[13px] leading-snug text-ink-dim">{s.plain}</span>
+                        <span className="text-[13px] leading-snug text-ink-soft">{s.plain}</span>
                       </div>
                     </li>
                   ))}
@@ -270,7 +270,7 @@ export function HowItWorks() {
                   )}
                   <div className="flex flex-1 flex-col gap-1 rounded-xl border-[1.5px] border-ink bg-panel px-3.5 py-3">
                     <span className="text-[14.5px] font-semibold">{s.title}</span>
-                    <span className="text-[13px] leading-snug text-ink-dim">{s.plain}</span>
+                    <span className="text-[13px] leading-snug text-ink-soft">{s.plain}</span>
                   </div>
                 </li>
               ))}
@@ -302,10 +302,10 @@ export function HowItWorks() {
       </Section>
 
       {/* the money */}
-      <Section id="money" eyebrow="The money" title="Money stacks up to one verdict." className="border-t border-line">
+      <Section id="money" eyebrow="The money" title="Money stacks up to one verdict." className="border-t border-hair">
         <Reveal>
           <Pair art={<MoneyStack />}>
-            <p className="text-lg leading-relaxed text-ink-dim">
+            <p className="text-lg leading-relaxed text-ink-soft">
               Each person’s wallet, reflexes and limits feed one ledger. The ledger’s fills add up to the crowd’s flows and the
               market maker’s book, and the flows to a single verdict.
             </p>
@@ -323,23 +323,23 @@ export function HowItWorks() {
         eyebrow="The rules"
         title="The constraints that keep it honest."
         lede="Each rule exists for the same reason: a system that grades itself in public cannot afford a single place where a result could be nudged."
-        className="border-t border-line"
+        className="border-t border-hair"
       >
         <div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ENGINEERING_RULES.map((r, i) => (
               <Reveal key={r.id} delay={i * 0.04} className="h-full">
-                <details className="group h-full rounded-2xl border-[1.5px] border-line bg-panel p-5 open:border-ink">
+                <details className="group h-full rounded-2xl border border-hair p-5 open:border-ink">
                   <summary className="flex cursor-pointer list-none flex-col gap-1.5">
                     <span className="num text-[12.5px] font-semibold uppercase tracking-[0.05em] text-ink">{r.term}</span>
-                    <span className="text-[14.5px] leading-relaxed text-ink-dim">{r.short}</span>
+                    <span className="text-[14.5px] leading-relaxed text-ink-soft">{r.short}</span>
                     <span className="num inline-flex items-center gap-1 text-[11.5px] text-signature">
                       <span className="group-open:hidden">read the full rule</span>
                       <span className="hidden group-open:inline">close</span>
                       <ChevronDown size={13} className="transition-transform group-open:rotate-180" />
                     </span>
                   </summary>
-                  <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-ink">{r.plain}</p>
+                  <p className="mt-3 border-t border-hair pt-3 text-sm leading-relaxed text-ink">{r.plain}</p>
                 </details>
               </Reveal>
             ))}
@@ -397,7 +397,7 @@ function MoneyStack() {
         </div>
         <div className="flex flex-col">
           <span className="text-[15.5px] font-semibold">{l.title}</span>
-          <span className="text-[13.5px] text-ink-dim">{l.plain}</span>
+          <span className="text-[13.5px] text-ink-soft">{l.plain}</span>
         </div>
       </div>
     )

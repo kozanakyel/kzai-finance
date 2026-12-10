@@ -1,6 +1,5 @@
 import type { Copy } from '../copy';
-import { LATEST_HREF, useIssues, weekOf } from '../issues';
-import { AskForm } from './AskForm';
+import { LATEST_HREF, issueHref, pdfHref, useIssues, weekOf } from '../issues';
 
 // Rays drawn once, from the point of Circe's cup, under the halftone.
 const RAYS = Array.from({ length: 36 }, (_, i) => {
@@ -23,12 +22,20 @@ export function Hero({ t }: { t: Copy }) {
         </div>
         <h1 className="k-h1 k-rise" style={{ marginTop: 22 }}>{t.h1}</h1>
         <p style={{ fontSize: 18, lineHeight: 1.55, color: 'var(--bone-dim)', maxWidth: '36em', margin: '26px auto 0' }}>{t.lede}</p>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '36px auto 0' }}>
-          <AskForm t={t} />
+        {/* The newest issue comes first: read it, or take the PDF. The question form is further down. */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, margin: '36px auto 0' }}>
+          <a href={newest ? issueHref(newest) : LATEST_HREF} className="k-btn-bone k-label" style={{ minHeight: 48, padding: '0 22px' }}>
+            {newest ? `${t.readIssue} · ${t.issueWord} ${newest.number}` : t.readLatest}
+          </a>
+          {newest && pdfHref(newest) && (
+            <a href={pdfHref(newest) as string} className="k-btn-line k-label" style={{ minHeight: 48, padding: '0 22px' }}>
+              {t.downloadPdf}
+            </a>
+          )}
         </div>
         <div style={{ marginTop: 18, fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--bone-dim)' }}>
-          {newest && <>{t.issueWord} {newest.number} · {weekOf(newest)} · </>}
-          <a href={LATEST_HREF}>{t.readLatest}</a> · <a href="/weekly">{t.allIssues}</a>
+          {newest && <>{weekOf(newest)} · </>}
+          <a href="/weekly">{t.allIssues}</a> · <a href="#ask">{t.navAsk}</a>
         </div>
       </div>
       <img
@@ -36,7 +43,7 @@ export function Hero({ t }: { t: Copy }) {
         alt=""
         width={720}
         height={720}
-        style={{ position: 'relative', display: 'block', width: 'min(720px, 92vw)', height: 'auto', margin: '24px auto -8px' }}
+        style={{ position: 'relative', display: 'block', width: 'min(820px, 100vw)', height: 'auto', margin: '24px auto -8px', opacity: 0.5 }}
       />
       <div className="k-stats-v2" style={{ position: 'relative', background: 'var(--ground)', textAlign: 'left' }}>
         <div><b>38</b><span className="k-label" style={{ color: 'var(--bone-dim)' }}>{t.statPeople}</span></div>

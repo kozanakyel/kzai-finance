@@ -5,7 +5,8 @@ import { Hero } from './components/Hero';
 import { Coins } from './components/Coins';
 import { PriceLine } from './components/PriceLine';
 import { LatestIssue } from './components/LatestIssue';
-import { HowItWorks } from './components/HowItWorks';
+import { AskSection } from './components/AskSection';
+import { HowKirkeSteps } from './components/HowKirkeSteps';
 import { DoesAndNot } from './components/DoesAndNot';
 import { Footer } from './components/Footer';
 import { Weekly } from './components/Weekly';
@@ -56,9 +57,10 @@ export function App({ page: given }: { page?: Page }) {
       {page === 'home' && (
         <main>
           <Hero t={t} />
-          <PriceLine t={t} />
-          <HowItWorks t={t} />
           <LatestIssue t={t} />
+          <AskSection t={t} />
+          <PriceLine t={t} />
+          <HowKirkeSteps t={t} />
           <Coins t={t} />
           <DoesAndNot t={t} />
         </main>

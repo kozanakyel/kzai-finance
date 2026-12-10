@@ -1,0 +1,249 @@
+import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { Container } from '../layout/Container'
+import { RouteButton } from '../ui/Button'
+import { ErrorNote } from '../ui/DataState'
+import { Reveal } from '../ui/Reveal'
+import { CrowdDial, GlyphIcon } from '../diagrams/CrowdDial'
+import { ARCHETYPES } from '../../data/personalities'
+import { SITE } from '../../data/site'
+import { readersSummary } from '../../lib/newspaper'
+import { pctSigned } from '../../lib/format'
+import type { ApiState } from '../../hooks/useApi'
+import type { CrowdDay, CrowdLatest, CrowdRecord, People } from '../../lib/api'
+
+/*
+ * The KZAI home page in brand v2 daylight, section by section as drawn on the
+ * design canvas (board "KZAI · Daylight"): hero with the halftone ship, the
+ * three-number strip, the crowd dial beside the population, the five steps,
+ * and the record as two lines.
+ */
+
+const MONO = 'IBM Plex Mono, monospace'
+
+export function HeroDaylight() {
+  return (
+    <section aria-labelledby="hero-h">
+      <Container className="grid items-center gap-12 pb-16 pt-14 sm:pb-[72px] sm:pt-24 lg:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <p className="eyebrow">{SITE.eyebrow}</p>
+          <h1 id="hero-h" className="display m-0 text-[56px] leading-[0.95] tracking-[-2px] text-ink sm:text-[clamp(64px,7.4vw,112px)] sm:tracking-[-3px]">
+            {SITE.slogan}
+          </h1>
+          <p className="max-w-[560px] text-lg leading-7 text-ink-soft">{SITE.thesis}</p>
+          <div className="flex flex-wrap gap-3">
+            <RouteButton to="/today">
+              See today’s run
+              <ArrowRight size={16} />
+            </RouteButton>
+            <RouteButton to="/how-it-works" variant="ghost">
+              How the simulation works
+            </RouteButton>
+          </div>
+        </div>
+        <figure className="m-0 flex flex-col gap-2">
+          <img
+            src="/brand/kzai-ship-halftone-ink.svg"
+            alt="The KZAI ship and its crew, drawn as a halftone"
+            width={560}
+            height={560}
+            className="mb-[-60px] w-full max-w-[560px] self-center"
+          />
+          {[
+            [0, 20],
+            [6, 16],
+            [12, 12],
+            [18, 8],
+            [24, 4],
+            [30, 0],
+          ].map(([l, r]) => (
+            <div key={l} aria-hidden className="h-px bg-hair" style={{ marginLeft: `${l}%`, marginRight: `${r}%` }} />
+          ))}
+          <figcaption className="num pt-2.5 text-[11px] text-ink-soft">the crew · 38 simulated people · one ship</figcaption>
+        </figure>
+      </Container>
+    </section>
+  )
+}
+
+function StatCell({ label, value, last = false, small = false }: { label: string; value: string; last?: boolean; small?: boolean }) {
+  return (
+    <div className={`flex flex-col gap-2 border-hair px-5 py-7 sm:px-8 sm:py-8 lg:px-12 ${last ? '' : 'border-b md:border-b-0 md:border-r'}`}>
+      <span className="label-caps text-ink-soft">{label}</span>
+      <span className={`display ${small ? 'text-[28px] leading-9 lg:text-[32px] lg:leading-10' : 'text-[32px] leading-10 sm:text-[40px] sm:leading-[44px]'}`}>{value}</span>
+    </div>
+  )
+}
+
+export function StatStrip({ day, record }: { day: ApiState<CrowdDay>; record: ApiState<CrowdRecord> }) {
+  const r = day.status === 'ok' ? readersSummary(day.data) : null
+  const rec = record.status === 'ok' ? record.data.record : null
+  return (
+    <section aria-label="The record in three numbers" className="border-y border-hair">
+      <div className="mx-auto grid max-w-[1280px] md:grid-cols-3">
+        <StatCell label="Yesterday, what they did" value={r ? `sold ${r.sold} · bought ${r.bought} · held ${r.held}` : '—'} small />
+        <StatCell label="On the record" value={rec ? `${rec.n_days_scored} days` : '—'} />
+        <StatCell label="The crowd vs holding Bitcoin" value={rec ? `${pctSigned(rec.crowd_pnl_pct)} · ${pctSigned(rec.buy_and_hold_pct)}` : '—'} last />
+      </div>
+    </section>
+  )
+}
+
+export function PopulationDial({ latest, people, day }: { latest: ApiState<CrowdLatest>; people: ApiState<People>; day: ApiState<CrowdDay> }) {
+  const [focus, setFocus] = useState<string | null>(null)
+  const rows = people.status === 'ok' ? people.data.people : undefined
+  const dayData = day.status === 'ok' ? day.data : undefined
+  const counts = ARCHETYPES.map((a) => ({ a, n: rows ? rows.filter((p) => p.archetype === a.id).length : null })).filter((c) => c.n !== 0)
+  const total = rows?.length ?? 38
+  return (
+    <section aria-labelledby="pop-h">
+      <Container className="grid items-center gap-16 py-16 sm:py-24 lg:grid-cols-2">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-full max-w-[560px]">
+            <CrowdDial people={rows} day={dayData} focus={focus} />
+          </div>
+          <div className="num flex max-w-[560px] flex-wrap gap-x-[18px] gap-y-1.5 text-[11.5px] text-ink/55">
+            <span>size = money held</span>
+            <span>faded = asleep</span>
+            <span>ring = traded</span>
+            <span>solid line = post</span>
+            <span>dashed = message</span>
+            <span>dotted = group</span>
+            <span className="text-sea">10 s loop · replays the stored day</span>
+          </div>
+          {people.status === 'error' && <ErrorNote what="the people" detail={people.detail} httpStatus={people.httpStatus} />}
+          {day.status === 'error' && <ErrorNote what="the day's words" detail={day.detail} httpStatus={day.httpStatus} />}
+          {latest.status === 'error' && <ErrorNote what="the newest run" detail={latest.detail} httpStatus={latest.httpStatus} />}
+        </div>
+        <div className="flex flex-col gap-4">
+          <p className="eyebrow">The population</p>
+          <h2 id="pop-h" className="display m-0 text-[48px] leading-[1] tracking-[-2px] sm:text-[72px] sm:leading-[72px]">
+            One market. {total === 38 ? 'Thirty-eight' : total} minds.
+          </h2>
+          <ul role="list" aria-label="Bring one temperament forward" className="m-0 list-none p-0">
+            {counts.map(({ a, n }) => {
+              const on = focus === a.id
+              return (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFocus(on ? null : a.id)}
+                    className={`flex w-full items-center gap-3.5 border-t border-hair py-3 text-left transition-colors hover:bg-ink/[0.03] ${on ? 'bg-ink/[0.05]' : ''}`}
+                  >
+                    <span className="flex w-[22px] justify-center">
+                      <GlyphIcon archetype={a.id} size={16} />
+                    </span>
+                    <span className="text-base">{a.label.replace('Investor', 'investor').replace('Trader', 'trader').replace('Seller', 'seller').replace(' / Accumulator', ' / accumulator')}</span>
+                    <span className="display ml-auto text-[34px] leading-[34px]">{n ?? '—'}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="num text-[11.5px] text-ink-soft">Tap a temperament to bring it forward in the dial.</p>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
+const STEPS = [
+  ['Every morning, a real paper.', 'Real headlines, sorted into sections and printed before anyone decides.'],
+  ['Thirty-eight people talk it over.', 'Early movers post first. Everyone else reads them and answers the same day.'],
+  ['What they say is not what they do.', 'Every person reads the day and decides. The two are published side by side.'],
+  ['Code does the maths.', 'Orders fill at the real close. Rules set weeks ago fire on their own.'],
+  ['Every day is scored. Misses stay.', 'One run a day, appended, never rewritten. Each day is marked to the real close.'],
+]
+
+export function DaySteps() {
+  return (
+    <section aria-labelledby="steps-h" className="border-t border-hair">
+      <Container className="flex flex-col gap-12 py-16 sm:py-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="steps-h" className="display m-0 text-[48px] leading-[1] tracking-[-2px] sm:text-[80px] sm:leading-[80px] sm:tracking-[-3px]">
+            How a day becomes a record
+          </h2>
+          <RouteButton to="/how-it-works" variant="ghost">
+            The whole method
+          </RouteButton>
+        </div>
+        <ol className="m-0 grid list-none gap-8 p-0 sm:grid-cols-2 lg:grid-cols-5">
+          {STEPS.map(([t, d], i) => (
+            <Reveal as="li" key={t} delay={i * 0.05} className="flex flex-col gap-3 border-t border-hair pt-5">
+              <span className="label-caps text-sea">#0{i + 1}</span>
+              <h3 className="m-0 text-[30px] leading-[34px] tracking-[-0.5px] sm:text-[34px] sm:leading-[38px]">{t}</h3>
+              <p className="m-0 text-[15px] leading-[23px] text-ink-soft">{d}</p>
+            </Reveal>
+          ))}
+        </ol>
+      </Container>
+    </section>
+  )
+}
+
+function shortDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+}
+
+/** The record as two lines: the crowd's wallets and holding the coin, both from the first day. */
+export function TwoWays({ record }: { record: ApiState<CrowdRecord> }) {
+  if (record.status !== 'ok') return null
+  const { dates, crowd_equity: crowd, buy_and_hold_equity: hold } = record.data.equity
+  const n = dates.length
+  if (n < 2 || !crowd[0] || !hold[0]) return null
+  const c = crowd.map((v) => (v / crowd[0] - 1) * 100)
+  const h = hold.map((v) => (v / hold[0] - 1) * 100)
+  const W = 1180
+  const H = 300
+  const L = 60
+  const R = 1040
+  const T = 20
+  const B = 250
+  const lo = Math.floor(Math.min(...c, ...h, 0) / 10) * 10
+  const hi = Math.max(0, Math.ceil(Math.max(...c, ...h) / 10) * 10)
+  const x = (i: number) => L + ((R - L) * i) / (n - 1)
+  const y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (B - T)
+  const path = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const ticks: number[] = []
+  for (let v = hi; v >= lo; v -= 10) ticks.push(v)
+  const xt = [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round(((n - 1) * 3) / 4), n - 1]
+  return (
+    <section aria-labelledby="two-h" className="border-t border-hair">
+      <Container className="flex flex-col gap-7 py-16 sm:py-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="two-h" className="display m-0 text-[44px] leading-[1] tracking-[-2px] sm:text-[72px] sm:leading-[72px]">
+            Same {n} days, two ways
+          </h2>
+          <span className="num text-xs text-ink-soft">solid: the crowd’s wallets (incl. deposits) · dashed: holding Bitcoin</span>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`The crowd's wallets ended ${pctSigned(c[n - 1])} and holding Bitcoin ${pctSigned(h[n - 1])} over ${n} days.`}>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="rgba(17,17,17,0.08)" />
+              <text x={L - 12} y={y(v) + 4} textAnchor="end" fontFamily={MONO} fontSize={12} fill="#5C564E">
+                {v}%
+              </text>
+            </g>
+          ))}
+          {xt.map((i) => (
+            <text key={i} x={x(i)} y={B + 26} textAnchor="middle" fontFamily={MONO} fontSize={12} fill="#5C564E">
+              {shortDay(dates[i])}
+            </text>
+          ))}
+          <path d={path(h)} fill="none" stroke="#111111" strokeWidth={1.2} strokeDasharray="3 3" />
+          <path d={path(c)} fill="none" stroke="#23465A" strokeWidth={2} />
+          <text x={R + 10} y={y(c[n - 1]) + 4} fontFamily={MONO} fontSize={13} fill="#23465A">
+            crowd {pctSigned(c[n - 1])}
+          </text>
+          <text x={R + 10} y={y(h[n - 1]) + 4} fontFamily={MONO} fontSize={13} fill="#111111">
+            hold {pctSigned(h[n - 1])}
+          </text>
+        </svg>
+        <RouteButton to="/record" variant="ghost" className="self-start">
+          Every day on the record
+        </RouteButton>
+      </Container>
+    </section>
+  )
+}

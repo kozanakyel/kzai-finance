@@ -40,6 +40,9 @@
   --color-ink: #111111;
   --color-ink-dim: #3d3933;
   --color-ink-faint: #55504a;
+  /* Secondary text and hairlines as drawn on the canvas. */
+  --color-ink-soft: #5c564e;
+  --color-hair: rgba(17, 17, 17, 0.16);
 
   /* Text on the dark surfaces (black and sea bands). */
   --color-paper: #f2e9d8;
@@ -55,8 +58,8 @@
   --font-sans: 'Mona Sans Variable', 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-wordmark: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
-  /* The old margin-note hand is retired; notes are set in mono. */
-  --font-hand: 'IBM Plex Mono', ui-monospace, monospace;
+  /* The old margin-note hand is retired; notes are set in Oswald Light. */
+  --font-hand: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
 
   /* Square corners: hairlines, not rounded cards. */
   --radius-sm: 0px;
@@ -102,9 +105,25 @@
 @layer components {
   /* A light card with a hairline. */
   .panel {
-    background-color: var(--color-panel);
-    border: 1px solid var(--color-line);
+    background-color: transparent;
+    border: 1px solid var(--color-hair);
     border-radius: 0;
+  }
+
+  /* Condensed capitals for labels, nav and buttons (canvas: Mona Sans 75% 500, 14px, 1.4px). */
+  .label-caps {
+    font-family: var(--font-sans);
+    font-stretch: 75%;
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+
+  /* Oswald 200, the display face of every headline and big number. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 200;
   }
 
   /* Condensed capitals over a section title. */
@@ -112,8 +131,8 @@
     font-family: var(--font-sans);
     font-stretch: 75%;
     font-weight: 500;
-    font-size: 13px;
-    letter-spacing: 0.14em;
+    font-size: 14px;
+    letter-spacing: 1.4px;
     text-transform: uppercase;
     color: var(--color-sea);
   }
@@ -196,9 +215,10 @@
    wins over a weight utility on the heading itself. */
 h1,
 h2 {
-  font-weight: 300;
+  font-weight: 200;
+  letter-spacing: -0.02em;
 }
 h3,
 h4 {
-  font-weight: 400;
+  font-weight: 300;
 }

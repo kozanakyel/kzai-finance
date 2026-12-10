@@ -43,12 +43,12 @@ export function DayLine({ day }: { day: CrowdDay }) {
   const pill = 'num rounded-full border border-[#5d7a8b] px-3 py-1.5 text-xs text-paper'
   const hasReads = r.bearish + r.bullish + r.unclear > 0
   return (
-    <section aria-label="The day in one line" className="flex flex-wrap items-center gap-7 rounded-none bg-sea p-6 text-paper sm:p-8">
+    <section aria-label="The day in one line" className="flex flex-wrap items-center gap-7 bg-black p-6 text-paper sm:p-8">
       <div className="flex flex-[1_1_420px] flex-col gap-2.5">
         <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
           {run.simulation_date} · {r.n} people · close {usd(run.close)}
         </p>
-        <p className="font-display text-[26px] font-semibold leading-[1.15] sm:text-[34px]">{dayLine(day)}</p>
+        <p className="font-display text-[26px] font-light leading-[1.15] sm:text-[34px]">{dayLine(day)}</p>
       </div>
       <div className="flex flex-[1_1_360px] flex-col gap-3.5">
         <div>
@@ -57,7 +57,7 @@ export function DayLine({ day }: { day: CrowdDay }) {
               ? `What they said · bearish ${r.bearish} · bullish ${r.bullish} · unclear ${r.unclear} · no read ${r.noRead}`
               : 'What they said · no read stored: this population answered a checklist'}
           </p>
-          <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#3a5d70]">
+          <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-paper/15">
             <span className="bg-terracotta" style={{ width: share(r.bearish) }} />
             <span className="bg-paper" style={{ width: share(r.bullish) }} />
             <span className="bg-saffron" style={{ width: share(r.unclear) }} />
@@ -67,7 +67,7 @@ export function DayLine({ day }: { day: CrowdDay }) {
           <p className="text-[13px] text-paper-dim">
             What they did · sold {r.sold} · bought {r.bought} · held {r.held} · asleep {r.asleep}
           </p>
-          <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#3a5d70]">
+          <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-paper/15">
             <span className="bg-terracotta" style={{ width: share(r.sold) }} />
             <span className="bg-paper" style={{ width: share(r.bought) }} />
           </span>

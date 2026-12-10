@@ -118,7 +118,7 @@ export function EquityChart({
   }
 
   return (
-    <figure className="flex min-w-0 flex-col gap-3 rounded-none border-[1.5px] border-line bg-panel p-4 sm:p-5">
+    <figure className="flex min-w-0 flex-col gap-3 rounded-none border border-hair p-4 sm:p-5">
       <figcaption className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className="num flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-ink">
           <b className="text-sm">{shortDate(dates[at])}</b>
@@ -141,7 +141,7 @@ export function EquityChart({
           onClick={() => setTable((v) => !v)}
           aria-expanded={table}
           aria-controls={tableId}
-          className="num min-h-9 rounded-full border border-line px-3 text-[10px] uppercase tracking-wider text-ink-dim transition-colors hover:border-ink hover:text-ink"
+          className="num min-h-9 rounded-full border border-hair px-3 text-[10px] uppercase tracking-wider text-ink-soft transition-colors hover:border-ink hover:text-ink"
         >
           {table ? 'chart view' : 'table view'}
         </button>
@@ -217,7 +217,7 @@ export function EquityChart({
         <div id={tableId} className="max-h-[420px] overflow-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-ink-faint">
+              <tr className="border-b border-hair text-ink-faint">
                 {['date', 'run', 'crowd', 'hold', ...followers.map((f) => f.label), 'close'].map((h, i) => (
                   <th key={h} className={`num px-3 py-2 text-[10px] font-medium uppercase tracking-wider ${i > 1 ? 'text-right' : ''}`}>
                     {h}
@@ -227,17 +227,17 @@ export function EquityChart({
             </thead>
             <tbody>
               {dates.map((d, i) => (
-                <tr key={d} className="border-b border-line/50 last:border-0">
+                <tr key={d} className="border-b border-hair/50 last:border-0">
                   <td className="num px-3 py-2 text-ink">{d}</td>
-                  <td className="num px-3 py-2 text-ink-dim">{mode(i) ?? 'n/a'}</td>
+                  <td className="num px-3 py-2 text-ink-soft">{mode(i) ?? 'n/a'}</td>
                   <td className="num px-3 py-2 text-right text-ink">{usd(crowd[i])}</td>
-                  <td className="num px-3 py-2 text-right text-ink-dim">{usd(hold[i])}</td>
+                  <td className="num px-3 py-2 text-right text-ink-soft">{usd(hold[i])}</td>
                   {followers.map((f) => (
-                    <td key={f.key} className="num px-3 py-2 text-right text-ink-dim">
+                    <td key={f.key} className="num px-3 py-2 text-right text-ink-soft">
                       {usd(f.values[i])}
                     </td>
                   ))}
-                  <td className="num px-3 py-2 text-right text-ink-dim">{closes[i] === null ? 'n/a' : usd(closes[i])}</td>
+                  <td className="num px-3 py-2 text-right text-ink-soft">{closes[i] === null ? 'n/a' : usd(closes[i])}</td>
                 </tr>
               ))}
             </tbody>

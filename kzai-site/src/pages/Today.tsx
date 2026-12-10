@@ -63,7 +63,7 @@ function DatePicker({
         disabled={!prev}
         onClick={() => prev && onChange(prev)}
         aria-label="Previous stored day"
-        className="border border-line p-2 text-ink-dim transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
+        className="border border-hair p-2 text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
       >
         <ChevronLeft size={16} />
       </button>
@@ -72,7 +72,7 @@ function DatePicker({
         <select
           value={selected}
           onChange={(e) => onChange(e.target.value)}
-          className="num ml-3 border border-line bg-panel px-3 py-2 text-sm text-ink"
+          className="num ml-3 border border-hair bg-panel px-3 py-2 text-sm text-ink"
         >
           {[...dates].reverse().map((d) => (
             <option key={d} value={d}>
@@ -86,7 +86,7 @@ function DatePicker({
         disabled={!next}
         onClick={() => next && onChange(next)}
         aria-label="Next stored day"
-        className="border border-line p-2 text-ink-dim transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
+        className="border border-hair p-2 text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
       >
         <ChevronRight size={16} />
       </button>
@@ -147,7 +147,7 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
         {date < MORNING_PAPER_SINCE ? (
           <p className="num text-2xl font-semibold uppercase leading-none tracking-[0.04em] sm:text-3xl">Wire briefings</p>
         ) : (
-          <p className="font-display text-3xl font-bold leading-none sm:text-4xl">
+          <p className="font-display text-3xl font-light leading-none sm:text-4xl">
             <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
           </p>
         )}
@@ -161,15 +161,15 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
             {SECTION_LABEL[lead] ?? lead}
             {n > 0 && ` · quoted by ${n} ${n === 1 ? 'reader' : 'readers'}`}
           </p>
-          <p className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+          <p className="mt-2 font-display text-2xl font-light leading-tight text-ink sm:text-3xl">
             {sectionLayout(paper.digest[lead] ?? '', paper.headlines?.[lead]).headline.replace(/\*\*/g, '')}
           </p>
         </div>
       )}
       {front.length > 0 && (
-        <ul className="grid gap-x-6 gap-y-2 border-t border-line pt-4 sm:grid-cols-2">
+        <ul className="grid gap-x-6 gap-y-2 border-t border-hair pt-4 sm:grid-cols-2">
           {front.map((f, i) => (
-            <li key={i} className="font-display text-[15px] leading-snug text-ink-dim">
+            <li key={i} className="font-display text-[15px] leading-snug text-ink-soft">
               {f.headline}
             </li>
           ))}
@@ -177,7 +177,7 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
       )}
       <Link
         to={href('/newspaper', { date })}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper hover:bg-sea"
+        className="inline-flex min-h-11 items-center gap-2 label-caps self-start bg-ink px-5 text-paper hover:bg-sea"
       >
         {date < MORNING_PAPER_SINCE ? 'Read the briefing they read' : 'Read the paper they read'}
         <ChevronRight size={16} />
@@ -198,7 +198,7 @@ function judgementCell(p: PersonDay, value: string | null): string {
 
 function ReadCell({ p }: { p: PersonDay }) {
   const text = judgementCell(p, p.read)
-  const tone = p.read === 'bullish' ? 'text-bullish' : p.read === 'bearish' ? 'text-bearish' : 'text-ink-dim'
+  const tone = p.read === 'bullish' ? 'text-bullish' : p.read === 'bearish' ? 'text-bearish' : 'text-ink-soft'
   return <span className={`num text-xs ${p.read ? tone : 'text-ink-faint'}`}>{text}</span>
 }
 
@@ -225,7 +225,7 @@ function PersonRows({
         : `Checklist decision (prompt ${p.prompt_version}): the rule named was ${p.trigger}. No judgement keys are stored for this population.`
   return (
     <>
-      <tr className={`border-b border-line/50 ${p.asleep ? 'opacity-60' : ''}`}>
+      <tr className={`border-b border-hair/50 ${p.asleep ? 'opacity-60' : ''}`}>
         <td className="num px-3 py-2.5">
           <button
             type="button"
@@ -236,48 +236,48 @@ function PersonRows({
             {p.code}
           </button>
         </td>
-        <td className="px-3 py-2.5 text-ink-dim">
+        <td className="px-3 py-2.5 text-ink-soft">
           {archetypeLabel(p.archetype)}
           {p.subtype ? <span className="num block text-[10px] text-ink-faint">{titleCase(p.subtype)}</span> : null}
         </td>
-        <td className="num px-3 py-2.5 text-xs text-ink-dim">
+        <td className="num px-3 py-2.5 text-xs text-ink-soft">
           {p.order_source === 'decision' && p.prompt_version !== '019' ? 'checklist' : (ORDER_SOURCE_LABEL[p.order_source] ?? p.order_source)}
           {p.order_source === 'reflex' || p.order_source === 'schedule' ? (
             <span className="block text-[10px] text-ink-faint">{p.trigger}</span>
           ) : null}
         </td>
-        <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.round ?? (p.asleep ? '—' : NO_JUDGEMENT)}</td>
+        <td className="num px-3 py-2.5 text-xs text-ink-soft">{p.round ?? (p.asleep ? '—' : NO_JUDGEMENT)}</td>
         <td className="px-3 py-2.5">
           <ActionBadge action={p.action} fallback={p.fallback} />
         </td>
         <td className="px-3 py-2.5">
           <ReadCell p={p} />
         </td>
-        <td className="num px-3 py-2.5 text-xs text-ink-dim">{judgementCell(p, p.conviction)}</td>
-        <td className={`num px-3 py-2.5 ${p.order_usd > 0 ? 'text-bullish' : p.order_usd < 0 ? 'text-bearish' : 'text-ink-dim'}`}>
+        <td className="num px-3 py-2.5 text-xs text-ink-soft">{judgementCell(p, p.conviction)}</td>
+        <td className={`num px-3 py-2.5 ${p.order_usd > 0 ? 'text-bullish' : p.order_usd < 0 ? 'text-bearish' : 'text-ink-soft'}`}>
           {usdSigned(p.order_usd)}
           {p.capped && <span className="ml-1 text-[10px] uppercase text-warn">capped</span>}
         </td>
         <td className="num px-3 py-2.5 text-ink">{usd(p.equity_usd)}</td>
-        <td className={`num px-3 py-2.5 ${p.pnl_pct === null ? 'text-ink-dim' : p.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
+        <td className={`num px-3 py-2.5 ${p.pnl_pct === null ? 'text-ink-soft' : p.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
           {pctSigned(p.pnl_pct)}
         </td>
-        <td className="num px-3 py-2.5 text-xs text-ink-dim">{p.mood}</td>
+        <td className="num px-3 py-2.5 text-xs text-ink-soft">{p.mood}</td>
       </tr>
       {isOpen && (
-        <tr className="border-b border-line/50 bg-panel-2/50">
+        <tr className="border-b border-hair/50 bg-panel-2/50">
           <td colSpan={cols} className="px-4 py-4">
             <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
               <div className="min-w-0 space-y-4">
                 {p.journal ? (
                   <p className="text-sm italic leading-relaxed text-ink">“{p.journal}”</p>
                 ) : (
-                  <p className="text-sm text-ink-dim">no journal line stored</p>
+                  <p className="text-sm text-ink-soft">no journal line stored</p>
                 )}
-                {why && <p className="num text-[11px] leading-relaxed text-ink-dim">{why}</p>}
+                {why && <p className="num text-[11px] leading-relaxed text-ink-soft">{why}</p>}
                 {judgement && (
                   <div className="space-y-3">
-                    <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-dim">
+                    <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-soft">
                       <span>
                         read <strong className="text-ink">{p.read ?? NO_JUDGEMENT}</strong>
                       </span>
@@ -294,15 +294,15 @@ function PersonRows({
                         round <strong className="text-ink">{p.round ?? NO_JUDGEMENT}</strong>
                       </span>
                     </div>
-                    {p.read_note && <p className="text-sm leading-relaxed text-ink-dim">{p.read_note}</p>}
+                    {p.read_note && <p className="text-sm leading-relaxed text-ink-soft">{p.read_note}</p>}
                     <div>
                       <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">evidence · {p.evidence.length}</p>
                       {p.evidence.length === 0 ? (
-                        <p className="mt-1 text-sm text-ink-dim">none named</p>
+                        <p className="mt-1 text-sm text-ink-soft">none named</p>
                       ) : (
                         <ul className="mt-2 space-y-2">
                           {p.evidence.map((e, i) => (
-                            <li key={i} className="border-l border-line pl-3 text-sm leading-relaxed">
+                            <li key={i} className="border-l border-hair pl-3 text-sm leading-relaxed">
                               {e.quote && <span className="italic text-ink">“{e.quote}”</span>}
                               {e.value !== null && (
                                 <span className="num text-ink">
@@ -334,9 +334,9 @@ function PersonRows({
                 <div>
                   <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">standing orders</p>
                   {p.standing_orders.length === 0 ? (
-                    <p className="mt-1 text-sm text-ink-dim">none</p>
+                    <p className="mt-1 text-sm text-ink-soft">none</p>
                   ) : (
-                    <ul className="num mt-1 space-y-1 text-xs text-ink-dim">
+                    <ul className="num mt-1 space-y-1 text-xs text-ink-soft">
                       {p.standing_orders.map((o, i) => (
                         <li key={i}>
                           {o.kind === 'stop' ? 'stop' : 'target'} at {pctSigned(o.pct, 0)} → sell {pct(o.sell_pct, 0)}
@@ -350,9 +350,9 @@ function PersonRows({
                     tool calls · {p.n_tool_calls}
                   </p>
                   {tools.length === 0 ? (
-                    <p className="mt-1 text-sm text-ink-dim">{p.n_tool_calls === 0 ? 'none' : 'details not available'}</p>
+                    <p className="mt-1 text-sm text-ink-soft">{p.n_tool_calls === 0 ? 'none' : 'details not available'}</p>
                   ) : (
-                    <ul className="num mt-1 space-y-1.5 text-xs text-ink-dim">
+                    <ul className="num mt-1 space-y-1.5 text-xs text-ink-soft">
                       {tools.map((t, i) => (
                         <li key={i}>
                           <span className="font-bold text-ink">{t.tool}</span>
@@ -389,7 +389,7 @@ function PeopleTable({ people, toolsByCode }: { people: PersonDay[]; toolsByCode
     <div className="panel overflow-x-auto">
       <table className="w-full min-w-[1040px] text-left text-sm">
         <thead>
-          <tr className="border-b border-line text-ink-faint">
+          <tr className="border-b border-hair text-ink-faint">
             {HEAD.map((h) => (
               <th key={h} className="num px-3 py-3 text-[10px] font-medium uppercase tracking-wider">
                 {h}
@@ -450,7 +450,7 @@ export function Today() {
               httpStatus={record.httpStatus}
             />
           ) : record.status === 'ok' ? (
-            <p className="text-sm text-ink-dim">No day has been stored yet for this population. The record starts with the first one.</p>
+            <p className="text-sm text-ink-soft">No day has been stored yet for this population. The record starts with the first one.</p>
           ) : (
             <Loading lines={1} className="w-72" />
           )}
@@ -501,7 +501,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* what they said */}
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What they said</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
           Round A is the early movers posting first; Round B is everyone else awake, reading them and replying the
           same day; after the close the groups write tomorrow’s feed. Words are published beside the money and
           never counted as money.
@@ -515,7 +515,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* who traded, then everyone */}
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">Who traded</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
           Everyone who bought or sold today, grouped by why: their own judgement, a rule they set beforehand, or a
           schedule. The note under each is their own stored reason.
         </p>
@@ -527,8 +527,8 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
             <span>All {day.people.length} people · read, conviction, evidence, tool calls</span>
             <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="border-t border-line bg-bg p-4 sm:p-5">
-            <p className="max-w-3xl text-sm leading-relaxed text-ink-dim">
+          <div className="border-t border-hair bg-bg p-4 sm:p-5">
+            <p className="max-w-3xl text-sm leading-relaxed text-ink-soft">
               One row per person: where the order came from (a judgement, a reflex they set, a schedule, or asleep), the
               round they decided in, how they read the day and with what conviction, and the wallet after the fill. Click a
               code for the journal line, the evidence the validator checked, their standing orders and their tool calls.
@@ -551,7 +551,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* the numbers */}
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What the ledger filled</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
           The verdict is net flow against a margin of equity: {r.verdict}, with {ratioPctSigned(r.flow_ratio)} of equity
           against ±{ratioPct(r.verdict_margin, 0)}. What the crowd believed is never counted in it.
         </p>
@@ -607,7 +607,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       {/* what they read */}
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What they read</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-dim">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
           The paper written on {date}. Since 9 November it is a global edition shared by every coin plus the coin’s own desk; older days keep their six sections. Each person read only their own sections at their own depth. The whole edition, with who read each section and their notes in the margin, is on its own page.
         </p>
         <div className="mt-5">
@@ -617,7 +617,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
 
       {/* small print */}
       <Reveal>
-        <div className="flex flex-col gap-4 border-t border-line pt-8">
+        <div className="flex flex-col gap-4 border-t border-hair pt-8">
           <p className="num text-xs text-ink-faint">
             warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
           </p>
@@ -626,14 +626,14 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
               <span>Reading the numbers · every number on this page, decoded</span>
               <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
             </summary>
-            <div className="grid gap-5 border-t border-line bg-bg p-4 sm:grid-cols-2 sm:p-5">
+            <div className="grid gap-5 border-t border-hair bg-bg p-4 sm:grid-cols-2 sm:p-5">
               {METRICS.map((m) => (
                 <article key={m.id} className="panel flex h-full flex-col p-6">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="num text-xs uppercase tracking-[0.16em] text-ink-faint">{m.label}</h3>
                     <span className={`num text-right text-base font-bold ${TONE_TEXT[m.tone]}`}>{m.sample(r)}</span>
                   </div>
-                  <p className="mt-4 text-sm leading-relaxed text-ink-dim">{m.plain}</p>
+                  <p className="mt-4 text-sm leading-relaxed text-ink-soft">{m.plain}</p>
                   <p className="mt-3 flex-1 text-sm leading-relaxed text-ink">
                     <span className="num mr-2 text-[10px] uppercase tracking-wider text-signature">why it matters</span>
                     {m.why}
