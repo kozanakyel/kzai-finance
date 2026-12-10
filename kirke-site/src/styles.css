@@ -1,18 +1,26 @@
-/* Base */
+/* Base: brand v2 (brand/tokens/tokens.json). Kirke is black: one ink, one orange. */
 :root {
-  --serif: 'Fraunces Variable', Fraunces, Georgia, serif;
-  --sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --display: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
+  /* the older name; every former serif heading is set in Oswald now */
+  --serif: var(--display);
+  --sans: 'Mona Sans Variable', 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ground: #0A0A0A;
+  --panel: #141414;
+  --bone: #F2E9D8;
+  --bone-dim: rgba(242, 233, 216, .62);
+  --hair: rgba(242, 233, 216, .16);
+  --kirke: #E2623A;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: #f2e9d8; }
+body { margin: 0; background: var(--ground); }
 a { color: inherit; }
-a:hover { color: #a8441f; }
+a:hover { color: var(--kirke); }
 
 .k-page {
-  background: #f2e9d8;
-  color: #17120e;
+  background: var(--ground);
+  color: var(--bone);
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.55;
@@ -58,28 +66,50 @@ a:hover { color: #a8441f; }
 .k-live { animation: k-pulse 2.4s ease-out infinite; }
 
 /* Hover and focus */
-.k-chip:hover, .k-cta:hover { background: #17120e !important; color: #f2e9d8 !important; }
+.k-chip:hover, .k-cta:hover { background: var(--kirke) !important; color: var(--ground) !important; }
 .k-cta { transition: background .2s, color .2s; }
 .k-btn { cursor: pointer; }
-.k-btn:not(:disabled):hover { background: #a8441f !important; }
+.k-btn:not(:disabled):hover { background: var(--kirke) !important; }
 .k-btn:disabled { cursor: not-allowed; opacity: .7; }
 .k-cover { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
-.k-cover:hover { transform: rotate(0deg) translateY(-6px) !important; color: #17120e; }
+.k-cover:hover { transform: rotate(0deg) translateY(-6px) !important; }
 /* The latest issue's first three pages, fanned out; they open up on hover */
 .k-sheet { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
 .k-fan:hover .k-s1 { transform: rotate(-2deg) translate(-26px, 0) !important; }
 .k-fan:hover .k-s2 { transform: rotate(0deg) translate(0, -18px) !important; }
 .k-fan:hover .k-s3 { transform: rotate(2deg) translate(26px, 0) !important; }
-.k-issue:hover .k-issue-title { color: #a8441f; }
-.k-field:focus { outline: 2px solid #e8a93b; outline-offset: 2px; }
+.k-issue:hover .k-issue-title { color: var(--kirke); }
+.k-field:focus { outline: 2px solid var(--kirke); outline-offset: 2px; }
 
-/* Header: brand left, links right */
-.k-head { max-width: 1200px; margin: 0 auto; padding: 18px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
-.k-brand { margin-right: auto; }
-.k-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 14.5px; }
+/* Header: links split around the mark, the latest issue on the right (one line on a phone) */
+.k-head { max-width: 1280px; margin: 0 auto; padding: 14px 28px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px 28px; }
+.k-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 40px; }
+.k-nav-r { justify-content: flex-end; }
+.k-nav a, .k-label { font-family: var(--sans); font-stretch: 75%; font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; }
+.k-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--bone); }
+.k-brand b { font: 300 26px/1 var(--display); letter-spacing: .22em; margin-right: -.22em; }
+.k-btn-bone { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; background: var(--bone); color: var(--ground) !important; }
+.k-btn-line { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--bone); color: var(--bone); }
+.k-btn-bone:hover { background: var(--kirke); }
+.k-btn-line:hover { border-color: var(--kirke); color: var(--kirke); }
+.k-h1 { font: 200 clamp(52px, 8vw, 120px)/.95 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.k-h2 { font: 200 clamp(40px, 5vw, 72px)/1 var(--display); letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.k-eyebrow-v2 { font-family: var(--sans); font-stretch: 75%; font-weight: 500; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--kirke); }
+.k-rule { border-top: 1px solid var(--hair); }
+.k-stats-v2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.k-stats-v2 { max-width: 1280px; margin: 0 auto; }
+.k-stats-v2 > div { padding: 32px 48px 28px; border-left: 1px solid var(--hair); }
+.k-stats-v2 > div:first-child { border-left: 0; }
+.k-stats-v2 b { display: block; font: 200 clamp(56px, 7vw, 96px)/1 var(--display); }
+.k-coins-v2 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid var(--hair); }
+.k-coins-v2 > div { padding: 22px 20px; border-left: 1px solid var(--hair); }
+.k-coins-v2 > div:first-child { border-left: 0; }
+.k-parts > div { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--hair); }
+.k-parts > div:last-child { border-bottom: 1px solid var(--hair); }
+.k-parts i { font: 200 40px/1 var(--display); font-style: normal; }
 
 /* Under the price line: first day, legend, last day */
-.k-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0 14px; font-family: var(--mono); font-size: 12px; color: #fbe9dc; }
+.k-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 10px 0 14px; font-family: var(--mono); font-size: 12px; color: var(--bone-dim); }
 .k-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
 /* The crowd: 38 dots in one row, two rows of 19 on a phone */
@@ -90,9 +120,17 @@ a:hover { color: #a8441f; }
 .k-coin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 100%; }
 
 /* Responsive */
+@media (max-width: 860px) {
+  .k-head { grid-template-columns: 1fr auto; }
+  .k-brand { grid-row: 1; grid-column: 1; }
+  .k-nav-r { grid-row: 1; grid-column: 2; }
+  .k-nav-l { grid-row: 2; grid-column: 1 / -1; gap: 8px 22px; }
+  .k-nav-r .k-hide-sm { display: none; }
+  .k-stats-v2 > div { padding: 20px 14px; }
+  .k-coins-v2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-coins-v2 > div { border-top: 1px solid var(--hair); }
+}
 @media (max-width: 680px) {
-  /* brand and toggle share the first row, the links take the second */
-  .k-nav { order: 1; width: 100%; }
   /* the two dates share a row, the legend goes under them */
   .k-legend { order: 1; width: 100%; }
   /* the chart is a third of its desktop size here: a lighter line keeps the markers readable */

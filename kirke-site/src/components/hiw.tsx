@@ -44,7 +44,7 @@ export type Wire = {
   dots?: { dur: string; begin?: string; r?: number }[];
 };
 
-const MARKER: Record<Kind, string> = { a: '#E8A93B', r: '#7FA6BA', h: '#C2552B' };
+const MARKER: Record<Kind, string> = { a: '#F2E9D8', r: '#7FB2CC', h: '#E2623A' };
 
 export function Wires({ id, wires, width, height, className, children }: {
   id: string;

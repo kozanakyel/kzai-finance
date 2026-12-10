@@ -1,8 +1,8 @@
 import type { CrowdScorecard, ScoredDay } from '../../lib/api'
 
-/** Green for a call the next close agreed with, terracotta for one it did not. */
-export const RIGHT = '#3d7a4f'
-export const WRONG = '#c2552b'
+/** Sea for a call the next close agreed with, deep terracotta for one it did not. */
+export const RIGHT = '#4f8aa8'
+export const WRONG = '#b8471f'
 
 function signed(v: number): string {
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`
@@ -13,8 +13,8 @@ function callLabel(d: ScoredDay): string {
   return `${d.date}: ${said}, next close ${signed(d.next_move_pct)}, ${d.hit ? 'right' : 'wrong'}`
 }
 
-/** One square per day the crowd picked a side, oldest first: green right,
- *  terracotta wrong, ▲ said up, ▼ said down. Neutral days are not calls. */
+/** One square per day the crowd picked a side, oldest first: sea right,
+ *  deep terracotta wrong, ▲ said up, ▼ said down. Neutral days are not calls. */
 export function CallStrip({ days, size = 14 }: { days: ScoredDay[]; size?: number }) {
   const calls = days.filter((d) => d.verdict !== 'neutral')
   return (

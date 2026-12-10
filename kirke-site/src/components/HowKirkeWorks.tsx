@@ -5,9 +5,9 @@ import { Dot, Key, Wires, boardStyle, pos, type Kind, type Wire } from './hiw';
 // /how-it-works: the Sunday run as one graph, then one Issue 1 finding followed from the desk to the letter.
 // Wide screens draw the graph; narrow screens stack the same desks and the same checks.
 
-const SAFFRON = '#E8A93B';
-const RULE = '#7FA6BA';
-const TERRA = '#C2552B';
+const SAFFRON = '#F2E9D8';
+const RULE = '#7FB2CC';
+const TERRA = '#E2623A';
 const DESK_X = [85, 270, 455, 640, 825, 1010, 1195];
 const ISSUE_HREF = '/weekly/1';
 // Desk cards are a little taller than the mockup's 272px so the wrapped source lines are not clipped.
@@ -84,7 +84,7 @@ function SellChart({ t }: { t: Copy }) {
           const day = row.day.split(' ')[0];
           return (
             <g key={row.day}>
-              {stopH > 0 && <rect x={x} y={otherY + bar.otherH} width="26" height={stopH} fill="#C2552B" rx="2" />}
+              {stopH > 0 && <rect x={x} y={otherY + bar.otherH} width="26" height={stopH} fill="#E2623A" rx="2" />}
               <rect x={x} y={otherY} width="26" height={bar.otherH} fill="#8a8178" rx="2" />
               {row.orders !== '0' && (
                 <text x={cx} y={otherY + bar.otherH + 14} textAnchor="middle" fill="#F2E9D8" fontSize="10" fontFamily="IBM Plex Mono">{row.orders}</text>

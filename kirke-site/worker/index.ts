@@ -161,12 +161,12 @@ function notFound(unlisted: boolean): Response {
   const page = `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Kirke · Not found</title>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
-<body style="margin:0;background:#f2e9d8;color:#17120e;font:17px/1.55 Inter,system-ui,sans-serif">
+<body style="margin:0;background:#0A0A0A;color:#F2E9D8;font:17px/1.55 system-ui,sans-serif">
 <main style="max-width:640px;margin:0 auto;padding:72px 28px">
-<p style="font:500 13px ui-monospace,monospace;letter-spacing:.14em;color:#a8441f;margin:0">KIRKE</p>
+<p style="font:500 13px ui-monospace,monospace;letter-spacing:.22em;color:#E2623A;margin:0">KIRKE</p>
 <h1 style="font:600 34px/1.1 Georgia,serif;margin:16px 0 0">This page is not here.</h1>
-<p style="color:#4a4038">The address may be mistyped, or the page was taken down.</p>
-<p><a href="/weekly" style="color:#17120e;font-weight:600">Every issue of the weekly</a> · <a href="/" style="color:#17120e">Home</a></p>
+<p style="color:rgba(242,233,216,.62)">The address may be mistyped, or the page was taken down.</p>
+<p><a href="/weekly" style="color:#F2E9D8;font-weight:600">Every issue of the weekly</a> · <a href="/" style="color:#F2E9D8">Home</a></p>
 </main></body></html>`;
   return new Response(page, {
     status: 404,

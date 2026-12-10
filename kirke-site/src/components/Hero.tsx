@@ -1,36 +1,55 @@
-import type { CSSProperties } from 'react';
 import type { Copy } from '../copy';
-import { LATEST_HREF, useIssues, weekOf } from '../issues';
-import { AskForm } from './AskForm';
-import { PriceLine } from './PriceLine';
+import { LATEST_HREF, issueHref, pdfHref, useIssues, weekOf } from '../issues';
 
-const statNumber: CSSProperties = { display: 'block', fontSize: 30, fontWeight: 600, color: '#f2e9d8', lineHeight: 1.1 };
+// Rays drawn once, from the point of Circe's cup, under the halftone.
+const RAYS = Array.from({ length: 36 }, (_, i) => {
+  const a = (i / 36) * Math.PI * 2;
+  return `M720 470 L${(720 + Math.cos(a) * 1400).toFixed(0)} ${(470 + Math.sin(a) * 1400).toFixed(0)}`;
+}).join(' ');
 
 export function Hero({ t }: { t: Copy }) {
   const list = useIssues();
   const newest = list.state === 'ready' ? list.issues[0] : undefined;
   return (
-    <section id="top" style={{ background: '#a8441f', color: '#f2e9d8', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '44px 28px 0', display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}>
-        <div className="k-rise" style={{ flex: '1 1 440px', minWidth: 0, paddingTop: 14 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', color: '#f6d9a4' }}>{t.eyebrow}</div>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 600, fontSize: 'clamp(42px, 5.6vw, 76px)', lineHeight: 1, letterSpacing: '-0.02em', margin: '18px 0 0', textWrap: 'balance' }}>{t.h1}</h1>
-          <p style={{ fontSize: 19, lineHeight: 1.5, color: '#fbe9dc', maxWidth: '31em', margin: '24px 0 0' }}>{t.lede}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px 22px', marginTop: 28 }}>
-            <a href={LATEST_HREF} className="k-cta" style={{ background: '#f2e9d8', color: '#17120e', textDecoration: 'none', fontWeight: 600, fontSize: 16.5, borderRadius: 999, padding: '14px 24px', minHeight: 52, display: 'inline-flex', alignItems: 'center' }}>{t.readLatest}</a>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: '#fbe9dc' }}>
-              {newest && <>{t.issueWord} {newest.number} · {weekOf(newest)} · </>}<a href="/weekly" style={{ color: '#f2e9d8' }}>{t.allIssues}</a>
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 26, marginTop: 30, fontFamily: 'var(--mono)', fontSize: 13, color: '#fbe9dc' }}>
-            <span><b style={statNumber}>38</b>{t.statPeople}</span>
-            <span><b style={statNumber}>1</b>{t.statWeek}</span>
-            <span><b style={statNumber}>5</b>{t.statDay}</span>
-          </div>
+    <section id="top" style={{ position: 'relative', overflow: 'hidden', textAlign: 'center' }}>
+      <svg aria-hidden="true" viewBox="0 0 1440 1300" preserveAspectRatio="xMidYMin slice" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+        <path d={RAYS} stroke="rgba(242,233,216,.07)" strokeWidth="1" fill="none" />
+      </svg>
+      <div style={{ position: 'relative', maxWidth: 1100, margin: '0 auto', padding: '72px 24px 0' }}>
+        <div className="k-eyebrow-v2 k-rise">
+          {t.eyebrow}
+          {newest && <> · {t.issueWord} {newest.number} {t.outNow}</>}
         </div>
-        <AskForm t={t} />
+        <h1 className="k-h1 k-rise" style={{ marginTop: 22 }}>{t.h1}</h1>
+        <p style={{ fontSize: 18, lineHeight: 1.55, color: 'var(--bone-dim)', maxWidth: '36em', margin: '26px auto 0' }}>{t.lede}</p>
+        {/* The newest issue comes first: read it, or take the PDF. The question form is further down. */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, margin: '36px auto 0' }}>
+          <a href={newest ? issueHref(newest) : LATEST_HREF} className="k-btn-bone k-label" style={{ minHeight: 48, padding: '0 22px' }}>
+            {newest ? `${t.readIssue} · ${t.issueWord} ${newest.number}` : t.readLatest}
+          </a>
+          {newest && pdfHref(newest) && (
+            <a href={pdfHref(newest) as string} className="k-btn-line k-label" style={{ minHeight: 48, padding: '0 22px' }}>
+              {t.downloadPdf}
+            </a>
+          )}
+        </div>
+        <div style={{ marginTop: 18, fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--bone-dim)' }}>
+          {newest && <>{weekOf(newest)} · </>}
+          <a href="/weekly">{t.allIssues}</a> · <a href="#ask">{t.navAsk}</a>
+        </div>
       </div>
-      <PriceLine t={t} />
+      <img
+        src="/brand/kirke-halftone.svg"
+        alt=""
+        width={720}
+        height={720}
+        style={{ position: 'relative', display: 'block', width: 'min(820px, 100vw)', height: 'auto', margin: '24px auto -8px', opacity: 0.5 }}
+      />
+      <div className="k-stats-v2" style={{ position: 'relative', background: 'var(--ground)', textAlign: 'left' }}>
+        <div><b>38</b><span className="k-label" style={{ color: 'var(--bone-dim)' }}>{t.statPeople}</span></div>
+        <div><b>1</b><span className="k-label" style={{ color: 'var(--bone-dim)' }}>{t.statWeek}</span></div>
+        <div><b>5</b><span className="k-label" style={{ color: 'var(--bone-dim)' }}>{t.statDay}</span></div>
+      </div>
     </section>
   );
 }

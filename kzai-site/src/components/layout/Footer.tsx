@@ -6,12 +6,12 @@ import { POPULATIONS } from '../../data/trackRecord'
 import { Container } from './Container'
 import { Wordmark } from './Wordmark'
 
-const link = 'text-[15px] text-paper transition-colors hover:text-saffron'
+const link = 'text-[15px] text-paper transition-colors hover:text-sea-light'
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="num text-xs font-medium uppercase tracking-[0.08em] text-saffron">{title}</p>
+      <p className="font-sans text-xs font-medium uppercase tracking-[0.14em] [font-stretch:75%] text-sea-light">{title}</p>
       {children}
     </div>
   )
@@ -19,13 +19,12 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 
 export function Footer() {
   return (
-    <footer className="bg-ink text-paper">
-      <div className="meander" aria-hidden />
+    <footer className="bg-black text-paper">
       <Container>
         <div className="flex flex-col gap-12 py-14 lg:flex-row lg:justify-between">
           <div className="flex max-w-sm flex-col gap-5">
             <Wordmark onDark />
-            <p className="font-display text-2xl">{SITE.slogan}</p>
+            <p className="font-display text-3xl font-light leading-tight">{SITE.slogan}</p>
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 lg:gap-14">

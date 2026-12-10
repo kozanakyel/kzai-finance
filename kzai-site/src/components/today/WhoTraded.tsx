@@ -23,7 +23,7 @@ const initials = (code: string) => {
 /** The people who traded today, grouped by why, each with their own stored reason. */
 export function WhoTraded({ people }: { people: PersonDay[] }) {
   const traded = people.filter((p) => p.action !== 'HOLD')
-  if (traded.length === 0) return <p className="text-[15px] text-ink-dim">Nobody traded today. Every order was a hold.</p>
+  if (traded.length === 0) return <p className="text-[15px] text-ink-soft">Nobody traded today. Every order was a hold.</p>
   return (
     <div className="flex flex-col gap-6">
       {GROUPS.map((g) => {
@@ -36,7 +36,7 @@ export function WhoTraded({ people }: { people: PersonDay[] }) {
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((p) => (
-                <article key={p.code} className="flex flex-col gap-2 rounded-[14px] border-[1.5px] border-line bg-panel p-4">
+                <article key={p.code} className="flex flex-col gap-2 rounded-none border border-hair p-4">
                   <div className="flex items-center gap-2.5">
                     <span
                       aria-hidden
@@ -56,7 +56,7 @@ export function WhoTraded({ people }: { people: PersonDay[] }) {
                       <span className="num text-[13px] font-semibold">{usd(Math.abs(p.order_usd))}</span>
                     </div>
                   </div>
-                  {(p.read_note || p.journal) && <p className="text-sm leading-relaxed text-ink-dim">“{p.read_note || p.journal}”</p>}
+                  {(p.read_note || p.journal) && <p className="text-sm leading-relaxed text-ink-soft">“{p.read_note || p.journal}”</p>}
                 </article>
               ))}
             </div>

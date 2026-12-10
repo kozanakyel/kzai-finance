@@ -37,7 +37,7 @@ function page(name, body, swaps = []) {
 }
 
 const home = render('home');
-for (const text of ['Each week, Bitcoin and its simulated crowd.', '38 agents decide on their own.', 'id="ask"', 'data-latest="title"']) {
+for (const text of ['Each week, Bitcoin and its simulated crowd.', 'How Kirke works', 'id="ask"', 'data-latest="title"']) {
   if (!home.includes(text)) throw new Error(`prerender: the home page is missing ${text}`);
 }
 page('index.html', home);

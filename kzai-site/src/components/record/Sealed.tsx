@@ -102,10 +102,10 @@ function stats(seals: Seal[]) {
 
 function Stat({ label, value, note, strong = false }: { label: string; value: string; note: string; strong?: boolean }) {
   return (
-    <div className={`flex flex-col gap-1 rounded-[14px] p-4 sm:p-5 ${strong ? 'bg-sea text-bone' : 'border border-line bg-panel'}`}>
+    <div className={`flex flex-col gap-1 rounded-none p-4 sm:p-5 ${strong ? 'bg-sea text-bone' : 'border border-hair bg-panel'}`}>
       <span className={`num text-[11px] uppercase tracking-[0.08em] ${strong ? 'text-[#d9cdb5]' : 'text-ink-faint'}`}>{label}</span>
-      <span className="font-display text-[26px] font-semibold sm:text-[30px]">{value}</span>
-      <span className={`text-[13px] ${strong ? 'text-[#e6dcc8]' : 'text-ink-dim'}`}>{note}</span>
+      <span className="font-display text-[26px] font-light sm:text-[30px]">{value}</span>
+      <span className={`text-[13px] ${strong ? 'text-[#e6dcc8]' : 'text-ink-soft'}`}>{note}</span>
     </div>
   )
 }
@@ -138,8 +138,8 @@ export function SealedSection() {
     <section id="sealed" className="scroll-mt-32 flex flex-col gap-6">
       <div className="flex max-w-3xl flex-col gap-3">
         <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">Sealed on Bitcoin</p>
-        <h2 className="font-display text-[28px] font-semibold leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
-        <p className="text-base leading-relaxed text-ink-dim">
+        <h2 className="font-display text-[28px] font-light leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
+        <p className="text-base leading-relaxed text-ink-soft">
           Each night, once the crowd’s day is stored, its fingerprint is chained to the day before and timestamped through OpenTimestamps. Bitcoin writes it
           into a block within hours, long before the close the day is scored on. A stored day cannot change afterwards without breaking its seal and every seal
           after it.
@@ -172,15 +172,15 @@ export function SealedSection() {
         )}
       </div>
 
-      <div className="flex flex-col gap-4 rounded-[18px] border border-line bg-panel p-4 sm:p-6">
+      <div className="flex flex-col gap-4 rounded-none border border-hair bg-panel p-4 sm:p-6">
         <div className="num flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-ink-faint">
           <span className="uppercase tracking-[0.08em]">The chain · one square per stored day · pick a day</span>
           <span>each links to the day before</span>
         </div>
         <div className="flex flex-wrap items-stretch gap-1.5">
           {g && (
-            <div className="flex min-h-14 w-[168px] flex-col justify-center gap-0.5 rounded-[10px] border border-dashed border-[#b9ab92] bg-panel-2 px-2.5 py-2">
-              <span className="num text-[12px] font-semibold text-ink-dim">{g.from ? `${shortDay(g.from)} – ${shortDay(g.to)}` : `to ${shortDay(g.to)}`}</span>
+            <div className="flex min-h-14 w-[168px] flex-col justify-center gap-0.5 rounded-none border border-dashed border-[#b9ab92] bg-panel-2 px-2.5 py-2">
+              <span className="num text-[12px] font-semibold text-ink-soft">{g.from ? `${shortDay(g.from)} – ${shortDay(g.to)}` : `to ${shortDay(g.to)}`}</span>
               <span className="text-[12px] text-ink-faint">{g.days === null ? 'one seal' : `${g.days} days · one seal`}</span>
             </div>
           )}
@@ -199,7 +199,7 @@ export function SealedSection() {
                 onClick={() => setPicked(x.day)}
                 aria-pressed={on}
                 aria-label={`${shortDay(x.day)}: ${x.height === null ? 'waiting for a block' : `sealed in block ${blockNo(x.height)}${x.leadH === null ? '' : `, ${num(x.leadH, 1)} hours before its outcome`}`}`}
-                className={`flex h-14 w-[46px] cursor-pointer flex-col items-center justify-center gap-px rounded-[10px] border-2 ${look}`}
+                className={`flex h-14 w-[46px] cursor-pointer flex-col items-center justify-center gap-px rounded-none border-2 ${look}`}
               >
                 <span className="num text-[10px] tracking-[0.04em] opacity-80">{MON[d.getUTCMonth()]}</span>
                 <span className="num text-base font-semibold">{d.getUTCDate()}</span>
@@ -208,13 +208,13 @@ export function SealedSection() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-t border-line pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-t border-hair pt-4">
           <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-1.5">
-            <span className="font-display text-[22px] font-semibold sm:text-[24px]">{longDay(sel.day)}</span>
+            <span className="font-display text-[22px] font-light sm:text-[24px]">{longDay(sel.day)}</span>
             {sel.height === null ? (
-              <span className="text-[15px] leading-relaxed text-ink-dim">The fingerprint is with the timestamp calendars; a Bitcoin block usually takes it within a few hours.</span>
+              <span className="text-[15px] leading-relaxed text-ink-soft">The fingerprint is with the timestamp calendars; a Bitcoin block usually takes it within a few hours.</span>
             ) : (
-              <span className="text-[15px] leading-relaxed text-ink-dim">
+              <span className="text-[15px] leading-relaxed text-ink-soft">
                 Sealed in Bitcoin block <b className="text-ink">#{blockNo(sel.height)}</b>
                 {sel.time && <>, mined {utcTime(sel.time)} UTC</>}
                 {sel.leadH !== null && (
@@ -257,9 +257,9 @@ export function SealedSection() {
           ['2 · Check it against Bitcoin', 'Open it with any OpenTimestamps tool, or run “ots verify”. It names the block and its time.'],
           ['3 · Recompute the day', 'Hash the day exactly as the API serves it; the recipe is published with every seal. Same day, same fingerprint.'],
         ].map(([head, body]) => (
-          <div key={head} className="flex flex-col gap-1.5 rounded-[14px] border border-line p-4 sm:p-5">
+          <div key={head} className="flex flex-col gap-1.5 rounded-none border border-hair p-4 sm:p-5">
             <span className="num text-[12px] font-semibold text-signature">{head}</span>
-            <span className="text-sm leading-relaxed text-ink-dim">{body}</span>
+            <span className="text-sm leading-relaxed text-ink-soft">{body}</span>
           </div>
         ))}
       </div>
@@ -285,7 +285,7 @@ export function SealedLine({ date }: { date: string }) {
       how it works →
     </Link>
   )
-  const box = 'flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[12px] border bg-panel px-4 py-2'
+  const box = 'flex flex-wrap items-center gap-x-4 gap-y-1 rounded-none border bg-panel px-4 py-2'
   const badge = (bg: string, icon: ReactNode, text: string) => (
     <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
       <span className={`inline-flex size-6 items-center justify-center rounded-md ${bg}`}>{icon}</span>
@@ -294,9 +294,9 @@ export function SealedLine({ date }: { date: string }) {
   )
   if (shared) {
     return (
-      <div className={`${box} border-line`}>
-        {badge('bg-panel-2', <Lock size={13} className="text-ink-dim" aria-hidden />, 'Stored before sealing began')}
-        <span className="text-sm text-ink-dim">covered by one shared seal{chain.genesis?.days ? ` of ${chain.genesis.days} days` : ''}</span>
+      <div className={`${box} border-hair`}>
+        {badge('bg-panel-2', <Lock size={13} className="text-ink-soft" aria-hidden />, 'Stored before sealing began')}
+        <span className="text-sm text-ink-soft">covered by one shared seal{chain.genesis?.days ? ` of ${chain.genesis.days} days` : ''}</span>
         <span className="ml-auto">{how}</span>
       </div>
     )
@@ -306,15 +306,15 @@ export function SealedLine({ date }: { date: string }) {
     return (
       <div className={`${box} border-dashed border-[#b9ab92]`}>
         {badge('bg-saffron', <Clock size={13} className="text-ink" aria-hidden />, 'Waiting for Bitcoin')}
-        <span className="text-sm text-ink-dim">fingerprint sent · a block usually takes it within a few hours</span>
+        <span className="text-sm text-ink-soft">fingerprint sent · a block usually takes it within a few hours</span>
         <span className="ml-auto">{how}</span>
       </div>
     )
   }
   return (
-    <div className={`${box} border-line`}>
+    <div className={`${box} border-hair`}>
       {badge('bg-sea', <Lock size={13} className="text-bone" aria-hidden />, 'Sealed on Bitcoin')}
-      <span className="text-sm text-ink-dim">
+      <span className="text-sm text-ink-soft">
         block <b className="text-ink">#{blockNo(seal.height)}</b>
         {seal.time && ` · ${utcTime(seal.time)} UTC`}
         {seal.leadH !== null && (
@@ -345,14 +345,14 @@ export function SealedBox() {
   return (
     <Link
       to="/record#sealed"
-      className="flex min-h-11 max-w-[460px] items-center gap-3 rounded-[12px] border border-line bg-panel px-3.5 py-2.5 text-ink no-underline hover:border-ink"
+      className="flex min-h-11 max-w-[460px] items-center gap-3 rounded-none border border-hair bg-panel px-3.5 py-2.5 text-ink no-underline hover:border-ink"
     >
       <span className="flex size-[30px] flex-none items-center justify-center rounded-lg bg-sea">
         <Lock size={16} className="text-bone" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-sm font-semibold">Sealed on Bitcoin, every night</span>
-        <span className="text-[13px] text-ink-dim">
+        <span className="text-[13px] text-ink-soft">
           {s.timed === 0
             ? `${confirmed} days since ${shortDay(chain.seals[0].day)}, one seal each`
             : `${s.before} of ${s.timed} days since ${shortDay(chain.seals[0].day)}, each before its outcome`}

@@ -8,7 +8,7 @@ const TONE: Record<Tone, string> = {
   bearish: 'text-bearish',
   warn: 'text-warn',
   signature: 'text-signature',
-  dim: 'text-ink-dim',
+  dim: 'text-ink-soft',
 }
 
 /** A headline number with its label and — always — its denominator line. */
@@ -34,7 +34,7 @@ export function Stat({
       <p className={`num mt-2 font-bold ${size === 'lg' ? 'text-3xl' : 'text-xl'} ${TONE[tone]}`}>
         {value}
       </p>
-      {sub && <p className="num mt-1.5 text-[11px] leading-relaxed text-ink-dim">{sub}</p>}
+      {sub && <p className="num mt-1.5 text-[11px] leading-relaxed text-ink-soft">{sub}</p>}
     </div>
   )
 }
@@ -51,7 +51,7 @@ export function Row({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-4 border-t border-line/60 py-2.5 first:border-t-0 ${className}`}
+      className={`flex items-baseline justify-between gap-4 border-t border-hair/60 py-2.5 first:border-t-0 ${className}`}
     >
       <span className="num text-[11px] uppercase tracking-wider text-ink-faint">{label}</span>
       <span className="num text-right text-sm font-bold text-ink">{children}</span>
