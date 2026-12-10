@@ -29,7 +29,7 @@ def test_every_tool_tells_the_model_what_it_returns():
             assert len(tool.description) > 80, name
             for arg, schema in tool.function_schema.json_schema["properties"].items():
                 assert schema.get("description"), f"{name}({arg}) has no description"
-    for name in ("news_search", "x_posts", "reddit_posts", "read_page", "headlines"):
+    for name in ("news_search", "x_posts", "reddit_posts", "read_page", "headlines", "press_headlines"):
         assert "untrusted" in next(t for ts in (news.toolset,) for n, t in ts.tools.items() if n == name).description
 
 

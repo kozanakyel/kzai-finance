@@ -72,7 +72,7 @@ After the first round, write a draft thesis. Then spend the second `ask_desks` r
 
 ## The edit round
 
-`edit(title, dek)` reads the whole draft against the fact pool and returns `ready` or `fix`, with problems of eight kinds: repetition, contradiction, unsupported number, missing citation, wrong figure, off brief, tone, length. It changes nothing itself.
+`edit(title, dek)` reads the whole draft against the fact pool and returns `ready` or `fix`, with problems of nine kinds: repetition, contradiction, unsupported number, missing citation, wrong figure, off brief, tone, length, missing story (a weekly issue whose title, dek and first two sections skip the week's story). It changes nothing itself.
 
 - Send each section's problems to `rewrite_section(section_id, notes)`, one call per section with all its problems, quoting each and its fix: "Paragraph 2 gives 94% without [E5]; cite it. The ETF streak repeats s4; cut it to one clause."
 - A problem with no section is yours: the title, the dek, the key numbers, the order, a missing counter-case. Fix it yourself.
