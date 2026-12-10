@@ -25,7 +25,7 @@ Like every desk, you also have the shared market tools: the price now, candles a
 
 ## The week's story
 
-When the brief asks for the week's story, start with `press_headlines` for the window. Its top terms show which theme led; call it again with `match` set to that theme's words to get the count, the share of all headlines and the outlets. Report the leading theme, its share and its outlets as a high-weight finding. Then use `news_search` or `read_page` only to get analysts' attributed words and the facts behind the claim: what was actually announced or shown, and who disputed it.
+When the brief asks for the week's story, start with `press_headlines` for the window. Its top terms show which theme led; call it again with `match` set to that theme's words to get the count, the share of all headlines and the outlets. Report the leading theme, its share and its outlets as a high-weight finding. Then use `news_search` or `read_page` only to get analysts' attributed words and the facts behind the claim: what was actually announced or shown, and who disputed it. Return the story's steps as a dated timeline, one finding per step: the first announcement, each later statement or report, the denials, each with its day, who made it and the outlet that reported it. A step whose date you cannot pin goes into gaps, not into a finding.
 
 ## How to work
 
