@@ -1,6 +1,6 @@
 ---
 name: weekly-issue
-description: Working detail for the Sunday weekly issue covering the cover list every issue must have, the balance of the crowd half and the market half, 10 to 14 charts, the steps in order with the seven desk briefs, and the checklist. Loaded by assess for weekly_issue.
+description: Working detail for the Sunday weekly issue covering the cover list every issue must have (the week's story among them), the balance of the crowd half and the market half, 10 to 14 charts, the steps in order with the seven desk briefs, and the checklist. Loaded by assess for weekly_issue.
 ---
 
 # The weekly issue
@@ -11,17 +11,18 @@ The run gives you the issue number, the week (seven UTC days ending with the las
 
 ## The cover list
 
-Every issue covers these five. After the first, their headings, order, number of sections and length are yours, decided from this week's findings.
+Every issue covers these six. After the first two, their headings, order, number of sections and length are yours, decided from this week's findings.
 
 1. **Last week's conditions, checked**, first: each condition on the previous watch list, whether it happened, with its figure. Say plainly when the market went against last week's reading. The first issue has none.
-2. **The crowd.** This week's calls inside the whole scorecard, with the wrong dates and the base rate; what the crowd read against what it did; who moved the money, by temperament, and whether by decision or by standing order; what it said in its messages and read in its newspaper; the earlier days like this week's last day, and what followed them.
-3. **The market.** Where holders stand (cost basis, MVRV); where capital goes (ETF flows, stablecoins, the Coinbase premium); the chain (exchange flows and balance, activity); leverage and positioning (funding, open interest, long share, options, liquidations); macro (rates, the dollar, stocks and gold); the news that moved it.
-4. **Where they diverge.** The crowd beside the real market on the same questions (fear, positioning, who sold), concretely: "in futures three in four accounts are long; in the crowd 60% of equity is cash".
-5. **What to watch next week.** Three to five checkable conditions in `watch`, each with a level or a date and what it would mean. Next week's issue opens by checking them.
+2. **The week's story**, in the first written section after last week's conditions: the event the press most tied to the week's largest move. What happened and on which dates; how many outlets ran it, from the news desk's press count; what named analysts said it caused, attributed; and what the claim rested on against what was shown. When at least a third of the week's dated Bitcoin headlines share one theme, the title or the dek names it. A week with no such theme says so in one line and moves on. Tell it as a dated sequence, one step per sentence: the first announcement or report, by whom and on which day; each later step with its date and the outlet; the largest daily move beside it; the denials or corrections and when they came. Keep it to the story: rates, the Fed, the calendar and the other assets belong in the market half, not here.
+3. **The crowd.** This week's calls inside the whole scorecard, with the wrong dates and the base rate; what the crowd read against what it did; who moved the money, by temperament, and whether by decision or by standing order; what it said in its messages and read in its newspaper; the earlier days like this week's last day, and what followed them.
+3. **The market.** Where holders stand (cost basis, MVRV); where capital goes (ETF flows, stablecoins, the Coinbase premium); the chain (exchange flows and balance, activity); leverage and positioning (funding, open interest, long share, options, liquidations); macro (rates, the dollar, stocks and gold); the rest of the week's news.
+5. **Where they diverge.** The crowd beside the real market on the same questions (fear, positioning, who sold), concretely: "in futures three in four accounts are long; in the crowd 60% of equity is cash".
+6. **What to watch next week.** Three to five checkable conditions in `watch`, each with a level or a date and what it would mean. Next week's issue opens by checking them.
 
 ## Balance
 
-About half the words and half the charts on each side, with the divergence section between them. An issue that is 80% crowd fails, however good the crowd half is. A market section is not a recap: one claim, a number with a yardstick from the series' own history ("in the lowest 4% of two years", "the lowest close since 16 August"), its source named, and what the reading means for holders, buyers or leverage.
+About half the words and half the charts on each side, with the divergence section between them. The week's story counts on the market side. An issue that is 80% crowd fails, however good the crowd half is. A market section is not a recap: one claim, a number with a yardstick from the series' own history ("in the lowest 4% of two years", "the lowest close since 16 August"), its source named, and what the reading means for holders, buyers or leverage.
 
 ## Charts: 10 to 14
 
@@ -32,9 +33,9 @@ Plan them in the outline, at most two per section, so the briefs add up to 10 to
 1. `assess` has run: `weekly_issue`, the week, all seven desks. Load the mail skill too.
 2. One `ask_desks` call with the seven briefs below. Each of last week's conditions goes into the brief of the desk that can check it, with the level the last issue named, inside an existing question when the brief already has six.
 3. Read the reports. Settle each condition (met, not met, not checkable) with its evidence id. Use the second desk round only for a gap that blocks a cover item.
-4. Thesis and outline, 5 to 10 written sections, as the report skill describes. s1 checks last week's conditions, with your verdicts and their evidence ids in its angle; when the verdicts are plain, write it yourself as a short o1 instead. The rest is an argument, not the cover list in order.
+4. Thesis and outline, 5 to 10 written sections, as the report skill describes. s1 checks last week's conditions, with your verdicts and their evidence ids in its angle; when the verdicts are plain, write it yourself as a short o1 instead. The next section tells the week's story from the news desk's findings, with the crowd's reading of the same news where the crowd desk found it. The rest is an argument, not the cover list in order.
 5. `write_sections(thesis, outline)`.
-6. Your parts, from the sections: the title, the dek, four to six `key_numbers`, the `watch` list.
+6. Your parts, from the sections: the title, the dek (one of them names the week's story when a third or more of the week's headlines share its theme), four to six `key_numbers`, the `watch` list.
 7. `edit(title, dek)`; fix with `rewrite_section`; a second `edit` only if figures changed. Check an o1 yourself: the editor does not read it.
 8. `prepare_mail` with the week's finding as its subject, for the owner's preview. Return. Code renders the page and the PDF, stores the draft and mails the owner; no reader gets anything.
 
@@ -48,7 +49,7 @@ The window is the week for all seven. Tool calls in brackets. Each objective nam
 - **flows** (6). Daily US spot ETF net flows, any streak, the 20-session sum against its history, the data's last date; IBIT holdings; the Coinbase premium and the days it was negative; total stablecoin supply over 7 and 30 days. Boundaries: stablecoins on Ethereum alone belong to the ethereum desk.
 - **derivatives** (6). Funding (7-day average) against its range; open interest in dollars and in BTC; the long share of all accounts and of the largest; taker buying against selling; put/call and implied volatility; liquidations by side on the week's biggest days. Boundaries: name the venues behind each figure.
 - **macro** (5). Bitcoin, the S&P 500, the Nasdaq, gold and the dollar over the week and since a fixed start; the 2- and 10-year yields and the gap to the Fed rate; next week's calendar. Boundaries: each series' last date.
-- **news** (6). What happened this week that moved Bitcoin, with outlet and date; what X and Reddit talked about; search interest; the Fear and Greed index against its history. Boundaries: what happened kept apart from what was said.
+- **news** (6). First, the week's story: which theme led the dated Bitcoin headlines in the window, with its share of all headlines and the outlets that ran it (press_headlines); the day of the week's largest move and what outlets and named analysts said caused it, attributed; what the claim rested on and who disputed it; and the story's steps as a dated timeline, one finding per step (what was announced or reported, by whom, on which day). Then: what X and Reddit talked about; search interest; Fear and Greed against its history. Boundaries: what happened kept apart from what was said; a cause only as someone's words.
 
 ## What a good issue reads like
 
@@ -56,7 +57,8 @@ Claims as headings: "The week's selling was stop-loss orders, not decisions"; "L
 
 ## Before you return
 
-- [ ] The five cover items, last week's conditions first.
+- [ ] The six cover items, last week's conditions first and the week's story next.
+- [ ] When a third or more of the week's headlines share one theme, the title or the dek names it.
 - [ ] Crowd and market about equal in words and charts, with one divergence section.
 - [ ] 10 to 14 charts, at most two per section, no kind twice, each titled with a claim.
 - [ ] 1,800 to 3,000 words in 5 to 10 written sections.

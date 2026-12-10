@@ -85,7 +85,7 @@ class Publication(BaseModel):
 class Problem(BaseModel):
     section_id: str | None = Field(description="The section it concerns; null for the whole piece")
     kind: Literal["repetition", "contradiction", "unsupported_number", "missing_citation", "wrong_figure",
-                  "off_brief", "tone", "length"]
+                  "off_brief", "tone", "length", "missing_story"]
     text: str = Field(description="What is wrong, quoting the words")
     fix: str = Field(description="How to fix it")
 
