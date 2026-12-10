@@ -1,5 +1,4 @@
 import type { Copy } from '../copy';
-import { TONES } from '../crowd';
 
 // Bitcoin close, 4 October to 13 November, one point per day.
 const POINTS =
@@ -25,38 +24,37 @@ const marks = (list: Mark[], rise: number) =>
 
 export function PriceLine({ t }: { t: Copy }) {
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '22px 28px 0', position: 'relative' }}>
+    <section aria-labelledby="price-title" style={{ maxWidth: 1280, margin: '0 auto', padding: '96px 28px 72px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', justifyContent: 'space-between', gap: '16px 40px', marginBottom: 28 }}>
+        <h2 id="price-title" className="k-h2">{t.priceTitle}</h2>
+        <span className="k-legend k-label" style={{ color: 'var(--bone-dim)' }}>
+          <span><span style={{ color: 'var(--kirke)' }}>▲</span> {t.legendUp}</span>
+          <span>△ {t.legendDown}</span>
+        </span>
+      </div>
       <svg viewBox="30 350 372 80" role="img" aria-label={t.chartAlt} style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}>
-        <line x1="34" y1="367.5" x2="396" y2="367.5" stroke="#c96a43" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        <line x1="34" y1="420.7" x2="396" y2="420.7" stroke="#c96a43" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <line x1="34" y1="367.5" x2="396" y2="367.5" stroke="rgba(242,233,216,.16)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <line x1="34" y1="420.7" x2="396" y2="420.7" stroke="rgba(242,233,216,.16)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         <g className="k-line">
           <polyline
             transform="translate(0 179.6) scale(1 0.5)"
             points={POINTS}
             fill="none"
-            stroke="#f2e9d8"
-            strokeWidth="3"
+            stroke="#F2E9D8"
+            strokeWidth="1.5"
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
         </g>
-        <g fill="#f2e9d8">{marks(BULLISH, 5.4)}</g>
-        <g fill="#17120e">{marks(BEARISH, -5.4)}</g>
+        <g fill="#E2623A">{marks(BULLISH, 5.4)}</g>
+        <g fill="none" stroke="#F2E9D8" strokeWidth="1" vectorEffect="non-scaling-stroke">{marks(BEARISH, -5.4)}</g>
       </svg>
       <div className="k-axis">
         <span>{t.chartFrom}</span>
-        <span className="k-legend">
-          <span>▲ {t.legendUp}</span>
-          <span style={{ color: '#17120e' }}>▼ {t.legendDown}</span>
-        </span>
         <span>{t.chartTo}</span>
       </div>
-      <div className="k-crowd" aria-hidden="true">
-        {TONES.map((color, i) => (
-          <span key={i} className="k-dot" style={{ background: color, animationDelay: `${(((i * 7) % 38) * 0.085).toFixed(3)}s` }} />
-        ))}
-      </div>
-    </div>
+      <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--bone-dim)' }}>{t.priceNote}</p>
+    </section>
   );
 }

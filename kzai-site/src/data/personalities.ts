@@ -111,24 +111,25 @@ export function archetypeLabel(id: string): string {
   return ARCHETYPE_BY_ID[id]?.label ?? id
 }
 
-/** One brand-kit colour per temperament: cautious sea, FOMO saffron,
-    methodical olive, speculator terracotta, panic clay, whale black. */
+/** One data colour per temperament (brand v2, the light tones of brand/tokens/tokens.json):
+    cautious sea, FOMO saffron, methodical olive, speculator orange, panic clay, whale black.
+    Always shown with a label or glyph, never as buy/sell. */
 export const TONE_HEX: Record<Tone, string> = {
   neutral: '#23465a',
-  warn: '#e8a93b',
-  accent: '#6e7238',
+  warn: '#b9781c',
+  accent: '#5e6b2e',
   signature: '#c2552b',
-  bearish: '#d9a27e',
-  bullish: '#17120e',
+  bearish: '#9c6a48',
+  bullish: '#111111',
 }
 
 /** Text that reads on each temperament colour (for initials on a disc). */
 export const TONE_INK: Record<Tone, string> = {
   neutral: '#f2e9d8',
-  warn: '#17120e',
+  warn: '#f2e9d8',
   accent: '#f2e9d8',
   signature: '#f2e9d8',
-  bearish: '#17120e',
+  bearish: '#f2e9d8',
   bullish: '#f2e9d8',
 }
 

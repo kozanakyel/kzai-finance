@@ -4,16 +4,17 @@ import { Link } from 'react-router-dom'
 type Variant = 'primary' | 'ghost' | 'light' | 'ghostLight' | 'saffron'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'border-ink bg-ink text-paper hover:border-terracotta hover:bg-terracotta',
+  primary: 'border-ink bg-ink text-paper hover:border-sea hover:bg-sea',
   ghost: 'border-ink bg-transparent text-ink hover:bg-ink hover:text-paper',
   /** For dark bands. */
-  light: 'border-paper bg-paper text-ink hover:border-saffron hover:bg-saffron',
+  light: 'border-paper bg-paper text-ink hover:border-sea-light hover:bg-sea-light',
   ghostLight: 'border-paper bg-transparent text-paper hover:bg-paper hover:text-ink',
-  saffron: 'border-saffron bg-saffron text-ink hover:border-paper hover:bg-paper',
+  /** The one accent on a dark band (the name stays for callers). */
+  saffron: 'border-sea-light bg-sea-light text-ink hover:border-paper hover:bg-paper',
 }
 
 const BASE =
-  'inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-6 text-base font-semibold transition-colors'
+  'label-caps inline-flex min-h-12 items-center gap-2 border px-5 transition-colors'
 
 export function LinkButton({
   children,

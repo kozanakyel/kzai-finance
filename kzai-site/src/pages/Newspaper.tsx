@@ -32,7 +32,7 @@ const NOTE_INK: Record<Tone, string> = {
   accent: '#565a24',
   signature: '#a8441f',
   bearish: '#8a5a1c',
-  bullish: '#17120e',
+  bullish: '#111111',
 }
 const noteInk = (archetype: string) => NOTE_INK[ARCHETYPE_BY_ID[archetype]?.tone ?? 'neutral']
 
@@ -96,8 +96,8 @@ export function Newspaper() {
   return (
     <Container className="pb-20">
       {/* top strip */}
-      <div className="num flex flex-wrap items-center justify-between gap-3 py-4 text-[11.5px] uppercase tracking-[0.06em] text-ink-dim">
-        <Link to={href('/today', selected ? { date: selected } : {})} className="font-semibold text-ink hover:text-terracotta">
+      <div className="num flex flex-wrap items-center justify-between gap-3 py-4 text-[11.5px] uppercase tracking-[0.06em] text-ink-soft">
+        <Link to={href('/today', selected ? { date: selected } : {})} className="font-semibold text-ink hover:text-sea">
           ← Today’s run
         </Link>
         <span>The paper the crowd read before it decided</span>
@@ -114,7 +114,7 @@ export function Newspaper() {
       {/* masthead */}
       <header className="flex flex-wrap items-center justify-between gap-5 border-y border-ink border-t-4 py-5">
         <div className="order-2 flex-[1_1_200px] border border-ink px-3 py-2.5 lg:order-1 lg:max-w-[240px]">
-          <p className="num text-[10.5px] uppercase tracking-[0.08em] text-ink-dim">This edition’s readers</p>
+          <p className="num text-[10.5px] uppercase tracking-[0.08em] text-ink-soft">This edition’s readers</p>
           {day.status === 'ok' ? <Readers day={day.data} /> : <Loading lines={2} className="mt-2" />}
         </div>
         <div className="order-1 flex-[3_1_100%] text-center lg:order-2 lg:flex-[3_1_480px]">
@@ -125,7 +125,7 @@ export function Newspaper() {
               <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
             </h1>
           )}
-          <p className="num mt-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-dim">
+          <p className="num mt-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-soft">
             {selected ? longDate(selected) : 'Loading the newest edition'}
             {no > 0 && ` · No. ${no}`}
             {wire && ' · before the paper'}
@@ -133,7 +133,7 @@ export function Newspaper() {
           </p>
         </div>
         <div className="order-3 flex-[1_1_200px] border border-ink px-3 py-2.5 lg:max-w-[240px]">
-          <p className="num text-[10.5px] uppercase tracking-[0.08em] text-ink-dim">Barometer · −1 to +1</p>
+          <p className="num text-[10.5px] uppercase tracking-[0.08em] text-ink-soft">Barometer · −1 to +1</p>
           {day.status === 'ok' ? <Barometer day={day.data} /> : <Loading lines={3} className="mt-2" />}
         </div>
       </header>
@@ -147,7 +147,7 @@ export function Newspaper() {
           <EditionLink to={next ? href('/newspaper', { date: next }) : null} label="Next edition">
             <ChevronRight size={16} />
           </EditionLink>
-          <a href="#back-issues" className="num text-[11px] uppercase tracking-wider text-ink-dim hover:text-terracotta">
+          <a href="#back-issues" className="num text-[11px] uppercase tracking-wider text-ink-soft hover:text-sea">
             {editions.length > 0 ? `${editions.length} ${editions.length === 1 ? 'edition' : 'editions'} · back issues` : 'back issues'}
           </a>
         </div>
@@ -186,7 +186,7 @@ export function Newspaper() {
 }
 
 function EditionLink({ to, label, children }: { to: string | null; label: string; children: ReactNode }) {
-  const cls = 'inline-flex size-11 items-center justify-center border border-line text-ink-dim'
+  const cls = 'inline-flex size-11 items-center justify-center border border-hair text-ink-soft'
   if (!to)
     return (
       <span aria-disabled="true" aria-label={label} className={`${cls} opacity-40`}>
@@ -205,8 +205,8 @@ function Readers({ day }: { day: CrowdDay }) {
   const quoted = new Set([...citationsBySection(day).values()].flatMap((v) => quoters(v))).size
   return (
     <>
-      <p className="mt-1 font-display text-[26px] font-bold leading-none">{r.n} readers</p>
-      <p className="mt-1.5 text-[12.5px] text-ink-dim">
+      <p className="mt-1 font-display text-[26px] font-light leading-none">{r.n} readers</p>
+      <p className="mt-1.5 text-[12.5px] text-ink-soft">
         {r.awake} awake · {r.spoke} spoke · {quoted} quoted it as evidence
       </p>
     </>
@@ -273,9 +273,9 @@ function Edition({ paper, day, people }: { paper: Paper; day: CrowdDay; people: 
   return (
     <>
       {/* section index */}
-      <nav aria-label="Sections" className="num flex flex-wrap gap-x-6 gap-y-1 border-b border-line py-2.5 text-[12px] uppercase tracking-[0.04em]">
+      <nav aria-label="Sections" className="num flex flex-wrap gap-x-6 gap-y-1 border-b border-hair py-2.5 text-[12px] uppercase tracking-[0.04em]">
         {[...(front.length ? [{ id: FRONT }] : []), ...stories].map((s) => (
-          <a key={s.id} href={`#${s.id}`} className="py-1.5 text-ink hover:text-terracotta">
+          <a key={s.id} href={`#${s.id}`} className="py-1.5 text-ink hover:text-sea">
             {sectionLabel(s.id)}
             {roster && <span className="text-ink-faint"> · {roster.filter((p) => p.reads[s.id] === 'full').length}</span>}
           </a>
@@ -283,7 +283,7 @@ function Edition({ paper, day, people }: { paper: Paper; day: CrowdDay; people: 
       </nav>
 
       <div className="flex flex-wrap pt-6">
-        {lead ? <LeadStory story={lead} roster={roster} /> : <p className="flex-[2_1_620px] text-ink-dim">This paper has no sections with text.</p>}
+        {lead ? <LeadStory story={lead} roster={roster} /> : <p className="flex-[2_1_620px] text-ink-soft">This paper has no sections with text.</p>}
         {front.length > 0 && <FrontPage items={front} cites={cites.get(FRONT) ?? []} roster={roster} />}
       </div>
 
@@ -339,7 +339,7 @@ function LeadStory({ story, roster }: { story: Story; roster: Person[] | null })
     <span className="num whitespace-nowrap rounded-full bg-ink px-1.5 py-px align-[1px] text-[10.5px] text-paper">quoted by {top.codes.length}</span>
   )
   return (
-    <article id={story.id} className="flex min-w-0 flex-[2_1_620px] scroll-mt-28 flex-col gap-3 border-line pb-6 lg:border-r lg:pr-7">
+    <article id={story.id} className="flex min-w-0 flex-[2_1_620px] scroll-mt-28 flex-col gap-3 border-hair pb-6 lg:border-r lg:pr-7">
       <Kicker id={story.id} extra={story.quoters.length > 0 ? 'the section the crowd quoted most' : undefined} />
       <h2
         className={`${headline.length > 90 ? 'text-[clamp(28px,3.2vw,42px)]' : 'text-[clamp(30px,4vw,52px)]'} font-[750] leading-[1.04] tracking-[-0.015em] [font-variation-settings:'opsz'_144]`}
@@ -348,7 +348,7 @@ function LeadStory({ story, roster }: { story: Story; roster: Person[] | null })
       </h2>
       {deck && <p className="font-display text-xl leading-snug text-ink sm:text-[22px]">{deck}</p>}
       {story.quoters.length > 0 && (
-        <p className="font-display text-lg italic leading-snug text-ink-dim sm:text-xl">
+        <p className="font-display text-lg italic leading-snug text-ink-soft sm:text-xl">
           {story.quoters.length} {story.quoters.length === 1 ? 'reader' : 'readers'} quoted this section as a reason.{' '}
           {traded(story.cites)}
         </p>
@@ -415,7 +415,7 @@ function MarginNote({ c }: { c: Citation }) {
       <p className="font-hand text-[20px] leading-[1.15]" style={{ color: noteInk(c.archetype) }}>
         “{c.note}”
       </p>
-      <p className="num text-[11px] text-ink-dim">
+      <p className="num text-[11px] text-ink-soft">
         {c.code} · {archetypeLabel(c.archetype).toLowerCase()} · <b>{c.action === 'HOLD' ? 'held' : c.action === 'SELL' ? 'sold' : 'bought'}</b>
       </p>
     </div>
@@ -427,7 +427,7 @@ function SecondaryStory({ story, roster }: { story: Story; roster: Person[] | nu
   const preview = deck ?? body.find((p) => !isSubhead(p)) ?? null
   const [note] = marginNotes(story.cites, 1)
   return (
-    <article id={story.id} className="flex min-w-0 scroll-mt-28 flex-col gap-2.5 border-b border-line py-5">
+    <article id={story.id} className="flex min-w-0 scroll-mt-28 flex-col gap-2.5 border-b border-hair py-5">
       <Kicker id={story.id} extra={story.quoters.length > 0 ? `quoted by ${story.quoters.length}` : undefined} />
       <h3 className="text-[23px] font-bold leading-[1.1]">
         <Inline text={headline} />
@@ -467,8 +467,8 @@ function FrontPage({ items, cites, roster }: { items: { headline: string; text: 
       <p className="num border-b-2 border-ink pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]">Front page · {items.length} items</p>
       {top.map((it, i) => (
         <div key={i}>
-          <p className="font-display text-[16.5px] font-bold leading-tight">{it.headline}</p>
-          <p className="mt-1 line-clamp-3 text-[13.5px] leading-snug text-ink-dim">{it.text}</p>
+          <p className="font-display text-[16.5px] font-light leading-tight">{it.headline}</p>
+          <p className="mt-1 line-clamp-3 text-[13.5px] leading-snug text-ink-soft">{it.text}</p>
         </div>
       ))}
       {rest.length > 0 && (
@@ -477,8 +477,8 @@ function FrontPage({ items, cites, roster }: { items: { headline: string; text: 
           <div className="mt-2 space-y-3">
             {rest.map((it, i) => (
               <div key={i}>
-                <p className="font-display text-[15.5px] font-bold leading-tight">{it.headline}</p>
-                <p className="mt-1 text-[13.5px] leading-snug text-ink-dim">{it.text}</p>
+                <p className="font-display text-[15.5px] font-light leading-tight">{it.headline}</p>
+                <p className="mt-1 text-[13.5px] leading-snug text-ink-soft">{it.text}</p>
               </div>
             ))}
           </div>
@@ -495,7 +495,7 @@ function ReadershipStrip({ id, roster, quoted, size = 'sm' }: { id: string; rost
   const full = roster.filter((p) => p.reads[id] === 'full').length
   const heads = roster.filter((p) => p.reads[id] === 'headlines').length
   const dot = size === 'lg' ? 'size-[11px]' : 'size-2'
-  const wrap = size === 'lg' ? 'rounded-[10px] border border-line bg-panel px-3.5 py-3' : 'pt-1'
+  const wrap = size === 'lg' ? 'rounded-none border border-hair bg-panel px-3.5 py-3' : 'pt-1'
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${wrap}`}>
       <div className="flex max-w-[440px] flex-wrap gap-1" role="img" aria-label={`${full} read ${sectionLabel(id)} in full, ${heads} read the headlines, ${quoted.length} quoted it`}>
@@ -517,7 +517,7 @@ function ReadershipStrip({ id, roster, quoted, size = 'sm' }: { id: string; rost
           )
         })}
       </div>
-      <span className="text-[12.5px] text-ink-dim">
+      <span className="text-[12.5px] text-ink-soft">
         <b className="text-ink">{full}</b> in full · <b className="text-ink">{heads}</b> headlines only · <b className="text-ink">{quoted.length}</b> quoted it
       </span>
     </div>
@@ -526,7 +526,7 @@ function ReadershipStrip({ id, roster, quoted, size = 'sm' }: { id: string; rost
 
 function Legend() {
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3 text-xs text-ink-dim">
+    <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-hair pt-3 text-xs text-ink-soft">
       <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-full bg-sea" />read in full</span>
       <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-full border-2 border-sea" />headlines only</span>
       <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-full bg-sea shadow-[0_0_0_2px_var(--color-bg),0_0_0_3px_var(--color-ink)]" />quoted it as evidence</span>
@@ -556,10 +556,10 @@ function SaidVsDid({ day }: { day: CrowdDay }) {
       ? 'Nobody traded.'
       : `${r.sold} sold${r.soldByRule ? ` (${r.soldByRule} by a rule set beforehand)` : ''} and ${r.bought} bought${r.boughtByRule ? ` (${r.boughtByRule} by a rule)` : ''}.`
   return (
-    <section aria-label="What the readers did" className="mt-8 flex flex-wrap items-center gap-6 rounded-2xl bg-sea p-6 text-paper sm:p-7">
+    <section aria-label="What the readers did" className="mt-8 flex flex-wrap items-center gap-6 bg-black p-6 text-paper sm:p-7">
       <div className="flex flex-[1_1_320px] flex-col gap-2">
-        <p className="num text-[11px] uppercase tracking-[0.08em] text-saffron">What {r.n} readers did with this paper</p>
-        <p className="font-display text-[26px] font-semibold leading-tight sm:text-[30px]">
+        <p className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">What {r.n} readers did with this paper</p>
+        <p className="font-display text-[26px] font-light leading-tight sm:text-[30px]">
           {lead} {did}
         </p>
       </div>
@@ -607,7 +607,7 @@ function WireDay({ paper, day, people }: { paper: Paper; day: CrowdDay; people: 
   const empty = order.filter((id) => !paper.digest[id])
   return (
     <>
-      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-dim">
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-soft">
         Before {shortDate(MORNING_PAPER_SINCE)} there was no newspaper yet. Each reader got a wire briefing: short notes in up
         to six sections, printed here as stored, most-quoted first.
       </p>
@@ -652,7 +652,7 @@ function BackIssues({ dates, selected }: { dates: string[]; selected: string | n
       {wires.length > 0 && (
         <>
           <h3 className="mt-8 text-lg">Before the paper · wire briefings</h3>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-dim">
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
             Until {shortDate(MORNING_PAPER_SINCE)} the crowd read short wire briefings: six sections of notes and no front page.
             They are kept as stored.
           </p>
@@ -674,7 +674,7 @@ function IssueGrid({ dates, selected, label }: { dates: string[]; selected: stri
             <Link
               to={href('/newspaper', { date: d })}
               aria-current={current ? 'page' : undefined}
-              className={`flex min-h-11 flex-col border px-2.5 py-2 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-line bg-panel hover:border-ink'}`}
+              className={`flex min-h-11 flex-col border px-2.5 py-2 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-hair bg-panel hover:border-ink'}`}
             >
               <span className="num text-[10px] uppercase tracking-wider opacity-70">{label(d)}</span>
               <span className="font-display text-[15px] leading-tight">{shortDate(d)}</span>

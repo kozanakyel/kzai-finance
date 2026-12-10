@@ -5,9 +5,10 @@ import type { Copy } from '../copy';
 // turning slowly, inside a meander border. The words live in the steps beside it; the cup is decoration.
 
 const C = 175;
-const TERRA = '#c2552b';
-const SAFFRON = '#e8a93b';
-const INK = '#17120e';
+const ORANGE = '#E2623A';
+const BONE = '#F2E9D8';
+const GROUND = '#0A0A0A';
+const HAIR = 'rgba(242,233,216,.28)';
 const HOT = 13;
 
 function at(r: number, a: number): string {
@@ -19,12 +20,12 @@ function Meander() {
   const s = (2 * Math.PI) / n;
   return (
     <g className="k-cup-spin">
-      <circle cx={C} cy={C} r="172" fill={TERRA} />
-      <circle cx={C} cy={C} r="156" fill={INK} />
+      <circle cx={C} cy={C} r="172" fill="none" stroke={HAIR} />
+      <circle cx={C} cy={C} r="156" fill={GROUND} stroke={HAIR} />
       {Array.from({ length: n }, (_, i) => {
         const a = s * i;
         const pts = [at(170, a), at(160, a), at(160, a + s * 0.6), at(166, a + s * 0.6), at(166, a + s * 0.3)];
-        return <polyline key={i} points={pts.join(' ')} fill="none" stroke={INK} strokeWidth="2.2" />;
+        return <polyline key={i} points={pts.join(' ')} fill="none" stroke={HAIR} strokeWidth="1.2" />;
       })}
     </g>
   );
@@ -41,9 +42,9 @@ function DeskRing({ desks }: { desks: string[] }) {
         const a = (2 * Math.PI * i) / desks.length - Math.PI / 2;
         const [x1, y1] = at(150, a).split(',');
         const [x2, y2] = at(128, a).split(',');
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={TERRA} strokeWidth="1" opacity=".6" />;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={ORANGE} strokeWidth="1" opacity=".7" />;
       })}
-      <text fontFamily="IBM Plex Mono, monospace" fontSize="9" letterSpacing="1.5" fill="#f2e9d8">
+      <text fontFamily="IBM Plex Mono, monospace" fontSize="9" letterSpacing="1.5" fill={BONE}>
         {desks.map((desk, i) => (
           <textPath key={desk} href="#k-cup-ring" startOffset={((len * (i + 0.5)) / desks.length).toFixed(0)} textAnchor="middle">
             {desk}
@@ -60,7 +61,7 @@ function Crowd() {
       {Array.from({ length: 38 }, (_, i) => {
         const a = (2 * Math.PI * i) / 38 - Math.PI / 2;
         const [x, y] = at(104, a).split(',');
-        const fill = i === HOT ? SAFFRON : TERRA;
+        const fill = i === HOT ? ORANGE : BONE;
         return (
           <g key={i} transform={`translate(${x},${y}) rotate(${((a * 180) / Math.PI + 90).toFixed(1)})`}>
             <g className={i % 3 === 0 ? 'k-cup-nod' : undefined} style={{ animationDelay: `${((i * 0.11) % 4).toFixed(2)}s` }}>
@@ -80,12 +81,12 @@ export function KirkeCup({ t }: { t: Copy }) {
       <svg viewBox="0 0 350 350">
         <Meander />
         <DeskRing desks={t.cupRing} />
-        <circle cx={C} cy={C} r="126" fill="none" stroke={TERRA} strokeWidth="1" />
+        <circle cx={C} cy={C} r="126" fill="none" stroke={HAIR} strokeWidth="1" />
         <Crowd />
-        <circle cx={C} cy={C} r="84" fill="none" stroke={TERRA} strokeWidth="1" strokeDasharray="2 5" />
-        <circle cx={C} cy={C} r="64" fill={TERRA} />
+        <circle cx={C} cy={C} r="84" fill="none" stroke={HAIR} strokeWidth="1" strokeDasharray="2 5" />
+        <circle cx={C} cy={C} r="64" fill={GROUND} stroke={HAIR} />
       </svg>
-      <img src="/brand/kirke.svg" alt="" width={172} height={172} />
+      <img src="/brand/kirke-medallion.svg" alt="" width={172} height={172} />
     </div>
   );
 }

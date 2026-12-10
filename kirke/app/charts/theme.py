@@ -1,4 +1,4 @@
-"""The brand theme for every chart: bone paper, ink, sea blue and terracotta; Inter and IBM Plex Mono.
+"""The brand theme for every chart (brand v2): paper, ink, KZAI sea and Kirke orange; Mona Sans and IBM Plex Mono.
 
 A figure is drawn once and saved twice: SVG for the web page and the PDF (text stays text, so
 it prints sharp) and PNG for mail, where clients do not show vector images reliably.
@@ -19,21 +19,21 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
-PAPER = "#f7f0e2"
-INK = "#17120e"
-FAINT = "#6b5f53"
-LINE = "#d8cdb8"
-TRACK = "#e4d9c3"
-SEA = "#1a6f9e"          # KZAI crowd data, first series
-TERRACOTTA = "#c2552b"   # the opposite series
-SANS = "Inter"
+PAPER = "#f7f5f0"
+INK = "#111111"
+FAINT = "#55504a"
+LINE = "#d9d4cb"
+TRACK = "#e6e1d8"
+SEA = "#23465a"          # KZAI crowd data, first series
+TERRACOTTA = "#b8471f"   # the opposite series (Kirke orange, deep tone for paper)
+SANS = "Mona Sans"
 MONO = "IBM Plex Mono"
 
 # The mono face ships as Medium and SemiBold only; matplotlib asks for "normal" and says so.
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
 _FONTS = Path(__file__).parent / "fonts"
-for _font in _FONTS.glob("*.ttf"):
+for _font in [*_FONTS.glob("*.ttf"), *_FONTS.glob("*.otf")]:
     font_manager.fontManager.addfont(str(_font))
 
 RC = {

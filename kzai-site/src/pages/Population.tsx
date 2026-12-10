@@ -73,15 +73,15 @@ function Head({ eyebrow, title, children }: { eyebrow: string; title: string; ch
   return (
     <div className="flex flex-col gap-3">
       <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">{eyebrow}</p>
-      <h2 className="font-display text-[28px] font-semibold leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
-      {children && <p className="max-w-3xl text-base leading-relaxed text-ink-dim">{children}</p>}
+      <h2 className="font-display text-[28px] font-light leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
+      {children && <p className="max-w-3xl text-base leading-relaxed text-ink-soft">{children}</p>}
     </div>
   )
 }
 
 function Panel({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`flex min-w-0 flex-col gap-3 rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-5 sm:px-6 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-3 rounded-none border border-hair px-5 py-5 sm:px-6 ${className}`}>
       {title && <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea">{title}</p>}
       {children}
     </div>
@@ -95,8 +95,8 @@ function Dot({ id, size = 12 }: { id: string; size?: number }) {
 function Stack({ label, values, total }: { label: string; values: [string, number][]; total: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] text-ink-dim">{label}</span>
-      <span className="flex h-10 overflow-hidden rounded-[10px]">
+      <span className="text-[13px] text-ink-soft">{label}</span>
+      <span className="flex h-10 overflow-hidden rounded-none">
         {values.map(([id, v]) => {
           const w = total > 0 ? (v / total) * 100 : 0
           return (
@@ -136,7 +136,7 @@ function DotStrip({ title, note, people, value, max, ticks, fmt, kinds }: {
       </div>
       <div className="relative mx-2 mb-7 mt-1" style={{ height: 16 + kinds.length * 14 }} role="img" aria-label={`${title}: ${note}`}>
         {ticks.map((t) => (
-          <span key={t} className="absolute inset-y-0 border-l border-line" style={{ left: `${x(t)}%` }}>
+          <span key={t} className="absolute inset-y-0 border-l border-hair" style={{ left: `${x(t)}%` }}>
             <span className="num absolute -bottom-6 -translate-x-1/2 whitespace-nowrap text-[11px] text-ink-faint">{fmt(t)}</span>
           </span>
         ))}
@@ -170,7 +170,7 @@ function Bar({ title, parts, total, sub }: { title: string; parts: { label: stri
             </span>
           ))}
       </span>
-      <span className="num text-xs text-ink-dim">{parts.filter((p) => p.n > 0).map((p) => `${p.label} ${p.n}`).join(' · ')}</span>
+      <span className="num text-xs text-ink-soft">{parts.filter((p) => p.n > 0).map((p) => `${p.label} ${p.n}`).join(' · ')}</span>
       {sub && <span className="text-[12.5px] text-ink-faint">{sub}</span>}
     </div>
   )
@@ -249,16 +249,16 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
 
       {/* heads against money */}
       <Reveal>
-        <section aria-label="The crowd in one line" className="flex flex-col gap-5 rounded-[20px] bg-sea p-5 text-paper sm:p-8">
+        <section aria-label="The crowd in one line" className="flex flex-col gap-5 bg-black p-5 text-paper sm:p-8">
           <div className="flex flex-col gap-2.5">
-            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-saffron">
+            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-sea-light">
               {n} people · {usd(total)} between them · {kinds.length} temperaments{persona ? ` · ${nSub} sub-types` : ''}
             </p>
-            <p className="max-w-4xl font-display text-[26px] font-semibold leading-[1.12] sm:text-[40px]">
+            <p className="max-w-4xl font-display text-[26px] font-light leading-[1.12] sm:text-[40px]">
               {cap(words(leadN))} {plural(lead.id, leadN)} {leadN === 1 ? 'is' : 'are'} {(lead.h * 100).toFixed(0)}% of the people and {(lead.m * 100).toFixed(0)}% of the money.
             </p>
           </div>
-          <div className="flex flex-col gap-3.5 rounded-[14px] bg-panel p-4 text-ink sm:p-5">
+          <div className="flex flex-col gap-3.5 rounded-none bg-panel p-4 text-ink sm:p-5">
             <Stack label={`By head · ${n} people`} values={heads} total={n} />
             <Stack label={`By money · ${usd(total)}`} values={money} total={total} />
             <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -291,7 +291,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             const ra = ps.filter((p) => p.round === 'A').length
             const share = total > 0 ? (money.find((x) => x[0] === id)![1] / total) * 100 : 0
             return (
-              <article key={id} className="flex min-w-0 flex-col gap-2.5 rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-4">
+              <article key={id} className="flex min-w-0 flex-col gap-2.5 rounded-none border border-hair px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Dot id={id} size={16} />
                   <span className="text-base font-semibold text-ink">{archetypeLabel(id)}</span>
@@ -304,7 +304,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                     {[...subs.entries()].map(([k, v]) => `${titleCase(k).toLowerCase()} ${v}`).join(' · ')}
                   </span>
                 )}
-                {hasRound && <span className="text-[13.5px] text-ink-dim">{ra ? `${ra} of them post first, in round A` : 'all post in round B'}</span>}
+                {hasRound && <span className="text-[13.5px] text-ink-soft">{ra ? `${ra} of them post first, in round A` : 'all post in round B'}</span>}
               </article>
             )
           })}
@@ -400,7 +400,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                             <td key={b} className="p-[3px]">
                               <span
                                 className="num flex h-10 items-center justify-center rounded-lg text-[13px] font-semibold"
-                                style={{ backgroundColor: `rgba(35,70,90,${op.toFixed(2)})`, color: op > 0.55 ? '#f2e9d8' : '#17120e' }}
+                                style={{ backgroundColor: `rgba(35,70,90,${op.toFixed(2)})`, color: op > 0.55 ? '#f2e9d8' : '#111111' }}
                               >
                                 {v || ''}
                               </span>
@@ -422,8 +422,8 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                 ...(groups.size > 0 ? [[`${inGroups} of ${n}`, `sit in one of ${words(groups.size)} evening groups`]] : []),
               ].map(([k, v]) => (
                 <div key={v} className="flex items-baseline gap-3 py-1">
-                  <span className="w-24 shrink-0 font-display text-[22px] font-semibold text-ink">{k}</span>
-                  <span className="text-sm text-ink-dim">{v}</span>
+                  <span className="w-24 shrink-0 font-display text-[22px] font-light text-ink">{k}</span>
+                  <span className="text-sm text-ink-soft">{v}</span>
                 </div>
               ))}
             </Panel>
@@ -434,7 +434,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                 {[...groups.entries()]
                   .sort((a, b) => b[1].length - a[1].length)
                   .map(([g, ms]) => (
-                    <div key={g} className="flex flex-col gap-1.5 border-b border-line py-2.5">
+                    <div key={g} className="flex flex-col gap-1.5 border-b border-hair py-2.5">
                       <div className="flex justify-between gap-3">
                         <span className="num text-[13.5px] font-semibold text-ink"># {g}</span>
                         <span className="num text-xs text-ink-faint">{ms.length} members</span>
@@ -470,7 +470,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             <Bar
               title="Mood"
               total={n}
-              parts={moodList.map(([m, v], i) => ({ label: m, n: v, bg: i === 0 ? '#a8441f' : '#e9dfcb', fg: i === 0 ? '#f2e9d8' : '#17120e' }))}
+              parts={moodList.map(([m, v], i) => ({ label: m, n: v, bg: i === 0 ? '#a8441f' : '#ebe7de', fg: i === 0 ? '#f2e9d8' : '#111111' }))}
               sub={calmAreCash ? `the ${words(calm.length)} who are not ${moodList[0][0]} are the ${words(cashOnly.length)} with no coins` : undefined}
             />
             <Bar
@@ -478,7 +478,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
               total={n}
               parts={[
                 { label: 'in coins', n: holding.length, bg: '#23465a', fg: '#f2e9d8' },
-                { label: 'cash only', n: cashOnly.length, bg: '#e9dfcb', fg: '#17120e' },
+                { label: 'cash only', n: cashOnly.length, bg: '#ebe7de', fg: '#111111' },
               ]}
               sub={
                 cashOnly.length > 0
@@ -493,7 +493,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
           </Panel>
           {withPnl.length > 0 && (
             <Panel title={`Position P&L of the ${withPnl.length} holding coins · one dot each`} className="flex-[3_1_480px]">
-              <div className="relative mx-2 mb-8 mt-7 border-b-[1.5px] border-line" style={{ height: stackH }} role="img" aria-label={`Position P&L of ${withPnl.length} people, from ${Math.min(...withPnl.map((p) => p.pnl_pct)).toFixed(2)}% to ${Math.max(...withPnl.map((p) => p.pnl_pct)).toFixed(2)}%`}>
+              <div className="relative mx-2 mb-8 mt-7 border-b-[1.5px] border-hair" style={{ height: stackH }} role="img" aria-label={`Position P&L of ${withPnl.length} people, from ${Math.min(...withPnl.map((p) => p.pnl_pct)).toFixed(2)}% to ${Math.max(...withPnl.map((p) => p.pnl_pct)).toFixed(2)}%`}>
                 {pnlDots.map(({ p, k }) => (
                   <span
                     key={p.code}

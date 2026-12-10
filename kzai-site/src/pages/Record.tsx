@@ -36,7 +36,7 @@ function CohortTable({ rows, subtype = false }: { rows: CohortPnL[]; subtype?: b
     <div className="panel overflow-x-auto">
       <table className="w-full min-w-[820px] text-left text-sm">
         <thead>
-          <tr className="border-b border-line text-ink-faint">
+          <tr className="border-b border-hair text-ink-faint">
             <Th>cohort</Th>
             {subtype && <Th>sub-type</Th>}
             <Th right>people</Th>
@@ -54,22 +54,22 @@ function CohortTable({ rows, subtype = false }: { rows: CohortPnL[]; subtype?: b
         </thead>
         <tbody>
           {rows.map((c) => (
-            <tr key={`${c.archetype}-${c.subtype ?? ''}`} className="border-b border-line/50 last:border-0">
+            <tr key={`${c.archetype}-${c.subtype ?? ''}`} className="border-b border-hair/50 last:border-0">
               <td className="px-4 py-3 font-medium text-ink">{archetypeLabel(c.archetype)}</td>
-              {subtype && <td className="num px-4 py-3 text-xs text-ink-dim">{c.subtype ? titleCase(c.subtype) : 'n/a'}</td>}
-              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_personas}</td>
-              <td className="num px-4 py-3 text-right text-ink-dim">{usd(c.start_equity_usd)}</td>
+              {subtype && <td className="num px-4 py-3 text-xs text-ink-soft">{c.subtype ? titleCase(c.subtype) : 'n/a'}</td>}
+              <td className="num px-4 py-3 text-right text-ink-soft">{c.n_personas}</td>
+              <td className="num px-4 py-3 text-right text-ink-soft">{usd(c.start_equity_usd)}</td>
               <td className="num px-4 py-3 text-right text-ink">{usd(c.end_equity_usd)}</td>
-              {anyDeposits && <td className="num px-4 py-3 text-right text-ink-dim">{usd(c.deposits_usd)}</td>}
-              <td className={`num px-4 py-3 text-right font-bold ${c.pnl_pct === null ? 'text-ink-dim' : c.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
+              {anyDeposits && <td className="num px-4 py-3 text-right text-ink-soft">{usd(c.deposits_usd)}</td>}
+              <td className={`num px-4 py-3 text-right font-bold ${c.pnl_pct === null ? 'text-ink-soft' : c.pnl_pct >= 0 ? 'text-bullish' : 'text-bearish'}`}>
                 {pctSigned(c.pnl_pct)}
               </td>
-              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_buys}</td>
-              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_sells}</td>
-              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_holds}</td>
-              {anyPersona && <td className="num px-4 py-3 text-right text-ink-dim">{c.n_asleep}</td>}
-              {anyPersona && <td className="num px-4 py-3 text-right text-ink-dim">{c.n_reflex_orders}</td>}
-              <td className="num px-4 py-3 text-right text-ink-dim">{c.n_fallback}</td>
+              <td className="num px-4 py-3 text-right text-ink-soft">{c.n_buys}</td>
+              <td className="num px-4 py-3 text-right text-ink-soft">{c.n_sells}</td>
+              <td className="num px-4 py-3 text-right text-ink-soft">{c.n_holds}</td>
+              {anyPersona && <td className="num px-4 py-3 text-right text-ink-soft">{c.n_asleep}</td>}
+              {anyPersona && <td className="num px-4 py-3 text-right text-ink-soft">{c.n_reflex_orders}</td>}
+              <td className="num px-4 py-3 text-right text-ink-soft">{c.n_fallback}</td>
             </tr>
           ))}
         </tbody>
@@ -83,7 +83,7 @@ function ArchiveLine({ shown }: { shown: string }) {
   const here = POPULATIONS.find((p) => p.id === shown)
   if (others.length === 0) return null
   return (
-    <p className="num text-xs leading-relaxed text-ink-dim">
+    <p className="num text-xs leading-relaxed text-ink-soft">
       Showing <strong className="text-ink">{here?.label ?? 'this crowd'}</strong>. Also on record:{' '}
       {others.map((p, i) => (
         <span key={p.id}>
@@ -123,12 +123,12 @@ function modeLine(counts: Record<string, number>): string {
 
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+    <details className="group overflow-hidden rounded-none border-[1.5px] border-ink">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
         <span>{title}</span>
         <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="border-t border-line bg-bg p-4 sm:p-5">{children}</div>
+      <div className="border-t border-hair bg-bg p-4 sm:p-5">{children}</div>
     </details>
   )
 }
@@ -137,8 +137,8 @@ function Head({ eyebrow, title, children }: { eyebrow: string; title: string; ch
   return (
     <div className="flex flex-col gap-3">
       <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">{eyebrow}</p>
-      <h2 className="font-display text-[28px] font-semibold leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
-      {children && <p className="max-w-3xl text-base leading-relaxed text-ink-dim">{children}</p>}
+      <h2 className="font-display text-[28px] font-light leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
+      {children && <p className="max-w-3xl text-base leading-relaxed text-ink-soft">{children}</p>}
     </div>
   )
 }
@@ -189,7 +189,7 @@ function CohortBars({ rows, hold }: { rows: CohortPnL[]; hold: number | null }) 
   const pos = (v: number) => (oneSide ? (Math.abs(v) / m) * 100 : ((v - lo) / (hi - lo || 1)) * 100)
   const zero = oneSide ? 0 : pos(0)
   return (
-    <div className="flex flex-col rounded-[16px] border-[1.5px] border-line bg-panel px-4 py-4 sm:px-6">
+    <div className="flex flex-col rounded-none border border-hair px-4 py-4 sm:px-6">
       <p className="num pb-2 text-[11.5px] uppercase tracking-[0.06em] text-ink-faint">
         P&L net of deposits · {oneSide ? (losses ? 'bar = loss' : 'bar = gain') : 'bars from zero'}
         {hold !== null && <span className="text-ink"> · dashed = holding {pctSigned(hold)}</span>}
@@ -199,7 +199,7 @@ function CohortBars({ rows, hold }: { rows: CohortPnL[]; hold: number | null }) 
         const left = Math.min(zero, p)
         const width = Math.abs(p - zero)
         return (
-          <div key={c.archetype} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-3 last:border-0">
+          <div key={c.archetype} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-hair py-3 last:border-0">
             <div className="flex max-w-[240px] flex-[1_1_200px] items-center gap-2.5">
               <span className="size-3.5 shrink-0 rounded-full" style={{ backgroundColor: archetypeHex(c.archetype) }} aria-hidden />
               <span className="flex flex-col">
@@ -224,7 +224,7 @@ function CohortBars({ rows, hold }: { rows: CohortPnL[]; hold: number | null }) 
                   <span className="absolute -inset-y-1.5 border-l-2 border-dashed border-ink" style={{ left: `${pos(hold)}%` }} aria-hidden />
                 )}
               </div>
-              <span className="text-[13.5px] text-ink-dim">{cohortNote(c, rows)}</span>
+              <span className="text-[13.5px] text-ink-soft">{cohortNote(c, rows)}</span>
             </div>
           </div>
         )
@@ -235,7 +235,7 @@ function CohortBars({ rows, hold }: { rows: CohortPnL[]; hold: number | null }) 
 
 function CorrRow({ label, plain, v }: { label: string; plain: string; v: number | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-2.5 last:border-0">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-hair py-2.5 last:border-0">
       <span className="flex flex-[1_1_220px] flex-col">
         <span className="text-[14.5px] font-semibold text-ink">{label}</span>
         <span className="text-[12.5px] text-ink-faint">{plain}</span>
@@ -260,7 +260,7 @@ function DayCell({ d, band }: { d: ScoredDay; band: number }) {
     const flat = Math.abs(d.next_move_pct) <= band
     return (
       <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}`}>
-        <span className={`size-5 rounded-full border-[1.5px] bg-[#3a322a] ${flat ? 'border-solid border-[#a89d8f]' : 'border-dashed border-terracotta'}`} />
+        <span className={`size-5 rounded-full border-[1.5px] bg-[#2a2a2a] ${flat ? 'border-solid border-[#8a8a8a]' : 'border-dashed border-terracotta'}`} />
         {label}
       </span>
     )
@@ -281,13 +281,13 @@ function DayCell({ d, band }: { d: ScoredDay; band: number }) {
 function Tile({ k, v, sub, lead = false, quiet = false }: { k: string; v: string; sub: string; lead?: boolean; quiet?: boolean }) {
   return (
     <div
-      className={`flex min-w-0 flex-col gap-0.5 rounded-[14px] px-4 py-3.5 sm:px-[18px] sm:py-4 ${
-        lead ? 'bg-paper text-ink' : `border bg-[#241d17] ${quiet ? 'border-dashed border-[#3a322a] text-paper-dim' : 'border-[#3a322a] text-paper'}`
+      className={`flex min-w-0 flex-col gap-0.5 rounded-none px-4 py-3.5 sm:px-[18px] sm:py-4 ${
+        lead ? 'bg-paper text-ink' : `border bg-transparent ${quiet ? 'border-dashed border-paper/15 text-paper-dim' : 'border-paper/15 text-paper'}`
       }`}
     >
-      <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${lead ? 'text-ink-dim' : 'text-paper-dim'}`}>{k}</span>
-      <span className={`font-display font-semibold leading-[1.05] ${lead ? 'text-[34px] sm:text-[40px]' : quiet ? 'text-[22px]' : 'text-[24px] sm:text-[26px]'}`}>{v}</span>
-      <span className={`text-[12.5px] leading-snug ${lead ? 'text-ink-dim' : 'text-paper-dim'}`}>{sub}</span>
+      <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${lead ? 'text-ink-soft' : 'text-paper-dim'}`}>{k}</span>
+      <span className={`font-display font-light leading-[1.05] ${lead ? 'text-[34px] sm:text-[40px]' : quiet ? 'text-[22px]' : 'text-[24px] sm:text-[26px]'}`}>{v}</span>
+      <span className={`text-[12.5px] leading-snug ${lead ? 'text-ink-soft' : 'text-paper-dim'}`}>{sub}</span>
     </div>
   )
 }
@@ -311,18 +311,18 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
   const hits = r.verdict_hit_rate === null ? null : Math.round(r.verdict_hit_rate * r.verdict_n)
   const base = r.neutral_baseline === null ? null : Math.round(r.neutral_baseline * r.verdict_n)
   return (
-    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-[20px] bg-ink p-5 text-paper sm:gap-6 sm:p-8">
+    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-none bg-ink p-5 text-paper sm:gap-6 sm:p-8">
       <div className="flex flex-col gap-3">
-        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">Did the crowd see it coming?</p>
-        <h2 className="max-w-4xl font-display text-[28px] font-semibold leading-[1.08] sm:text-[42px]">{title}</h2>
+        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">Did the crowd see it coming?</p>
+        <h2 className="max-w-4xl font-display text-[28px] font-light leading-[1.08] sm:text-[42px]">{title}</h2>
         <p className="max-w-3xl text-[15.5px] leading-relaxed text-paper-dim">
           A call is right when the next close moved its way, by any amount. Days the crowd said “neutral” are not calls and are not counted.
           {smallRight && ' It was right on smaller moves and wrong on bigger ones, so read the count with that in mind.'}
         </p>
       </div>
       <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-[18px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-[22px]">
-          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">
+        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-none border border-paper/15 bg-transparent p-4 sm:p-[22px]">
+          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
             Every day of {label} · {c.days_scored}
           </span>
           {months.map((m) => (
@@ -339,11 +339,11 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
             <CallLegend dark />
             <span className="num flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-paper-dim">
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-[#a89d8f] bg-[#3a322a]" />
+                <span className="size-[11px] rounded-full border-[1.5px] border-[#8a8a8a] bg-[#2a2a2a]" />
                 said nothing, price within {band}%
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#3a322a]" />
+                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#2a2a2a]" />
                 said nothing, price moved more
               </span>
             </span>
@@ -365,7 +365,7 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
         </div>
       </div>
       {hits !== null && base !== null && (
-        <details className="group rounded-xl border border-[#3a322a] bg-[#241d17] px-4 py-3">
+        <details className="group rounded-xl border border-paper/15 bg-transparent px-4 py-3">
           <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
             The ±1% scoring, for the record
             <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
@@ -412,13 +412,13 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
 
       {/* the record in one line */}
       <Reveal>
-        <section aria-label="The record in one line" className="flex flex-col gap-5 rounded-[20px] bg-sea p-5 text-paper sm:gap-6 sm:p-8">
+        <section aria-label="The record in one line" className="flex flex-col gap-5 bg-black p-5 text-paper sm:gap-6 sm:p-8">
           <div className="flex flex-col gap-2.5">
-            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-saffron">
+            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-sea-light">
               {POPULATIONS.find((p) => p.id === r.population_id)?.label ?? r.population_id} · {nPeople} people · {dayRange(r.first_day, r.last_day)} ·{' '}
               {r.n_days_scored} days scored ({modeLine(r.mode_counts)})
             </p>
-            <p className="max-w-4xl font-display text-[26px] font-semibold leading-[1.12] sm:text-[40px]">
+            <p className="max-w-4xl font-display text-[26px] font-light leading-[1.12] sm:text-[40px]">
               {crowd === null || hold === null
                 ? `Over ${r.n_days_scored} days, the crowd’s P&L is not scored yet.`
                 : `Over ${r.n_days_scored} days the crowd ${lostOrMade(crowd)} ${absPct(crowd)}. Simply holding ${coin} ${lostOrMade(hold)} ${absPct(hold)}.`}
@@ -431,9 +431,9 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
               ['difference', diff === null ? 'n/a' : `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} pts`, diff === null ? 'not scored' : diff >= 0 ? 'the crowd did better than holding' : 'the crowd trailed holding'],
               ['the market maker', usdSigned(r.mm_pnl_usd), `of which ${usd(r.mm_fee_income_usd)} fees · from ${usd(r.mm_start_equity_usd)}`],
             ].map(([k, v, sub]) => (
-              <div key={k} className="flex min-w-0 flex-col gap-1 rounded-xl bg-[#2d5469] px-3.5 py-3 sm:px-4 sm:py-3.5">
-                <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">{k}</span>
-                <span className="font-display text-[22px] font-semibold leading-tight sm:text-[28px]">{v}</span>
+              <div key={k} className="flex min-w-0 flex-col gap-1 rounded-xl border border-paper/15 px-3.5 py-3 sm:px-4 sm:py-3.5">
+                <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">{k}</span>
+                <span className="font-display text-[22px] font-light leading-tight sm:text-[28px]">{v}</span>
                 <span className="text-[12.5px] leading-snug text-paper-dim">{sub}</span>
               </div>
             ))}
@@ -475,10 +475,10 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
               }
             />
           </div>
-          <div className="flex max-w-[420px] flex-[1_1_280px] flex-col gap-2.5 rounded-[16px] border-[1.5px] border-line bg-panel p-5">
+          <div className="flex max-w-[420px] flex-[1_1_280px] flex-col gap-2.5 rounded-none border border-hair p-5">
             <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea">The other side of the trade</p>
-            <p className="font-display text-[34px] font-semibold leading-none text-ink">{usdSigned(r.mm_pnl_usd)}</p>
-            <p className="text-sm leading-relaxed text-ink-dim">
+            <p className="font-display text-[34px] font-light leading-none text-ink">{usdSigned(r.mm_pnl_usd)}</p>
+            <p className="text-sm leading-relaxed text-ink-soft">
               The market maker started at {usd(r.mm_start_equity_usd)} and took the other side of every net order.{' '}
               {usd(r.mm_fee_income_usd)} of it is fees; the rest is the inventory it held, marked to each close.
             </p>
@@ -489,9 +489,9 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           </div>
         </div>
         {follow && crowd !== null && hold !== null && (
-          <div className="mt-5 rounded-[16px] border-[1.5px] border-line bg-panel p-4 sm:p-6">
+          <div className="mt-5 rounded-none border border-hair p-4 sm:p-6">
             <p className="num mb-1.5 text-[11.5px] uppercase tracking-[0.08em] text-sea">What if someone only followed the calls?</p>
-            <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">
+            <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-soft">
               The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the
               crowd’s daily call, each with one simple rule.
             </p>
@@ -556,7 +556,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
       {/* small print */}
       <Reveal>
         <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">Small print</p>
-        <div className="num mt-4 flex flex-col gap-1 text-[13px] leading-relaxed text-ink-dim">
+        <div className="num mt-4 flex flex-col gap-1 text-[13px] leading-relaxed text-ink-soft">
           {r.models.map((m) => (
             <p key={m.model}>
               {m.model.split(':').pop()} · {m.n_decisions} decisions · {m.n_fallback} fallbacks · buy {ratioPct(m.action_shares.BUY ?? null, 1)} · sell{' '}
@@ -567,7 +567,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
         </div>
         <div className="mt-5 flex flex-col gap-4">
           <Fold title={`Does their trading lead the move? · correlations, n = ${r.n_corr}`}>
-            <p className="text-sm leading-relaxed text-ink-dim">
+            <p className="text-sm leading-relaxed text-ink-soft">
               {corrs.length === 0
                 ? 'Not enough day pairs yet; a correlation is never invented from fewer points than it needs.'
                 : `Over ${r.n_corr} day pairs the crowd’s trading ${weak ? 'did not lead' : 'showed some link to'} the next move. 0 means no link.`}
@@ -580,7 +580,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           <Fold title={`How this page is scored · ${SCORING_RULES.length} rules`}>
             <ul className="space-y-3">
               {SCORING_RULES.map((rule) => (
-                <li key={rule} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-dim">
+                <li key={rule} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-soft">
                   <span className="mt-1.5 inline-block size-1.5 shrink-0 rounded-full bg-accent" />
                   {rule}
                 </li>
@@ -591,7 +591,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-line text-ink-faint">
+                  <tr className="border-b border-hair text-ink-faint">
                     <Th>model</Th>
                     <Th right>decisions</Th>
                     <Th right>fallbacks</Th>
@@ -604,15 +604,15 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
                 </thead>
                 <tbody>
                   {r.models.map((m) => (
-                    <tr key={m.model} className="border-b border-line/50 last:border-0">
+                    <tr key={m.model} className="border-b border-hair/50 last:border-0">
                       <td className="num px-4 py-3 text-ink">{m.model}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{m.n_decisions}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{ofN(m.n_fallback, m.n_decisions)}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{ratioPct(m.action_shares.BUY ?? null, 1)}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{ratioPct(m.action_shares.SELL ?? null, 1)}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{ratioPct(m.action_shares.HOLD ?? null, 1)}</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">{num(m.mean_latency_s, 2)}s</td>
-                      <td className="num px-4 py-3 text-right text-ink-dim">${num(m.cost_usd, 4)}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{m.n_decisions}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{ofN(m.n_fallback, m.n_decisions)}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{ratioPct(m.action_shares.BUY ?? null, 1)}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{ratioPct(m.action_shares.SELL ?? null, 1)}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{ratioPct(m.action_shares.HOLD ?? null, 1)}</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">{num(m.mean_latency_s, 2)}s</td>
+                      <td className="num px-4 py-3 text-right text-ink-soft">${num(m.cost_usd, 4)}</td>
                     </tr>
                   ))}
                 </tbody>

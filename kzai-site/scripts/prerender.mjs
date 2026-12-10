@@ -38,30 +38,22 @@ const template = (await readFile(join(dist, 'index.html'), 'utf8')).replace(
 )
 if (template.includes(`/${cssFile}`)) throw new Error('prerender: could not inline the stylesheet')
 
-// Brand kit palette (src/index.css) and fonts.
+// Brand v2 palette (brand/tokens/tokens.json) and fonts. The cards are night: black ground, bone ink,
+// the halftone medallion and KZAI's light sea for the one accent.
 const C = {
+  ground: '#0a0a0a',
   bone: '#f2e9d8',
-  ink: '#17120e',
-  inkDim: '#4a4038',
-  sea: '#23465a',
-  terracotta: '#c2552b',
+  boneDim: 'rgba(242,233,216,0.66)',
+  seaLight: '#7fb2cc',
 }
 const font = (pkg, file) => readFile(require.resolve(`${pkg}/files/${file}`))
 const fonts = [
-  { name: 'Fraunces', weight: 600, style: 'normal', data: await font('@fontsource/fraunces', 'fraunces-latin-600-normal.woff') },
-  { name: 'Inter', weight: 400, style: 'normal', data: await font('@fontsource/inter', 'inter-latin-400-normal.woff') },
+  { name: 'Oswald', weight: 300, style: 'normal', data: await font('@fontsource/oswald', 'oswald-latin-300-normal.woff') },
+  { name: 'Mona Sans', weight: 400, style: 'normal', data: await font('@fontsource/mona-sans', 'mona-sans-latin-400-normal.woff') },
   { name: 'Plex Mono', weight: 500, style: 'normal', data: await font('@fontsource/ibm-plex-mono', 'ibm-plex-mono-latin-500-normal.woff') },
-  { name: 'Marcellus', weight: 400, style: 'normal', data: await font('@fontsource/marcellus', 'marcellus-latin-400-normal.woff') },
 ]
 const svgUri = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
-const seal = svgUri(await readFile(join(root, 'public', 'brand', 'crew-full-icon-circle-sea.svg'), 'utf8'))
-// The footer's Greek key band, drawn at card width.
-const meander = svgUri(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="40" viewBox="0 0 800 26.67">` +
-    `<rect width="800" height="26.67" fill="${C.terracotta}"/>` +
-    Array.from({ length: 19 }, (_, i) => `<path transform="translate(${i * 44} 0)" d="M2 20H34V6H16V14H26" fill="none" stroke="${C.bone}" stroke-width="3"/>`).join('') +
-    `</svg>`,
-)
+const seal = svgUri(await readFile(join(root, 'public', 'brand', 'kzai-medallion.svg'), 'utf8'))
 
 // Who publishes the site, for search engines and agents: schema.org
 // Organization and WebSite as JSON-LD in every prerendered page's head. It is
@@ -75,7 +67,7 @@ const jsonLd = JSON.stringify({
       '@id': `${SITE.origin}/#organization`,
       name: SITE.name,
       url: `${SITE.origin}/`,
-      logo: `${SITE.origin}/brand/crew-app-icon-sea-512.png`,
+      logo: `${SITE.origin}/brand/kzai-icon-512.png`,
       description: SITE.description,
     },
     {
@@ -94,25 +86,24 @@ const jsonLdHash = `'sha256-${createHash('sha256').update(jsonLd, 'utf8').digest
 
 const h = (type, style, children) => ({ type, props: { style, children } })
 
-/** One route's card: seal and wordmark, the page name, its description. */
+/** One route's card: wordmark, the page name, its description, the halftone medallion on the right. */
 async function card({ name, description }, path) {
   const title = name ?? SITE.slogan
-  const tree = h('div', { width: 1200, height: 630, display: 'flex', flexDirection: 'column', background: C.bone, color: C.ink }, [
-    h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '64px 80px 48px' }, [
+  const tree = h('div', { width: 1200, height: 630, display: 'flex', background: C.ground, color: C.bone }, [
+    h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, width: 760, padding: '64px 0 56px 80px' }, [
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
-        h('div', { display: 'flex', alignItems: 'center', gap: 24 }, [
-          { type: 'img', props: { src: seal, width: 88, height: 88 } },
-          h('div', { fontFamily: 'Marcellus', fontSize: 52, letterSpacing: '0.14em', lineHeight: 1 }, SITE.wordmark),
-        ]),
-        h('div', { fontFamily: 'Plex Mono', fontSize: 22, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.sea }, `kzai.org${path === '/' ? '' : path}`),
+        h('div', { fontFamily: 'Oswald', fontSize: 52, letterSpacing: '0.22em', lineHeight: 1 }, SITE.wordmark),
+        h('div', { fontFamily: 'Plex Mono', fontSize: 20, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.seaLight }, `kzai.org${path === '/' ? '' : path}`),
       ]),
       h('div', { display: 'flex', flexDirection: 'column', marginTop: 'auto', gap: 22 }, [
-        h('div', { fontFamily: 'Plex Mono', fontSize: 22, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.sea }, SITE.tagline),
-        h('div', { fontFamily: 'Fraunces', fontSize: name ? 88 : 80, lineHeight: 1.04, letterSpacing: '-0.015em' }, title),
-        h('div', { fontFamily: 'Inter', fontSize: 28, lineHeight: 1.4, color: C.inkDim, maxWidth: 1000, lineClamp: 3 }, description),
+        h('div', { width: 120, height: 4, background: C.seaLight }, []),
+        h('div', { fontFamily: 'Oswald', fontSize: name ? 92 : 76, lineHeight: 1.02, letterSpacing: '-0.01em' }, title),
+        h('div', { fontFamily: 'Mona Sans', fontSize: 26, lineHeight: 1.4, color: C.boneDim, maxWidth: 680, lineClamp: 3 }, description),
       ]),
     ]),
-    { type: 'img', props: { src: meander, width: 1200, height: 40 } },
+    h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 440, paddingRight: 60 }, [
+      { type: 'img', props: { src: seal, width: 360, height: 360 } },
+    ]),
   ])
   const svg = await satori(tree, { width: 1200, height: 630, fonts })
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng()

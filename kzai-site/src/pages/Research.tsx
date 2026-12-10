@@ -91,7 +91,7 @@ function Calls({ c, live }: { c: CrowdScorecard; live: boolean }) {
         ) : (
           <>
             <div className="flex flex-wrap items-baseline gap-x-2.5">
-              <span className="font-display text-[44px] font-semibold leading-[0.95]">
+              <span className="font-display text-[44px] font-light leading-[0.95]">
                 {d.hits}
                 <span className={`text-[24px] ${sub}`}> of {d.n}</span>
               </span>
@@ -105,7 +105,7 @@ function Calls({ c, live }: { c: CrowdScorecard; live: boolean }) {
         )}
       </div>
       {caveat && <p className={`text-[13px] leading-relaxed ${sub}`}>{caveat}</p>}
-      <div className={`num flex flex-col gap-1 border-t pt-3 text-xs ${live ? 'border-[#3a322a]' : 'border-line'} ${sub}`}>
+      <div className={`num flex flex-col gap-1 border-t pt-3 text-xs ${live ? 'border-paper/15' : 'border-hair'} ${sub}`}>
         {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
           <span>
             money · crowd <b className={live ? 'text-paper' : 'text-ink'}>{pct(c.money.crowd_pnl_pct)}</b> · holding{' '}
@@ -134,11 +134,11 @@ function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: 
     const [k, n] = PAPER_NUMBERS.hitRateDetail.split(' ').filter((x) => /^\d+$/.test(x)).map(Number)
     const base = Math.round((parseFloat(PAPER_NUMBERS.neutralBaseline) / 100) * n)
     return (
-      <article className="flex min-w-0 flex-col gap-3 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-ink-dim">
+      <article className="flex min-w-0 flex-col gap-3 rounded-none border-[1.5px] border-dashed border-hair p-5 text-ink-soft">
         <span className="num text-xs font-semibold text-ink-faint">
           {VERSIONS.indexOf(v) + 1} · {v.dates}
         </span>
-        <h3 className="font-display text-[22px] font-semibold leading-tight text-ink">{v.name}</h3>
+        <h3 className="font-display text-[22px] font-light leading-tight text-ink">{v.name}</h3>
         <p className="text-[13.5px] leading-relaxed">{v.what}</p>
         <p className="text-[13.5px] leading-relaxed">
           Ran before wallets and before the day-by-day record. Its calls live only in its paper: {k} of {n} one-day calls inside the ±1% band, against {base} for
@@ -154,21 +154,21 @@ function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: 
     )
   }
   return (
-    <article className={`flex min-w-0 flex-col gap-3.5 rounded-[18px] border-[1.5px] p-5 ${live ? 'border-ink bg-ink text-paper' : 'border-line bg-panel text-ink'}`}>
+    <article className={`flex min-w-0 flex-col gap-3.5 rounded-none border-[1.5px] p-5 ${live ? 'border-ink bg-ink text-paper' : 'border-hair bg-panel text-ink'}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`num text-xs font-semibold ${live ? 'text-saffron' : 'text-signature'}`}>
+        <span className={`num text-xs font-semibold ${live ? 'text-sea-light' : 'text-signature'}`}>
           {VERSIONS.indexOf(v) + 1} · {v.dates}
         </span>
         {live && <span className="num rounded-full bg-saffron px-2 py-0.5 text-[10.5px] font-semibold text-ink">LIVE</span>}
       </div>
-      <h3 className="font-display text-[22px] font-semibold leading-tight">{v.name}</h3>
+      <h3 className="font-display text-[22px] font-light leading-tight">{v.name}</h3>
       <p className="text-[13.5px] leading-relaxed opacity-85">{v.what}</p>
       {card ? (
         <Calls c={card} live={!!live} />
       ) : failed ? (
         <span className="text-sm opacity-75">The scored record is not reachable right now.</span>
       ) : (
-        <span aria-busy="true" className={`block h-40 animate-pulse rounded-xl ${live ? 'bg-[#241d17]' : 'bg-panel-2'}`} />
+        <span aria-busy="true" className={`block h-40 animate-pulse rounded-xl ${live ? 'bg-transparent' : 'bg-panel-2'}`} />
       )}
       <p className="font-display text-base italic leading-snug">{v.lesson}</p>
       {live ? (
@@ -190,14 +190,14 @@ function LogEntry({ e }: { e: (typeof TIMELINE)[number] }) {
   const [open, setOpen] = useState(false)
   const key = e.id === 'plan-015' || e.id === 'plan-019' || e.id === 'v3-live'
   return (
-    <li className="border-b border-line">
+    <li className="border-b border-hair">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="grid min-h-11 w-full grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 py-3 text-left sm:grid-cols-[14px_150px_minmax(0,1fr)_auto]">
         <span className={`size-3 rounded-full ${key ? 'bg-saffron' : 'bg-ink'}`} aria-hidden />
         <span className="num col-start-2 text-[12.5px] text-ink-faint sm:col-start-auto">{e.date}</span>
         <span className="col-start-2 text-[15.5px] font-semibold text-ink sm:col-start-auto">{e.title}</span>
         <ChevronDown size={18} className={`col-start-3 row-start-1 shrink-0 text-signature transition-transform sm:col-start-4 ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
-      {open && <p className="mb-4 max-w-3xl pl-[26px] text-[15px] leading-relaxed text-ink-dim sm:pl-[178px]">{e.body}</p>}
+      {open && <p className="mb-4 max-w-3xl pl-[26px] text-[15px] leading-relaxed text-ink-soft sm:pl-[178px]">{e.body}</p>}
     </li>
   )
 }
@@ -239,7 +239,7 @@ export function Research() {
         </p>
       </Section>
 
-      <Section id="papers" eyebrow="The papers" title="Read the post-mortems." className="border-t border-line">
+      <Section id="papers" eyebrow="The papers" title="Read the post-mortems." className="border-t border-hair">
         <div className="grid gap-4 lg:grid-cols-3">
           {PAPERS.map((paper, i) => (
             <Reveal key={paper.id} delay={i * 0.06} className="h-full">
@@ -251,7 +251,7 @@ export function Research() {
                   </span>
                 </div>
                 <h3 className="text-[20px] leading-snug text-ink">{paper.title}</h3>
-                <p className="text-[14.5px] leading-relaxed text-ink-dim">{paper.brief}</p>
+                <p className="text-[14.5px] leading-relaxed text-ink-soft">{paper.brief}</p>
                 <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                   {paper.headline.map((h) => (
                     <div key={h.stat} className="border-t-2 border-ink pt-2">
@@ -279,8 +279,8 @@ export function Research() {
             const body = rest.join(': ')
             return (
               <Reveal key={point} delay={i * 0.05} className="h-full">
-                <div className="flex h-full flex-col gap-1.5 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-5">
-                  <span className="font-display text-[19px] font-semibold text-paper">{head.charAt(0).toUpperCase() + head.slice(1)}</span>
+                <div className="flex h-full flex-col gap-1.5 rounded-none border border-paper/15 bg-transparent p-5">
+                  <span className="font-display text-[19px] font-light text-paper">{head.charAt(0).toUpperCase() + head.slice(1)}</span>
                   <span className="text-sm leading-relaxed text-paper-dim">{body.charAt(0).toUpperCase() + body.slice(1)}</span>
                 </div>
               </Reveal>
@@ -296,7 +296,7 @@ export function Research() {
         title="How the crowd got here."
         lede="Every stored verdict from every window stays in the database and remains scoreable. Nothing was deleted from the record; the code that produced it lives in git history."
       >
-        <ol className="border-t border-line">
+        <ol className="border-t border-hair">
           {TIMELINE.map((e) => (
             <LogEntry key={e.id} e={e} />
           ))}

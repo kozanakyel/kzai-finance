@@ -37,7 +37,7 @@ function shortDay(iso: string): string {
 }
 
 function Eyebrow({ children, tone = 'text-sea' }: { children: ReactNode; tone?: string }) {
-  return <p className={`num text-[13px] uppercase tracking-[0.08em] ${tone}`}>{children}</p>
+  return <p className={`label-caps ${tone}`}>{children}</p>
 }
 
 function Band({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -49,7 +49,7 @@ function Band({ children, className = '' }: { children: ReactNode; className?: s
 }
 
 function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`flex min-w-0 flex-col gap-3 rounded-[18px] border-[1.5px] border-line bg-panel p-5 sm:p-6 ${className}`}>{children}</div>
+  return <div className={`flex min-w-0 flex-col gap-3 rounded-none border border-hair p-5 sm:p-6 ${className}`}>{children}</div>
 }
 
 function TextLink({ to, children }: { to: string; children: ReactNode }) {
@@ -80,8 +80,8 @@ function Split({ parts, total }: { parts: { label: string; n: number; bg: string
       </span>
       <span className="flex flex-wrap gap-x-4 gap-y-1">
         {shown.map((p) => (
-          <span key={p.label} className="inline-flex items-center gap-1.5 text-[13px] text-ink-dim">
-            <span className="size-2.5 shrink-0 rounded-sm border border-line" style={{ backgroundColor: p.bg }} aria-hidden />
+          <span key={p.label} className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft">
+            <span className="size-2.5 shrink-0 rounded-sm border border-hair" style={{ backgroundColor: p.bg }} aria-hidden />
             {p.label} <b className="num font-semibold text-ink">{p.n}</b>
           </span>
         ))}
@@ -103,20 +103,20 @@ export function YesterdayBand({ day, record }: { day: ApiState<CrowdDay>; record
       <Container>
         <Reveal>
           <Eyebrow>Yesterday, in one line</Eyebrow>
-          <div className="mt-3.5 flex flex-col gap-6 rounded-[22px] bg-sea p-6 text-paper sm:p-9">
+          <div className="mt-3.5 flex flex-col gap-6 rounded-none bg-sea p-6 text-paper sm:p-9">
             <div className="flex flex-wrap items-center gap-7">
               <div className="flex flex-[1_1_440px] flex-col gap-2.5">
-                <p className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">
+                <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
                   {shortDay(d.run.simulation_date)} · {r.n} people · Bitcoin closed at {usd(d.run.close)}
                 </p>
-                <p className="font-display text-[26px] font-semibold leading-[1.12] sm:text-[40px]">{dayLine(d)}</p>
+                <p className="font-display text-[26px] font-light leading-[1.12] sm:text-[40px]">{dayLine(d)}</p>
               </div>
               <div className="flex flex-[1_1_320px] flex-col gap-3.5">
                 <div>
                   <p className="text-[13px] text-paper-dim">
                     What they said · bearish {r.bearish} · bullish {r.bullish} · unclear {r.unclear}
                   </p>
-                  <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#3a5d70]">
+                  <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-paper/15">
                     <span className="bg-terracotta" style={{ width: share(r.bearish) }} />
                     <span className="bg-paper" style={{ width: share(r.bullish) }} />
                   </span>
@@ -125,14 +125,14 @@ export function YesterdayBand({ day, record }: { day: ApiState<CrowdDay>; record
                   <p className="text-[13px] text-paper-dim">
                     What they did · sold {r.sold} · bought {r.bought} · held {r.held}
                   </p>
-                  <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[#3a5d70]">
+                  <span className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-paper/15">
                     <span className="bg-terracotta" style={{ width: share(r.sold) }} />
                     <span className="bg-paper" style={{ width: share(r.bought) }} />
                   </span>
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-[#3a5d70] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-paper/15 pt-5">
               {rec && (
                 <p className="text-[15px] text-paper-dim">
                   {rec.n_days_scored} days on the record · the crowd <b className="text-paper">{pctSigned(rec.crowd_pnl_pct)}</b> · holding
@@ -162,8 +162,8 @@ function Step({ n, title, text, cta, to, flip = false, children }: { n: number; 
     <Reveal className={`flex flex-wrap items-center gap-x-14 gap-y-8 py-7 ${flip ? 'flex-row-reverse' : ''}`}>
       <div className="flex flex-[1_1_340px] flex-col gap-3.5">
         <span className="num text-[13px] font-semibold text-signature">{String(n).padStart(2, '0')}</span>
-        <h3 className="font-display text-[26px] font-semibold leading-[1.08] text-ink sm:text-[36px]">{title}</h3>
-        <p className="max-w-md text-[16.5px] leading-relaxed text-ink-dim">{text}</p>
+        <h3 className="font-display text-[26px] font-light leading-[1.08] text-ink sm:text-[36px]">{title}</h3>
+        <p className="max-w-md text-[16.5px] leading-relaxed text-ink-soft">{text}</p>
         <TextLink to={to}>{cta}</TextLink>
       </div>
       <div className="min-w-0 flex-[1.3_1_400px]">{children}</div>
@@ -187,13 +187,13 @@ function PaperCard({ day, paper, dates }: { day: CrowdDay; paper: Newspaper; dat
   const morning = paper.date >= MORNING_PAPER_SINCE
   const no = morning ? dates.filter((d) => d >= MORNING_PAPER_SINCE).indexOf(paper.date) + 1 : 0
   return (
-    <div className="flex flex-col gap-3.5 rounded-md border-2 border-ink bg-[#fbf7ee] p-5 shadow-[8px_8px_0_#e9dfcb] sm:p-6">
+    <div className="flex flex-col gap-3.5 rounded-md border-2 border-ink bg-panel p-5 sm:p-6">
       <div className="num flex flex-wrap justify-between gap-2 border-b border-ink pb-2 text-[10.5px] uppercase tracking-[0.08em] text-ink-faint">
         <span>{no > 0 ? `No. ${no}` : 'Wire briefing'}</span>
         <span>{longDate(paper.date)}</span>
         <span>Bitcoin desk</span>
       </div>
-      <p className="text-center font-display text-[30px] font-bold leading-none text-ink sm:text-[40px]">
+      <p className="text-center font-display text-[30px] font-light leading-none text-ink sm:text-[40px]">
         {morning ? (
           <>
             <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
@@ -208,12 +208,12 @@ function PaperCard({ day, paper, dates }: { day: CrowdDay; paper: Newspaper; dat
             {label(lead.id)}
             {lead.n > 0 && ` · quoted by ${lead.n} ${lead.n === 1 ? 'reader' : 'readers'}`}
           </span>
-          <span className="font-display text-[23px] font-bold leading-[1.12] text-ink">{lead.headline}</span>
-          {lead.deck && <span className="text-[13.5px] leading-snug text-ink-dim">{lead.deck}</span>}
+          <span className="font-display text-[23px] font-light leading-[1.12] text-ink">{lead.headline}</span>
+          {lead.deck && <span className="text-[13.5px] leading-snug text-ink-soft">{lead.deck}</span>}
         </div>
-        <div className="flex flex-[1_1_170px] flex-col gap-2.5 border-l border-line pl-4">
+        <div className="flex flex-[1_1_170px] flex-col gap-2.5 border-l border-hair pl-4">
           {ranked.slice(1, 4).map((s) => (
-            <span key={s.id} className="font-display text-[15px] font-semibold leading-snug text-ink">
+            <span key={s.id} className="font-display text-[15px] font-light leading-snug text-ink">
               {s.headline}
             </span>
           ))}
@@ -235,14 +235,14 @@ function TalkCard({ day }: { day: CrowdDay }) {
   return (
     <Card>
       <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <span className="font-display text-[30px] font-semibold text-ink">{m.length} messages</span>
+        <span className="font-display text-[30px] font-light text-ink">{m.length} messages</span>
         <span className="num text-[12.5px] text-ink-faint">
           from {r.spoke} of {r.n} people · one day
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {channels.map((c, i) => (
-          <div key={c.label} className={`flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 ${i === 0 ? 'bg-ink text-paper' : 'bg-bg text-ink'}`}>
+          <div key={c.label} className={`flex flex-col gap-0.5 rounded-none px-3 py-2.5 ${i === 0 ? 'bg-ink text-paper' : 'bg-bg text-ink'}`}>
             <span className="text-sm font-semibold">{c.label}</span>
             <span className="text-xs opacity-75">
               {c.sub} · {c.n}
@@ -267,7 +267,7 @@ function SaidDidCard({ day }: { day: CrowdDay }) {
           parts={[
             { label: 'down', n: r.bearish, bg: '#c2552b', fg: '#f2e9d8' },
             { label: 'up', n: r.bullish, bg: '#23465a', fg: '#f2e9d8' },
-            { label: 'unclear', n: r.unclear, bg: '#e9dfcb', fg: '#17120e' },
+            { label: 'unclear', n: r.unclear, bg: '#ebe7de', fg: '#111111' },
           ]}
         />
       </div>
@@ -278,8 +278,8 @@ function SaidDidCard({ day }: { day: CrowdDay }) {
           parts={[
             { label: 'sold', n: r.sold, bg: '#c2552b', fg: '#f2e9d8' },
             { label: 'bought', n: r.bought, bg: '#23465a', fg: '#f2e9d8' },
-            { label: 'held', n: r.held, bg: '#e9dfcb', fg: '#17120e' },
-            { label: 'asleep', n: r.asleep, bg: '#f7f0e2', fg: '#6b5f53' },
+            { label: 'held', n: r.held, bg: '#ebe7de', fg: '#111111' },
+            { label: 'asleep', n: r.asleep, bg: '#faf8f3', fg: '#55504a' },
           ]}
         />
       </div>
@@ -292,7 +292,7 @@ function SaidDidCard({ day }: { day: CrowdDay }) {
 }
 
 const SOURCE_LABEL: Record<string, string> = { decision: 'their judgement', reflex: 'a stop or target they set', schedule: 'a schedule' }
-const SOURCE_BG: Record<string, string> = { decision: '#17120e', reflex: '#a8441f', schedule: '#6e7238' }
+const SOURCE_BG: Record<string, string> = { decision: '#111111', reflex: '#a8441f', schedule: '#6e7238' }
 
 function LedgerCard({ day }: { day: CrowdDay }) {
   const run = day.run
@@ -309,9 +309,9 @@ function LedgerCard({ day }: { day: CrowdDay }) {
     <Card>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {tiles.map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-0.5 rounded-[10px] bg-bg p-3">
+          <div key={k} className="flex flex-col gap-0.5 rounded-none bg-bg p-3">
             <span className="num text-[10.5px] uppercase tracking-[0.06em] text-ink-faint">{k}</span>
-            <span className="font-display text-[20px] font-semibold text-ink sm:text-[22px]">{v}</span>
+            <span className="font-display text-[20px] font-light text-ink sm:text-[22px]">{v}</span>
           </div>
         ))}
       </div>
@@ -322,7 +322,7 @@ function LedgerCard({ day }: { day: CrowdDay }) {
           </span>
           <Split
             total={orders.length}
-            parts={[...bySource.entries()].map(([k, n]) => ({ label: SOURCE_LABEL[k] ?? k, n, bg: SOURCE_BG[k] ?? '#6b5f53', fg: '#f2e9d8' }))}
+            parts={[...bySource.entries()].map(([k, n]) => ({ label: SOURCE_LABEL[k] ?? k, n, bg: SOURCE_BG[k] ?? '#55504a', fg: '#f2e9d8' }))}
           />
         </div>
       )}
@@ -370,8 +370,8 @@ function RecordStep({ record, score }: { record: CrowdRecord; score: ApiState<Sc
       <div className="flex flex-wrap items-stretch gap-x-14 gap-y-6">
         <div className="flex min-w-0 flex-[1.6_1_440px] flex-col justify-center gap-3.5">
           <span className="num text-[13px] font-semibold text-signature">05</span>
-          <h3 className="font-display text-[26px] font-semibold leading-[1.08] text-ink sm:text-[36px]">Every day is scored. Misses stay.</h3>
-          <p className="max-w-2xl text-[16.5px] leading-relaxed text-ink-dim">
+          <h3 className="font-display text-[26px] font-light leading-[1.08] text-ink sm:text-[36px]">Every day is scored. Misses stay.</h3>
+          <p className="max-w-2xl text-[16.5px] leading-relaxed text-ink-soft">
             {intro} The red line is the crowd’s own money; the green and blue lines are two people who only act on the crowd’s daily call, each with one
             simple rule.
           </p>
@@ -415,10 +415,10 @@ export function DayTour({ day, paper, record, score }: { day: ApiState<CrowdDay>
   const r = readersSummary(d)
   const dates = record.status === 'ok' ? record.data.equity.dates : []
   return (
-    <Band className="border-t border-line">
+    <Band className="border-t border-hair">
       <Reveal>
         <Eyebrow>How a day becomes a record</Eyebrow>
-        <h2 className="mt-3 font-display text-[32px] font-semibold leading-[1.05] text-ink sm:text-[52px]">
+        <h2 className="mt-3 font-display text-[32px] font-light leading-[1.05] text-ink sm:text-[52px]">
           One market. {cap(words(r.n))} minds. One record.
         </h2>
       </Reveal>
@@ -461,20 +461,20 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
       <Container>
         <Reveal className="flex flex-wrap items-center gap-x-14 gap-y-8">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-            <Eyebrow tone="text-saffron">The honest number</Eyebrow>
-            <h2 className="font-display text-[34px] font-semibold leading-[1.04] text-paper sm:text-[56px]">{title}</h2>
+            <Eyebrow tone="text-sea-light">The honest number</Eyebrow>
+            <h2 className="display text-[40px] leading-[1] tracking-[-2px] text-paper sm:text-[72px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
               When the crowd picks a side, the next close has gone its way {times}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
               {Math.abs(crowd).toFixed(1)}% while simply holding Bitcoin {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
               print all of it.
             </p>
-            <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-saffron hover:underline">
+            <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">
               Every day on the record <ArrowRight size={14} aria-hidden />
             </Link>
           </div>
           <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3">
-            <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-5">
-              <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">every call, oldest first</span>
+            <div className="flex flex-col gap-2.5 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
+              <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">every call, oldest first</span>
               <CallStrip days={c.days} size={22} />
               <CallLegend dark />
             </div>
@@ -485,9 +485,9 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
                 ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
                 ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
               ].map(([k, v, s]) => (
-                <div key={k} className="flex flex-col gap-1 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-5">
-                  <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">{k}</span>
-                  <span className="font-display text-[30px] font-semibold leading-none text-paper sm:text-[36px]">{v}</span>
+                <div key={k} className="flex flex-col gap-1 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
+                  <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">{k}</span>
+                  <span className="font-display text-[30px] font-light leading-none text-paper sm:text-[36px]">{v}</span>
                   <span className="text-[12.5px] text-paper-dim">{s}</span>
                 </div>
               ))}
@@ -514,8 +514,8 @@ const PLURAL: Record<string, string> = {
 function Stack({ label, values, total }: { label: string; values: [string, number][]; total: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] text-ink-dim">{label}</span>
-      <span className="flex h-[34px] overflow-hidden rounded-[9px]">
+      <span className="text-[13px] text-ink-soft">{label}</span>
+      <span className="flex h-[34px] overflow-hidden rounded-none">
         {values.map(([id, v]) => {
           const w = total > 0 ? (v / total) * 100 : 0
           return (
@@ -545,14 +545,14 @@ export function CrowdTeaser({ people }: { people: ApiState<People> }) {
     .map((id, i) => ({ id, h: heads[i][1] / n, m: total ? money[i][1] / total : 0, k: heads[i][1] }))
     .sort((a, b) => b.m - b.h - (a.m - a.h))[0]
   return (
-    <Band className="border-t border-line">
+    <Band className="border-t border-hair">
       <Reveal className="flex flex-col gap-3">
         <Eyebrow>Who is in the crowd</Eyebrow>
-        <h2 className="font-display text-[30px] font-semibold leading-[1.06] text-ink sm:text-[48px]">
+        <h2 className="font-display text-[44px] leading-[1] tracking-[-2px] text-ink sm:text-[72px]">
           {cap(words(lead.k))} {lead.k === 1 ? PLURAL[lead.id]?.replace(/s$/, '') : PLURAL[lead.id] ?? lead.id} {lead.k === 1 ? 'is' : 'are'} {(lead.h * 100).toFixed(0)}% of the people and{' '}
           {(lead.m * 100).toFixed(0)}% of the money.
         </h2>
-        <p className="max-w-2xl text-[17px] leading-relaxed text-ink-dim">
+        <p className="max-w-2xl text-[17px] leading-relaxed text-ink-soft">
           {cap(words(kinds.length))} temperaments, written once and then left to live. Most of them sit still most days; a few large wallets can move the whole flow.
         </p>
       </Reveal>
@@ -591,10 +591,10 @@ export function CrowdTeaser({ people }: { people: ApiState<People> }) {
 
 export function ResearchRow() {
   return (
-    <Band className="border-t border-line">
+    <Band className="border-t border-hair">
       <Reveal>
         <Eyebrow>Research and method</Eyebrow>
-        <h2 className="mt-3 font-display text-[30px] font-semibold leading-[1.06] text-ink sm:text-[48px]">We publish the versions that lost too.</h2>
+        <h2 className="mt-3 font-display text-[44px] leading-[1] tracking-[-2px] text-ink sm:text-[72px]">We publish the versions that lost too.</h2>
       </Reveal>
       <div className="mt-7 grid gap-3.5 lg:grid-cols-3">
         {PAPERS.map((p, i) => (
@@ -603,9 +603,9 @@ export function ResearchRow() {
               <span className="num text-[11.5px] uppercase tracking-[0.06em] text-ink-faint">
                 {p.system} · {p.publishedOn}
               </span>
-              <span className="font-display text-[20px] font-semibold leading-snug text-ink">{p.title}</span>
-              <div className="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">
-                <span className="font-display text-[28px] font-semibold text-ink">{p.headline[0].stat}</span>
+              <span className="font-display text-[20px] font-light leading-snug text-ink">{p.title}</span>
+              <div className="mt-auto flex flex-col gap-0.5 border-t border-hair pt-3">
+                <span className="font-display text-[28px] font-light text-ink">{p.headline[0].stat}</span>
                 <span className="text-[12.5px] text-ink-faint">{p.headline[0].label}</span>
               </div>
               <a href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className="num inline-flex items-center gap-1.5 text-[13px] font-semibold text-signature hover:underline">
@@ -615,7 +615,7 @@ export function ResearchRow() {
           </Reveal>
         ))}
       </div>
-      <p className="num mt-6 text-[13px] leading-relaxed text-ink-dim">
+      <p className="num mt-6 text-[13px] leading-relaxed text-ink-soft">
         Append-only · no backfill · a missing input is n/a, never zero · every rate with its n ·{' '}
         <Link to="/research" className="font-semibold text-signature hover:underline">
           all research
@@ -628,30 +628,30 @@ export function ResearchRow() {
 /* ---------- the family, in one row ---------- */
 
 const FAMILY = [
-  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in the Bitcoin arena; Ethereum, Starknet and TIA next.', mark: '/brand/crew-full-icon-circle-sea.svg' },
-  { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: '/brand/kirke-full-icon-circle.svg', href: `${SITE.kirkeUrl}/weekly` },
-  { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: '/brand/tiresias-full-icon-circle.svg' },
+  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in the Bitcoin arena; Ethereum, Starknet and TIA next.', mark: '/brand/kzai-medallion.svg' },
+  { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: '/brand/kirke-medallion.svg', href: `${SITE.kirkeUrl}/weekly` },
+  { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: '/brand/tiresias-medallion.svg' },
 ] as const
 
 export function FamilyRow() {
   return (
-    <section className="border-t border-line py-14 sm:py-20">
+    <section className="border-t border-hair py-14 sm:py-20">
       <Container>
         <Reveal>
           <Eyebrow>From the Odyssey</Eyebrow>
-          <h2 className="mt-3 font-display text-[26px] font-semibold leading-tight text-ink sm:text-[36px]">A ship’s company, a weekly letter and a seer.</h2>
+          <h2 className="mt-3 font-display text-[36px] leading-[1.05] tracking-[-1px] text-ink sm:text-[56px]">A ship’s company, a weekly letter and a seer.</h2>
         </Reveal>
         <div className="mt-6 grid gap-2 md:grid-cols-3">
           {FAMILY.map((f, i) => (
-            <Reveal key={f.name} delay={i * 0.05} className={`flex gap-4 border-l-[3px] px-5 py-4 ${i === 0 ? 'border-ink' : 'border-line'}`}>
+            <Reveal key={f.name} delay={i * 0.05} className={`flex gap-4 border-l-[3px] px-5 py-4 ${i === 0 ? 'border-ink' : 'border-hair'}`}>
               <img src={f.mark} alt="" width={44} height={44} className="size-11 shrink-0" />
               <div className="flex flex-col gap-1">
                 <span className="flex items-baseline gap-2.5">
-                  <span className="font-display text-[22px] font-semibold text-ink">{f.name}</span>
+                  <span className="font-display text-[22px] font-light text-ink">{f.name}</span>
                   <span className="num text-[11px] uppercase tracking-[0.06em] text-signature">{f.status}</span>
                 </span>
                 <span className="text-[13px] text-ink-faint">{f.role}</span>
-                <span className="text-[14.5px] leading-relaxed text-ink-dim">{f.body}</span>
+                <span className="text-[14.5px] leading-relaxed text-ink-soft">{f.body}</span>
                 {'href' in f && (
                   <a href={f.href} target="_blank" rel="noopener noreferrer" className="num text-[13px] font-semibold text-signature hover:underline">
                     kirkeai.org/weekly
@@ -680,24 +680,24 @@ const FAQ = [
 export function Faq() {
   const [open, setOpen] = useState(0)
   return (
-    <Band className="border-t border-line">
+    <Band className="border-t border-hair">
       <Reveal>
         <Eyebrow>Questions</Eyebrow>
-        <h2 className="mt-3 font-display text-[30px] font-semibold leading-[1.06] text-ink sm:text-[48px]">Questions you might have.</h2>
+        <h2 className="mt-3 font-display text-[44px] leading-[1] tracking-[-2px] text-ink sm:text-[72px]">Questions you might have.</h2>
       </Reveal>
-      <div className="mt-7 border-t border-line">
+      <div className="mt-7 border-t border-hair">
         {FAQ.map(([q, a], i) => (
-          <div key={q} className="border-b border-line">
+          <div key={q} className="border-b border-hair">
             <button
               type="button"
               onClick={() => setOpen(open === i ? -1 : i)}
               aria-expanded={open === i}
               className="flex min-h-11 w-full items-center justify-between gap-4 py-5 text-left"
             >
-              <span className="font-display text-[19px] font-semibold text-ink sm:text-[21px]">{q}</span>
+              <span className="font-display text-[19px] font-light text-ink sm:text-[21px]">{q}</span>
               {open === i ? <Minus size={20} className="shrink-0 text-signature" aria-hidden /> : <Plus size={20} className="shrink-0 text-signature" aria-hidden />}
             </button>
-            {open === i && <p className="mb-5 max-w-3xl text-base leading-relaxed text-ink-dim">{a}</p>}
+            {open === i && <p className="mb-5 max-w-3xl text-base leading-relaxed text-ink-soft">{a}</p>}
           </div>
         ))}
       </div>
@@ -711,9 +711,9 @@ export function Doors() {
   return (
     <section className="pb-20 sm:pb-24">
       <Container>
-        <Reveal className="flex flex-col items-start gap-5 rounded-[26px] bg-terracotta-deep p-7 text-paper sm:p-14">
+        <Reveal className="flex flex-col items-start gap-5 bg-black p-7 text-paper sm:p-14">
           <Eyebrow tone="text-paper">Tonight</Eyebrow>
-          <h2 className="font-display text-[32px] font-semibold leading-[1.05] text-paper sm:text-[56px]">The next paper prints after tonight’s close.</h2>
+          <h2 className="font-display text-[32px] font-light leading-[1.05] text-paper sm:text-[56px]">The next paper prints after tonight’s close.</h2>
           <p className="max-w-2xl text-[17px] leading-relaxed text-[#f6dccd]">
             Every day at 00:00 UTC the crowd reads, talks, trades and is scored. Come back tomorrow, or start reading now.
           </p>
