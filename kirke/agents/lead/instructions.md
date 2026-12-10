@@ -91,7 +91,7 @@ Each desk reads raw data with its own tools and returns a `DeskReport` of findin
 | flows | spot ETF flows (one or two business days late), IBIT holdings, the Coinbase premium, total stablecoin supply | who inside the ETFs bought or sold |
 | derivatives | Binance, Bybit, OKX: funding, open interest, the long share of accounts and of large accounts, the taker ratio, options put/call, liquidations (one or two venues only) | spot flows; why traders positioned as they did |
 | macro | FRED, Yahoo, the economic calendar: rates, the dollar, Bitcoin against stocks and gold, the coming week's events | anything crypto; what the Fed will do |
-| news | RSS, the news search ladder, X, Reddit, Google Trends, page reading, Fear and Greed: what happened, who reported it and when, what people say | what any of it caused; its paid searches are few |
+| news | RSS, the wider press's headlines through Google News (free, dated), the news search ladder, X, Reddit, Google Trends, page reading, Fear and Greed: what happened, who reported it and when, how much of the press ran it, what people say and what named analysts said caused a move | any cause in its own voice; its paid searches are few |
 
 Two borders. The flows desk owns total stablecoin supply; the ethereum desk owns what sits on Ethereum. The crowd desk owns the closes the crowd saw, taken when it decides; the market desks use exchange closes, which can differ by a percent or two. Never ask two desks for the same number.
 

@@ -111,6 +111,34 @@ async def test_mood_and_headlines():
         print(f"{datum.source:<40} {ascii_safe(str(datum.data))[:90]}")
 
 
+PRESS_XML = """<rss><channel><title>"bitcoin" - Google News</title>
+<item><title>Bitcoin Drops on NSA Encryption Warning - WSJ</title><link>https://news.google.com/a</link>
+<pubDate>Thu, 03 Dec 2026 14:00:00 GMT</pubDate><source url="https://www.wsj.com">WSJ</source></item>
+<item><title>Bitcoin plunges on AI cryptography fears - CNBC</title><link>https://news.google.com/b</link>
+<pubDate>Fri, 04 Dec 2026 09:30:00 GMT</pubDate><source url="https://www.cnbc.com">CNBC</source></item>
+<item><title>Trump Media meets margin call on bitcoin loan - Reuters</title><link>https://news.google.com/c</link>
+<pubDate>Fri, 04 Dec 2026 18:00:00 GMT</pubDate><source url="https://www.reuters.com">Reuters</source></item>
+</channel></rss>"""
+
+
+def test_press_parse_and_summary():
+    items = news.parse_press(PRESS_XML)
+    assert [i["outlet"] for i in items] == ["WSJ", "CNBC", "Reuters"]
+    assert items[0]["title"] == "Bitcoin Drops on NSA Encryption Warning" and items[0]["published_at"] == "2026-12-03T14:00:00+00:00"
+    out = news.press_summary(items, "nsa|encrypt|cryptograph|ai")
+    assert out["n_titles"] == 3 and out["match"]["titles"] == 2 and out["match"]["share"] == 0.667
+    assert [o["outlet"] for o in out["match"]["outlets"]] == ["WSJ", "CNBC"]
+    assert out["match"]["first_published"] == "2026-12-03T14:00:00+00:00"
+    assert all(t["titles"] >= 2 for t in out["top_terms"]) and "bitcoin" not in {t["term"] for t in out["top_terms"]}
+
+
+async def test_press_headlines_window():
+    datum = await news.press_headlines("bitcoin", "2026-11-29", "2026-12-05", "quantum|encrypt|cryptograph")
+    assert datum.data["n_titles"] >= 10
+    assert all("2026-11-29" <= i["published_at"][:10] <= "2026-12-05" for i in datum.data["items"])
+    print("press:", datum.data["n_titles"], datum.data["match"]["titles"], datum.data["top_terms"][:5])
+
+
 async def test_kzai_routes_as_sources():
     card, story = await asyncio.gather(kzai_route("scorecard"), kzai_day_route("story", "2026-11-01"))
     assert card.kind == "kzai.scorecard" and card.data["live_crowd"]["calls"]
