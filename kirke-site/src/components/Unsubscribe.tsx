@@ -33,25 +33,25 @@ export function Unsubscribe({ t }: { t: Copy }) {
   const said = state === 'done' ? t.stopDone : state === 'unknown' ? t.stopUnknown : state === 'failed' ? t.stopFailed : null;
 
   return (
-    <main style={{ background: '#f2e9d8' }}>
+    <main style={{ background: 'var(--ground)' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '72px 28px 110px' }}>
-        <h1 style={{ font: '600 clamp(32px, 4.4vw, 48px)/1.06 var(--serif)', letterSpacing: '-0.012em', margin: 0, textWrap: 'balance' }}>{t.stopTitle}</h1>
+        <h1 style={{ font: '300 clamp(32px, 4.4vw, 48px)/1.06 var(--display)', letterSpacing: '-0.012em', margin: 0, textWrap: 'balance' }}>{t.stopTitle}</h1>
         {state !== 'done' && state !== 'unknown' && (
           <>
-            <p style={{ fontSize: 18, color: '#4a4038', margin: '18px 0 0' }}>{t.stopBody}</p>
+            <p style={{ fontSize: 18, color: 'rgba(242,233,216,.62)', margin: '18px 0 0' }}>{t.stopBody}</p>
             <button
               type="button"
               onClick={stop}
               disabled={state === 'sending'}
               className="k-btn"
-              style={{ marginTop: 26, background: '#17120e', color: '#f7f0e2', border: 0, borderRadius: 999, padding: '15px 26px', font: '600 16.5px var(--sans)', minHeight: 52, transition: 'background .2s' }}
+              style={{ marginTop: 26, background: '#F2E9D8', color: '#0A0A0A', border: 0, borderRadius: 0, padding: '15px 26px', font: '600 16.5px var(--sans)', minHeight: 52, transition: 'background .2s' }}
             >
               {state === 'sending' ? t.sending : t.stopButton}
             </button>
           </>
         )}
         {said && (
-          <p role="status" style={{ margin: '24px 0 0', background: state === 'done' ? '#23465a' : '#fbe9dc', color: state === 'done' ? '#f2e9d8' : '#17120e', border: state === 'done' ? 0 : '1.5px solid #a8441f', borderRadius: 12, padding: '14px 16px', fontSize: 16 }}>{said}</p>
+          <p role="status" style={{ margin: '24px 0 0', background: state === 'done' ? '#23465a' : 'rgba(226,98,58,.12)', color: '#F2E9D8', border: state === 'done' ? 0 : '1px solid #E2623A', borderRadius: 0, padding: '14px 16px', fontSize: 16 }}>{said}</p>
         )}
         <p style={{ margin: '30px 0 0' }}><a href="/">{t.backHome}</a></p>
       </div>

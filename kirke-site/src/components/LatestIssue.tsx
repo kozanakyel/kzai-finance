@@ -2,9 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import type { Copy } from '../copy';
 import { issueHref, LATEST_HREF, useIssues, weekOf } from '../issues';
 
-const row: CSSProperties = { display: 'flex', gap: 14, alignItems: 'baseline' };
-const number = (color: string): CSSProperties => ({ font: '600 13px var(--mono)', color, flex: 'none' });
-const sheet: CSSProperties = { width: '36%', maxWidth: 250, height: 'auto', border: '1px solid #d8cdb8', boxShadow: '0 14px 34px rgba(23,18,14,.22)', background: '#f7f0e2' };
+const sheet: CSSProperties = { width: '36%', maxWidth: 250, height: 'auto', border: '1px solid rgba(242,233,216,.2)', boxShadow: '0 24px 48px rgba(0,0,0,.6)', background: '#F7F5F0' };
 
 // The three pages fanned out, as on the first version of the site.
 const SHEETS = [
@@ -32,8 +30,8 @@ export function LatestIssue({ t }: { t: Copy }) {
   const pages = newest && !pagesMissing ? newest.number : null;
   const fan = pages !== null;
   return (
-    <section id="weekly" style={{ background: '#f2e9d8' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '90px 28px', display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
+    <section id="weekly" className="k-rule">
+      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '96px 28px', display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
         <div style={{ flex: fan ? '1 1 520px' : '1 1 440px', minWidth: 0, display: 'flex', justifyContent: 'center', padding: fan ? 0 : '10px 0' }}>
           {pages !== null ? (
             <a href={href} className="k-fan" aria-label={`${t.readIssue}: ${title}`} style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', justifyContent: 'center', padding: '20px 0', textDecoration: 'none' }}>
@@ -52,36 +50,36 @@ export function LatestIssue({ t }: { t: Copy }) {
               ))}
             </a>
           ) : (
-            <a href={href} className="k-cover" style={{ display: 'block', width: '100%', maxWidth: 460, background: '#f7f0e2', color: '#17120e', textDecoration: 'none', border: '1px solid #d8cdb8', boxShadow: '0 14px 34px rgba(23,18,14,.22)', transform: 'rotate(-2deg)' }}>
-              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 16px', background: '#a8441f', color: '#f2e9d8', padding: '14px 22px' }}>
+            <a href={href} className="k-cover" style={{ display: 'block', width: '100%', maxWidth: 460, background: '#F7F5F0', color: '#111111', textDecoration: 'none', border: '1px solid rgba(242,233,216,.2)', boxShadow: '0 24px 48px rgba(0,0,0,.6)', transform: 'rotate(-2deg)' }}>
+              <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 16px', background: '#0A0A0A', color: '#F2E9D8', borderBottom: '3px solid #E2623A', padding: '14px 22px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <img src="/brand/kirke.svg" alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: '50%' }} />
+                  <img src="/brand/kirke-medallion.svg" alt="" width={40} height={40} style={{ width: 40, height: 40 }} />
                   <span>
-                    <b style={{ display: 'block', font: '600 19px/1.1 var(--serif)', letterSpacing: '0.18em' }}>KIRKE</b>
-                    <span style={{ display: 'block', fontSize: 13 }}>weekly</span>
+                    <b style={{ display: 'block', font: '300 20px/1.1 var(--display)', letterSpacing: '0.22em' }}>KIRKE</b>
+                    <span style={{ display: 'block', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#E2623A' }}>weekly</span>
                   </span>
                 </span>
                 <span data-latest="heading" suppressHydrationWarning style={{ font: '12.5px/1.5 var(--mono)' }}>{heading}</span>
               </span>
               <span style={{ display: 'block', padding: '30px 22px 40px' }}>
-                <span style={{ display: 'block', font: '500 12.5px var(--mono)', letterSpacing: '0.1em', color: '#a8441f' }}>BITCOIN · THIS WEEK</span>
-                <span data-latest="title" suppressHydrationWarning style={{ display: 'block', font: '700 clamp(28px, 3.6vw, 40px)/1.1 var(--serif)', letterSpacing: '-0.012em', marginTop: 14, textWrap: 'balance' }}>{title}</span>
+                <span style={{ display: 'block', font: '500 12.5px var(--mono)', letterSpacing: '0.1em', color: '#B8471F' }}>BITCOIN · THIS WEEK</span>
+                <span data-latest="title" suppressHydrationWarning style={{ display: 'block', font: '300 clamp(28px, 3.6vw, 40px)/1.08 var(--display)', letterSpacing: '-0.01em', marginTop: 14, textWrap: 'balance' }}>{title}</span>
               </span>
             </a>
           )}
         </div>
         <div style={{ flex: '1 1 380px', minWidth: 0 }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', color: '#a8441f' }}>{t.weeklyName} · {t.latest}</div>
-          <h2 data-latest="heading" suppressHydrationWarning style={{ font: '600 clamp(30px, 3.6vw, 46px)/1.08 var(--serif)', letterSpacing: '-0.01em', margin: '14px 0 0', textWrap: 'balance' }}>{heading}</h2>
-          <p style={{ margin: '18px 0 0', color: '#4a4038', fontSize: 17, maxWidth: '32em' }}>{t.weeklyBody}</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
-            <div style={row}><span style={number('#23465a')}>I</span><span><b>{t.partA}</b> {t.partAText}</span></div>
-            <div style={row}><span style={number('#a8441f')}>II</span><span><b>{t.partB}</b> {t.partBText}</span></div>
-            <div style={row}><span style={number('#23465a')}>III</span><span><b>{t.partC}</b> {t.partCText}</span></div>
+          <div className="k-eyebrow-v2">{t.weeklyName} · {t.latest}</div>
+          <h2 data-latest="heading" suppressHydrationWarning className="k-h2" style={{ marginTop: 14 }}>{heading}</h2>
+          <p style={{ margin: '18px 0 0', color: 'var(--bone-dim)', fontSize: 17, maxWidth: '32em' }}>{t.weeklyBody}</p>
+          <div className="k-parts" style={{ marginTop: 28 }}>
+            <div><i>I</i><span><b className="k-label">{t.partA}</b><br /><span style={{ color: 'var(--bone-dim)' }}>{t.partAText}</span></span></div>
+            <div><i>II</i><span><b className="k-label">{t.partB}</b><br /><span style={{ color: 'var(--bone-dim)' }}>{t.partBText}</span></span></div>
+            <div><i>III</i><span><b className="k-label">{t.partC}</b><br /><span style={{ color: 'var(--bone-dim)' }}>{t.partCText}</span></span></div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 22px', marginTop: 28 }}>
-            <a href={href} style={{ display: 'inline-block', background: '#a8441f', color: '#f2e9d8', textDecoration: 'none', fontWeight: 600, borderRadius: 999, padding: '13px 22px' }}>{t.readIssue}</a>
-            <a href="/weekly">{t.allIssues}</a>
+            <a href={href} className="k-btn-bone k-label" style={{ minHeight: 44 }}>{t.readIssue}</a>
+            <a href="/weekly" className="k-btn-line k-label">{t.allIssues}</a>
           </div>
         </div>
       </div>

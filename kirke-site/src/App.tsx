@@ -3,6 +3,7 @@ import { copy as t } from './copy';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Coins } from './components/Coins';
+import { PriceLine } from './components/PriceLine';
 import { LatestIssue } from './components/LatestIssue';
 import { HowItWorks } from './components/HowItWorks';
 import { DoesAndNot } from './components/DoesAndNot';
@@ -55,6 +56,7 @@ export function App({ page: given }: { page?: Page }) {
       {page === 'home' && (
         <main>
           <Hero t={t} />
+          <PriceLine t={t} />
           <HowItWorks t={t} />
           <LatestIssue t={t} />
           <Coins t={t} />

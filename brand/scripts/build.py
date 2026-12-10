@@ -230,6 +230,7 @@ SYNC = {
         "apple-touch-icon.png": "kirke/icon-180.png",
         "brand/kirke.svg": "kirke/mark.svg",
         "brand/kirke-medallion.svg": "kirke/medallion.svg",
+        "brand/kirke-halftone.svg": "kirke/medallion-bare.svg",
         "brand/kirke-wordmark.svg": "kirke/wordmark.svg",
         "brand/kzai.svg": "kzai/mark.svg",
         "og/kirke-og.png": "kirke/share-card-1200x630.png",

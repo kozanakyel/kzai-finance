@@ -5,20 +5,20 @@ import { LATEST_HREF } from '../issues';
 const MIN_QUESTION = 10;
 const MAX_QUESTION = 600;
 
-const label: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.1em', color: '#6b5f53' };
+const label: CSSProperties = { fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.1em', color: 'rgba(242,233,216,.62)' };
 
-const check: CSSProperties = { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, color: '#4a4038' };
-const checkBox: CSSProperties = { width: 18, height: 18, marginTop: 2, accentColor: '#17120e', flex: 'none' };
+const check: CSSProperties = { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, color: 'rgba(242,233,216,.82)' };
+const checkBox: CSSProperties = { width: 18, height: 18, marginTop: 2, accentColor: '#E2623A', flex: 'none' };
 
 const langChoice = (active: boolean): CSSProperties => ({
-  border: '1px solid #17120e',
-  borderRadius: 999,
+  border: '1px solid rgba(242,233,216,.3)',
+  borderRadius: 0,
   padding: '8px 16px',
   cursor: 'pointer',
   minHeight: 40,
   font: '14px var(--sans)',
-  background: active ? '#17120e' : 'transparent',
-  color: active ? '#f2e9d8' : '#17120e',
+  background: active ? '#F2E9D8' : 'transparent',
+  color: active ? '#0A0A0A' : '#F2E9D8',
 });
 
 // What the desk said about the question, or why it never got there.
@@ -90,13 +90,13 @@ export function AskForm({ t }: { t: Copy }) {
       id="ask"
       onSubmit={send}
       className="k-rise"
-      style={{ flex: '1 1 420px', minWidth: 0, maxWidth: 520, background: '#f7f0e2', color: '#17120e', border: '2px solid #17120e', borderRadius: 18, boxShadow: '8px 8px 0 #17120e', padding: 24, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', zIndex: 2, animationDelay: '.12s', scrollMarginTop: 20 }}
+      style={{ flex: '1 1 420px', minWidth: 0, maxWidth: 640, background: '#0A0A0A', color: '#F2E9D8', border: '1px solid rgba(242,233,216,.25)', borderRadius: 0, padding: 24, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', zIndex: 2, animationDelay: '.12s', scrollMarginTop: 20 }}
     >
       {state === 'ok' ? (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={label}>{t.labelQuestion}</div>
-          <p style={{ margin: 0, font: 'italic 500 18px/1.4 var(--serif)', color: '#4a4038', overflowWrap: 'anywhere' }}>“{question.trim()}”</p>
-          <p style={{ margin: 0, background: '#23465a', color: '#f2e9d8', borderRadius: 12, padding: '14px 16px', fontSize: 16, lineHeight: 1.5 }}>{t.askOk}</p>
+          <p style={{ margin: 0, font: '300 22px/1.3 var(--display)', color: 'rgba(242,233,216,.82)', overflowWrap: 'anywhere' }}>“{question.trim()}”</p>
+          <p style={{ margin: 0, background: '#23465a', color: '#f2e9d8', borderRadius: 0, padding: '14px 16px', fontSize: 16, lineHeight: 1.5 }}>{t.askOk}</p>
           <a href={LATEST_HREF} style={{ fontWeight: 600 }}>{t.readLatest}</a>
         </div>
       ) : (
@@ -116,7 +116,7 @@ export function AskForm({ t }: { t: Copy }) {
             onChange={(event) => { setQuestion(event.target.value); setOpen(true); }}
             onFocus={() => setOpen(true)}
             placeholder={t.placeholder}
-            style={{ width: '100%', resize: 'vertical', border: '1.5px solid #b9ad98', borderRadius: 12, background: '#fffaf0', padding: 14, font: '500 18px/1.4 var(--serif)', color: '#17120e' }}
+            style={{ width: '100%', resize: 'vertical', border: '1px solid rgba(242,233,216,.25)', borderRadius: 0, background: '#141414', padding: 14, font: '300 20px/1.35 var(--display)', color: '#F2E9D8' }}
           />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {t.examples.map((example) => (
@@ -125,7 +125,7 @@ export function AskForm({ t }: { t: Copy }) {
                 type="button"
                 className="k-chip"
                 onClick={() => { setQuestion(example); setOpen(true); }}
-                style={{ border: '1px solid #17120e', background: 'transparent', color: '#17120e', borderRadius: 999, padding: '7px 13px', font: '13px var(--sans)', cursor: 'pointer', minHeight: 34, textAlign: 'left' }}
+                style={{ border: '1px solid rgba(242,233,216,.3)', background: 'transparent', color: 'rgba(242,233,216,.82)', borderRadius: 0, padding: '7px 13px', font: '13px var(--sans)', cursor: 'pointer', minHeight: 34, textAlign: 'left' }}
               >
                 {example}
               </button>
@@ -145,7 +145,7 @@ export function AskForm({ t }: { t: Copy }) {
                   placeholder="name@example.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  style={{ width: '100%', border: '1.5px solid #b9ad98', borderRadius: 12, background: '#fffaf0', padding: '12px 14px', font: '16px var(--sans)', color: '#17120e', minHeight: 46 }}
+                  style={{ width: '100%', border: '1px solid rgba(242,233,216,.25)', borderRadius: 0, background: '#141414', padding: '12px 14px', font: '16px var(--sans)', color: '#F2E9D8', minHeight: 46 }}
                 />
               </div>
               <div role="group" aria-labelledby="ask-language" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
@@ -159,17 +159,17 @@ export function AskForm({ t }: { t: Copy }) {
             </div>
           )}
           {refusal && (
-            <p role="alert" style={{ margin: 0, background: '#fbe9dc', border: '1.5px solid #a8441f', borderRadius: 12, padding: '12px 14px', fontSize: 15, lineHeight: 1.5 }}>{refusal}</p>
+            <p role="alert" style={{ margin: 0, background: 'rgba(226,98,58,.12)', border: '1px solid #E2623A', borderRadius: 0, padding: '12px 14px', fontSize: 15, lineHeight: 1.5 }}>{refusal}</p>
           )}
           <button
             type="submit"
             disabled={sending}
             className="k-btn"
-            style={{ background: '#17120e', color: '#f7f0e2', border: 0, borderRadius: 999, padding: '15px 22px', font: '600 16.5px var(--sans)', minHeight: 52, transition: 'background .2s' }}
+            style={{ background: '#F2E9D8', color: '#0A0A0A', border: 0, borderRadius: 0, padding: '15px 22px', font: '500 14px var(--sans)', fontStretch: '75%', letterSpacing: '0.14em', textTransform: 'uppercase', minHeight: 52, transition: 'background .2s' }}
           >
             {sending ? t.sending : t.submit}
           </button>
-          <div style={{ fontSize: 13.5, color: '#6b5f53', textAlign: 'center', textWrap: 'balance' }}>{t.deskNote}</div>
+          <div style={{ fontSize: 13.5, color: 'rgba(242,233,216,.62)', textAlign: 'center', textWrap: 'balance' }}>{t.deskNote}</div>
         </>
       )}
     </form>

@@ -1,9 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-// Fraunces with its optical-size axis, as in the design (the headline uses the display cut).
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/opsz-italic.css';
-import '@fontsource-variable/inter';
+// Brand v2 type: Oswald for display, Mona Sans for text, IBM Plex Mono for data.
+import '@fontsource-variable/oswald';
+import '@fontsource-variable/mona-sans/wdth.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
