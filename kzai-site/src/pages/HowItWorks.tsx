@@ -369,7 +369,7 @@ function FeedSwatch({ kind }: { kind: (typeof FEED_KINDS)[number]['id'] }) {
   if (kind === 'post')
     return (
       <svg width="34" height="10" aria-hidden className="shrink-0">
-        <line x1="0" y1="5" x2="34" y2="5" stroke="#17120e" strokeWidth="1.6" />
+        <line x1="0" y1="5" x2="34" y2="5" stroke="#111111" strokeWidth="1.6" />
       </svg>
     )
   if (kind === 'dm')

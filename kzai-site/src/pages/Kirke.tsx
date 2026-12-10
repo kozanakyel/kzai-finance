@@ -21,9 +21,9 @@ import { citationsBySection, quoters, splitSection } from '../lib/newspaper'
 
 const mail = (subject: string) => `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(subject)}`
 
-const KIRKE_MARK = '/brand/kirke-full-icon-circle.svg'
-const TIRESIAS_MARK = '/brand/tiresias-full-icon-circle.svg'
-const CREW_MARK = '/brand/crew-full-icon-circle-sea.svg'
+const KIRKE_MARK = '/brand/kirke-medallion.svg'
+const TIRESIAS_MARK = '/brand/tiresias-medallion.svg'
+const CREW_MARK = '/brand/kzai-medallion.svg'
 
 function Status({ children, tone }: { children: ReactNode; tone: 'live' | 'next' | 'rebuild' }) {
   const cls = tone === 'live' ? 'bg-sea text-paper' : tone === 'next' ? 'bg-saffron text-ink' : 'bg-ink text-paper'
@@ -32,7 +32,7 @@ function Status({ children, tone }: { children: ReactNode; tone: 'live' | 'next'
 
 function Sample({ children }: { children: ReactNode }) {
   return (
-    <div className="mt-auto flex flex-col gap-1.5 rounded-[10px] border border-dashed border-line bg-bg px-3.5 py-3">
+    <div className="mt-auto flex flex-col gap-1.5 rounded-none border border-dashed border-line bg-bg px-3.5 py-3">
       <span className="num text-[10px] uppercase tracking-[0.08em] text-ink-faint">yesterday, as an agent reads it</span>
       {children}
     </div>
@@ -41,7 +41,7 @@ function Sample({ children }: { children: ReactNode }) {
 
 function ReadCard({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <div className="flex h-full min-w-0 flex-col gap-2.5 rounded-[18px] border-[1.5px] border-line bg-panel p-5">
+    <div className="flex h-full min-w-0 flex-col gap-2.5 rounded-none border-[1.5px] border-line bg-panel p-5">
       <span className="font-display text-[21px] font-semibold text-ink">{title}</span>
       <span className="text-sm leading-relaxed text-ink-dim">{body}</span>
       {children}
@@ -79,7 +79,7 @@ const FAQ = [
 function Chip({ title, sub, dark = false, dashed = false, mark }: { title: string; sub?: string; dark?: boolean; dashed?: boolean; mark?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-[14px] border-[1.5px] px-4 py-2.5 text-center ${dashed ? 'border-dashed' : ''} ${
+      className={`inline-flex items-center gap-2 rounded-none border-[1.5px] px-4 py-2.5 text-center ${dashed ? 'border-dashed' : ''} ${
         dark ? 'border-ink bg-ink text-paper' : 'border-ink bg-panel text-ink'
       } ${mark ? 'pl-2' : ''}`}
     >
@@ -128,7 +128,7 @@ export function Kirke() {
 
   return (
     <>
-      <section aria-labelledby="kirke-h" className="mt-8 bg-terracotta-deep text-paper">
+      <section aria-labelledby="kirke-h" className="mt-8 bg-black text-paper">
         <Container>
           <div className="flex flex-wrap items-center gap-10 py-14 sm:py-20">
             <div className="flex flex-[1_1_520px] flex-col gap-5">
@@ -210,7 +210,7 @@ export function Kirke() {
             </ReadCard>
           </Reveal>
         </div>
-        <p className="mt-5 rounded-xl border-[1.5px] border-dashed border-terracotta-deep bg-[#fbf6ec] px-4 py-3.5 text-[15px] leading-relaxed text-ink">
+        <p className="mt-5 rounded-xl border-[1.5px] border-dashed border-terracotta-deep bg-panel px-4 py-3.5 text-[15px] leading-relaxed text-ink">
           <b>What it can’t read:</b> any one person’s life story, rules, beliefs or private words. The crowd is published as a crowd.
         </p>
       </Section>
@@ -218,7 +218,7 @@ export function Kirke() {
       <Section id="ways" eyebrow="Three ways in" title="Read it, call it, or read Kirke." className="border-t border-line">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Reveal className="h-full min-w-0">
-            <div className="flex h-full min-w-0 flex-col gap-4 rounded-[20px] bg-ink p-5 text-paper sm:p-6">
+            <div className="flex h-full min-w-0 flex-col gap-4 rounded-none bg-ink p-5 text-paper sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-display text-[26px] font-semibold">MCP server</span>
                 <Status tone="live">LIVE</Status>
@@ -229,24 +229,24 @@ export function Kirke() {
               </p>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">address</span>
-                <code className="num break-all text-[15px] text-saffron">{MCP_URL}</code>
+                <code className="num break-all text-[15px] text-sea-light">{MCP_URL}</code>
               </div>
               <div className="flex flex-col">
                 <span className="num pb-1 text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">tools</span>
                 {TOOLS.map(([n, d]) => (
-                  <div key={n} className="flex flex-col gap-0.5 border-b border-[#3a322a] py-2.5 sm:grid sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-3.5">
-                    <span className="num text-[13px] text-saffron">{n}</span>
+                  <div key={n} className="flex flex-col gap-0.5 border-b border-[#2a2a2a] py-2.5 sm:grid sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-3.5">
+                    <span className="num text-[13px] text-sea-light">{n}</span>
                     <span className="text-sm text-paper-dim">{d}</span>
                   </div>
                 ))}
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">claude code</span>
-                <pre className="num overflow-x-auto rounded-[10px] border border-[#3a322a] bg-[#241d17] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{CLAUDE_CODE}</pre>
+                <pre className="num overflow-x-auto rounded-none border border-[#2a2a2a] bg-[#141414] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{CLAUDE_CODE}</pre>
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">json config · cursor, .mcp.json and others</span>
-                <pre className="num overflow-x-auto rounded-[10px] border border-[#3a322a] bg-[#241d17] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{SNIPPET}</pre>
+                <pre className="num overflow-x-auto rounded-none border border-[#2a2a2a] bg-[#141414] px-4 py-3.5 text-[12.5px] leading-relaxed text-paper">{SNIPPET}</pre>
               </div>
               <p className="text-[14px] leading-relaxed text-paper-dim">
                 The agent skill tells your agent how to connect, what each tool returns, how to read the record and what not to do with it.
@@ -258,7 +258,7 @@ export function Kirke() {
           </Reveal>
           <div className="flex min-w-0 flex-col gap-3.5">
             <Reveal className="flex-1">
-              <div className="flex h-full flex-col gap-3 rounded-[18px] border-[1.5px] border-line bg-panel p-5">
+              <div className="flex h-full flex-col gap-3 rounded-none border-[1.5px] border-line bg-panel p-5">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-display text-[24px] font-semibold text-ink">Read-only API</span>
                   <Status tone="live">LIVE</Status>
@@ -274,7 +274,7 @@ export function Kirke() {
               </div>
             </Reveal>
             <Reveal delay={0.05} className="flex-1">
-              <div className="flex h-full flex-col gap-3 rounded-[18px] bg-terracotta-deep p-5 text-paper">
+              <div className="flex h-full flex-col gap-3 border border-[#2a2a2a] bg-black p-5 text-paper">
                 <div className="flex flex-wrap items-center gap-3">
                   <img src={KIRKE_MARK} alt="" width={52} height={52} className="size-[52px] shrink-0" />
                   <div className="flex min-w-0 flex-col">
@@ -307,7 +307,7 @@ export function Kirke() {
         className="border-t border-line"
       >
         <Reveal>
-          <div className="flex flex-col items-center rounded-[20px] border-[1.5px] border-line bg-panel px-4 py-6 sm:px-6">
+          <div className="flex flex-col items-center rounded-none border-[1.5px] border-line bg-panel px-4 py-6 sm:px-6">
             <div className="flex flex-wrap justify-center gap-2">
               <Chip title="Bitcoin" sub="live" dark />
               <Chip title="Ethereum" sub="next" dashed />
@@ -315,9 +315,9 @@ export function Kirke() {
               <Chip title="TIA" sub="next" dashed />
             </div>
             <Down />
-            <div className="flex max-w-xl flex-col items-center gap-1.5 rounded-[18px] bg-sea px-5 py-4 text-center text-paper">
+            <div className="flex max-w-xl flex-col items-center gap-1.5 rounded-none bg-sea px-5 py-4 text-center text-paper">
               <img src={CREW_MARK} alt="" width={40} height={40} className="size-10" />
-              <span className="num text-[11px] tracking-[0.08em] text-saffron">KZAI · THE SHIP AND ITS PEOPLE</span>
+              <span className="num text-[11px] tracking-[0.08em] text-sea-light">KZAI · THE SHIP AND ITS PEOPLE</span>
               <span className="font-display text-[20px] font-semibold">The population layer</span>
               <span className="text-[13.5px] text-paper-dim">People with memories and habits · one run a day after the close · code does the maths · append-only record</span>
             </div>
@@ -328,7 +328,7 @@ export function Kirke() {
             </div>
             <Down />
             <div className="flex flex-wrap justify-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-[14px] bg-terracotta-deep py-2 pl-2 pr-4 text-paper">
+              <span className="inline-flex items-center gap-2 bg-black py-2 pl-2 pr-4 text-paper">
                 <img src={KIRKE_MARK} alt="" width={30} height={30} className="size-[30px] shrink-0" />
                 <span className="flex flex-col text-left">
                   <span className="text-[14.5px] font-semibold">Kirke</span>

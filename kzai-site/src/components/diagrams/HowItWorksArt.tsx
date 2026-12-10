@@ -8,12 +8,12 @@
 import { DAY_STEPS, DOMAIN_HEX, PERSON_LAYERS } from '../../data/howItWorks'
 
 const MONO = 'IBM Plex Mono, ui-monospace, monospace'
-const SANS = 'Inter Variable, Inter, system-ui, sans-serif'
-const SERIF = 'Fraunces Variable, Fraunces, Georgia, serif'
-const INK = '#17120e'
-const DIM = '#4a4038'
+const SANS = "'Mona Sans Variable', 'Mona Sans', system-ui, sans-serif"
+const SERIF = "'Oswald Variable', Oswald, sans-serif"
+const INK = '#111111'
+const DIM = '#3d3933'
 const BONE = '#f2e9d8'
-const PANEL = '#f7f0e2'
+const PANEL = '#faf8f3'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 const polar = (cx: number, cy: number, r: number, deg: number) => {

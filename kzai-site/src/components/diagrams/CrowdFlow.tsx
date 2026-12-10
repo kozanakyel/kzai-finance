@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { CrowdDay, CrowdRun, Message, Person, PersonDay } from '../../lib/api'
 import { ARCHETYPES, archetypeHex, archetypeLabel } from '../../data/personalities'
@@ -20,6 +20,14 @@ import { usd } from '../../lib/format'
  */
 
 const MONO = 'IBM Plex Mono, monospace'
+/** Brand v2 daylight colours (brand/tokens/tokens.json). */
+const INK = '#111111'
+const DIM = '#3d3933'
+const FAINT = '#55504a'
+const PLATE = '#faf8f3'
+/** The day replays as a loop: a light runs along each line in its round's turn. */
+const LOOP = 10
+const ROUND_START: Record<string, number> = { A: 0.3, B: 3.2, evening: 6.1 }
 
 /** The square for the Today page; the circle fills the home page's kylix. */
 const SHAPES = {
@@ -148,6 +156,7 @@ export function CrowdFlow({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const g = SHAPES[shape]
   const { W, H, HUB } = g
   const dim = (arch: string) => focus !== null && arch !== focus
@@ -212,11 +221,16 @@ export function CrowdFlow({
           const strong = e.round === 'A'
           const width = Math.min(3, (strong ? 1.5 : 0.9) + (e.n - 1) * 0.5)
           const opacity = dim(e.from.archetype) ? 0.06 : e.kind === 'group' ? 0.45 : strong ? 0.8 : 0.5
-          const stroke = e.kind === 'dm' ? '#17120e' : e.color
+          const stroke = e.kind === 'dm' ? INK : e.color
           const dash = e.kind === 'dm' ? '2 3' : e.kind === 'group' ? '1.5 3' : undefined
+          const pid = `${uid}-e${i}`
+          const t0 = (ROUND_START[e.round] ?? 0) + (i % 9) * 0.22
+          const k0 = Math.min(t0 / LOOP, 0.9)
+          const k1 = Math.min((t0 + 1.1) / LOOP, 0.97)
           return (
+            <g key={e.key}>
             <motion.path
-              key={e.key}
+              id={pid}
               d={d}
               fill="none"
               stroke={stroke}
@@ -230,14 +244,30 @@ export function CrowdFlow({
                 {`${e.from.code} → ${e.kind === 'post' ? 'the feed' : e.kind === 'dm' ? 'a person' : 'a group'} · round ${e.round}${e.n > 1 ? ` · ${e.n} messages` : ''}`}
               </title>
             </motion.path>
+            {/* after the entrance, a light runs along the line in its round's turn, then the day starts again */}
+            {anim && settled && !dim(e.from.archetype) && (
+              <circle r={e.kind === 'post' ? 2.6 : 2.2} fill={e.kind === 'dm' ? INK : e.color} opacity={0}>
+                <animateMotion dur={`${LOOP}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes={`0;${k0.toFixed(3)};${k1.toFixed(3)};1`}>
+                  <mpath href={`#${pid}`} />
+                </animateMotion>
+                <animate attributeName="opacity" dur={`${LOOP}s`} repeatCount="indefinite" values="0;0;1;0;0" keyTimes={`0;${k0.toFixed(3)};${((k0 + k1) / 2).toFixed(3)};${k1.toFixed(3)};1`} />
+              </circle>
+            )}
+            </g>
           )
         })}
       </g>
 
       {/* the feed */}
-      <circle cx={HUB.x} cy={HUB.y} r={10} fill="#f7f0e2" stroke="#6b5f53" />
-      <circle cx={HUB.x} cy={HUB.y} r={3} fill="#6b5f53" />
-      <text x={HUB.x} y={HUB.y + 24} fill="#6b5f53" fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
+      {anim && settled && (
+        <circle cx={HUB.x} cy={HUB.y} r={10} fill="none" stroke="#23465a" strokeWidth={1}>
+          <animate attributeName="r" dur={`${LOOP}s`} repeatCount="indefinite" values="10;10;24;10;10" keyTimes="0;0.05;0.2;0.32;1" />
+          <animate attributeName="opacity" dur={`${LOOP}s`} repeatCount="indefinite" values="1;1;0.1;1;1" keyTimes="0;0.05;0.2;0.32;1" />
+        </circle>
+      )}
+      <circle cx={HUB.x} cy={HUB.y} r={10} fill={PLATE} stroke={FAINT} />
+      <circle cx={HUB.x} cy={HUB.y} r={3} fill={INK} />
+      <text x={HUB.x} y={HUB.y + 24} fill={FAINT} fontSize={9.5} textAnchor="middle" fontFamily={MONO}>
         the feed
       </text>
 
@@ -246,8 +276,8 @@ export function CrowdFlow({
         const p = groupHubAt(g, groups, name)
         return (
           <g key={name}>
-            <circle cx={p.x} cy={p.y} r={7} fill="#f7f0e2" stroke="#6b5f53" strokeDasharray="2 2" />
-            <text x={p.x} y={p.y + 19} fill="#6b5f53" fontSize={8.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
+            <circle cx={p.x} cy={p.y} r={7} fill={PLATE} stroke={FAINT} strokeDasharray="2 2" />
+            <text x={p.x} y={p.y + 19} fill={FAINT} fontSize={8.5} textAnchor="middle" fontFamily={MONO} className="max-sm:hidden">
               {name}
             </text>
           </g>
@@ -270,7 +300,7 @@ export function CrowdFlow({
             key={a.id}
             x={lx}
             y={ly}
-            fill="#4a4038"
+            fill={DIM}
             fontSize={10}
             textAnchor="middle"
             fontFamily={MONO}
@@ -285,7 +315,7 @@ export function CrowdFlow({
       {/* the people */}
       {dots.map((d, i) => {
         const color = archetypeHex(d.archetype)
-        const ring = d.action ? '#17120e' : null
+        const ring = d.action ? INK : null
         const base = d.asleep ? 0.28 : 1
         const shown = dim(d.archetype) ? 0.12 : base
         const title = [
@@ -308,21 +338,21 @@ export function CrowdFlow({
             style={{ transformOrigin: `${d.x}px ${d.y}px` }}
           >
             <title>{title}</title>
-            {quotedSet.has(d.code) && <circle cx={d.x} cy={d.y} r={d.r + 7} fill="none" stroke="#17120e" strokeOpacity={0.35} />}
+            {quotedSet.has(d.code) && <circle cx={d.x} cy={d.y} r={d.r + 7} fill="none" stroke={INK} strokeOpacity={0.35} />}
             {ring && (
               <circle cx={d.x} cy={d.y} r={d.r + 3.5} fill="none" stroke={ring} strokeWidth={1.7} strokeDasharray={d.reflex ? '3 2.5' : undefined} />
             )}
             <circle cx={d.x} cy={d.y} r={d.r} fill={color} />
             {d.roundA && (
               <>
-                <circle cx={d.x + d.r * 0.75} cy={d.y - d.r * 0.75} r={6} fill="#f7f0e2" stroke="#17120e" strokeWidth={0.8} />
-                <text x={d.x + d.r * 0.75} y={d.y - d.r * 0.75 + 2.8} fill="#17120e" fontSize={7.5} fontWeight={700} textAnchor="middle" fontFamily={MONO}>
+                <circle cx={d.x + d.r * 0.75} cy={d.y - d.r * 0.75} r={6} fill={PLATE} stroke={INK} strokeWidth={0.8} />
+                <text x={d.x + d.r * 0.75} y={d.y - d.r * 0.75 + 2.8} fill={INK} fontSize={7.5} fontWeight={700} textAnchor="middle" fontFamily={MONO}>
                   A
                 </text>
               </>
             )}
             {d.tools > 0 && !d.asleep && (
-              <circle cx={d.x - d.r * 0.8} cy={d.y + d.r * 0.8} r={3} fill="#f7f0e2" stroke="#c2552b" strokeWidth={1} />
+              <circle cx={d.x - d.r * 0.8} cy={d.y + d.r * 0.8} r={3} fill={PLATE} stroke="#23465a" strokeWidth={1} />
             )}
           </motion.g>
         )
@@ -330,7 +360,7 @@ export function CrowdFlow({
 
       {/* empty square */}
       {dots.length === 0 && (
-        <text x={W / 2} y={H / 2 + 60} fill="#6b5f53" fontSize={12} textAnchor="middle" fontFamily={MONO}>
+        <text x={W / 2} y={H / 2 + 60} fill={FAINT} fontSize={12} textAnchor="middle" fontFamily={MONO}>
           {people ? 'no people in this population' : 'the people load from the record'}
         </text>
       )}

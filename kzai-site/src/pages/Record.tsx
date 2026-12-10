@@ -123,7 +123,7 @@ function modeLine(counts: Record<string, number>): string {
 
 function Fold({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+    <details className="group overflow-hidden rounded-none border-[1.5px] border-ink">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
         <span>{title}</span>
         <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
@@ -189,7 +189,7 @@ function CohortBars({ rows, hold }: { rows: CohortPnL[]; hold: number | null }) 
   const pos = (v: number) => (oneSide ? (Math.abs(v) / m) * 100 : ((v - lo) / (hi - lo || 1)) * 100)
   const zero = oneSide ? 0 : pos(0)
   return (
-    <div className="flex flex-col rounded-[16px] border-[1.5px] border-line bg-panel px-4 py-4 sm:px-6">
+    <div className="flex flex-col rounded-none border-[1.5px] border-line bg-panel px-4 py-4 sm:px-6">
       <p className="num pb-2 text-[11.5px] uppercase tracking-[0.06em] text-ink-faint">
         P&L net of deposits · {oneSide ? (losses ? 'bar = loss' : 'bar = gain') : 'bars from zero'}
         {hold !== null && <span className="text-ink"> · dashed = holding {pctSigned(hold)}</span>}
@@ -260,7 +260,7 @@ function DayCell({ d, band }: { d: ScoredDay; band: number }) {
     const flat = Math.abs(d.next_move_pct) <= band
     return (
       <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}`}>
-        <span className={`size-5 rounded-full border-[1.5px] bg-[#3a322a] ${flat ? 'border-solid border-[#a89d8f]' : 'border-dashed border-terracotta'}`} />
+        <span className={`size-5 rounded-full border-[1.5px] bg-[#2a2a2a] ${flat ? 'border-solid border-[#8a8a8a]' : 'border-dashed border-terracotta'}`} />
         {label}
       </span>
     )
@@ -281,8 +281,8 @@ function DayCell({ d, band }: { d: ScoredDay; band: number }) {
 function Tile({ k, v, sub, lead = false, quiet = false }: { k: string; v: string; sub: string; lead?: boolean; quiet?: boolean }) {
   return (
     <div
-      className={`flex min-w-0 flex-col gap-0.5 rounded-[14px] px-4 py-3.5 sm:px-[18px] sm:py-4 ${
-        lead ? 'bg-paper text-ink' : `border bg-[#241d17] ${quiet ? 'border-dashed border-[#3a322a] text-paper-dim' : 'border-[#3a322a] text-paper'}`
+      className={`flex min-w-0 flex-col gap-0.5 rounded-none px-4 py-3.5 sm:px-[18px] sm:py-4 ${
+        lead ? 'bg-paper text-ink' : `border bg-[#141414] ${quiet ? 'border-dashed border-[#2a2a2a] text-paper-dim' : 'border-[#2a2a2a] text-paper'}`
       }`}
     >
       <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${lead ? 'text-ink-dim' : 'text-paper-dim'}`}>{k}</span>
@@ -311,9 +311,9 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
   const hits = r.verdict_hit_rate === null ? null : Math.round(r.verdict_hit_rate * r.verdict_n)
   const base = r.neutral_baseline === null ? null : Math.round(r.neutral_baseline * r.verdict_n)
   return (
-    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-[20px] bg-ink p-5 text-paper sm:gap-6 sm:p-8">
+    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-none bg-ink p-5 text-paper sm:gap-6 sm:p-8">
       <div className="flex flex-col gap-3">
-        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">Did the crowd see it coming?</p>
+        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">Did the crowd see it coming?</p>
         <h2 className="max-w-4xl font-display text-[28px] font-semibold leading-[1.08] sm:text-[42px]">{title}</h2>
         <p className="max-w-3xl text-[15.5px] leading-relaxed text-paper-dim">
           A call is right when the next close moved its way, by any amount. Days the crowd said “neutral” are not calls and are not counted.
@@ -321,8 +321,8 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
         </p>
       </div>
       <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-[18px] border border-[#3a322a] bg-[#241d17] p-4 sm:p-[22px]">
-          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">
+        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-none border border-[#2a2a2a] bg-[#141414] p-4 sm:p-[22px]">
+          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
             Every day of {label} · {c.days_scored}
           </span>
           {months.map((m) => (
@@ -339,11 +339,11 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
             <CallLegend dark />
             <span className="num flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-paper-dim">
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-[#a89d8f] bg-[#3a322a]" />
+                <span className="size-[11px] rounded-full border-[1.5px] border-[#8a8a8a] bg-[#2a2a2a]" />
                 said nothing, price within {band}%
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#3a322a]" />
+                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#2a2a2a]" />
                 said nothing, price moved more
               </span>
             </span>
@@ -365,7 +365,7 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
         </div>
       </div>
       {hits !== null && base !== null && (
-        <details className="group rounded-xl border border-[#3a322a] bg-[#241d17] px-4 py-3">
+        <details className="group rounded-xl border border-[#2a2a2a] bg-[#141414] px-4 py-3">
           <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
             The ±1% scoring, for the record
             <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
@@ -412,9 +412,9 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
 
       {/* the record in one line */}
       <Reveal>
-        <section aria-label="The record in one line" className="flex flex-col gap-5 rounded-[20px] bg-sea p-5 text-paper sm:gap-6 sm:p-8">
+        <section aria-label="The record in one line" className="flex flex-col gap-5 rounded-none bg-sea p-5 text-paper sm:gap-6 sm:p-8">
           <div className="flex flex-col gap-2.5">
-            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-saffron">
+            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-sea-light">
               {POPULATIONS.find((p) => p.id === r.population_id)?.label ?? r.population_id} · {nPeople} people · {dayRange(r.first_day, r.last_day)} ·{' '}
               {r.n_days_scored} days scored ({modeLine(r.mode_counts)})
             </p>
@@ -431,8 +431,8 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
               ['difference', diff === null ? 'n/a' : `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} pts`, diff === null ? 'not scored' : diff >= 0 ? 'the crowd did better than holding' : 'the crowd trailed holding'],
               ['the market maker', usdSigned(r.mm_pnl_usd), `of which ${usd(r.mm_fee_income_usd)} fees · from ${usd(r.mm_start_equity_usd)}`],
             ].map(([k, v, sub]) => (
-              <div key={k} className="flex min-w-0 flex-col gap-1 rounded-xl bg-[#2d5469] px-3.5 py-3 sm:px-4 sm:py-3.5">
-                <span className="num text-[11px] uppercase tracking-[0.08em] text-saffron">{k}</span>
+              <div key={k} className="flex min-w-0 flex-col gap-1 rounded-xl bg-[#1b3646] px-3.5 py-3 sm:px-4 sm:py-3.5">
+                <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">{k}</span>
                 <span className="font-display text-[22px] font-semibold leading-tight sm:text-[28px]">{v}</span>
                 <span className="text-[12.5px] leading-snug text-paper-dim">{sub}</span>
               </div>
@@ -475,7 +475,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
               }
             />
           </div>
-          <div className="flex max-w-[420px] flex-[1_1_280px] flex-col gap-2.5 rounded-[16px] border-[1.5px] border-line bg-panel p-5">
+          <div className="flex max-w-[420px] flex-[1_1_280px] flex-col gap-2.5 rounded-none border-[1.5px] border-line bg-panel p-5">
             <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea">The other side of the trade</p>
             <p className="font-display text-[34px] font-semibold leading-none text-ink">{usdSigned(r.mm_pnl_usd)}</p>
             <p className="text-sm leading-relaxed text-ink-dim">
@@ -489,7 +489,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           </div>
         </div>
         {follow && crowd !== null && hold !== null && (
-          <div className="mt-5 rounded-[16px] border-[1.5px] border-line bg-panel p-4 sm:p-6">
+          <div className="mt-5 rounded-none border-[1.5px] border-line bg-panel p-4 sm:p-6">
             <p className="num mb-1.5 text-[11.5px] uppercase tracking-[0.08em] text-sea">What if someone only followed the calls?</p>
             <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim">
               The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the

@@ -81,7 +81,7 @@ function Head({ eyebrow, title, children }: { eyebrow: string; title: string; ch
 
 function Panel({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`flex min-w-0 flex-col gap-3 rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-5 sm:px-6 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-3 rounded-none border-[1.5px] border-line bg-panel px-5 py-5 sm:px-6 ${className}`}>
       {title && <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea">{title}</p>}
       {children}
     </div>
@@ -96,7 +96,7 @@ function Stack({ label, values, total }: { label: string; values: [string, numbe
   return (
     <div className="flex flex-col gap-2">
       <span className="text-[13px] text-ink-dim">{label}</span>
-      <span className="flex h-10 overflow-hidden rounded-[10px]">
+      <span className="flex h-10 overflow-hidden rounded-none">
         {values.map(([id, v]) => {
           const w = total > 0 ? (v / total) * 100 : 0
           return (
@@ -249,16 +249,16 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
 
       {/* heads against money */}
       <Reveal>
-        <section aria-label="The crowd in one line" className="flex flex-col gap-5 rounded-[20px] bg-sea p-5 text-paper sm:p-8">
+        <section aria-label="The crowd in one line" className="flex flex-col gap-5 rounded-none bg-sea p-5 text-paper sm:p-8">
           <div className="flex flex-col gap-2.5">
-            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-saffron">
+            <p className="num text-[11.5px] uppercase leading-relaxed tracking-[0.08em] text-sea-light">
               {n} people · {usd(total)} between them · {kinds.length} temperaments{persona ? ` · ${nSub} sub-types` : ''}
             </p>
             <p className="max-w-4xl font-display text-[26px] font-semibold leading-[1.12] sm:text-[40px]">
               {cap(words(leadN))} {plural(lead.id, leadN)} {leadN === 1 ? 'is' : 'are'} {(lead.h * 100).toFixed(0)}% of the people and {(lead.m * 100).toFixed(0)}% of the money.
             </p>
           </div>
-          <div className="flex flex-col gap-3.5 rounded-[14px] bg-panel p-4 text-ink sm:p-5">
+          <div className="flex flex-col gap-3.5 rounded-none bg-panel p-4 text-ink sm:p-5">
             <Stack label={`By head · ${n} people`} values={heads} total={n} />
             <Stack label={`By money · ${usd(total)}`} values={money} total={total} />
             <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -291,7 +291,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             const ra = ps.filter((p) => p.round === 'A').length
             const share = total > 0 ? (money.find((x) => x[0] === id)![1] / total) * 100 : 0
             return (
-              <article key={id} className="flex min-w-0 flex-col gap-2.5 rounded-[16px] border-[1.5px] border-line bg-panel px-5 py-4">
+              <article key={id} className="flex min-w-0 flex-col gap-2.5 rounded-none border-[1.5px] border-line bg-panel px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Dot id={id} size={16} />
                   <span className="text-base font-semibold text-ink">{archetypeLabel(id)}</span>
@@ -400,7 +400,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                             <td key={b} className="p-[3px]">
                               <span
                                 className="num flex h-10 items-center justify-center rounded-lg text-[13px] font-semibold"
-                                style={{ backgroundColor: `rgba(35,70,90,${op.toFixed(2)})`, color: op > 0.55 ? '#f2e9d8' : '#17120e' }}
+                                style={{ backgroundColor: `rgba(35,70,90,${op.toFixed(2)})`, color: op > 0.55 ? '#f2e9d8' : '#111111' }}
                               >
                                 {v || ''}
                               </span>
@@ -470,7 +470,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             <Bar
               title="Mood"
               total={n}
-              parts={moodList.map(([m, v], i) => ({ label: m, n: v, bg: i === 0 ? '#a8441f' : '#e9dfcb', fg: i === 0 ? '#f2e9d8' : '#17120e' }))}
+              parts={moodList.map(([m, v], i) => ({ label: m, n: v, bg: i === 0 ? '#a8441f' : '#ebe7de', fg: i === 0 ? '#f2e9d8' : '#111111' }))}
               sub={calmAreCash ? `the ${words(calm.length)} who are not ${moodList[0][0]} are the ${words(cashOnly.length)} with no coins` : undefined}
             />
             <Bar
@@ -478,7 +478,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
               total={n}
               parts={[
                 { label: 'in coins', n: holding.length, bg: '#23465a', fg: '#f2e9d8' },
-                { label: 'cash only', n: cashOnly.length, bg: '#e9dfcb', fg: '#17120e' },
+                { label: 'cash only', n: cashOnly.length, bg: '#ebe7de', fg: '#111111' },
               ]}
               sub={
                 cashOnly.length > 0

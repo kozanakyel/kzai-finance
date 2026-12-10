@@ -1,68 +1,69 @@
-/* Self-hosted fonts with font-display: swap. The unicode-range on each face
-   means a browser only downloads the subsets a page uses; latin-ext stays in
-   for names such as Uğur. Marcellus is the wordmark only. */
-@import '@fontsource-variable/fraunces/opsz.css';
-@import '@fontsource-variable/inter/wght.css';
+/* Self-hosted fonts with font-display: swap (brand v2): Oswald for display
+   and the wordmark, Mona Sans for text, IBM Plex Mono for data. The
+   unicode-range on each face means a browser only downloads the subsets a
+   page uses; latin-ext stays in for names such as Uğur. */
+@import '@fontsource-variable/oswald';
+@import '@fontsource-variable/mona-sans/wdth.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
-@import '@fontsource/marcellus/latin.css';
-/* Caveat is the margin-note hand on the Newspaper page only. */
-@import '@fontsource/caveat/500.css';
 
 @import 'tailwindcss';
 
 @theme {
-  /* KZAI brand kit: terracotta, glaze black, saffron, bone and the
-     wine-dark sea, plus olive and clay for charts only. The older token
-     names (bg, panel, ink, signature…) are kept so every page reads the
-     new palette without a rename. */
+  /* Brand v2 (brand/tokens/tokens.json), KZAI in daylight: a light body,
+     black header and footer, ink, and KZAI's one colour, the sea. The other
+     hues are data colours for the temperaments only. The older token names
+     (bg, panel, ink, signature…) are kept so every page reads the new
+     palette without a rename. */
   --color-terracotta: #c2552b;
-  --color-terracotta-deep: #a8441f;
-  --color-black: #17120e;
-  --color-saffron: #e8a93b;
+  --color-terracotta-deep: #b8471f;
+  --color-black: #0a0a0a;
+  --color-saffron: #b9781c;
   --color-bone: #f2e9d8;
   --color-sea: #23465a;
-  --color-olive: #6e7238;
-  --color-clay: #d9a27e;
+  --color-sea-light: #7fb2cc;
+  --color-olive: #5e6b2e;
+  --color-clay: #9c6a48;
 
-  --color-bg: #f2e9d8;
-  --color-panel: #f7f0e2;
-  --color-panel-2: #e9dfcb;
-  --color-line: #d8cdb8;
-  --color-brand: #c2552b;
+  --color-bg: #f4f1ea;
+  --color-panel: #faf8f3;
+  --color-panel-2: #ebe7de;
+  --color-line: #d9d4cb;
+  --color-brand: #23465a;
   --color-accent: #23465a;
-  --color-accent-soft: #d9a27e;
+  --color-accent-soft: #7fb2cc;
   /* No green and red: buying and selling are told apart by word first,
      then by sea and deep terracotta, never as a trading colour code. */
   --color-bullish: #23465a;
-  --color-bearish: #a8441f;
+  --color-bearish: #b8471f;
   --color-warn: #8a5a1c;
-  --color-ink: #17120e;
-  --color-ink-dim: #4a4038;
-  --color-ink-faint: #6b5f53;
+  --color-ink: #111111;
+  --color-ink-dim: #3d3933;
+  --color-ink-faint: #55504a;
 
   /* Text on the dark surfaces (black and sea bands). */
   --color-paper: #f2e9d8;
-  --color-paper-dim: #cfc6b6;
+  --color-paper-dim: rgba(242, 233, 216, 0.62);
 
-  /* Signature is mostly small text (eyebrows, links), so it takes the deep
-     terracotta: 7.3:1 on bone. Bright terracotta behind or as small text
-     is 3.8:1, below WCAG AA. */
-  --color-signature: #a8441f;
-  --color-signature-soft: #d9a27e;
+  /* Signature is mostly small text (eyebrows, links): KZAI's sea, 9.6:1 on
+     the daylight ground. */
+  --color-signature: #23465a;
+  --color-signature-soft: #7fb2cc;
   --color-on-signature: #f2e9d8;
 
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
+  --font-sans: 'Mona Sans Variable', 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --font-wordmark: 'Marcellus', Georgia, serif;
-  --font-hand: 'Caveat', 'Bradley Hand', cursive;
+  --font-wordmark: 'Oswald Variable', Oswald, 'Arial Narrow', sans-serif;
+  /* The old margin-note hand is retired; notes are set in mono. */
+  --font-hand: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 18px;
+  /* Square corners: hairlines, not rounded cards. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
 }
 
 @layer base {
@@ -83,12 +84,12 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 560;
+    font-weight: 300;
     letter-spacing: -0.01em;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-terracotta);
+    outline: 3px solid var(--color-sea);
     outline-offset: 3px;
   }
 
@@ -99,19 +100,20 @@
 }
 
 @layer components {
-  /* Bone card with the brand's black outline. */
+  /* A light card with a hairline. */
   .panel {
     background-color: var(--color-panel);
-    border: 2px solid var(--color-ink);
-    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-line);
+    border-radius: 0;
   }
 
-  /* Mono eyebrow over a section title. */
+  /* Condensed capitals over a section title. */
   .eyebrow {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
+    font-stretch: 75%;
     font-weight: 500;
     font-size: 13px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-sea);
   }
@@ -120,19 +122,17 @@
   .drop-cap::first-letter {
     float: left;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 200;
     font-size: 4.4em;
     line-height: 0.8;
     padding: 0.06em 0.12em 0 0;
     color: var(--color-signature);
   }
 
-  /* Greek key band above the footer. */
+  /* The band above the footer: a hairline now, no Greek key. */
   .meander {
-    height: 26px;
-    background-color: var(--color-terracotta);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='26'%3E%3Cpath d='M2 20H34V6H16V14H26' fill='none' stroke='%23f2e9d8' stroke-width='3'/%3E%3C/svg%3E");
-    background-repeat: repeat-x;
+    height: 0;
+    border-top: 1px solid var(--color-line);
   }
 }
 
@@ -144,7 +144,8 @@
 
   .wordmark {
     font-family: var(--font-wordmark);
-    letter-spacing: 0.14em;
+    font-weight: 300;
+    letter-spacing: 0.22em;
   }
 }
 
@@ -172,4 +173,32 @@
   [data-page-header] + section {
     padding-top: 2rem;
   }
+}
+
+/* The crowd dial on the home page turns once every four minutes. */
+@keyframes kz-dial-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.kz-dial {
+  transform-origin: 50px 50px;
+  transform-box: view-box;
+  animation: kz-dial-turn 240s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kz-dial {
+    animation: none;
+  }
+}
+
+/* Brand v2: Oswald headings stay light, as on kirkeai.org. Unlayered, so it
+   wins over a weight utility on the heading itself. */
+h1,
+h2 {
+  font-weight: 300;
+}
+h3,
+h4 {
+  font-weight: 400;
 }

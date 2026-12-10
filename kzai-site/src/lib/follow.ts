@@ -37,7 +37,7 @@ export function followLines(dates: string[], hold: number[], card: CrowdScorecar
 
 export const LINE = {
   crowd: '#c2552b',
-  hold: '#17120e',
+  hold: '#111111',
   every: '#2f6690',
   upOnly: '#2f7a45',
 } as const

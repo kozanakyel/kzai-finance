@@ -245,7 +245,9 @@ SYNC = {
         "brand/kzai-wordmark.svg": "kzai/wordmark.svg",
         "brand/kzai-icon-512.png": "kzai/icon-512.png",
         "brand/kirke-mark.svg": "kirke/mark.svg",
+        "brand/kirke-medallion.svg": "kirke/medallion.svg",
         "brand/tiresias-mark.svg": "tiresias/mark.svg",
+        "brand/tiresias-medallion.svg": "tiresias/medallion.svg",
         "brand/kzai-share-card.png": "kzai/share-card-1200x630.png",
     },
     "kirke/app/documents/assets": {

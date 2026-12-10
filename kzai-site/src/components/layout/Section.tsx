@@ -17,8 +17,8 @@ type SectionProps = {
 
 const TONES = {
   bone: { section: '', eyebrow: 'text-sea', title: 'text-ink', lede: 'text-ink-dim' },
-  sea: { section: 'bg-sea text-paper', eyebrow: 'text-saffron', title: 'text-paper', lede: 'text-paper-dim' },
-  ink: { section: 'bg-ink text-paper', eyebrow: 'text-saffron', title: 'text-paper', lede: 'text-paper-dim' },
+  sea: { section: 'bg-sea text-paper', eyebrow: 'text-sea-light', title: 'text-paper', lede: 'text-paper-dim' },
+  ink: { section: 'bg-ink text-paper', eyebrow: 'text-sea-light', title: 'text-paper', lede: 'text-paper-dim' },
 } as const
 
 export function Section({ id, eyebrow, title, lede, children, className = '', tone = 'bone' }: SectionProps) {

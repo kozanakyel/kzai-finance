@@ -60,7 +60,7 @@ export function Channels({ messages, archetypeOf }: { messages: Message[]; arche
         type="button"
         onClick={() => setTab(c.id)}
         aria-pressed={active}
-        className={`flex min-h-11 shrink-0 flex-col items-start gap-0.5 rounded-[10px] px-3 py-2.5 text-left transition-colors ${
+        className={`flex min-h-11 shrink-0 flex-col items-start gap-0.5 rounded-none px-3 py-2.5 text-left transition-colors ${
           active ? 'bg-ink text-paper' : 'text-ink hover:bg-bg'
         }`}
       >
@@ -75,7 +75,7 @@ export function Channels({ messages, archetypeOf }: { messages: Message[]; arche
   const day = channels.filter((c) => !c.evening)
   const eve = channels.filter((c) => c.evening)
   return (
-    <div className="flex flex-col overflow-hidden rounded-[18px] border-2 border-ink bg-panel md:flex-row">
+    <div className="flex flex-col overflow-hidden rounded-none border-2 border-ink bg-panel md:flex-row">
       <nav aria-label="Channels" className="flex gap-1 overflow-x-auto border-b border-line bg-panel-2 p-2.5 md:w-64 md:shrink-0 md:flex-col md:overflow-visible md:border-b-0 md:border-r md:p-3">
         {day.length > 0 && <p className="num hidden px-2.5 py-1.5 text-[11px] uppercase tracking-[0.08em] text-ink-faint md:block">During the day</p>}
         {day.map(button)}
@@ -107,7 +107,7 @@ export function Channels({ messages, archetypeOf }: { messages: Message[]; arche
                 </span>
                 <div className="flex min-w-0 flex-col gap-1">
                   <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <Link to={`${href('/population')}#${m.from}`} className="num text-[13px] font-semibold text-ink hover:text-terracotta">
+                    <Link to={`${href('/population')}#${m.from}`} className="num text-[13px] font-semibold text-ink hover:text-sea">
                       {m.from}
                     </Link>
                     <span className="text-[12.5px] text-ink-faint">{archetypeLabel(arch)}</span>

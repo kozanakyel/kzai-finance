@@ -36,7 +36,7 @@ export function WhoTraded({ people }: { people: PersonDay[] }) {
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {rows.map((p) => (
-                <article key={p.code} className="flex flex-col gap-2 rounded-[14px] border-[1.5px] border-line bg-panel p-4">
+                <article key={p.code} className="flex flex-col gap-2 rounded-none border-[1.5px] border-line bg-panel p-4">
                   <div className="flex items-center gap-2.5">
                     <span
                       aria-hidden

@@ -105,7 +105,7 @@ function Calls({ c, live }: { c: CrowdScorecard; live: boolean }) {
         )}
       </div>
       {caveat && <p className={`text-[13px] leading-relaxed ${sub}`}>{caveat}</p>}
-      <div className={`num flex flex-col gap-1 border-t pt-3 text-xs ${live ? 'border-[#3a322a]' : 'border-line'} ${sub}`}>
+      <div className={`num flex flex-col gap-1 border-t pt-3 text-xs ${live ? 'border-[#2a2a2a]' : 'border-line'} ${sub}`}>
         {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
           <span>
             money · crowd <b className={live ? 'text-paper' : 'text-ink'}>{pct(c.money.crowd_pnl_pct)}</b> · holding{' '}
@@ -134,7 +134,7 @@ function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: 
     const [k, n] = PAPER_NUMBERS.hitRateDetail.split(' ').filter((x) => /^\d+$/.test(x)).map(Number)
     const base = Math.round((parseFloat(PAPER_NUMBERS.neutralBaseline) / 100) * n)
     return (
-      <article className="flex min-w-0 flex-col gap-3 rounded-[18px] border-[1.5px] border-dashed border-line p-5 text-ink-dim">
+      <article className="flex min-w-0 flex-col gap-3 rounded-none border-[1.5px] border-dashed border-line p-5 text-ink-dim">
         <span className="num text-xs font-semibold text-ink-faint">
           {VERSIONS.indexOf(v) + 1} · {v.dates}
         </span>
@@ -154,9 +154,9 @@ function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: 
     )
   }
   return (
-    <article className={`flex min-w-0 flex-col gap-3.5 rounded-[18px] border-[1.5px] p-5 ${live ? 'border-ink bg-ink text-paper' : 'border-line bg-panel text-ink'}`}>
+    <article className={`flex min-w-0 flex-col gap-3.5 rounded-none border-[1.5px] p-5 ${live ? 'border-ink bg-ink text-paper' : 'border-line bg-panel text-ink'}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`num text-xs font-semibold ${live ? 'text-saffron' : 'text-signature'}`}>
+        <span className={`num text-xs font-semibold ${live ? 'text-sea-light' : 'text-signature'}`}>
           {VERSIONS.indexOf(v) + 1} · {v.dates}
         </span>
         {live && <span className="num rounded-full bg-saffron px-2 py-0.5 text-[10.5px] font-semibold text-ink">LIVE</span>}
@@ -168,7 +168,7 @@ function VersionCard({ v, card, failed }: { v: (typeof VERSIONS)[number]; card: 
       ) : failed ? (
         <span className="text-sm opacity-75">The scored record is not reachable right now.</span>
       ) : (
-        <span aria-busy="true" className={`block h-40 animate-pulse rounded-xl ${live ? 'bg-[#241d17]' : 'bg-panel-2'}`} />
+        <span aria-busy="true" className={`block h-40 animate-pulse rounded-xl ${live ? 'bg-[#141414]' : 'bg-panel-2'}`} />
       )}
       <p className="font-display text-base italic leading-snug">{v.lesson}</p>
       {live ? (
@@ -279,7 +279,7 @@ export function Research() {
             const body = rest.join(': ')
             return (
               <Reveal key={point} delay={i * 0.05} className="h-full">
-                <div className="flex h-full flex-col gap-1.5 rounded-[14px] border border-[#3a322a] bg-[#241d17] p-5">
+                <div className="flex h-full flex-col gap-1.5 rounded-none border border-[#2a2a2a] bg-[#141414] p-5">
                   <span className="font-display text-[19px] font-semibold text-paper">{head.charAt(0).toUpperCase() + head.slice(1)}</span>
                   <span className="text-sm leading-relaxed text-paper-dim">{body.charAt(0).toUpperCase() + body.slice(1)}</span>
                 </div>

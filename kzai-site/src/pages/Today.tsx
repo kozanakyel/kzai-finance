@@ -177,7 +177,7 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
       )}
       <Link
         to={href('/newspaper', { date })}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper hover:bg-terracotta"
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-ink px-5 text-sm font-semibold text-paper hover:bg-sea"
       >
         {date < MORNING_PAPER_SINCE ? 'Read the briefing they read' : 'Read the paper they read'}
         <ChevronRight size={16} />
@@ -522,7 +522,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
         <div className="mt-5">
           <WhoTraded people={day.people} />
         </div>
-        <details className="group mt-6 overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+        <details className="group mt-6 overflow-hidden rounded-none border-[1.5px] border-ink">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
             <span>All {day.people.length} people · read, conviction, evidence, tool calls</span>
             <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
@@ -621,7 +621,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           <p className="num text-xs text-ink-faint">
             warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
           </p>
-          <details className="group overflow-hidden rounded-[14px] border-[1.5px] border-ink">
+          <details className="group overflow-hidden rounded-none border-[1.5px] border-ink">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
               <span>Reading the numbers · every number on this page, decoded</span>
               <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />

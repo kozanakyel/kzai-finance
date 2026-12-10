@@ -43,9 +43,9 @@ export function DayLine({ day }: { day: CrowdDay }) {
   const pill = 'num rounded-full border border-[#5d7a8b] px-3 py-1.5 text-xs text-paper'
   const hasReads = r.bearish + r.bullish + r.unclear > 0
   return (
-    <section aria-label="The day in one line" className="flex flex-wrap items-center gap-7 rounded-[20px] bg-sea p-6 text-paper sm:p-8">
+    <section aria-label="The day in one line" className="flex flex-wrap items-center gap-7 rounded-none bg-sea p-6 text-paper sm:p-8">
       <div className="flex flex-[1_1_420px] flex-col gap-2.5">
-        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-saffron">
+        <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
           {run.simulation_date} · {r.n} people · close {usd(run.close)}
         </p>
         <p className="font-display text-[26px] font-semibold leading-[1.15] sm:text-[34px]">{dayLine(day)}</p>
