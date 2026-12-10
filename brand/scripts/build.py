@@ -83,7 +83,19 @@ def _grid(alpha: np.ndarray, axis: int) -> tuple[float, float]:
     return pitch, (-phase / (2 * np.pi) * pitch) % pitch
 
 
-def canvas_dots(brand: str) -> list[tuple[float, float, float]]:
+def canvas_figure(brand: str, colour: str) -> str:
+    """The canvas halftone at its own size (1200 square), no disc and no fit: for heroes."""
+    im = Image.open(BRAND / "sources" / f"{brand}-halftone.png")
+    w, h = im.size
+    keep = VIEW * HALFTONE_FIT / max(w, h)
+    off = (VIEW - max(w, h) * keep) / 2
+    dots = "".join(
+        f'<circle cx="{(x - off) / keep:.1f}" cy="{(y - off) / keep:.1f}" r="{r / keep:.2f}"/>' for x, y, r in canvas_dots(brand, clip=False)
+    )
+    return svg_doc(f'<g fill="{colour}">{dots}</g>', f"{brand} halftone", f"0 0 {w} {h}")
+
+
+def canvas_dots(brand: str, clip: bool = True) -> list[tuple[float, float, float]]:
     """The canvas halftone as circles in the 1024 medallion space.
 
     Each grid cell's coverage becomes one circle of the same area, centred on the cell,
@@ -107,7 +119,7 @@ def canvas_dots(brand: str) -> list[tuple[float, float, float]]:
                 continue
             r = min(math.sqrt(cover / math.pi), pitch * 0.62)
             x, y = off + cx * scale, off + cy * scale
-            if math.hypot(x - DISC_R, y - DISC_R) > DOT_FIELD_R:
+            if clip and math.hypot(x - DISC_R, y - DISC_R) > DOT_FIELD_R:
                 continue
             dots.append((x, y, r * scale))
     return dots
@@ -268,6 +280,9 @@ def build() -> list[Path]:
             "lockup-light.svg": lockup(brand, C["ink"], False),
             "share-card.svg": share_card(brand),
         }
+        if (BRAND / "sources" / f"{brand}-halftone.png").exists():
+            files["halftone-bone.svg"] = canvas_figure(brand, C["bone"])
+            files["halftone-ink.svg"] = canvas_figure(brand, C["ink"])
         for fname, text in files.items():
             write(d / fname, text)
             made.append(d / fname)
@@ -293,7 +308,7 @@ SYNC = {
         "apple-touch-icon.png": "kirke/icon-180.png",
         "brand/kirke.svg": "kirke/mark.svg",
         "brand/kirke-medallion.svg": "kirke/medallion.svg",
-        "brand/kirke-halftone.svg": "kirke/medallion-bare.svg",
+        "brand/kirke-halftone.svg": "kirke/halftone-bone.svg",
         "brand/kirke-wordmark.svg": "kirke/wordmark.svg",
         "brand/kzai.svg": "kzai/mark.svg",
         "og/kirke-og.png": "kirke/share-card-1200x630.png",
@@ -305,7 +320,7 @@ SYNC = {
         "brand/kzai-mark.svg": "kzai/mark.svg",
         "brand/kzai-medallion.svg": "kzai/medallion.svg",
         "brand/kzai-medallion-onlight.svg": "kzai/medallion-onlight.svg",
-        "brand/kzai-ship-halftone-ink.svg": "kzai/medallion-onlight.svg",
+        "brand/kzai-ship-halftone-ink.svg": "kzai/halftone-ink.svg",
         "brand/kzai-wordmark.svg": "kzai/wordmark.svg",
         "brand/kzai-icon-512.png": "kzai/icon-512.png",
         "brand/kirke-mark.svg": "kirke/mark.svg",

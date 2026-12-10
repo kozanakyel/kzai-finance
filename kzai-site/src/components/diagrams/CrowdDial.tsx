@@ -107,7 +107,7 @@ function layout(people: Person[], rows: Map<string, PersonDay>): Dot[] {
       .filter((p) => p.archetype === arch)
       .map((p) => {
         const share = total > 0 && p.equity_usd !== null ? p.equity_usd / total : null
-        return { p, r: share === null ? 5 : Math.min(13, Math.max(3.2, Math.sqrt(share) * 30)) }
+        return { p, r: share === null ? 5 : Math.min(12, Math.max(3.4, Math.sqrt(share) * 40)) }
       })
       .sort((a, b) => b.r - a.r)
     if (sized.length === 0) return
