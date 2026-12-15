@@ -58,16 +58,19 @@ class AISettings(BaseModel):
     # Max simultaneous LLM calls per batched fan-out (news / sentiment days)
     LLM_CONCURRENCY_LIMIT: int = 7
 
-    # Claude since 2026-10-18 (was gpt-5-mini): measured on 10 stored days, each scored
-    # twice. Sonnet 5.5 at medium effort was
-    # the steadiest setup (run-to-run 0.033 against gpt-5-mini's 0.062 on the same
-    # prompt), ~4 s and ~$0.015 a day. 16K is the non-streaming ceiling of the Anthropic
-    # SDK (24K is refused without streaming); an answer uses ~1-2K.
+    # Haiku 5.5 since 2026-12-15 (owner's call; was Sonnet 5.5 since 2026-10-18, gpt-5-mini
+    # before). Measured on 5 stored days (11-10, 12-04, 12-08, 12-12, 12-14), each scored three
+    # times by both: every answer parsed, overall scores 0.04 apart on average, same sign on every
+    # day. Haiku is noisier run to run (overall spread 0.13 against Sonnet's 0.06) and reads the
+    # Fed milder on mixed data days; it thinks 2-5K tokens (~17 s against ~6 s) and costs about
+    # $0.005 a day against $0.065 (~29K input tokens). Raw runs: project files
+    # kzai-sentiment-haiku/. 16K is the non-streaming ceiling of the Anthropic SDK (24K is
+    # refused without streaming); an answer with its thinking uses ~3-6K.
     SENTIMENT_SERVICE_CONFIG: LLMModelServiceConfig = Field(
         default_factory=lambda: LLMModelServiceConfig(
             service=_make_anthropic(),
             system_prompt=NEWSPAPER_SENTIMENT_SYSTEM_PROMPT,
-            model=ClaudeModelEnums.SONNET_5_5,
+            model=ClaudeModelEnums.HAIKU_5_5,
             max_tokens=16_000,
             response_format={"type": "json_object"},
             reasoning_effort="medium",
@@ -85,19 +88,6 @@ class AISettings(BaseModel):
             model=ClaudeModelEnums.HAIKU_5_5,
             max_tokens=16_000,
             reasoning_effort="low",
-        )
-    )
-
-    # Drafts a new person's card and voice from their persona.yaml.
-    # One call per person, once; a human reviews the folder before it is synced.
-    PERSONA_ONBOARD_CONFIG: LLMModelServiceConfig = Field(
-        default_factory=lambda: LLMModelServiceConfig(
-            service=_make_anthropic(),
-            system_prompt="",  # the layered stack is assembled per person by the CLI
-            model=ClaudeModelEnums.SONNET_5_5,  # prose a person reviews; Sonnet since 2026-10-18
-            max_tokens=MIN_COMPLETION_TOKENS,
-            response_format={"type": "json_object"},
-            reasoning_effort="medium",
         )
     )
 

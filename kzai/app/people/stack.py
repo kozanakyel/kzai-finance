@@ -18,20 +18,6 @@ JSON INPUT SCHEMA (``build_reflect_user_prompt``, the user message of the ``refl
   "my_journal":    [text],
   "week":          {"date", "close", "price_change_7d_pct"}
 }
-
-JSON INPUT SCHEMA (``build_onboard_prompt``, the user message of the ``onboard`` task)
--------------------------------------------------------------------------------------
-{
-  "code", "archetype", "subtype", "backstory",
-  "traits":   {trait: number},
-  "wallet":   {"initial_cash_usd", "initial_asset_fraction"},
-  "reads":    {section: "full" | "headlines"},
-  "reflexes": {...} | null,   "income": {...} | null,   "attention": {...} | null,
-  "round":    "A" | "B" | null,
-  "tools":    {...} | null,
-  "social":   {"follows": [code], "friends": {code: relationship}, "groups": [name]} | null,
-  "archetype_text": "<base.md>", "subtype_text": "<subtype .md>"
-}
 """
 from __future__ import annotations
 
@@ -130,13 +116,6 @@ def build_repair_prompt(original_user_prompt: str, previous_answer: str, errors:
     )
 
 
-def build_onboard_prompt(spec_payload: dict, archetype_text: str, subtype_text: str) -> str:
-    """User message for the ``onboard`` task: the person's numbers plus the two texts
-    the card has to be consistent with."""
-    payload = {**spec_payload, "archetype_text": archetype_text, "subtype_text": subtype_text}
-    return json.dumps(payload, ensure_ascii=False)
-
-
 __all__ = [
     "MONTH_INPUT_BLOCKS",
     "build_month_user_prompt",
@@ -144,7 +123,6 @@ __all__ = [
     "REFLECT_INPUT_BLOCKS",
     "TALK_INPUT_BLOCKS",
     "assemble_system_prompt",
-    "build_onboard_prompt",
     "build_reflect_user_prompt",
     "build_repair_prompt",
     "build_talk_user_prompt",
