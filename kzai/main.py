@@ -46,12 +46,6 @@ personas-show
 
     python main.py personas-show --population crowd-v2 --code CAUT-04
 
-personas-onboard
-    Draft card.md / voice.md for the homes of a population that have none (one
-    model call per person, ~$0.002). Drafts are written to the folder for review.
-
-    python main.py personas-onboard --population crowd-v2 --code WHALE-03
-
 assets-register
     Add a coin to the asset registry; the row goes into app/market/assets.py for review.
 
@@ -264,14 +258,6 @@ def build_parser() -> argparse.ArgumentParser:
     show_parser.add_argument("--symbol", default=settings.default_symbol)
     show_parser.add_argument("--code", required=True, help="persona code, e.g. CAUT-04")
     show_parser.add_argument("--days", type=int, default=7, help="newest stored days to print")
-
-    onboard_parser = subparsers.add_parser(
-        "personas-onboard",
-        help="Draft card.md / voice.md for homes without one (one model call each); review before syncing.",
-    )
-    onboard_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
-    onboard_parser.add_argument("--code", default=None, help="one persona code; default: every home without a card")
-    onboard_parser.add_argument("--overwrite", action="store_true", help="redraft even where a card exists")
 
     assets_parser = subparsers.add_parser(
         "assets-register",
@@ -908,44 +894,6 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
     return 0
 
 
-async def handle_personas_onboard_command(args: argparse.Namespace) -> int:
-    """Draft cards for homes without one. Writes the folder; a person reviews it."""
-    from app.config.ai_settings import AI_SETTINGS
-    from app.crowd.population import (
-        load_archetype_base,
-        load_home,
-        load_subtype,
-        write_home,
-    )
-    from app.people.homes import PERSONAS_ROOT, list_codes
-    from app.people.onboard_service import PersonaOnboardService
-    from app.people.stack import build_onboard_prompt
-
-    codes = [args.code] if args.code else list_codes(args.population)
-    service = PersonaOnboardService(AI_SETTINGS.PERSONA_ONBOARD_CONFIG)
-    drafted = skipped = failed = 0
-    for code in codes:
-        home = load_home(args.population, code)
-        if home.card and not args.overwrite:
-            skipped += 1
-            continue
-        prompt = build_onboard_prompt(
-            home.spec.model_dump(mode="json", exclude_none=True),
-            load_archetype_base(home.spec.archetype), load_subtype(home.spec.archetype, home.spec.subtype),
-        )
-        try:
-            draft = await service.execute(prompt)
-        except Exception as exc:  # noqa: BLE001 - one person never stops the rest
-            failed += 1
-            print(f"  {code}: FAILED {str(exc)[:120]}")
-            continue
-        write_home(home.model_copy(update={"card": draft.card, "voice": draft.voice}), PERSONAS_ROOT, overwrite_prose=True)
-        drafted += 1
-        print(f"  {code}: drafted {draft.n_words} words")
-    print(f"  onboard {args.population}: drafted {drafted} · kept {skipped} · failed {failed} - review the folders, then personas-sync")
-    return 1 if failed else 0
-
-
 async def handle_assets_register_command(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -1015,8 +963,6 @@ async def main_async(argv: Sequence[str] | None = None):
         return await handle_personas_sync_command(args)
     if args.command == "personas-show":
         return await handle_personas_show_command(args)
-    if args.command == "personas-onboard":
-        return await handle_personas_onboard_command(args)
     if args.command == "assets-register":
         return await handle_assets_register_command(args)
     raise SystemExit(f"unknown command: {args.command}")

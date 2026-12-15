@@ -37,7 +37,7 @@ def test_concurrency_limit_default():
 
 
 def test_every_daily_llm_call_is_on_claude() -> None:
-    """2026-10-18: the newspaper, sentiment and onboarding calls moved off OpenAI
+    """2026-10-18: the newspaper and sentiment calls moved off OpenAI
     after a 10-day replay scored twice. The OpenAI adapter stays in the repo."""
     from app.config.ai_settings import AI_SETTINGS
     from app.infra.llm.anthropic_service import AnthropicService
@@ -45,8 +45,7 @@ def test_every_daily_llm_call_is_on_claude() -> None:
 
     expected = {
         "NEWSPAPER_WRITER_CONFIG": ("claude-haiku-5-5", "low"),
-        "SENTIMENT_SERVICE_CONFIG": ("claude-sonnet-5-5", "medium"),
-        "PERSONA_ONBOARD_CONFIG": ("claude-sonnet-5-5", "medium"),
+        "SENTIMENT_SERVICE_CONFIG": ("claude-haiku-5-5", "medium"),  # Haiku since 2026-12-15
     }
     for name, (model, effort) in expected.items():
         cfg = getattr(AI_SETTINGS, name)
