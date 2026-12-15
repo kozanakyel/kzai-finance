@@ -31,7 +31,6 @@ from app.people import homes as society_homes
 from app.people.stack import (
     LAYER_SEPARATOR,
     assemble_system_prompt,
-    build_onboard_prompt,
 )
 
 pytestmark = pytest.mark.free
@@ -224,7 +223,7 @@ async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) 
     assert stored.traits == homes.home_to_persona(v1).traits, "a card change touches no number"
 
 
-# ── the prompt stack and the onboard prompt ──────────────────────────────────
+# ── the prompt stack ──────────────────────────────────
 
 def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> None:
     common, base, sub = society_homes.load_common(), homes.load_archetype_base("cautious_investor"), homes.load_subtype("cautious_investor", "regulatory_worrier")
@@ -259,39 +258,3 @@ def test_every_archetype_and_subtype_has_prose_and_caps_match_the_spec() -> None
             assert homes.load_subtype(archetype, t.name).startswith("# Sub-type"), t.name
 
 
-def test_onboard_prompt_carries_the_numbers_and_both_texts() -> None:
-    h = homes.load_home("crowd-v2", "FOMO-03")
-    prompt = build_onboard_prompt(h.spec.model_dump(mode="json", exclude_none=True), "BASE", "SUB")
-    assert prompt.startswith('{"code": "FOMO-03"') and '"archetype_text": "BASE"' in prompt and '"subtype_text": "SUB"' in prompt
-    assert "CAUT-04" in prompt, "the sibling edge travels with the person"
-
-
-async def test_onboard_service_parses_and_refuses_a_card_outside_the_word_range() -> None:
-    from app.config.ai_settings import LLMModelServiceConfig
-    from app.infra.llm.interfaces import IChatCompletionModel
-    from app.people.onboard_service import PersonaOnboardService
-    from app.shared.errors import ExternalAPIError
-
-    class _LLM(IChatCompletionModel):
-        def __init__(self, reply):
-            self.reply = reply
-
-        async def create_chat_completion(self, **kwargs):
-            return self.reply
-
-        async def stream_chat_completion(self, *a, **k):  # pragma: no cover
-            yield ""
-
-        def get_last_usage(self):
-            return {}
-
-    def svc(reply):
-        return PersonaOnboardService(LLMModelServiceConfig(service=_LLM(reply), system_prompt="", model="m", max_tokens=10))
-
-    good = '{"card": "' + " ".join(["word"] * 80) + '", "voice": "Dry."}'
-    draft = await svc(good).execute("{}")
-    assert draft.n_words == 80 and draft.voice == "Dry."
-    with pytest.raises(ExternalAPIError):
-        await svc('{"card": "too short", "voice": ""}').execute("{}")
-    with pytest.raises(ExternalAPIError):
-        await svc("not json").execute("{}")

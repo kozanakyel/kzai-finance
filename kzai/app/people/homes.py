@@ -2,7 +2,7 @@
 
     app/people/personas/
     ├── _common.md                 shared rules for every person
-    ├── _tasks/<task>.md           decide · talk · reflect · onboard
+    ├── _tasks/<task>.md           decide · talk · reflect · month · wake
     ├── archetypes/<archetype>/    the archetype texts
     └── <population>/<CODE>/       persona.yaml · card.md · voice.md
                                    (+ life.yaml · story.md once a life is written)
@@ -17,7 +17,7 @@ import hashlib
 from pathlib import Path
 
 PERSONAS_ROOT = Path(__file__).resolve().parent / "personas"
-TASKS = ("decide", "talk", "reflect", "onboard", "month", "wake")
+TASKS = ("decide", "talk", "reflect", "month", "wake")
 
 
 def read_text(path: Path) -> str:
