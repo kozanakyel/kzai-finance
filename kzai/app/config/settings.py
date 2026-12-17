@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     # Jev (TypeSafe's decision model) decides wake-ups, served by OpenRouter's System One API.
     open_router_api_key: str = Field(default="", validation_alias=AliasChoices("OPEN_ROUTER_API_KEY", "OPENROUTER_API_KEY"))
+    # Respan gateway (OpenAI-compatible). Not used by any pipeline yet; see app/infra/llm/respan_service.py.
+    respan_api_key: str = ""
     # Langfuse tracing (since 2026-11-09, replaced LangSmith). No keys = no tracing.
     # KZAI and Kirke trace to two projects; the shared .env names KZAI's keys KZAI_LANGFUSE_*.
     langfuse_public_key: str = Field(default="", validation_alias=AliasChoices("KZAI_LANGFUSE_PUBLIC_KEY", "LANGFUSE_PUBLIC_KEY"))
@@ -52,6 +54,7 @@ class Settings(BaseSettings):
     perplexity_model: str = "sonar"
     openai_model: str = "gpt-5-mini"
     xai_model: str = "grok-4.20-reasoning"
+    respan_model: str = "subquadratic/subq-savant-1.4"
 
     # Pipeline defaults
     fetch_days: int = 7
