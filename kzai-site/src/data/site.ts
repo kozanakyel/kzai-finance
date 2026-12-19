@@ -2,7 +2,7 @@ export const SITE = {
   name: 'KZAI',
   wordmark: 'KZAI',
   slogan: 'From individual decisions to collective behaviour.',
-  eyebrow: 'Agent-based research · First live arena: Bitcoin',
+  eyebrow: 'Agent-based research · Three live arenas: Bitcoin, Ethereum, Starknet',
   tagline: 'An agent population simulation',
   thesis:
     'Different agents, each with its own memory, habits and wallet, read the same news and talk to each other. See what each one says, what each one does, and which patterns appear across the population, with the misses kept on record.',

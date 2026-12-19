@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { useCoin } from '../hooks/useCoin'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
@@ -10,7 +11,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdRecord, People as PeopleOut, Person } from '../lib/api'
-import { SYMBOL } from '../lib/api'
+
 import { titleCase, usd } from '../lib/format'
 
 /**
@@ -240,7 +241,10 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
     return { p, k }
   })
   const stackH = Math.max(1, ...stacks.values()) * 15 + 10
-  const pnlTicks = Array.from({ length: (pnlHi - pnlLo) / 2 + 1 }, (_, i) => pnlLo + i * 2)
+  // at most about eight labels, so they never run into each other on a narrow panel
+  const pnlStep = [2, 5, 10, 20, 25, 50, 100].find((st) => (pnlHi - pnlLo) / st <= 7) ?? 200
+  const pnlFirst = Math.ceil(pnlLo / pnlStep) * pnlStep
+  const pnlTicks = Array.from({ length: Math.floor((pnlHi - pnlFirst) / pnlStep) + 1 }, (_, i) => pnlFirst + i * pnlStep)
   const asOf = data.as_of ? new Date(`${data.as_of}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }) : null
 
   return (
@@ -531,6 +535,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
 }
 
 export function Population() {
+  const SYMBOL = useCoin().symbol
   usePageMeta('Population', 'How the KZAI crowd is made up: who holds the money, how much risk each temperament carries, who listens to whom and how they stand today.')
   const { withPop } = usePopulation()
   const people = useApi<PeopleOut>(withPop(`/crowd/people/${SYMBOL}`))

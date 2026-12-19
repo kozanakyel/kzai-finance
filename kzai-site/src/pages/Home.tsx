@@ -1,13 +1,15 @@
 import { DaySteps, HeroDaylight, PopulationDial, StatStrip, TwoWays } from '../components/home/Daylight'
+import { useCoin } from '../hooks/useCoin'
 import { FamilyRow, Faq, HonestNumber, ResearchRow } from '../components/home/Story'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import type { CrowdDay, CrowdLatest, CrowdRecord, People, Scorecard } from '../lib/api'
-import { SYMBOL } from '../lib/api'
+
 
 /** The home page as drawn on the design canvas (KZAI · Daylight), then the
  *  record's honest number, the research, the family and the questions. */
 export function Home() {
+  const SYMBOL = useCoin().symbol
   usePageMeta(null)
   // Fetched once here and handed down, so no two sections ask the API for
   // the same day twice.

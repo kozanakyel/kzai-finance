@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useCoin } from '../../hooks/useCoin'
 import type { ReactNode } from 'react'
 import { ArrowRight, Clock, Download, ExternalLink, Lock } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { SYMBOL } from '../../lib/api'
+
 import type { Anchor, Anchors } from '../../lib/api'
 import { useApi } from '../../hooks/useApi'
 import { usePopulation } from '../../hooks/usePopulation'
@@ -83,6 +84,7 @@ export function readChain(anchors: Anchor[]): Chain {
 }
 
 function useChain() {
+  const SYMBOL = useCoin().symbol
   const { withPop } = usePopulation()
   const state = useApi<Anchors>(withPop(`/anchors/${SYMBOL}`))
   const chain = useMemo(() => (state.status === 'ok' ? readChain(state.data.anchors) : null), [state])
