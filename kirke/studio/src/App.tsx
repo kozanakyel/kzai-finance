@@ -183,6 +183,41 @@ export function App() {
       if (chat === id) setChat(null);
     } catch { setError('Could not delete the chat.'); }
   };
+  // Inline rename: which chat is being renamed, and where (the sidebar row or the header).
+  const [renaming, setRenaming] = useState<{ id: number; where: 'side' | 'head' } | null>(null);
+  const [nameDraft, setNameDraft] = useState('');
+  const renameOpen = useRef(false); // Enter and the blur that follows must save once
+  const startRename = (id: number, where: 'side' | 'head') => {
+    renameOpen.current = true;
+    setRenaming({ id, where });
+    setNameDraft(chats.find((c) => c.id === id)?.title || '');
+  };
+  const saveRename = async () => {
+    if (!renaming || !renameOpen.current) return;
+    renameOpen.current = false;
+    const { id } = renaming;
+    const next = nameDraft.replace(/\s+/g, ' ').trim();
+    setRenaming(null);
+    const before = chats.find((c) => c.id === id)?.title;
+    if (!next || next === before) return;
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: next } : c)));
+    try {
+      const done = await api.renameChat(id, next);
+      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: done.title } : c)));
+    } catch {
+      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: before ?? null } : c)));
+      setError('Could not rename the chat.');
+    }
+  };
+  const renameKeys = (e: KeyEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') { e.preventDefault(); void saveRename(); }
+    if (e.key === 'Escape') { e.preventDefault(); renameOpen.current = false; setRenaming(null); }
+  };
+  const renameBox = (label: string) => (
+    <input className="rename" value={nameDraft} maxLength={120} autoFocus aria-label={label}
+      onChange={(e) => setNameDraft(e.target.value)} onKeyDown={renameKeys} onBlur={() => void saveRename()}
+      onFocus={(e) => e.currentTarget.select()} />
+  );
   const [nav, setNav] = useState(false);
   const [boardOpen, setBoardOpen] = useState(true);
   // The board's width in px after the owner dragged the divider (kept per browser); null = the default split.
@@ -367,8 +402,14 @@ export function App() {
             <div key={label} className="group">
               <p className="group-label">{label}</p>
               {cs.map((c) => (
-                <div key={c.id} className={`chat-row ${c.id === chat ? 'on' : ''}`}>
-                  <button className="chat-open" onClick={() => pick(c.id)} title={c.title || undefined}>{c.title || `Conversation ${c.id}`}</button>
+                <div key={c.id} className={`chat-row ${c.id === chat ? 'on' : ''} ${renaming?.id === c.id && renaming.where === 'side' ? 'editing' : ''}`}>
+                  {renaming?.id === c.id && renaming.where === 'side' ? renameBox('Chat name') : (
+                    <button className="chat-open" onClick={() => pick(c.id)} onDoubleClick={() => startRename(c.id, 'side')}
+                      title={c.title ? `${c.title}\n(double-click to rename)` : undefined}>{c.title || `Conversation ${c.id}`}</button>
+                  )}
+                  <button className="chat-ren" onClick={() => startRename(c.id, 'side')} aria-label="Rename this chat" title="Rename">
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
                   <button className={`chat-del ${sureDel === c.id ? 'sure' : ''}`} onClick={() => deleteChat(c.id)}
                     aria-label="Delete this chat" title="Delete this chat (its cost stays in the budget)">
                     {sureDel === c.id ? 'Delete?' : (
@@ -401,7 +442,12 @@ export function App() {
           <button className="icon menu" onClick={() => setNav(true)} aria-label="Open chats">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
-          <span className="chat-title">{title}</span>
+          {chat !== null && renaming?.id === chat && renaming.where === 'head' ? renameBox('Chat name') : chat !== null ? (
+            <button className="chat-title editable" onClick={() => startRename(chat, 'head')} title="Rename this chat">
+              <span>{title}</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          ) : <span className="chat-title">{title}</span>}
           {cards.length > 0 && (
             <>
               {/* Desktop: one button shows or hides the board panel. */}

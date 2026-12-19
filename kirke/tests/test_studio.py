@@ -663,3 +663,22 @@ def test_arxiv_abstract_links_open_the_full_paper():
 
     assert full_text_url("https://arxiv.org/abs/2304.03442") == "https://arxiv.org/pdf/2304.03442"
     assert full_text_url("https://example.com/a") == "https://example.com/a"
+
+
+async def test_owner_renames_a_chat(studio, clean):
+    async with client() as c:
+        chat_id = (await c.post("/api/conversations", json={})).json()["id"]
+        r = await c.patch(f"/api/conversations/{chat_id}", json={"title": "  BTC   vs crowd \n flow "})
+        assert r.status_code == 200 and r.json()["title"] == "BTC vs crowd flow"
+        assert (await c.patch(f"/api/conversations/{chat_id}", json={"title": "   "})).status_code == 422
+        assert (await c.patch("/api/conversations/999999", json={"title": "x"})).status_code == 404
+        rows = (await c.get("/api/conversations")).json()
+    assert next(r for r in rows if r["id"] == chat_id)["title"] == "BTC vs crowd flow"
+
+
+def test_first_title_is_short():
+    from app.studio.app import short_title
+    long = "Bitcoin'in 100 günlük ortalaması ile KZAI kalabalık net akışını aynı grafikte çiz, son 6 ay olsun.\n\nİkinci paragraf."
+    t = short_title(long)
+    assert t.endswith("…") and len(t) <= 61 and "\n" not in t
+    assert short_title("## BTC?") == "BTC?" and short_title("  \n\n") is None
