@@ -319,9 +319,19 @@ async def write_file(ctx: Ctx, name: str, content: str, note: str | None = None)
     return {"ok": True, **ref}
 
 
+def _member(ctx: Ctx) -> dict[str, Any]:
+    return ctx.deps.studio.get("member") or {"role": "owner"}
+
+
+def _guest(ctx: Ctx) -> bool:
+    return _member(ctx).get("role") == "guest"
+
+
 async def draft_report(ctx: Ctx, question: str) -> dict[str, Any]:
     """When the owner wants a full written piece (a report, an issue, a PDF), file the question as his own and
-    return the command that has the agents answer it. Nothing is written or sent here."""
+    return the command that has the agents answer it. Nothing is written or sent here. Not for guests."""
+    if _guest(ctx):
+        return failure("draft_report", "a guest's chat cannot file a written piece. Answer here in the chat instead.")
     return await chat_tools.draft_report(ctx, question)
 
 
@@ -364,9 +374,20 @@ def studio_context(ctx: RunContext[RunState]) -> str:
     s = ctx.deps.studio
     budget = s.get("budget") or {}
     spent = (budget.get("spent") or {}).get("total", 0.0)
-    lines = [f"## This turn\nToday is {ctx.deps.today} (UTC). KZAI's stored days: {_days(ctx.deps)}.",
-             f"Budget: about ${round(spent)} of ${budget.get('budget_usd', settings.studio_monthly_budget_usd):.0f} spent this month; "
-             f"mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}."]
+    guest = _guest(ctx)
+    lines = [f"## This turn\nToday is {ctx.deps.today} (UTC). KZAI's stored days: {_days(ctx.deps)}."]
+    if guest:
+        who = _member(ctx).get("name") or "a guest"
+        lines.append(f"## Who you are talking to\nA guest, {who}, invited by the owner to try Kirke Studio. Everything "
+                     "in your instructions about the owner applies to this guest, except: do not call them Ugur, do not "
+                     "mention the owner's own work, preferences or memory (you have none of it here), and do not offer "
+                     "written reports or PDFs (draft_report is off). Their memory below is their own.")
+        lines.append(f"Trial budget: ${spent:.2f} of ${budget.get('budget_usd', settings.studio_guest_budget_usd):.2f} used; "
+                     f"mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}. Keep answers "
+                     "focused; prefer one desk or one tool over many when that answers the question.")
+    else:
+        lines.append(f"Budget: about ${round(spent)} of ${budget.get('budget_usd', settings.studio_monthly_budget_usd):.0f} "
+                     f"spent this month; mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}.")
     if s.get("mode") in ("deepseek", "stop"):
         lines.append("The research tool is off this month" + (" and so are the desks and the KZAI agent." if s.get("mode") == "stop" else "."))
     if s.get("market"):
@@ -374,7 +395,7 @@ def studio_context(ctx: RunContext[RunState]) -> str:
     snapshot = kzai_snapshot(getattr(ctx.deps, "days", None))
     if snapshot:
         lines.append(snapshot)
-    lines.append(memory_store.index_text(s.get("memory_index") or [], s.get("memory_total")))
+    lines.append(memory_store.index_text(s.get("memory_index") or [], s.get("memory_total"), who="the guest" if guest else "the owner"))
     if s.get("summary"):
         lines.append(f"## Earlier in this chat (summary of turns 1 to {s.get('summary_upto')})\n{s['summary']}")
     return "\n\n".join(lines)

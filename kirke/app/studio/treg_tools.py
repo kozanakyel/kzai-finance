@@ -18,6 +18,8 @@ Web search with a chosen provider (Exa, Tavily, Parallel, Perplexity, Brave, Ser
 """
 from __future__ import annotations
 
+from app.config.settings import settings
+
 import json
 import re
 from typing import Any
@@ -156,6 +158,8 @@ async def treg_call(ctx: Ctx, endpoint_id: str, params: dict[str, Any] | None = 
     the price before anything over $0.01. A long answer is kept in the source store: you get its head and a source id
     for find_in_source."""
     cap = max(0.0, min(float(max_usd), CALL_CAP_MAX))
+    if (ctx.deps.studio.get("member") or {}).get("role") == "guest":
+        cap = min(cap, settings.studio_guest_treg_cap_usd)
     verb = (method or ("POST" if body is not None or endpoint_id.startswith("treg.") else "GET")).upper()
     call = await TregService().call(endpoint_id, method=verb, params=params, body=body, max_cost_usd=cap)
     _charge(ctx, call)

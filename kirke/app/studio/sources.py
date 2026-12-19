@@ -11,6 +11,9 @@ research agent works the same way here:
     note, recall  the agent's memory (research_notes): what it found for a question, with its source ids;
                   recall searches it and counts each hit
     Meter         per task: what was saved, what reached the agent, what the extractor read, what memory gave
+
+Every member has their own store: each call is for one member (``member_id``, else the member whose turn is
+running; app/studio/members.py scope), and nothing one member read or noted is visible to another.
 """
 from __future__ import annotations
 
@@ -27,10 +30,16 @@ from sqlalchemy import func, select, update
 from app.infra.db.models import ResearchNote, ResearchSource
 from app.infra.db.session import session
 from app.shared.clock import utcnow
+from app.studio.members import scope
 
 HEAD_CHARS = 300
 GREP_LINES = 30
 SNIPPET_WORDS = 30
+
+
+def _mine(stmt, table, member_id: int | None = None):
+    mid = scope(member_id)
+    return stmt.where(table.member_id == mid) if mid is not None else stmt
 
 
 @dataclass
@@ -97,24 +106,27 @@ def records_text(data: Any, path: str = "") -> str:
 
 
 async def save(text: str, *, url: str | None = None, title: str | None = None, kind: str = "web",
-               conversation_id: int | None = None) -> dict[str, Any]:
+               conversation_id: int | None = None, member_id: int | None = None) -> dict[str, Any]:
     text, title, url = no_nul(text), no_nul(title), no_nul(url)
     async with session() as db:
         row = ResearchSource(url=url, title=(title or "")[:300] or None, kind=kind, text=text, chars=len(text),
-                             conversation_id=conversation_id)
+                             conversation_id=conversation_id, member_id=scope(member_id))
         db.add(row)
         await db.flush()
         return {"id": row.id, "title": row.title, "url": url, "chars": len(text), "head": text[:HEAD_CHARS]}
 
 
-async def get(source_id: int) -> ResearchSource | None:
+async def get(source_id: int, *, member_id: int | None = None) -> ResearchSource | None:
     async with session() as db:
-        return await db.get(ResearchSource, source_id)
+        row = await db.get(ResearchSource, source_id)
+    mid = scope(member_id)
+    return None if row is None or (mid is not None and row.member_id != mid) else row
 
 
-async def by_url(url: str) -> ResearchSource | None:
+async def by_url(url: str, *, member_id: int | None = None) -> ResearchSource | None:
     async with session() as db:
-        return (await db.execute(select(ResearchSource).where(ResearchSource.url == url, ResearchSource.kind == "web")
+        return (await db.execute(_mine(select(ResearchSource).where(ResearchSource.url == url, ResearchSource.kind == "web"),
+                                       ResearchSource, member_id)
                                  .order_by(ResearchSource.id.desc()).limit(1))).scalar_one_or_none()
 
 
@@ -141,9 +153,10 @@ def grep_text(text: str, pattern: str, *, context: int = 1, limit: int = GREP_LI
     return out
 
 
-async def grep(pattern: str, *, source_id: int | None = None, conversation_id: int | None = None) -> list[dict[str, Any]]:
+async def grep(pattern: str, *, source_id: int | None = None, conversation_id: int | None = None,
+               member_id: int | None = None) -> list[dict[str, Any]]:
     async with session() as db:
-        q = select(ResearchSource)
+        q = _mine(select(ResearchSource), ResearchSource, member_id)
         if source_id is not None:
             q = q.where(ResearchSource.id == source_id)
         elif conversation_id is not None:
@@ -160,31 +173,33 @@ async def grep(pattern: str, *, source_id: int | None = None, conversation_id: i
     return hits
 
 
-async def search(query: str, *, limit: int = 6) -> list[dict[str, Any]]:
+async def search(query: str, *, limit: int = 6, member_id: int | None = None) -> list[dict[str, Any]]:
     tsq = func.websearch_to_tsquery("simple", query)
     async with session() as db:
-        rows = (await db.execute(
+        rows = (await db.execute(_mine(
             select(ResearchSource.id, ResearchSource.title, ResearchSource.url, ResearchSource.chars,
                    func.ts_headline("simple", ResearchSource.text, tsq,
                                     f"MaxWords={SNIPPET_WORDS},MinWords=10,MaxFragments=2,FragmentDelimiter= … "))
-            .where(ResearchSource.tsv.op("@@")(tsq))
+            .where(ResearchSource.tsv.op("@@")(tsq)), ResearchSource, member_id)
             .order_by(func.ts_rank(ResearchSource.tsv, tsq).desc()).limit(limit))).all()
     return [{"source": r[0], "title": r[1], "url": r[2], "chars": r[3], "snippet": r[4]} for r in rows]
 
 
-async def note(question: str, text: str, *, source_ids: list[int] | None = None, tags: list[str] | None = None) -> int:
+async def note(question: str, text: str, *, source_ids: list[int] | None = None, tags: list[str] | None = None,
+               member_id: int | None = None) -> int:
     async with session() as db:
-        row = ResearchNote(question=no_nul(question)[:1000], text=no_nul(text)[:4000], source_ids=list(source_ids or []), tags=list(tags or []))
+        row = ResearchNote(question=no_nul(question)[:1000], text=no_nul(text)[:4000], source_ids=list(source_ids or []),
+                           tags=list(tags or []), member_id=scope(member_id))
         db.add(row)
         await db.flush()
         return row.id
 
 
-async def recall(query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+async def recall(query: str, *, limit: int = 5, member_id: int | None = None) -> list[dict[str, Any]]:
     """Notes matching ``query`` (full text), best first; each hit is counted."""
     tsq = func.websearch_to_tsquery("simple", query)
     async with session() as db:
-        rows = (await db.execute(select(ResearchNote).where(ResearchNote.tsv.op("@@")(tsq))
+        rows = (await db.execute(_mine(select(ResearchNote).where(ResearchNote.tsv.op("@@")(tsq)), ResearchNote, member_id)
                                  .order_by(func.ts_rank(ResearchNote.tsv, tsq).desc()).limit(limit))).scalars().all()
         if rows:
             await db.execute(update(ResearchNote).where(ResearchNote.id.in_([r.id for r in rows]))
@@ -193,11 +208,13 @@ async def recall(query: str, *, limit: int = 5) -> list[dict[str, Any]]:
                  "date": r.created_at.date().isoformat() if r.created_at else None} for r in rows]
 
 
-async def stats() -> dict[str, Any]:
-    """The store as a whole: what is kept, what memory has given back."""
+async def stats(*, member_id: int | None = None) -> dict[str, Any]:
+    """The store as a whole (one member's): what is kept, what memory has given back."""
     async with session() as db:
-        src = (await db.execute(select(func.count(ResearchSource.id), func.coalesce(func.sum(ResearchSource.chars), 0)))).one()
-        notes = (await db.execute(select(func.count(ResearchNote.id), func.coalesce(func.sum(ResearchNote.recalls), 0),
-                                         func.count(ResearchNote.id).filter(ResearchNote.recalls > 0)))).one()
+        src = (await db.execute(_mine(select(func.count(ResearchSource.id), func.coalesce(func.sum(ResearchSource.chars), 0)),
+                                      ResearchSource, member_id))).one()
+        notes = (await db.execute(_mine(select(func.count(ResearchNote.id), func.coalesce(func.sum(ResearchNote.recalls), 0),
+                                               func.count(ResearchNote.id).filter(ResearchNote.recalls > 0)),
+                                        ResearchNote, member_id))).one()
     return {"sources": src[0], "source_chars": int(src[1]), "approx_tokens_kept_out": int(src[1]) // 4,
             "notes": notes[0], "recalls": int(notes[1]), "notes_recalled": notes[2]}

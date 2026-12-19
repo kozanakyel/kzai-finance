@@ -1,9 +1,9 @@
 """One Studio turn: the state before the model runs, and the bookkeeping after.
 
-    new_conversation  a conversations row (agent kirke) and its run row (kind studio): evidence and bill
-    prepare           the month's budget and mode, the model for it, a fresh RunState for this turn
-                      (turn cap settings.studio_turn_cap_usd), the history after the latest summary,
-                      the memory index
+    new_conversation  a conversations row (agent kirke, the member's) and its run row (kind studio): evidence and bill
+    prepare           the member's budget and mode (the owner's month, a guest's trial), the model for it, a fresh
+                      RunState for this turn (turn cap from the budget), the history after the latest summary,
+                      the member's memory index
     finish            store the turn's new messages with its cost, add it to the run's bill, compact
                       the history when it has grown past the threshold
 
@@ -29,15 +29,17 @@ from app.studio import snapshot
 from app.studio import budget as budget_mod
 from app.studio import history as history_mod
 from app.studio import memory as memory_store
+from app.studio.members import Member, current_id, ensure_owner
 from app.workflows.agentic.common import open_run
 
 AGENT = "kirke"
 
 
-async def new_conversation(title: str | None = None, *, store_=None) -> int:
+async def new_conversation(title: str | None = None, *, member: Member | None = None, store_=None) -> int:
+    member = member or await ensure_owner()          # a chat without a member (CLI, tests) is the owner's
     state = await open_run("studio", window_start=today() - timedelta(days=6), window_end=today(),
                            cost_cap_usd=settings.studio_turn_cap_usd, store=store_)
-    return await store.create(agent=AGENT, title=title, run_id=state.run_id)
+    return await store.create(agent=AGENT, title=title, run_id=state.run_id, member_id=member.id if member else None)
 
 
 @dataclass
@@ -52,9 +54,11 @@ class Prepared:
         return build_model(self.model_key)
 
 
-async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Prepared:
+async def prepare(conversation_id: int, *, member: Member | None = None, store_=None, sync: bool = True) -> Prepared:
     chat = await store.get(conversation_id)
-    current = await budget_mod.current()
+    current = await budget_mod.current(member)
+    member_id = member.id if member else chat.get("member_id")
+    current_id.set(member_id)           # this turn's tools read and write only this member's memory and sources
     run_id = chat["run_id"]
     if run_id is None:
         opened = await open_run("studio", window_start=today() - timedelta(days=6), window_end=today(),
@@ -63,7 +67,7 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
         await store.set_run(conversation_id, run_id)
     state = RunState(run_id=run_id, kind="studio", today=today(), window_start=today() - timedelta(days=6),
                      window_end=today(), log=EvidenceLog(run_id), store=store_ or report_storage(),
-                     cost_cap_usd=settings.studio_turn_cap_usd)
+                     cost_cap_usd=current.turn_cap_usd)
     if sync:
         try:
             await sync_days()
@@ -74,7 +78,9 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
     hist = await history_mod.load(conversation_id)
     state._chart_seq = (hist.last_seq + 1) * 20       # chart ids stay unique across the turns of one run
     state.studio = {"mode": current.mode, "desk_model": None, "budget": current.as_dict(), "turn": hist.last_seq + 1,
-                    "memory_index": await memory_store.index_items(), "memory_total": await memory_store.count(),
+                    "member": member.as_dict() if member else None,
+                    "memory_index": await memory_store.index_items(member_id=member_id),
+                    "memory_total": await memory_store.count(member_id=member_id),
                     "summary": hist.summary, "summary_upto": hist.summary_upto,
                     "market": await snapshot.market_line()}
     return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode))
