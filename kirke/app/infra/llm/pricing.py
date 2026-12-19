@@ -23,6 +23,7 @@ MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     "openrouter-free:prime-intellect/intellect-4:free": (0.0, 0.0),
     "respan:subquadratic/subq-savant-1.4": (0.0, 0.0),
     "respan:meta/muse-ember-1.1": (0.07, 0.35),
+    "respan:inkling-2-mini": (0.075, 0.30),
     "respan:respan/deepseek-v4.1-flash-1214": (0.0525, 0.21),
 }
 
