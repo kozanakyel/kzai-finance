@@ -639,3 +639,9 @@ def test_kzai_snapshot_reads_the_latest_day():
     text = kzai_snapshot([day])
     assert "2026-12-18" in text and "Verdict neutral" in text and "6 bearish" in text
     assert kzai_snapshot([]) is None
+
+
+def test_no_nul_strips_at_any_depth():
+    from app.shared.text import no_nul
+
+    assert no_nul({"a": ["x\x00y", {"b": "\x00"}], "c": 1}) == {"a": ["xy", {"b": ""}], "c": 1}

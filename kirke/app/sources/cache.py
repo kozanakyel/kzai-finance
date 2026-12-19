@@ -21,6 +21,8 @@ from typing import Any, Awaitable, Callable
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.shared.text import no_nul
+
 from app.config.settings import settings
 from app.evidence.log import Datum
 from app.infra.db.models import SourceCache
@@ -57,8 +59,9 @@ async def _cache_put(key: str, datum: Datum, ttl: timedelta) -> None:
     now = utcnow()
     try:
         async with session() as db:
-            await db.execute(insert(SourceCache).values(key=key, payload=datum.as_json(), fetched_at=now, expires_at=now + ttl)
-                             .on_conflict_do_update(index_elements=["key"], set_={"payload": datum.as_json(), "fetched_at": now,
+            payload = no_nul(datum.as_json())     # PDFs carry \x00; Postgres JSONB refuses it
+            await db.execute(insert(SourceCache).values(key=key, payload=payload, fetched_at=now, expires_at=now + ttl)
+                             .on_conflict_do_update(index_elements=["key"], set_={"payload": payload, "fetched_at": now,
                                                                                     "expires_at": now + ttl}))
             await db.execute(delete(SourceCache).where(SourceCache.expires_at < now - timedelta(days=2)))
     except Exception as exc:  # noqa: BLE001

@@ -23,6 +23,7 @@ from app.config.settings import settings
 from app.infra.db.models import ConversationMessage, ConversationSummary
 from app.infra.db.session import session
 from app.infra.llm.models import RunCost, build_model, role
+from app.shared.text import no_nul
 from app.studio.budget import Mode, model_for
 
 SUMMARY_PROMPT = """You summarise the earlier part of a working chat between the owner and Kirke, a behavioural-finance
@@ -100,5 +101,5 @@ async def compact(conversation_id: int, mode: Mode = "normal", *, keep_turns: in
     cost = RunCost()
     cost.add_run("summarizer", key, result.usage, result.new_messages())
     async with session() as db:
-        db.add(ConversationSummary(conversation_id=conversation_id, upto_seq=upto, text=result.output.strip(), cost=cost.as_dict()))
+        db.add(ConversationSummary(conversation_id=conversation_id, upto_seq=upto, text=no_nul(result.output.strip()), cost=cost.as_dict()))
     return {"upto_seq": upto, "cost_usd": cost.total_usd, "model": key}
