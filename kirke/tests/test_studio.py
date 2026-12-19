@@ -648,3 +648,10 @@ def test_no_nul_strips_at_any_depth():
     from app.shared.text import no_nul
 
     assert no_nul({"a": ["x\x00y", {"b": "\x00"}], "c": 1}) == {"a": ["xy", {"b": ""}], "c": 1}
+
+
+def test_arxiv_abstract_links_open_the_full_paper():
+    from app.studio.web import full_text_url
+
+    assert full_text_url("https://arxiv.org/abs/2304.03442") == "https://arxiv.org/pdf/2304.03442"
+    assert full_text_url("https://example.com/a") == "https://example.com/a"

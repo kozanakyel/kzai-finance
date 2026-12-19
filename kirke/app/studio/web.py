@@ -17,6 +17,8 @@ reached the model.
 """
 from __future__ import annotations
 
+import re
+
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -198,11 +200,22 @@ async def extract(ctx: Ctx, source_id: int, text: str, question: str) -> dict[st
     return {"relevant": out.relevant, "gist": out.gist, "passages": [p.model_dump() for p in out.passages]}
 
 
+_ARXIV = re.compile(r"^https?://(?:www\.)?arxiv\.org/abs/([^?#\s]+?)/?(?:[?#].*)?$")
+
+
+def full_text_url(url: str) -> str:
+    """The URL of a paper's full text where a landing page has only the abstract (arXiv /abs/ -> /pdf/)."""
+    m = _ARXIV.match(url.strip())
+    return f"https://arxiv.org/pdf/{m.group(1)}" if m else url
+
+
 async def open_link(ctx: Ctx, url: str, question: str | None = None) -> dict[str, Any]:
     """Read one web page or paper. The full text is kept in Kirke's source store (not in this conversation):
     with a question you get back only the quoted passages that answer it; without one you get the first lines.
-    Either way you get a source id for find_in_source. Prefer passing a question."""
+    Either way you get a source id for find_in_source. Prefer passing a question. An arXiv abstract link is read
+    as the full paper (its PDF)."""
     m = meter(ctx)
+    url = full_text_url(url)
     saved = await store.by_url(url)
     if saved is not None:
         info = {"id": saved.id, "title": saved.title, "url": url, "chars": saved.chars, "head": saved.text[:OPEN_HEAD]}
