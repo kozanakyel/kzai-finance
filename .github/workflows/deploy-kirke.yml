@@ -109,10 +109,13 @@ jobs:
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             export KIRKE_IMAGE='$IMAGE:$SHA'
-            docker compose pull -q kirke-api kirke-worker kirke-studio
+            # A pull that stalls (seen once over IPv6 for 15 minutes) is stopped and tried again.
+            timeout 600 docker compose pull -q kirke-api kirke-worker kirke-studio || timeout 600 docker compose pull -q kirke-api kirke-worker kirke-studio
             docker compose run --rm -T kirke-api python -m alembic upgrade head
             docker compose up -d --remove-orphans
             docker logout ghcr.io >/dev/null
+            # Only this commit's Kirke image stays on the server; older tags are pulled again from GHCR if needed.
+            docker images '$IMAGE' --format '{{.Repository}}:{{.Tag}}' | grep -v ':$SHA\$' | xargs -r docker rmi >/dev/null 2>&1 || true
             docker image prune -f >/dev/null"
 
       - name: Health check

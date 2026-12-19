@@ -9,7 +9,7 @@
 #
 # Optional (a failure is logged and the rest continues):
 #   5. Local Postgres, apt if possible, otherwise Docker when the daemon is already up
-#   6. pgvector, Playwright's Chromium, and alembic upgrade head on the local databases
+#   6. pgvector, WeasyPrint's Pango libraries, and alembic upgrade head on the local databases
 #
 # Idempotent. Does not read or write secrets, .env, or any deploy workflow.
 # Listens on 127.0.0.1 only. Dev databases use trust for localhost, so no password is stored.
@@ -274,11 +274,8 @@ for dir in kzai-site kirke-site kzai-mcp; do
   test -x "${dir}/node_modules/.bin/wrangler"
 done
 
-if ! sudo DEBIAN_FRONTEND=noninteractive kirke/.venv/bin/python -m playwright install-deps chromium; then
-  warn "Playwright system libraries were not installed"
-fi
-if ! timeout 900 kirke/.venv/bin/python -m playwright install chromium; then
-  warn "Playwright Chromium was not installed"
+if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core; then
+  warn "Pango and HarfBuzz for WeasyPrint (Kirke's PDF) were not installed"
 fi
 
 migrate_local() {
