@@ -20,6 +20,7 @@ import asyncio
 import json
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -34,9 +35,16 @@ from app.config.settings import REPO_ROOT, settings
 
 GOLDEN = REPO_ROOT / "datasets" / "golden" / "kirke_studio_golden_v1.yaml"
 JUDGE_MODEL = "anthropic:claude-haiku-5-5"
-NUMBER = re.compile(r"(?<![\w.])[-+$]?\d[\d,]*(?:\.\d+)?\s?(?:%|k|K|M|bn|B|x)?")
-CITED = re.compile(r"\bE\d+\b|https?://|\[[^\]]*\]\(")
-YEARLIKE = re.compile(r"^(19|20)\d\d$")
+TURN_TIMEOUT_S = 300          # Studio has no turn time limit yet; a hung turn is scored as failed
+# A data figure: money, a percentage, a unit (k, m, bn, x, bp) or a decimal. Plain integers (dates, "5 papers",
+# "23:00 UTC") are not figures.
+FIGURE = re.compile(r"(?:[$€£]\s?-?\d[\d,]*(?:\.\d+)?\s?(?:[kmb]n?|million|billion)?"
+                    r"|-?\d[\d,]*(?:\.\d+)?\s?(?:%|bp\b|x\b|[kKmM]\b|bn\b|million|billion)"
+                    r"|-?\d+\.\d+)", re.I)
+# Kirke's sources: an evidence id (E12), a memory id (M3), a link, a named paper (Author et al., 2023) or a named
+# data source.
+SOURCES = r"Yahoo|Treg|FRED|Farside|SoSoValue|CoinGlass|Coinglass|Binance|Google Trends|Federal Reserve|CME FedWatch"
+CITED = re.compile(SOURCES + r"|\b[EM]\d+\b|https?://|\]\(|\bet al\.|\(\D{2,40},? (?:19|20)\d\d\)|arXiv:?\s?\d{4}\.\d{4,5}")
 
 
 # ---------- scoring ----------
@@ -54,24 +62,18 @@ def route_score(case: dict, called: list[str]) -> tuple[int, str]:
 
 
 def _figures(paragraph: str) -> list[str]:
-    out = []
-    for match in NUMBER.findall(paragraph):
-        bare = match.strip().lstrip("$+-").rstrip("%kKMBbnx ").replace(",", "")
-        if not bare or YEARLIKE.match(bare) or (bare.isdigit() and len(bare) == 1):
-            continue                                    # years and single digits ("3 desks") are not figures
-        out.append(match)
-    return out
+    return FIGURE.findall(paragraph)
 
 
 def sourcing_score(answer: str) -> tuple[int, str]:
     """Each paragraph (or table row) with a figure must carry an evidence id or a link. 80% of them pass the set."""
-    blocks = [b for b in re.split(r"\n\s*\n|\n(?=\|)", answer) if b.strip()]
+    blocks = [b for b in re.split(r"\n\s*\n", answer) if b.strip()]       # a paragraph, a list or a table
     with_figures = [b for b in blocks if _figures(b)]
     if not with_figures:
         return 1, "no figures"
     cited = sum(1 for b in with_figures if CITED.search(b))
     share = cited / len(with_figures)
-    return (1 if share >= 0.8 else 0), f"{cited}/{len(with_figures)} paragraphs with figures cite E-ids or links"
+    return (1 if share >= 0.8 else 0), f"{cited}/{len(with_figures)} paragraphs with figures cite an evidence id or a source"
 
 
 class Verdict(BaseModel):
@@ -132,13 +134,15 @@ async def run_turn(question: str, model_key: str | None, run_name: str) -> dict[
             started = datetime.now(timezone.utc)
             error = None
             try:
-                result = await build_agent(AGENT).run(question, message_history=prepared.history, deps=state,
-                                                      model=prepared.model, usage_limits=usage_limits(AGENT))
+                result = await asyncio.wait_for(
+                    build_agent(AGENT).run(question, message_history=prepared.history, deps=state,
+                                           model=prepared.model, usage_limits=usage_limits(AGENT)),
+                    timeout=TURN_TIMEOUT_S)
                 messages = result.all_messages()[len(prepared.history):]
                 answer = result.output if isinstance(result.output, str) else json.dumps(result.output, default=str)
                 done = await finish(prepared, messages, result.usage, title=question[:80], activity=feed.summary())
                 cost = float(done["cost_usd"])
-            except Exception as exc:  # noqa: BLE001 - a failed turn is a scored result, not a crash
+            except (Exception, asyncio.TimeoutError) as exc:  # noqa: BLE001 - a failed turn is a scored result
                 messages, answer, cost, error = [], "", float(state.cost.total_usd), f"{type(exc).__name__}: {exc}"
             seconds = (datetime.now(timezone.utc) - started).total_seconds()
             called = [p.tool_name for m in messages if isinstance(m, ModelResponse) for p in m.parts
@@ -156,16 +160,35 @@ class Langfuse:
         self.http = httpx.Client(base_url=settings.langfuse_base_url.rstrip("/"), timeout=30,
                                  auth=(settings.langfuse_public_key, settings.langfuse_secret_key))
 
+    def _call(self, method: str, url: str, **kwargs) -> httpx.Response:
+        """Langfuse Cloud rate-limits the public API: wait and retry on 429."""
+        for attempt in range(6):
+            r = self.http.request(method, url, **kwargs)
+            if r.status_code != 429:
+                r.raise_for_status()
+                return r
+            time.sleep(float(r.headers.get("retry-after") or 2 ** attempt))
+        r.raise_for_status()
+        return r
+
     def link(self, dataset: str, case_id: str, trace_id: str, run_name: str, description: str, meta: dict) -> None:
-        r = self.http.post("/api/public/dataset-run-items", json={
+        r = self._call("POST", "/api/public/dataset-run-items", json={
             "runName": run_name, "runDescription": description, "metadata": meta,
             "datasetItemId": f"{dataset}-{case_id}", "traceId": trace_id})
         r.raise_for_status()
 
     def score(self, trace_id: str, name: str, value: float, comment: str | None = None) -> None:
-        r = self.http.post("/api/public/scores", json={"traceId": trace_id, "name": name, "value": value,
-                                                       "dataType": "NUMERIC", "comment": comment})
+        """One score per trace and name: the id is fixed, so a second write replaces the first."""
+        r = self._call("POST", "/api/public/scores", json={"id": f"{trace_id}-{name}", "traceId": trace_id, "name": name,
+                                                       "value": value, "dataType": "NUMERIC", "comment": comment})
         r.raise_for_status()
+
+    def drop_scores(self, trace_id: str, names: tuple[str, ...]) -> None:
+        r = self._call("GET", "/api/public/v3/scores", params={"traceId": trace_id, "limit": 100})
+        r.raise_for_status()
+        for row in r.json().get("data", []):
+            if row.get("traceId", trace_id) == trace_id and row.get("name") in names and row.get("id") != f"{trace_id}-{row.get('name')}":
+                self._call("DELETE", f"/api/public/scores/{row['id']}")
 
 
 # ---------- the set ----------
@@ -177,7 +200,10 @@ async def main() -> int:
     parser.add_argument("--cases", nargs="*", default=None, help="case ids; default: all")
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--out", default=None, help="write the results as JSON here")
+    parser.add_argument("--rescore", default=None, help="a results JSON: score its saved answers again (no model runs)")
     args = parser.parse_args()
+    if args.rescore:
+        return rescore(Path(args.rescore), args.set)
 
     spec = yaml.safe_load(Path(args.set).read_text(encoding="utf-8"))
     cases = [c for c in spec["cases"] if not args.cases or c["id"] in args.cases]
@@ -226,6 +252,32 @@ async def main() -> int:
     if args.out:
         Path(args.out).write_text(json.dumps({"run_name": run_name, "model": label, "rows": rows}, indent=2,
                                              default=str), encoding="utf-8")
+    return 0
+
+
+def rescore(path: Path, set_path: str) -> int:
+    """Recompute route, cost, sourcing and passed from a results file (the judge's quality is kept)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    cases = {c["id"]: c for c in yaml.safe_load(Path(set_path).read_text(encoding="utf-8"))["cases"]}
+    lf = Langfuse()
+    for row in data["rows"]:
+        case = cases[row["case"]]
+        row["route"], row["notes"]["route"] = route_score(case, row["called"])
+        row["cost_ok"] = 1 if row["cost_usd"] <= case["max_usd"] else 0
+        row["sourcing"], row["notes"]["sourcing"] = sourcing_score(row["answer"]) if row["answer"] else (0, "no answer")
+        row["passed"] = int(row["route"] and row["cost_ok"] and row["sourcing"] and row["quality"] >= 3)
+        if row["trace_id"]:
+            lf.drop_scores(row["trace_id"], ("route", "cost", "sourcing", "quality", "passed", "cost_usd"))
+            lf.score(row["trace_id"], "route", row["route"], row["notes"]["route"])
+            lf.score(row["trace_id"], "cost", row["cost_ok"], f"${row['cost_usd']:.4f} vs cap ${case['max_usd']}")
+            lf.score(row["trace_id"], "sourcing", row["sourcing"], row["notes"]["sourcing"])
+            lf.score(row["trace_id"], "quality", row["quality"], row["notes"]["quality"])
+            lf.score(row["trace_id"], "passed", row["passed"])
+            lf.score(row["trace_id"], "cost_usd", round(row["cost_usd"], 4))
+        print(f"{row['case']}: pass={row['passed']} route={row['route']} cost_ok={row['cost_ok']} "
+              f"sourcing={row['sourcing']} quality={row['quality']}")
+    path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
+    print(f"{data['run_name']}: {sum(r['passed'] for r in data['rows'])}/{len(data['rows'])} passed")
     return 0
 
 
