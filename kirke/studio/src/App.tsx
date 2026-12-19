@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type PointerEvent as PtrEvent } from 'react';
 import { LiveActivity, Toasts, TurnSummary, describe, modelName, type Toast } from './Activity';
 import { api } from './api';
 import { boardCards, loadMarks, saveMarks, type Marks } from './board';
@@ -87,7 +87,7 @@ function CardLink({ part, onShow }: { part: ToolPart; onShow: (key: string) => v
       <span className="ico" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </span>
-      <span className="txt"><span className="t">{o.title || o.name || o.chart || kind}</span><span className="k">{kind} · on the board</span></span>
+      <span className="txt"><span className="t">{o.title || o.name || o.chart || kind}</span><span className="k">{kind} · open in Charts →</span></span>
     </button>
   );
 }
@@ -183,8 +183,76 @@ export function App() {
       if (chat === id) setChat(null);
     } catch { setError('Could not delete the chat.'); }
   };
+  // Inline rename: which chat is being renamed, and where (the sidebar row or the header).
+  const [renaming, setRenaming] = useState<{ id: number; where: 'side' | 'head' } | null>(null);
+  const [nameDraft, setNameDraft] = useState('');
+  const renameOpen = useRef(false); // Enter and the blur that follows must save once
+  const startRename = (id: number, where: 'side' | 'head') => {
+    renameOpen.current = true;
+    setRenaming({ id, where });
+    setNameDraft(chats.find((c) => c.id === id)?.title || '');
+  };
+  const saveRename = async () => {
+    if (!renaming || !renameOpen.current) return;
+    renameOpen.current = false;
+    const { id } = renaming;
+    const next = nameDraft.replace(/\s+/g, ' ').trim();
+    setRenaming(null);
+    const before = chats.find((c) => c.id === id)?.title;
+    if (!next || next === before) return;
+    setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: next } : c)));
+    try {
+      const done = await api.renameChat(id, next);
+      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: done.title } : c)));
+    } catch {
+      setChats((cs) => cs.map((c) => (c.id === id ? { ...c, title: before ?? null } : c)));
+      setError('Could not rename the chat.');
+    }
+  };
+  const renameKeys = (e: KeyEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') { e.preventDefault(); void saveRename(); }
+    if (e.key === 'Escape') { e.preventDefault(); renameOpen.current = false; setRenaming(null); }
+  };
+  const renameBox = (label: string) => (
+    <input className="rename" value={nameDraft} maxLength={120} autoFocus aria-label={label}
+      onChange={(e) => setNameDraft(e.target.value)} onKeyDown={renameKeys} onBlur={() => void saveRename()}
+      onFocus={(e) => e.currentTarget.select()} />
+  );
   const [nav, setNav] = useState(false);
   const [boardOpen, setBoardOpen] = useState(true);
+  // The board's width in px after the owner dragged the divider (kept per browser); null = the default split.
+  const [boardW, setBoardW] = useState<number | null>(() => Number(localStorage.getItem('studio-board-w')) || null);
+  const [resizing, setResizing] = useState(false);
+  const fitBoard = (w: number) => Math.round(Math.max(320, Math.min(window.innerWidth - 264 - 360, w)));
+  const saveBoardW = (w: number | null) => {
+    setBoardW(w);
+    if (w === null) localStorage.removeItem('studio-board-w'); else localStorage.setItem('studio-board-w', String(w));
+  };
+  const drag = (e: PtrEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    setResizing(true);
+    let w = boardW ?? fitBoard(window.innerWidth * 0.38);
+    const move = (ev: PointerEvent) => { w = fitBoard(window.innerWidth - ev.clientX); setBoardW(w); };
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      setResizing(false);
+      saveBoardW(w);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+  const nudge = (e: KeyEvent) => {
+    const step = e.shiftKey ? 96 : 32;
+    const w = boardW ?? fitBoard(window.innerWidth * 0.38);
+    if (e.key === 'ArrowLeft') { e.preventDefault(); saveBoardW(fitBoard(w + step)); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); saveBoardW(fitBoard(w - step)); }
+    if (e.key === 'Home' || e.key === 'Enter') { e.preventDefault(); saveBoardW(null); }
+  };
   const [query, setQuery] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
@@ -244,17 +312,19 @@ export function App() {
 
   const show = (key: string) => {
     setTab('board');
+    setBoardOpen(true);
     if (marks.hidden.includes(key) && chat !== null) {
       const next = { ...marks, hidden: marks.hidden.filter((k) => k !== key) };
       setMarks(next);
       saveMarks(chat, next);
     }
-    requestAnimationFrame(() => {
+    // Two frames: the first lets the panel open (it may have been closed), the second scrolls inside it.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(`card-${key}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el?.classList.add('flash');
       setTimeout(() => el?.classList.remove('flash'), 1200);
-    });
+    }));
   };
 
   const send = async () => {
@@ -310,12 +380,9 @@ export function App() {
   const found = chats.filter((c) => !query.trim() || (c.title || '').toLowerCase().includes(query.trim().toLowerCase()));
   const title = chat === null ? 'New chat' : chats.find((c) => c.id === chat)?.title || `Conversation ${chat}`;
   const withBoard = cards.length > 0 && boardOpen;
-  const toggleBoard = () => {
-    if (window.matchMedia('(max-width: 820px)').matches) setTab(tab === 'board' ? 'desk' : 'board');
-    else setBoardOpen(!boardOpen);
-  };
   return (
-    <div className={`studio tab-${tab} ${nav ? 'nav-open' : ''} ${withBoard ? 'with-board' : ''}`}>
+    <div className={`studio tab-${tab} ${nav ? 'nav-open' : ''} ${withBoard ? 'with-board' : ''} ${resizing ? 'resizing' : ''}`}
+      style={boardW ? ({ '--board-w': `${boardW}px` } as CSSProperties) : undefined}>
       <aside className="side" aria-label="Chats">
         <div className="brand">
           <img src="/favicon.svg" alt="" />
@@ -335,8 +402,14 @@ export function App() {
             <div key={label} className="group">
               <p className="group-label">{label}</p>
               {cs.map((c) => (
-                <div key={c.id} className={`chat-row ${c.id === chat ? 'on' : ''}`}>
-                  <button className="chat-open" onClick={() => pick(c.id)} title={c.title || undefined}>{c.title || `Conversation ${c.id}`}</button>
+                <div key={c.id} className={`chat-row ${c.id === chat ? 'on' : ''} ${renaming?.id === c.id && renaming.where === 'side' ? 'editing' : ''}`}>
+                  {renaming?.id === c.id && renaming.where === 'side' ? renameBox('Chat name') : (
+                    <button className="chat-open" onClick={() => pick(c.id)} onDoubleClick={() => startRename(c.id, 'side')}
+                      title={c.title ? `${c.title}\n(double-click to rename)` : undefined}>{c.title || `Conversation ${c.id}`}</button>
+                  )}
+                  <button className="chat-ren" onClick={() => startRename(c.id, 'side')} aria-label="Rename this chat" title="Rename">
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
                   <button className={`chat-del ${sureDel === c.id ? 'sure' : ''}`} onClick={() => deleteChat(c.id)}
                     aria-label="Delete this chat" title="Delete this chat (its cost stays in the budget)">
                     {sureDel === c.id ? 'Delete?' : (
@@ -369,11 +442,27 @@ export function App() {
           <button className="icon menu" onClick={() => setNav(true)} aria-label="Open chats">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
-          <span className="chat-title">{title}</span>
-          {cards.length > 0 && (
-            <button className={`board-toggle ${withBoard || tab === 'board' ? 'on' : ''}`} onClick={toggleBoard}>
-              {tab === 'board' ? 'Chat' : `Board · ${shown.length}`}
+          {chat !== null && renaming?.id === chat && renaming.where === 'head' ? renameBox('Chat name') : chat !== null ? (
+            <button className="chat-title editable" onClick={() => startRename(chat, 'head')} title="Rename this chat">
+              <span>{title}</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
+          ) : <span className="chat-title">{title}</span>}
+          {cards.length > 0 && (
+            <>
+              {/* Desktop: one button shows or hides the board panel. */}
+              <button className={`board-toggle ${boardOpen ? 'on' : ''}`} onClick={() => setBoardOpen(!boardOpen)} aria-pressed={boardOpen}
+                title={boardOpen ? 'Hide the charts panel' : 'Show the charts panel'}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M14 4v16" stroke="currentColor" strokeWidth="1.8" />{boardOpen && <rect x="14" y="4" width="7" height="16" rx="1" fill="currentColor" opacity=".35" />}</svg>
+                <span>{boardOpen ? 'Hide charts' : 'Charts'}</span>
+                <span className="count">{shown.length}</span>
+              </button>
+              {/* Phone: the conversation and the board are two tabs. */}
+              <div className="view-tabs" role="tablist" aria-label="View">
+                <button role="tab" aria-selected={tab === 'desk'} className={tab === 'desk' ? 'on' : ''} onClick={() => setTab('desk')}>Chat</button>
+                <button role="tab" aria-selected={tab === 'board'} className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Charts <span className="count">{shown.length}</span></button>
+              </div>
+            </>
           )}
         </header>
         <div className="turns">
@@ -382,7 +471,7 @@ export function App() {
               <div className="empty">
                 <img src="/favicon.svg" alt="" />
                 <h1>Ask Kirke.</h1>
-                <p className="dim">Markets, the crowd, the week's news. Charts, figures and files land on the board.</p>
+                <p className="dim">Markets, the crowd, the week's news. Charts, figures, tables and files open in the Charts panel.</p>
               </div>
             )}
             {msgs.map((m, i) => <Turn key={m.id} msg={m} onShow={show} running={busy && i === msgs.length - 1} />)}
@@ -426,15 +515,21 @@ export function App() {
         </form>
       </section>
 
-      <section className="board" aria-label="Board">
+      <section className="board" aria-label="Charts">
+        <div className="divider" role="separator" aria-orientation="vertical" aria-label="Resize the charts panel (double-click to reset)"
+          aria-valuenow={boardW ?? undefined} tabIndex={0} onPointerDown={drag} onKeyDown={nudge} onDoubleClick={() => saveBoardW(null)} />
         <header className="board-head">
-          <span>Board</span>
-          <button className="icon" onClick={toggleBoard} aria-label="Close the board">
+          <span>Charts</span>
+          <div className="view-tabs" role="tablist" aria-label="View">
+            <button role="tab" aria-selected={false} onClick={() => setTab('desk')}>Chat</button>
+            <button role="tab" aria-selected={true} className="on">Charts <span className="count">{shown.length}</span></button>
+          </div>
+          <button className="icon" onClick={() => { setBoardOpen(false); setTab('desk'); }} aria-label="Close the charts panel">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
         </header>
         <div className="board-cards">
-          {!shown.length && <p className="dim board-empty">The board fills as Kirke draws charts, figures, tables and files.</p>}
+          {!shown.length && <p className="dim board-empty">Charts, figures, tables and files Kirke makes appear here.</p>}
           {shown.map((c: BoardCard) => (
             <article key={c.key} id={`card-${c.key}`} className={`card ${c.card} ${marks.pinned.includes(c.key) ? 'pinned' : ''}`}>
               <div className="card-head">

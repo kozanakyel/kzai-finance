@@ -8,6 +8,7 @@
     POST   /api/conversations                a new chat -> {id}
     GET    /api/conversations/{id}/messages  every turn, as UI messages (text, tool calls and their cards)
     GET    /api/conversations/{id}/turns     each turn's cost, model mode and the agents' totals
+    PATCH  /api/conversations/{id}           rename a chat
     DELETE /api/conversations/{id}           wipe a chat's words, keep its cost
     GET    /api/evidence/{id}                one evidence row (source, url, time, data)
     POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer and the agents' activity streamed (SSE)
@@ -103,6 +104,21 @@ class NewChat(BaseModel):
 @app.post("/api/conversations", status_code=status.HTTP_201_CREATED)
 async def create(body: NewChat, _: str = owner) -> dict[str, Any]:
     return {"id": await new_conversation(body.title, store_=_store["files"])}
+
+
+class Rename(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@app.patch("/api/conversations/{conversation_id}")
+async def rename_chat(conversation_id: int, body: Rename, _: str = owner) -> dict[str, Any]:
+    """The owner's own title for a chat (the sidebar and the header show it)."""
+    await _chat(conversation_id)
+    title = " ".join(body.title.split())[:120]
+    if not title:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "the title is empty")
+    await store.rename(conversation_id, title)
+    return {"id": conversation_id, "title": title}
 
 
 @app.delete("/api/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -229,8 +245,21 @@ def _first_text(new_messages: list[Any]) -> str | None:
     for message in new_messages:
         for part in getattr(message, "parts", []):
             if getattr(part, "part_kind", "") == "user-prompt" and isinstance(part.content, str):
-                return part.content[:120]
+                return short_title(part.content)
     return None
+
+
+def short_title(text: str, limit: int = 60) -> str | None:
+    """A chat's first title: the first line of the first question, cut at a word near `limit` characters.
+
+    A three-paragraph first message must not become the sidebar entry; the owner can rename the chat anytime.
+    """
+    line = next((ln for ln in text.splitlines() if ln.strip()), "")
+    line = " ".join(line.lstrip("#>*- \t").split())
+    if len(line) <= limit:
+        return line or None
+    cut = line[:limit].rsplit(" ", 1)[0] if " " in line[:limit] else line[:limit]
+    return cut.rstrip(",.;:!?-") + "…"
 
 
 @app.post("/api/conversations/{conversation_id}/compact")
