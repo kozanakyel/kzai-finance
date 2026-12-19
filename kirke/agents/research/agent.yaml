@@ -1,0 +1,13 @@
+# Studio's research and development sub-agent: asked by Kirke's research tool with one task. Web search and
+# fetch (Claude's own tools; Treg when the model has none), every Treg tool through Treg's MCP server, and
+# files and plots it prepares for the owner. Its own context; Kirke sees the answer, the sources and the files.
+name: research
+role: research
+description: "Web research and development: searches and reads the web, calls any Treg API, prepares CSV/Markdown files and plots."
+instructions: instructions.md
+output: app.studio.types:ResearchAnswer
+retries: 2
+limits: {requests: 16, tool_calls: 24}
+tools:
+  - app.studio.tools:write_file
+  - app.studio.tools:plot

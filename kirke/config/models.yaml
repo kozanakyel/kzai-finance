@@ -55,3 +55,40 @@ roles:
     cache_instructions: 5m
     cache_tool_definitions: 5m
     cache_messages: true
+
+  # Kirke Studio (app/studio): the owner's web chat with Kirke, the behavioural-finance scientist.
+  studio:
+    model: anthropic:claude-sonnet-5-5
+    max_tokens: 8000
+    effort: medium
+    cache_instructions: 5m
+    cache_tool_definitions: 5m
+    cache_messages: true
+
+  # Studio's KZAI sub-agent: reads the simulated crowd with the crowd tools and the KZAI guide.
+  kzai:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 12000
+    cache_instructions: 5m
+    cache_messages: true
+
+  # Studio's research and development sub-agent: web search and fetch, every Treg tool, files and plots.
+  research:
+    model: anthropic:claude-sonnet-5-5
+    max_tokens: 12000
+    effort: medium
+    cache_instructions: 5m
+    cache_tool_definitions: 5m
+    cache_messages: true
+
+  # Summarises the old turns of a long Studio chat (compaction).
+  summarizer:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 4000
+
+# Kirke Studio's budget modes (app/studio/budget.py): which model every Studio agent runs on once the
+# month's spend passes a threshold of settings.studio_monthly_budget_usd. "role" = the agent's own role.
+studio_modes:
+  normal: role
+  eco: anthropic:claude-haiku-5-5
+  deepseek: deepseek:deepseek-flash

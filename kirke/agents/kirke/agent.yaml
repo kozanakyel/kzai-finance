@@ -1,0 +1,27 @@
+# Kirke in Kirke Studio: the owner's web chat (app/studio). One turn = one run of this agent.
+# Owner only, behind Cloudflare Access; never on kirke-api. The model is chosen per turn by the
+# month's budget mode (app/studio/budget.py); role studio is the normal-mode model.
+name: kirke
+role: studio
+description: "Kirke the behavioural-finance scientist: talks with the owner, reads the markets and KZAI's simulated crowd, keeps a memory, shows charts, tables and files inline."
+instructions: instructions.md
+output: builtins:str
+retries: 2
+limits: {requests: 24, tool_calls: 40}
+toolsets: [market]                  # price_now, candles, indicators
+tools:
+  - app.studio.tools:ask_desks
+  - app.studio.tools:ask_kzai
+  - app.studio.tools:research
+  - app.studio.tools:remember
+  - app.studio.tools:forget
+  - app.studio.tools:memory_search
+  - app.studio.tools:plot
+  - app.studio.tools:stats
+  - app.studio.tools:table
+  - app.studio.tools:draft_report
+skills:
+  - research-craft
+  - name: charts
+    tools: [app.studio.tools:draw_chart]
+dynamic_instructions: [app.studio.tools:studio_context]

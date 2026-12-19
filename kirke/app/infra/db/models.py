@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Boolean, Computed, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infra.db.base import Base
@@ -158,6 +158,39 @@ class Memory(Base):
     conversation_id: Mapped[Optional[int]] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     forgotten_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class MemoryItem(Base):
+    """What Kirke Studio keeps across chats: a fact, a preference, a decision, a finding or a hypothesis.
+
+    ``tsv`` is a generated column for Postgres full-text search ('simple' config, so Turkish and English
+    both match); forgetting keeps the row, dated. Pinned rows always go into the memory index."""
+
+    __tablename__ = "memory_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="fact")
+    text: Mapped[str] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
+    evidence: Mapped[Optional[str]] = mapped_column(Text)          # where it came from: an evidence id, a URL, "owner"
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    conversation_id: Mapped[Optional[int]] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"))
+    tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, text)", persisted=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    forgotten_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class ConversationSummary(Base):
+    """A conversation's turns 1..upto_seq, summarised, so a long chat sends the summary and the last turns."""
+
+    __tablename__ = "conversation_summaries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
+    upto_seq: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    cost: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 Index("ix_requests_schedule", Request.status, Request.scheduled_for, Request.queued_at)

@@ -1,5 +1,5 @@
 # Agents and models
-pydantic-ai-slim[anthropic,openai]==2.80.0   # agents/ specs use capabilities, to_web and ProcessHistory of 2.80
+pydantic-ai-slim[anthropic,openai,mcp]==2.80.0  # agents/ specs use capabilities, to_web and ProcessHistory of 2.80
 pyyaml>=6.0                                  # agents/*/agent.yaml, config/models.yaml, evals/*.yaml
 anthropic>=1.12.0
 tzdata
@@ -14,7 +14,8 @@ httpx>=0.27.0
 boto3>=1.35
 yfinance>=0.2.40
 
-# The desk API
+# The desk API and Kirke Studio (Cloudflare Access JWT check)
+pyjwt[crypto]>=2.8
 fastapi>=0.115
 uvicorn[standard]>=0.30
 

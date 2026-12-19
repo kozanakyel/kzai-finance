@@ -28,6 +28,24 @@ class Settings(BaseSettings):
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
     chat_cost_cap_usd: float = 0.50         # one turn of the owner's chat (main.py chat / playground)
 
+    # Kirke Studio (app/studio): the owner's web chat. One budget for the month, every Kirke model run counted
+    # (studio turns, weekly issues, answers). Past eco_at of it the main agent moves to Haiku, past
+    # deepseek_at to DeepSeek, at the budget Studio answers from memory only.
+    studio_monthly_budget_usd: float = 20.0
+    studio_eco_at: float = 0.70
+    studio_deepseek_at: float = 0.95
+    studio_turn_cap_usd: float = 0.50       # one Studio turn, sub-agents included
+    studio_research_cap_usd: float = 1.00   # one research task of the research sub-agent
+    studio_compact_at_tokens: int = 60_000  # history past this (estimated) is summarised, the last turns kept
+    studio_keep_turns: int = 6
+    studio_port: int = 8200
+    # Login: Cloudflare Access in front of studio.kirkeai.org. The app checks the Access JWT itself
+    # (Cf-Access-Jwt-Assertion) against the team's keys, the application's AUD and the owner's email.
+    studio_owner_email: str = ""
+    cf_access_team_domain: str = ""         # e.g. kzai.cloudflareaccess.com
+    cf_access_aud: str = ""
+    studio_dev_no_auth: bool = False        # local development only: no login, bound to 127.0.0.1
+
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
     weekly_auto: bool = True                # verified end to end on 2026-11-15 (trial run 1 on the server)
