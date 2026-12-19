@@ -83,6 +83,98 @@ def _brief(args: Any, limit: int = 140) -> str:
     return str(args)[:limit]
 
 
+def _arg(args: Any, *keys: str) -> Any:
+    if hasattr(args, "model_dump"):
+        args = args.model_dump()
+    if not isinstance(args, dict):
+        return None
+    return next((args[k] for k in keys if args.get(k)), None)
+
+
+def _desks(args: Any) -> str:
+    briefs = _arg(args, "briefs") or []
+    names = [str(b.get("desk") if isinstance(b, dict) else getattr(b, "desk", "")).replace("_", " ") for b in briefs]
+    names = [n for n in names if n]
+    return " and ".join(names) if len(names) < 3 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _host(url: Any) -> str:
+    from urllib.parse import urlparse
+
+    return urlparse(str(url or "")).netloc.removeprefix("www.") or "a page"
+
+
+def _q(value: Any, limit: int = 70) -> str:
+    text = " ".join(str(value or "").split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+# One short English line per step, filled from the tool's own arguments. Another language = another table.
+STEPS: dict[str, Any] = {
+    "ask_desks": lambda a: f"Asking the {_desks(a) or 'research'} desk{'s' if ' and ' in _desks(a) else ''}",
+    "ask_kzai": lambda a: f"Asking KZAI's crowd: {_q(_arg(a, 'brief'))}",
+    "research": lambda a: f"Handing a literature task to the research agent: {_q(_arg(a, 'task', 'brief'))}",
+    "web_search": lambda a: f"Searching the {({'news': 'news', 'papers': 'papers'}).get(_arg(a, 'kind') or '', 'web')}"
+                            f"{' with ' + str(_arg(a, 'provider')).title() if _arg(a, 'provider') not in (None, 'auto') else ''}"
+                            f": {_q(_arg(a, 'query'))}",
+    "web_answer": lambda a: f"Looking up: {_q(_arg(a, 'question'))}",
+    "open_link": lambda a: f"Reading {_host(_arg(a, 'url'))}",
+    "find_in_source": lambda a: f"Finding \"{_q(_arg(a, 'pattern'), 40)}\" in what was read",
+    "search_sources": lambda a: f"Searching earlier reading: {_q(_arg(a, 'query'))}",
+    "recall_notes": lambda a: f"Checking research notes: {_q(_arg(a, 'query'))}",
+    "save_note": lambda a: "Saving a research note",
+    "stock_quote": lambda a: f"Getting the latest {_arg(a, 'symbol')} price",
+    "stock_history": lambda a: f"Getting {_arg(a, 'symbol')} price history",
+    "treg_find": lambda a: f"Looking for a data source: {_q(_arg(a, 'job'))}",
+    "treg_call": lambda a: f"Calling {_arg(a, 'endpoint_id')}",
+    "price_now": lambda a: f"Getting the {_arg(a, 'symbol') or 'BTC'} price",
+    "candles": lambda a: f"Getting {_arg(a, 'symbol') or 'BTC'} candles",
+    "indicators": lambda a: f"Computing {_arg(a, 'symbol') or 'BTC'} indicators",
+    "plot": lambda a: f"Drawing a chart: {_q(_arg(a, 'title'))}",
+    "vega_chart": lambda a: f"Drawing a chart: {_q(_arg(a, 'title'))}",
+    "html_card": lambda a: f"Building an interactive page: {_q(_arg(a, 'title'))}",
+    "draw_chart": lambda a: f"Drawing {str(_arg(a, 'kind') or 'a chart').replace('_', ' ')}",
+    "stats": lambda a: "Setting out the key figures",
+    "table": lambda a: f"Making a table: {_q(_arg(a, 'title'))}",
+    "remember": lambda a: "Saving to memory",
+    "forget": lambda a: "Removing a memory",
+    "memory_search": lambda a: f"Searching memory: {_q(_arg(a, 'query'))}",
+    "write_file": lambda a: f"Writing {_arg(a, 'name') or 'a file'}",
+    "draft_report": lambda a: "Drafting a report",
+    "load_capability": lambda a: f"Loading the {str(_arg(a, 'id') or '').replace('-', ' ')} playbook",
+}
+AGENT_STEPS = {"kirke": "Reading your question", "kzai": "KZAI agent at work", "research": "Research agent at work",
+               "summarizer": "Summarising the conversation so far", "extractor": "Picking the passages that answer"}
+
+
+def step(tool: str, args: Any) -> str:
+    """The step's line for the owner: the template, or the tool's name and its main argument."""
+    try:
+        if tool in STEPS:
+            return STEPS[tool](args)
+    except Exception:  # noqa: BLE001 - a line never breaks a turn
+        pass
+    if tool.startswith("treg_"):          # the research agent's Treg MCP tools
+        return f"Treg: {tool.removeprefix('treg_').replace('_', ' ')}"
+    brief = _brief(args, 70) if args else ""
+    return f"{tool.replace('_', ' ').capitalize()}{': ' + brief if brief else ''}"
+
+
+def agent_step(agent: str) -> str:
+    if agent.startswith("desk_"):
+        return f"The {agent.removeprefix('desk_').replace('_', ' ')} desk is gathering data"
+    return AGENT_STEPS.get(agent, f"{agent} at work")
+
+
+def narration(response: Any) -> str | None:
+    """What the model said between its tool calls ("First the liquidations..."), shortened to one line."""
+    parts = getattr(response, "parts", []) or []
+    if not any(type(p).__name__ == "ToolCallPart" for p in parts):
+        return None
+    text = " ".join(getattr(p, "content", "") for p in parts if type(p).__name__ == "TextPart").strip()
+    return _q(text, 160) if text else None
+
+
 @dataclass
 class Activity(AbstractCapability[Any]):
     """Reports runs, model requests, tools and skills to the turn's feed. No feed, no work."""
@@ -91,7 +183,8 @@ class Activity(AbstractCapability[Any]):
         feed = current_feed.get()
         if feed is not None:
             feed.stats(_agent(ctx)).runs += 1
-            feed.emit("agent-start", _agent(ctx), text=_brief(ctx.prompt) if isinstance(ctx.prompt, str) else None)
+            feed.emit("agent-start", _agent(ctx), text=_brief(ctx.prompt) if isinstance(ctx.prompt, str) else None,
+                      say=agent_step(_agent(ctx)))
 
     async def after_run(self, ctx: RunContext[Any], *, result: Any) -> Any:
         feed = current_feed.get()
@@ -112,7 +205,8 @@ class Activity(AbstractCapability[Any]):
         if feed is None:
             return await handler(request_context)
         agent = _agent(ctx)
-        feed.emit("model-start", agent, model=getattr(ctx.model, "model_name", None))
+        name = getattr(ctx.model, "model_name", None) or ""
+        feed.emit("model-start", agent, model=name.split(",")[0].removeprefix("fallback:") or None)
         t0 = time.monotonic()
         response = await handler(request_context)
         seconds = time.monotonic() - t0
@@ -128,6 +222,9 @@ class Activity(AbstractCapability[Any]):
         s.seconds += seconds
         feed.emit("model-done", agent, model=key or response.model_name, tokens_in=usage.input_tokens,
                   tokens_out=usage.output_tokens, cost_usd=cost, seconds=round(seconds, 2))
+        said = narration(response)
+        if said:
+            feed.emit("note", agent, say=said)
         return response
 
     async def wrap_tool_execute(self, ctx: RunContext[Any], *, call: Any, tool_def: Any, args: Any, handler: Any) -> Any:
@@ -137,7 +234,8 @@ class Activity(AbstractCapability[Any]):
         agent = _agent(ctx)
         skill = call.tool_name == SKILL_TOOL
         kind = "skill" if skill else "tool"
-        feed.emit(f"{kind}-start", agent, tool=call.tool_name, id=call.tool_call_id, text=_brief(args))
+        feed.emit(f"{kind}-start", agent, tool=call.tool_name, id=call.tool_call_id, text=_brief(args),
+                  say=step(call.tool_name, args))
         feed.stats(agent).tools += 1
         t0 = time.monotonic()
         try:

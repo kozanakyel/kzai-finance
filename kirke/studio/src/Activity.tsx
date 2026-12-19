@@ -17,7 +17,8 @@ export const agentClass = (agent: string) => (agent.startsWith('desk_') ? 'desk'
 
 export const tokens = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
 export const usd = (n: number) => (n >= 0.1 ? `$${n.toFixed(2)}` : `$${n.toFixed(3)}`);
-export const modelName = (m?: string | null) => (m ? m.split(',').map((x) => x.split(':').pop()).join(' → ') : '');
+// The model that answers: a fallback chain is named "a,b,c"; only the first one is the one at work unless it failed.
+export const modelName = (m?: string | null) => (m ? (m.replace(/^fallback:/, '').split(',')[0].split(':').pop() || '') : '');
 
 type Row = { agent: string; now: string; model: string | null; tin: number; tout: number; cost: number; requests: number; tools: number; done: boolean; error: boolean };
 
@@ -30,14 +31,16 @@ const TOOL_TEXT: Record<string, string> = {
 
 export function describe(e: ActivityEvent): string {
   switch (e.kind) {
-    case 'agent-start': return 'started';
+    case 'note': return e.say || '';
+    case 'agent-start': return e.say || 'started';
     case 'agent-done': return 'done';
     case 'agent-error': return `failed: ${e.text || ''}`;
     case 'model-start': return `thinking${e.model ? ` · ${modelName(e.model)}` : ''}`;
     case 'model-done': return `answered · ${tokens((e.tokens_in || 0) + (e.tokens_out || 0))} tok · ${e.seconds}s`;
-    case 'skill-start': return 'loading a skill';
     case 'skill-done': return 'skill loaded';
+    case 'skill-start': return e.say || 'loading a skill';
     case 'tool-start': {
+      if (e.say) return e.say;
       const what = TOOL_TEXT[e.tool || ''] || (e.tool || '').replace(/_/g, ' ');
       return e.text ? `${what}: ${e.text}` : what;
     }
@@ -67,9 +70,24 @@ function rows(events: ActivityEvent[]): Row[] {
     if (e.kind === 'tool-start' || e.kind === 'skill-start') r.tools += 1;
     if (e.kind === 'agent-done') r.done = true;
     if (e.kind === 'agent-error') { r.done = true; r.error = true; }
-    r.now = describe(e);
+    if (e.kind !== 'note') r.now = describe(e);
   }
   return [...by.values()];
+}
+
+/** The one line under the chat: the latest step in plain English, and what Kirke said between its steps. */
+export function StepLine({ events }: { events: ActivityEvent[] }) {
+  const steps = events.filter((e) => e.say && e.kind !== 'note');
+  const notes = events.filter((e) => e.kind === 'note' && e.say);
+  const step = steps[steps.length - 1];
+  const note = notes[notes.length - 1];
+  if (!step && !note) return null;
+  return (
+    <div className="stepline" aria-live="polite">
+      {step && <div className={`step ${agentClass(step.agent)}`}><i className="pulse" />{step.say}</div>}
+      {note && (!step || note.n > step.n - 3) && <div className="say">“{note.say}”</div>}
+    </div>
+  );
 }
 
 /** The live view while a turn runs. */
@@ -78,6 +96,7 @@ export function LiveActivity({ events, running }: { events: ActivityEvent[]; run
   const last = events[events.length - 1];
   return (
     <div className="activity live">
+      {running && <StepLine events={events} />}
       <div className="activity-head mono"><span>Agents at work</span><span>{last.t.toFixed(1)}s</span></div>
       {rows(events).map((r) => (
         <div key={r.agent} className={`arow ${agentClass(r.agent)} ${r.done ? 'done' : running ? 'busy' : ''} ${r.error ? 'error' : ''}`}>

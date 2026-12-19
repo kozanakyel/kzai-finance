@@ -205,7 +205,7 @@ export function App() {
             const last = m[m.length - 1];
             return [...m.slice(0, -1), { ...last, activity: [...(last.activity || []), a] }];
           });
-          if (/-start$/.test(a.kind) && !(a.kind === 'agent-start' && a.agent === 'kirke')) {
+          if ((/-start$/.test(a.kind) || a.kind === 'note') && !(a.kind === 'agent-start' && a.agent === 'kirke')) {
             const toast = { id: a.n + Math.random(), agent: a.agent, text: describe(a) };
             setToasts((t) => [...t.slice(-3), toast]);
             setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), 3500);
@@ -244,8 +244,8 @@ export function App() {
           {chats.map((c) => <option key={c.id} value={c.id}>{c.title || `Conversation ${c.id}`}</option>)}
         </select>
         <nav className="tabs">
-          <button className={tab === 'desk' ? 'on' : ''} onClick={() => setTab('desk')}>Desk</button>
-          <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Board{cards.length ? ` ${shown.length}` : ''}</button>
+          <button className={tab === 'desk' ? 'on' : ''} onClick={() => setTab('desk')}>Chat</button>
+          <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Charts{cards.length ? ` ${shown.length}` : ''}</button>
         </nav>
         <div className="right">
           {status && (
@@ -262,7 +262,7 @@ export function App() {
         </div>
       </header>
 
-      <main>
+      <main className={cards.length ? "" : "no-board"}>
         <section className="desk-col" aria-label="Conversation">
           <div className="turns">
             {!msgs.length && (
@@ -289,13 +289,15 @@ export function App() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder="Ask Kirke"
+              placeholder="Ask Kirke anything about the market…"
               rows={2}
             />
             {busy ? (
-              <button type="button" onClick={() => abort.current?.abort()}>Stop</button>
+              <button type="button" className="send stop" aria-label="Stop" title="Stop" onClick={() => abort.current?.abort()}><span className="sq" /></button>
             ) : (
-              <button type="submit" disabled={!draft.trim()}>Send</button>
+              <button type="submit" className="send" aria-label="Send" title="Send" disabled={!draft.trim()}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
             )}
           </form>
         </section>

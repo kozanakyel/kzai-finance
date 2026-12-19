@@ -20,6 +20,7 @@ export type ActivityEvent = {
   tool?: string;
   id?: string;
   text?: string | null;
+  say?: string | null;
   ok?: boolean;
   tokens_in?: number;
   tokens_out?: number;

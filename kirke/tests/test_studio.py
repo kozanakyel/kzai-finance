@@ -604,3 +604,14 @@ def test_the_after_budget_chain_has_no_free_models_and_backs_up_claude():
     assert chain == ["deepseek:deepseek-flash", "respan:respan/deepseek-v4.1-flash-1214", "respan:meta/muse-ember-1.1"]
     assert not any(k.startswith("openrouter-free:") or k.endswith(":free") for k in chain)
     assert models.model_table()["fallback"] == "chain:after-budget"
+
+
+def test_step_lines_are_plain_english():
+    from app.studio.activity import agent_step, step
+
+    assert step("ask_desks", {"briefs": [{"desk": "derivatives"}, {"desk": "flows"}]}) == "Asking the derivatives and flows desks"
+    assert step("web_search", {"query": "FOMC", "provider": "exa"}) == "Searching the web with Exa: FOMC"
+    assert step("open_link", {"url": "https://www.federalreserve.gov/a"}) == "Reading federalreserve.gov"
+    assert step("vega_chart", {"title": "Funding vs return"}) == "Drawing a chart: Funding vs return"
+    assert step("no_such_tool", None) == "No such tool"          # never raises
+    assert agent_step("desk_derivatives") == "The derivatives desk is gathering data"
