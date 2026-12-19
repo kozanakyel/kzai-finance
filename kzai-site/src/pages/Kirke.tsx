@@ -282,7 +282,7 @@ export function Kirke() {
                     <span className="text-[13px] text-[#f6dccd]">A weekly letter on Bitcoin · a separate project</span>
                   </div>
                   <span className="ml-auto">
-                    <Status tone="live">ISSUE 1 LIVE</Status>
+                    <Status tone="live">WEEKLY · LIVE</Status>
                   </span>
                 </div>
                 <p className="text-[14.5px] leading-relaxed text-[#f6dccd]">
@@ -309,10 +309,9 @@ export function Kirke() {
         <Reveal>
           <div className="flex flex-col items-center rounded-none border border-hair px-4 py-6 sm:px-6">
             <div className="flex flex-wrap justify-center gap-2">
-              <Chip title="Bitcoin" sub="live" dark />
-              <Chip title="Ethereum" sub="next" dashed />
-              <Chip title="Starknet" sub="next" dashed />
-              <Chip title="TIA" sub="next" dashed />
+              <Chip title="Bitcoin" sub="live" dark mark="/coins/btc.svg" />
+              <Chip title="Ethereum" sub="live · altcoin" dark mark="/coins/eth.svg" />
+              <Chip title="Starknet" sub="live · altcoin" dark mark="/coins/strk.svg" />
             </div>
             <Down />
             <div className="flex max-w-xl flex-col items-center gap-1.5 rounded-none bg-sea px-5 py-4 text-center text-paper">

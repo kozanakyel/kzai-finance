@@ -1,4 +1,5 @@
 import { LINE, type FollowLines, pctOf } from '../../lib/follow'
+import { useCoin } from '../../hooks/useCoin'
 
 const MONO = 'IBM Plex Mono, monospace'
 
@@ -14,6 +15,7 @@ function dayLabel(iso: string): string {
 
 /** The green headline: following only the "up" calls against simply holding. */
 export function FollowHeadline({ lines, holdPct, className = '' }: { lines: FollowLines; holdPct: number; className?: string }) {
+  const coinName = useCoin().name
   const up = pctOf(lines.upOnly.values)
   const gap = up - holdPct
   const ahead = gap >= 0
@@ -28,7 +30,7 @@ export function FollowHeadline({ lines, holdPct, className = '' }: { lines: Foll
         {points} point{points === '1' ? '' : 's'}
       </span>
       <span className="text-[15px] leading-normal">
-        {verdict} Bitcoin over the same {lines.days + 1} days: {pct(up)} against {pct(holdPct)}.
+        {verdict} {coinName} over the same {lines.days + 1} days: {pct(up)} against {pct(holdPct)}.
       </span>
     </div>
   )
@@ -38,6 +40,7 @@ type Row = { key: string; color: string; name: string; value: number; text: stri
 
 /** The chart's key: four tidy rows, best first, each with its rule. */
 export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowLines; crowdPct: number; holdPct: number; people: number | null }) {
+  const coinName = useCoin().name
   const d = lines.days
   const rows: Row[] = [
     {
@@ -46,7 +49,7 @@ export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowL
       name: 'Only the “up” calls',
       value: pctOf(lines.upOnly.values),
       text: 'Buys after an “up” call, holds one day, otherwise waits in cash.',
-      days: `${lines.upOnly.daysIn} of ${d} days in Bitcoin`,
+      days: `${lines.upOnly.daysIn} of ${d} days in ${coinName}`,
     },
     {
       key: 'every',
@@ -54,7 +57,7 @@ export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowL
       name: 'Follows every call',
       value: pctOf(lines.every.values),
       text: 'Buys on “up”, sells on “down”; on “neutral” keeps yesterday’s position.',
-      days: `${lines.every.daysIn} of ${d} days in Bitcoin`,
+      days: `${lines.every.daysIn} of ${d} days in ${coinName}`,
     },
     {
       key: 'crowd',
@@ -64,7 +67,7 @@ export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowL
       text: `${people ? `All ${people} people’s` : 'All the people’s'} money, net of deposits. Each person decides; most keep some coins.`,
       days: 'its own decisions',
     },
-    { key: 'hold', color: LINE.hold, name: 'Just holding', value: holdPct, text: 'Bought Bitcoin on the first day and never sold.', days: `${d} of ${d} days` },
+    { key: 'hold', color: LINE.hold, name: 'Just holding', value: holdPct, text: `Bought ${coinName} on the first day and never sold.`, days: `${d} of ${d} days` },
   ].sort((a, b) => b.value - a.value)
   return (
     <div className="flex min-w-0 flex-col">
@@ -84,12 +87,13 @@ export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowL
 }
 
 export function FollowNote({ days, live, holdPct, shaded = true }: { days: number; live: number | null; holdPct: number; shaded?: boolean }) {
+  const coinName = useCoin().name
   return (
     <p className="num border-t border-hair pt-3 text-[11.5px] leading-relaxed text-ink-faint">
       {days} days{live !== null && live > 0 && live < days ? `, ${days - live} replayed and ${live} live${shaded ? ' (shaded)' : ''}` : ''}.{' '}
       {holdPct < 0
-        ? 'Bitcoin fell over this window, so waiting in cash helped; a rising market has not tested these rules yet.'
-        : 'Bitcoin rose over this window, so days in cash cost money; a falling market has not tested these rules yet.'}{' '}
+        ? `${coinName} fell over this window, so waiting in cash helped; a rising market has not tested these rules yet.`
+        : `${coinName} rose over this window, so days in cash cost money; a falling market has not tested these rules yet.`}{' '}
       The saffron and light-blue lines are hypothetical: close to close, no fees or slippage. Not advice.
     </p>
   )

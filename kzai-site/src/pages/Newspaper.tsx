@@ -1,5 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useCoin } from '../hooks/useCoin'
+import { CoinMark } from '../components/layout/CoinMenu'
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Container } from '../components/layout/Container'
 import { ApiBoundary, ErrorNote, Loading } from '../components/ui/DataState'
@@ -8,9 +10,9 @@ import { ARCHETYPES, ARCHETYPE_BY_ID, archetypeHex, archetypeLabel, type Tone } 
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CrowdDay, CrowdRecord, Newspaper as Paper, People, Person, SectionHeadline } from '../lib/api'
-import { MORNING_PAPER_SINCE, SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
-import { numSigned, pctSigned, usd } from '../lib/format'
+import type { CrowdDay, CrowdRecord, Newspaper as Paper, People, Person, Scorecard, SectionHeadline } from '../lib/api'
+import { MORNING_PAPER_SINCE, SECTION_LABEL, SENTIMENT_KEYS, paperSections } from '../lib/api'
+import { numSigned, pctSigned, price } from '../lib/format'
 import {
   type Citation,
   citationsBySection,
@@ -73,6 +75,8 @@ function Marked({ text, sentence, badge }: { text: string; sentence: string | nu
 /* ---------- page ---------- */
 
 export function Newspaper() {
+  const coin = useCoin()
+  const SYMBOL = coin.symbol
   usePageMeta(
     'The Morning Paper',
     'The newspaper the KZAI population read before it decided: every section as stored, ranked by how many of them quoted it, with their own notes in the margin.',
@@ -85,6 +89,14 @@ export function Newspaper() {
   const day = useApi<CrowdDay>(selected ? withPop(`/crowd/days/${SYMBOL}/${selected}`) : null)
   const paper = useApi<Paper>(selected ? withPop(`/newspaper/${SYMBOL}/${selected}`) : null)
   const people = useApi<People>(withPop(`/crowd/people/${SYMBOL}`))
+  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
+  const verdicts = useMemo(() => {
+    const out = new Map<string, string>()
+    if (score.status !== 'ok') return out
+    const crowd = score.data.crowds.find((c) => c.population_id === (requested ?? score.data.live_population)) ?? score.data.crowds[0]
+    for (const d of crowd?.days ?? []) out.set(d.date, d.verdict)
+    return out
+  }, [score, requested])
 
   const at = selected ? dates.indexOf(selected) : -1
   const prev = at > 0 ? dates[at - 1] : null
@@ -103,11 +115,11 @@ export function Newspaper() {
         <span>The paper the crowd read before it decided</span>
         {day.status === 'ok' ? (
           <span>
-            BTC close {usd(day.data.market.close ?? day.data.run.close)} · 24h {pctSigned(day.data.market.price_change_24h_pct ?? null)} · 7d{' '}
+            {coin.tick} close {price(day.data.market.close ?? day.data.run.close)} · 24h {pctSigned(day.data.market.price_change_24h_pct ?? null)} · 7d{' '}
             {pctSigned(day.data.market.price_change_7d_pct ?? null)}
           </span>
         ) : (
-          <span>BTC arena</span>
+          <span className="inline-flex items-center gap-1.5"><CoinMark coin={coin} size={14} />{coin.tick} arena</span>
         )}
       </div>
 
@@ -172,7 +184,7 @@ export function Newspaper() {
       )}
       {!selected && record.status === 'loading' && <Loading lines={10} className="mt-8" />}
 
-      {dates.length > 0 && <BackIssues dates={dates} selected={selected} />}
+      {dates.length > 0 && <BackIssues dates={dates} selected={selected} verdicts={verdicts} />}
 
       <p className="mt-6 max-w-4xl text-xs leading-relaxed text-ink-faint">
         Every section is printed as it was stored for that day. Headlines and decks were written after the paper was frozen,
@@ -640,48 +652,104 @@ function WireDay({ paper, day, people }: { paper: Paper; day: CrowdDay; people: 
   )
 }
 
-function BackIssues({ dates, selected }: { dates: string[]; selected: string | null }) {
-  const editions = dates.filter((d) => !isWire(d))
-  const wires = dates.filter(isWire)
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const VERDICT_BG: Record<string, string> = { bullish: 'var(--color-sea)', bearish: 'var(--color-terracotta-deep)', neutral: '#c9c2b6' }
+
+/** Back issues by month, newest first: one row per month with the crowd's verdict for
+ *  each day as a strip; the month of the selected issue opens to a calendar. */
+function BackIssues({ dates, selected, verdicts }: { dates: string[]; selected: string | null; verdicts: Map<string, string> }) {
+  const editions = useMemo(() => dates.filter((d) => !isWire(d)), [dates])
+  const months = useMemo(() => {
+    const by = new Map<string, string[]>()
+    for (const d of dates) {
+      const k = d.slice(0, 7)
+      by.set(k, [...(by.get(k) ?? []), d])
+    }
+    return [...by.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
+  }, [dates])
+  const openKey = (selected ?? dates[dates.length - 1] ?? '').slice(0, 7)
   return (
     <section id="back-issues" aria-label="Back issues" className="mt-12 scroll-mt-28">
       <h2 className="border-b-2 border-ink pb-2 text-2xl">Back issues</h2>
-      {editions.length > 0 && (
-        <IssueGrid dates={editions} selected={selected} label={(d) => `No. ${editions.indexOf(d) + 1}`} />
-      )}
-      {wires.length > 0 && (
-        <>
-          <h3 className="mt-8 text-lg">Before the paper · wire briefings</h3>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
-            Until {shortDate(MORNING_PAPER_SINCE)} the crowd read short wire briefings: six sections of notes and no front page.
-            They are kept as stored.
-          </p>
-          <IssueGrid dates={wires} selected={selected} label={() => 'wire'} />
-        </>
-      )}
+      <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-soft">
+        {(['bullish', 'bearish', 'neutral'] as const).map((v) => (
+          <span key={v} className="inline-flex items-center gap-1.5">
+            <i className="inline-block h-3 w-2.5" style={{ background: VERDICT_BG[v] }} aria-hidden />
+            {v}
+          </span>
+        ))}
+        <span>· the crowd’s verdict on each day</span>
+      </p>
+      <div className="mt-1.5">
+        {months.map(([k, ds]) => (
+          <MonthRow key={k} monthKey={k} days={ds} open={k === openKey} selected={selected} verdicts={verdicts} editions={editions} />
+        ))}
+      </div>
     </section>
   )
 }
 
-function IssueGrid({ dates, selected, label }: { dates: string[]; selected: string | null; label: (d: string) => string }) {
+function MonthRow({ monthKey, days, open, selected, verdicts, editions }: { monthKey: string; days: string[]; open: boolean; selected: string | null; verdicts: Map<string, string>; editions: string[] }) {
   const { href } = usePopulation()
+  const y = Number(monthKey.slice(0, 4))
+  const m = Number(monthKey.slice(5, 7))
+  const count = (v: string) => days.filter((d) => verdicts.get(d) === v).length
+  const wires = days.filter(isWire).length
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7
+  const len = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const stored = new Set(days)
   return (
-    <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
-      {[...dates].reverse().map((d) => {
-        const current = d === selected
-        return (
-          <li key={d}>
+    <details open={open} className="group border-b border-line">
+      <summary className="grid min-h-16 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 py-2.5 sm:grid-cols-[200px_minmax(0,1fr)_auto]">
+        <span className="font-display text-[22px]">
+          {MONTHS[m - 1]} {y}
+        </span>
+        <span className="col-span-2 row-start-2 flex min-w-0 flex-col gap-1.5 sm:col-span-1 sm:row-start-auto">
+          <span className="flex flex-wrap gap-0.5" aria-hidden>
+            {days.map((d) => (
+              <span key={d} className="h-4 w-2.5" style={{ background: VERDICT_BG[verdicts.get(d) ?? 'neutral'] }} />
+            ))}
+          </span>
+          <span className="text-[13px] text-ink-soft">
+            {days.length} papers · {count('bullish')} bullish · {count('bearish')} bearish{wires > 0 ? ` · ${wires === days.length ? '' : `${wires} `}wire briefings` : ''}
+          </span>
+        </span>
+        <span className="label-caps inline-flex items-center gap-1.5 whitespace-nowrap text-sea">
+          <span className="group-open:hidden">Open</span>
+          <span className="hidden group-open:inline">Close</span>
+          <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+      <div className="grid grid-cols-7 gap-1.5 pb-5 pt-1">
+        {WEEKDAYS.map((w) => (
+          <span key={w} className="num text-center text-[11px] text-ink-faint">
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`lead-${i}`} />
+        ))}
+        {Array.from({ length: len }, (_, i) => {
+          const d = `${monthKey}-${String(i + 1).padStart(2, '0')}`
+          if (!stored.has(d)) return <span key={d} />
+          const current = d === selected
+          const no = editions.indexOf(d)
+          return (
             <Link
+              key={d}
               to={href('/newspaper', { date: d })}
               aria-current={current ? 'page' : undefined}
-              className={`flex min-h-11 flex-col border px-2.5 py-2 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-hair bg-panel hover:border-ink'}`}
+              aria-label={`${shortDate(d)}${no >= 0 ? `, No. ${no + 1}` : ', wire briefing'}`}
+              className={`flex min-h-11 flex-col border px-2 py-1.5 transition-colors ${current ? 'border-ink bg-ink text-paper' : 'border-hair bg-panel hover:border-ink'}`}
+              style={{ borderLeft: `4px solid ${VERDICT_BG[verdicts.get(d) ?? 'neutral']}` }}
             >
-              <span className="num text-[10px] uppercase tracking-wider opacity-70">{label(d)}</span>
-              <span className="font-display text-[15px] leading-tight">{shortDate(d)}</span>
+              <span className="font-display text-[15px] leading-tight">{i + 1}</span>
+              <span className="num text-[10px] uppercase tracking-wider opacity-70">{no >= 0 ? `No. ${no + 1}` : 'wire'}</span>
             </Link>
-          </li>
-        )
-      })}
-    </ol>
+          )
+        })}
+      </div>
+    </details>
   )
 }

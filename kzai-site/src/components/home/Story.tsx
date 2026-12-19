@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useCoin } from '../../hooks/useCoin'
 import { ArrowRight, FileText, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
@@ -13,7 +14,7 @@ import { SITE } from '../../data/site'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdDay, CrowdRecord, Newspaper, People, Scorecard } from '../../lib/api'
 import { MORNING_PAPER_SINCE, NEWSPAPER_SECTIONS } from '../../lib/api'
-import { pctSigned, usd, usdSigned } from '../../lib/format'
+import { pctSigned, price, usd, usdSigned } from '../../lib/format'
 import { citationsBySection, quoters, readersSummary, splitSection } from '../../lib/newspaper'
 import { dayLine } from '../today/DayLine'
 import { SealedBox } from '../record/Sealed'
@@ -93,6 +94,7 @@ function Split({ parts, total }: { parts: { label: string; n: number; bg: string
 /* ---------- yesterday, in one line ---------- */
 
 export function YesterdayBand({ day, record }: { day: ApiState<CrowdDay>; record: ApiState<CrowdRecord> }) {
+  const coinName = useCoin().name
   if (day.status !== 'ok') return null
   const d = day.data
   const r = readersSummary(d)
@@ -107,7 +109,7 @@ export function YesterdayBand({ day, record }: { day: ApiState<CrowdDay>; record
             <div className="flex flex-wrap items-center gap-7">
               <div className="flex flex-[1_1_440px] flex-col gap-2.5">
                 <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
-                  {shortDay(d.run.simulation_date)} · {r.n} people · Bitcoin closed at {usd(d.run.close)}
+                  {shortDay(d.run.simulation_date)} · {r.n} people · {coinName} closed at {price(d.run.close)}
                 </p>
                 <p className="font-display text-[26px] font-light leading-[1.12] sm:text-[40px]">{dayLine(d)}</p>
               </div>
@@ -136,7 +138,7 @@ export function YesterdayBand({ day, record }: { day: ApiState<CrowdDay>; record
               {rec && (
                 <p className="text-[15px] text-paper-dim">
                   {rec.n_days_scored} days on the record · the crowd <b className="text-paper">{pctSigned(rec.crowd_pnl_pct)}</b> · holding
-                  Bitcoin <b className="text-paper">{pctSigned(rec.buy_and_hold_pct)}</b>
+                  {coinName} <b className="text-paper">{pctSigned(rec.buy_and_hold_pct)}</b>
                 </p>
               )}
               <div className="flex flex-wrap gap-2.5">
@@ -172,6 +174,7 @@ function Step({ n, title, text, cta, to, flip = false, children }: { n: number; 
 }
 
 function PaperCard({ day, paper, dates }: { day: CrowdDay; paper: Newspaper; dates: string[] }) {
+  const coinName = useCoin().name
   const cites = citationsBySection(day)
   const order = NEWSPAPER_SECTIONS.map((s) => s.id)
   const ranked = Object.entries(paper.digest)
@@ -191,7 +194,7 @@ function PaperCard({ day, paper, dates }: { day: CrowdDay; paper: Newspaper; dat
       <div className="num flex flex-wrap justify-between gap-2 border-b border-ink pb-2 text-[10.5px] uppercase tracking-[0.08em] text-ink-faint">
         <span>{no > 0 ? `No. ${no}` : 'Wire briefing'}</span>
         <span>{longDate(paper.date)}</span>
-        <span>Bitcoin desk</span>
+        <span>{coinName} desk</span>
       </div>
       <p className="text-center font-display text-[30px] font-light leading-none text-ink sm:text-[40px]">
         {morning ? (
@@ -446,6 +449,7 @@ export function DayTour({ day, paper, record, score }: { day: ApiState<CrowdDay>
 /* ---------- the honest number ---------- */
 
 export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
+  const coinName = useCoin().name
   if (record.status !== 'ok' || score.status !== 'ok') return null
   const r = record.data.record
   const c = score.data.crowds.find((x) => x.population_id === r.population_id)
@@ -465,7 +469,7 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
             <h2 className="display text-[40px] leading-[1] tracking-[-2px] text-paper sm:text-[72px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
               When the crowd picks a side, the next close has gone its way {times}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
-              {Math.abs(crowd).toFixed(1)}% while simply holding Bitcoin {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
+              {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
               print all of it.
             </p>
             <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">
@@ -628,7 +632,7 @@ export function ResearchRow() {
 /* ---------- the family, in one row ---------- */
 
 const FAMILY = [
-  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in the Bitcoin arena; Ethereum, Starknet and TIA next.', mark: '/brand/kzai-medallion.svg' },
+  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in three arenas: Bitcoin, Ethereum and Starknet.', mark: '/brand/kzai-medallion.svg' },
   { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: '/brand/kirke-medallion.svg', href: `${SITE.kirkeUrl}/weekly` },
   { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: '/brand/tiresias-medallion.svg' },
 ] as const
@@ -674,7 +678,7 @@ const FAQ = [
   ['Is the news real?', 'Yes. Each morning’s paper is built from real headlines of that day. Nobody sees tomorrow’s news, and a past day replays the paper stored on that day.'],
   ['Is the money real?', 'No. Wallets are simulated and orders fill at the real daily close, so the gains and losses follow the real price.'],
   ['Can I use the data?', 'Yes. An open MCP server at mcp.kzai.org/mcp lets your own agent read the record, no key needed, and a read-only API is there for your own code.'],
-  ['Why Bitcoin?', 'It is the first arena. Ethereum, Starknet and TIA are next, each with its own crowd.'],
+  ['Why Bitcoin, Ethereum and Starknet?', 'Bitcoin was the first arena. Ethereum and Starknet followed on 20 December 2026: the same 38 people trade each coin from a separate $10M wallet, and each crowd is scored on its own days.'],
 ] as const
 
 export function Faq() {

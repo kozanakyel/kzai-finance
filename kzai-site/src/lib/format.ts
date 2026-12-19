@@ -21,6 +21,13 @@ export function usd(value: number | null | undefined, digits = 0): string {
   return `${value < 0 ? '−' : ''}$${body}`
 }
 
+/** A coin's price with the digits it needs: `$45,698`, `$1,515`, `$0.0443`. */
+export function price(value: number | null | undefined): string {
+  if (na(value)) return NA
+  const abs = Math.abs(value)
+  return usd(value, abs >= 1000 ? 0 : abs >= 1 ? 2 : 4)
+}
+
 /** Signed dollars: `+$929,513` / `−$18,435`. */
 export function usdSigned(value: number | null | undefined, digits = 0): string {
   if (na(value)) return NA

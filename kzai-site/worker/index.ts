@@ -27,23 +27,23 @@ type Env = {
 
 type Ctx = { waitUntil(promise: Promise<unknown>): void }
 
-// The public site shows Bitcoin only, and only what its pages read. Other coins
-// and the rest of the API exist behind the API key.
+// The public site shows its three arenas (Bitcoin, Ethereum, Starknet), and only what its
+// pages read. Other coins and the rest of the API exist behind the API key.
 const ALLOWED: RegExp[] = [
-  /^\/crowd\/latest\/BTCUSDT$/,
-  /^\/crowd\/days\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
-  /^\/crowd\/record\/BTCUSDT$/,
-  /^\/crowd\/scorecard\/BTCUSDT$/,
-  /^\/crowd\/people\/BTCUSDT$/,
-  /^\/crowd\/tool-calls\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
-  /^\/newspaper\/BTCUSDT\/\d{4}-\d{2}-\d{2}$/,
-  /^\/anchors\/BTCUSDT$/,
-  /^\/anchors\/BTCUSDT\/\d{4}-\d{2}-\d{2}\/proof$/,
+  /^\/crowd\/latest\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
+  /^\/crowd\/days\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
+  /^\/crowd\/record\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
+  /^\/crowd\/scorecard\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
+  /^\/crowd\/people\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
+  /^\/crowd\/tool-calls\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
+  /^\/newspaper\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
+  /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
+  /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}\/proof$/,
 ]
 
 // A day's OpenTimestamps proof is a small binary file: it passes through byte for
 // byte and downloads under a readable name.
-const PROOF = /^\/anchors\/BTCUSDT\/(\d{4}-\d{2}-\d{2})\/proof$/
+const PROOF = /^\/anchors\/(BTC|ETH|STRK)USDT\/(\d{4}-\d{2}-\d{2})\/proof$/
 
 // The crowds a page can pin (the server picks the newest with runs when none
 // is asked for). No other query reaches the API or the cache key.
@@ -206,10 +206,11 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     return json({ detail: `the record API did not answer (${reason})` }, 502)
   }
 
-  const proofDay = res.ok ? path.match(PROOF)?.[1] : undefined
-  if (proofDay) {
+  const proofMatch = res.ok ? path.match(PROOF) : null
+  const proofDay = proofMatch?.[2]
+  if (proofMatch && proofDay) {
     const bytes = await res.arrayBuffer()
-    const name = `kzai-btc-${proofDay}${population === null ? '' : `-${population}`}.ots`
+    const name = `kzai-${proofMatch[1].toLowerCase()}-${proofDay}${population === null ? '' : `-${population}`}.ots`
     const fileHeaders = { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"` }
     ctx.waitUntil(
       cache.put(cacheKey, new Response(bytes.slice(0), { status: 200, headers: { ...fileHeaders, 'Cache-Control': `public, max-age=${EDGE_TTL_SECONDS}` } })),

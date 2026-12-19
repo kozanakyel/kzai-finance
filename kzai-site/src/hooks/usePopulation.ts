@@ -20,6 +20,7 @@ export function usePopulation(): {
 } {
   const [params] = useSearchParams()
   const requested = params.get('population')
+  const coin = (params.get('coin') ?? '').toLowerCase() || null
 
   const withPop = useCallback(
     (path: string) => {
@@ -33,10 +34,12 @@ export function usePopulation(): {
     (path: string, extra: Record<string, string> = {}) => {
       const q = new URLSearchParams(extra)
       if (requested) q.set('population', requested)
+      // the arena travels with every in-site link; Bitcoin (the default) stays out of the address
+      if (coin && coin !== 'btc' && !q.has('coin')) q.set('coin', coin)
       const s = q.toString()
       return s ? `${path}?${s}` : path
     },
-    [requested],
+    [requested, coin],
   )
 
   return { requested, withPop, href }
