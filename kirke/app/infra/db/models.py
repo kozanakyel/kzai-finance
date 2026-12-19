@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, Computed, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Computed, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -121,12 +121,39 @@ class KzaiDay(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class StudioMember(Base):
+    """Who may use Kirke Studio: the owner, and guests the owner approved from the waitlist.
+
+    A visitor asks on kirkeai.org/studio (``pending``); the owner approves (``active``, with a one-time trial
+    budget in dollars) or rejects; an active guest can be revoked. The owner's row is made from
+    STUDIO_OWNER_EMAIL on first use and has no budget of its own here (the monthly Studio budget applies)."""
+
+    __tablename__ = "studio_members"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True)               # lower case
+    name: Mapped[Optional[str]] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(16), default="guest")             # owner | guest
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)  # pending | active | rejected | revoked
+    budget_usd: Mapped[Optional[float]] = mapped_column(Float)                 # a guest's trial, in total (not monthly)
+    note: Mapped[Optional[str]] = mapped_column(Text)                          # what they wrote when they asked
+    source: Mapped[str] = mapped_column(String(16), default="waitlist")        # waitlist | owner
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    owner_mailed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))     # "new request" mail to the owner
+    acked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))            # "we have your request" mail
+    welcomed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))         # "you are in" mail
+    exhausted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))        # the trial ran out (owner mailed)
+    access_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))    # Cloudflare Access list up to date
+
+
 class Conversation(Base):
-    """One chat between the owner and a Kirke agent. Its run row carries the evidence and the bill."""
+    """One chat between a Studio member (or the owner's CLI) and a Kirke agent. Its run row carries the evidence and the bill."""
 
     __tablename__ = "conversations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    member_id: Mapped[Optional[int]] = mapped_column(ForeignKey("studio_members.id", ondelete="SET NULL"), index=True)
     agent: Mapped[str] = mapped_column(String(40), default="chat")
     title: Mapped[Optional[str]] = mapped_column(Text)
     run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"))
@@ -173,6 +200,7 @@ class MemoryItem(Base):
     text: Mapped[str] = mapped_column(Text)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
     evidence: Mapped[Optional[str]] = mapped_column(Text)          # where it came from: an evidence id, a URL, "owner"
+    member_id: Mapped[Optional[int]] = mapped_column(ForeignKey("studio_members.id", ondelete="CASCADE"), index=True)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False)
     conversation_id: Mapped[Optional[int]] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"))
     tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, text)", persisted=True))
@@ -220,6 +248,7 @@ class ResearchSource(Base):
     text: Mapped[str] = mapped_column(Text)
     chars: Mapped[int] = mapped_column(Integer, default=0)
     conversation_id: Mapped[Optional[int]] = mapped_column(Integer)
+    member_id: Mapped[Optional[int]] = mapped_column(ForeignKey("studio_members.id", ondelete="CASCADE"), index=True)
     tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || text)", persisted=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -237,5 +266,6 @@ class ResearchNote(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
     recalls: Mapped[int] = mapped_column(Integer, default=0)
     last_recalled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    member_id: Mapped[Optional[int]] = mapped_column(ForeignKey("studio_members.id", ondelete="CASCADE"), index=True)
     tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, question || ' ' || text)", persisted=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

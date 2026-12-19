@@ -159,3 +159,20 @@ a:hover { color: var(--kirke); }
   .k-hiwa-stack { display: block; }
   .k-hiwa-pad { padding-left: 20px !important; padding-right: 20px !important; }
 }
+
+/* /studio: Kirke Studio's page */
+.k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.k-studio a { color: var(--bone); }
+.k-studio a:hover { color: var(--kirke); }
+.k-studio-h1 { margin: 0; font: 300 clamp(40px, 6.4vw, 64px)/1.02 var(--display); text-transform: uppercase; text-wrap: balance; }
+.k-composer { display: flex; gap: 8px; align-items: center; background: #171513; border: 1px solid #3A3631; border-radius: 18px; padding: 8px 8px 8px 18px; width: 100%; box-sizing: border-box; }
+.k-composer:focus-within { border-color: var(--kirke); }
+.k-composer input { flex: 1 1 auto; min-width: 0; height: 48px; font: 16px var(--sans); color: var(--bone); background: transparent; border: 0; outline: none; }
+.k-composer button { flex: none; height: 48px; padding: 0 20px; border-radius: 13px; border: 0; background: var(--kirke); color: #0C0B0A; font: 500 15px var(--sans); cursor: pointer; }
+.k-composer button:disabled { opacity: .6; cursor: default; }
+.k-composer button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .k-composer { flex-wrap: wrap; padding: 8px; }
+  .k-composer input { padding: 0 10px; }
+  .k-composer button { width: 100%; }
+}

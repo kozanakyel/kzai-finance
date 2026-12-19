@@ -1,9 +1,11 @@
-"""Kirke Studio: the owner's web chat with Kirke. Its own container (kirke-studio), behind Cloudflare Access.
+"""Kirke Studio: a web chat with Kirke for the owner and the guests the owner let in. Its own container
+(kirke-studio), behind Cloudflare Access. Every route below except health is for a signed-in member, and
+each member sees only their own chats, memory, evidence and files (the owner also sees weekly runs' evidence).
 
     uvicorn app.studio.app:app --host 0.0.0.0 --port 8200        (main.py studio)
 
     GET    /api/health                       liveness (no login)
-    GET    /api/status                       the owner, the month's budget and mode, cost per chat
+    GET    /api/status                       who is signed in, their budget (owner: month, guest: trial), cost per chat
     GET    /api/conversations                the latest chats
     POST   /api/conversations                a new chat -> {id}
     GET    /api/conversations/{id}/messages  every turn, as UI messages (text, tool calls and their cards)
@@ -11,9 +13,14 @@
     PATCH  /api/conversations/{id}           rename a chat
     DELETE /api/conversations/{id}           wipe a chat's words, keep its cost
     GET    /api/evidence/{id}                one evidence row (source, url, time, data)
-    POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer and the agents' activity streamed (SSE)
+    POST   /api/chat/{id}                    one turn: the member's message in, Kirke's answer and the agents' activity streamed (SSE);
+                                             402 when a guest's trial is used up
     GET    /api/memory                       what is kept;  POST adds, PATCH edits, DELETE forgets
     GET    /api/files/{key}                  a chart or file a Studio turn stored (R2), behind the login
+    GET    /api/members                      owner only: everyone who asked or was let in, with their spend
+    POST   /api/members                      owner only: let someone in directly (an active guest)
+    POST   /api/members/{id}/{action}        owner only: approve, reject, revoke (Access list + welcome mail follow)
+    PATCH  /api/members/{id}                 owner only: a guest's trial budget
     GET    /*                                the web app (studio/dist), if it was built
 
 The stream is plain Server-Sent Events from this app, in the AI SDK's data-stream format, which
@@ -21,7 +28,7 @@ Pydantic AI writes itself (pydantic_ai.ui.vercel_ai); the browser reads it with 
 own (studio/src/stream.ts), no client library. History stays on the server
 (``manage_message_history='server'``): the browser sends only the new message.
 
-Unlike kirke-api, this app holds model keys, so it is never reachable without the owner's login.
+Unlike kirke-api, this app holds model keys, so it is never reachable without a member's login.
 """
 from __future__ import annotations
 
@@ -47,11 +54,15 @@ from app.infra.db.models import ConversationMessage, Run
 from app.infra.storage.base import report_storage
 from app.infra.tracing import current_trace_id, flush, instrument_agents, trace, trace_attributes
 from app.runtime.state import current_run
+from app.shared.errors import QueueRuleError
 from app.studio import budget as budget_mod
 from app.studio.activity import Feed, current_feed
 from app.studio import history as history_mod
 from app.studio import memory as memory_store
-from app.studio.auth import require_owner
+from app.studio import invites
+from app.studio import members as members_mod
+from app.studio.auth import require_member, require_owner
+from app.studio.members import Member
 from app.studio.turn import AGENT, finish, new_conversation, prepare
 
 DIST = REPO_ROOT / "studio" / "dist"
@@ -74,7 +85,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Kirke Studio", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-owner = Depends(require_owner)
+me = Depends(require_member)           # the owner or an active guest: each sees only their own chats and memory
+owner = Depends(require_owner)        # the owner only: the Members panel
 
 
 @app.get("/api/health")
@@ -85,15 +97,15 @@ async def health() -> dict[str, Any]:
 
 
 @app.get("/api/status")
-async def status_(email: str = owner) -> dict[str, Any]:
-    current = await budget_mod.current()
-    return {"owner": email, "name": settings.studio_owner_name, "budget": current.as_dict(), "conversations": await budget_mod.conversations_cost(),
-            "memory_items": await memory_store.count()}
+async def status_(member: Member = me) -> dict[str, Any]:
+    current = await budget_mod.current(member)
+    return {"email": member.email, "name": member.display_name, "role": member.role, "budget": current.as_dict(),
+            "conversations": await budget_mod.conversations_cost(member.id), "memory_items": await memory_store.count(member_id=member.id)}
 
 
 @app.get("/api/conversations")
-async def conversations(_: str = owner) -> list[dict[str, Any]]:
-    rows = await store.conversations(limit=50)
+async def conversations(member: Member = me) -> list[dict[str, Any]]:
+    rows = await store.conversations(limit=50, member_id=member.id)
     return [{**r, "updated_at": r["updated_at"].isoformat()} for r in rows if r["agent"] == AGENT]
 
 
@@ -102,8 +114,8 @@ class NewChat(BaseModel):
 
 
 @app.post("/api/conversations", status_code=status.HTTP_201_CREATED)
-async def create(body: NewChat, _: str = owner) -> dict[str, Any]:
-    return {"id": await new_conversation(body.title, store_=_store["files"])}
+async def create(body: NewChat, member: Member = me) -> dict[str, Any]:
+    return {"id": await new_conversation(body.title, member=member, store_=_store["files"])}
 
 
 class Rename(BaseModel):
@@ -111,9 +123,9 @@ class Rename(BaseModel):
 
 
 @app.patch("/api/conversations/{conversation_id}")
-async def rename_chat(conversation_id: int, body: Rename, _: str = owner) -> dict[str, Any]:
-    """The owner's own title for a chat (the sidebar and the header show it)."""
-    await _chat(conversation_id)
+async def rename_chat(conversation_id: int, body: Rename, member: Member = me) -> dict[str, Any]:
+    """The member's own title for a chat (the sidebar and the header show it)."""
+    await _chat(conversation_id, member)
     title = " ".join(body.title.split())[:120]
     if not title:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "the title is empty")
@@ -122,34 +134,35 @@ async def rename_chat(conversation_id: int, body: Rename, _: str = owner) -> dic
 
 
 @app.delete("/api/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_chat(conversation_id: int, _: str = owner) -> None:
-    """The chat's words go; its cost stays in the month's budget."""
-    await _chat(conversation_id)
+async def delete_chat(conversation_id: int, member: Member = me) -> None:
+    """The chat's words go; its cost stays in the budget (the owner's month, a guest's trial)."""
+    await _chat(conversation_id, member)
     await store.erase(conversation_id, mark_agent=f"{AGENT}-deleted")
 
 
-async def _chat(conversation_id: int) -> dict[str, Any]:
+async def _chat(conversation_id: int, member: Member) -> dict[str, Any]:
+    """A Studio chat of this member's; anyone else's is "no such chat" (its existence is not given away)."""
     try:
         chat = await store.get(conversation_id)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such chat") from exc
-    if chat["agent"] != AGENT:
+    if chat["agent"] != AGENT or chat.get("member_id") != member.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such chat")
     return chat
 
 
 @app.get("/api/conversations/{conversation_id}/messages")
-async def messages(conversation_id: int, _: str = owner) -> Response:
-    await _chat(conversation_id)
+async def messages(conversation_id: int, member: Member = me) -> Response:
+    await _chat(conversation_id, member)
     every = await store.load_messages(conversation_id)
     ui = VercelAIAdapter.dump_messages(every, sdk_version=6)
     return JSONResponse([m.model_dump(mode="json", by_alias=True) for m in ui])
 
 
 @app.get("/api/conversations/{conversation_id}/turns")
-async def turns(conversation_id: int, _: str = owner) -> list[dict[str, Any]]:
+async def turns(conversation_id: int, member: Member = me) -> list[dict[str, Any]]:
     """Each turn's cost, mode and the agents' totals, in order (the page shows them under each answer)."""
-    await _chat(conversation_id)
+    await _chat(conversation_id, member)
     async with db.session() as s:
         rows = (await s.execute(select(ConversationMessage.seq, ConversationMessage.cost)
                                 .where(ConversationMessage.conversation_id == conversation_id)
@@ -158,23 +171,31 @@ async def turns(conversation_id: int, _: str = owner) -> list[dict[str, Any]]:
 
 
 @app.post("/api/chat/{conversation_id}")
-async def chat(conversation_id: int, request: Request, _: str = owner) -> Response:
+async def chat(conversation_id: int, request: Request, member: Member = me) -> Response:
     """One turn, streamed. The new message is the last user message the browser sends. The answer and the
-    agents' live activity (``data-activity``) share one stream; the turn ends with ``data-turn``."""
-    await _chat(conversation_id)
+    agents' live activity (``data-activity``) share one stream; the turn ends with ``data-turn``.
+    A guest whose trial is used up gets 402 and no turn; the owner is mailed once."""
+    await _chat(conversation_id, member)
+    current = await budget_mod.current(member)
+    if current.blocked:
+        if not (await members_mod.row(member.id) or {}).get("exhausted"):
+            await invites.on_exhausted(member, current.spent["total"])
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED,
+                            f"Your Kirke Studio trial is used up (${current.spent['total']:.2f} of ${current.budget_usd:.2f}). "
+                            "Thank you for trying it: the owner has been told.")
     instrument_agents()
     try:
         adapter = await VercelAIAdapter.from_request(request, agent=build_agent(AGENT), sdk_version=6,
                                                      manage_message_history="server")
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    return adapter.streaming_response(turn_stream(adapter, conversation_id))
+    return adapter.streaming_response(turn_stream(adapter, conversation_id, member))
 
 
 _END = object()
 
 
-async def turn_stream(adapter: VercelAIAdapter, conversation_id: int) -> AsyncIterator[Any]:
+async def turn_stream(adapter: VercelAIAdapter, conversation_id: int, member: Member | None = None) -> AsyncIterator[Any]:
     """The turn as one Langfuse trace and one stream.
 
     Everything the turn does runs inside the trace ``studio turn``: loading the chat and KZAI's days, the
@@ -198,11 +219,13 @@ async def turn_stream(adapter: VercelAIAdapter, conversation_id: int) -> AsyncIt
             await out.put(_END)
 
     async def body() -> None:
-        with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "kirke"],
-                              metadata={"conversation_id": conversation_id}):
+        role = member.role if member else "owner"
+        with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "kirke", role],
+                              metadata={"conversation_id": conversation_id, "member_id": member.id if member else None,
+                                        "member_role": role}):
             async with trace("studio turn", run_type="agent", inputs={"conversation_id": conversation_id}) as root:
                 async with trace("prepare", run_type="chain"):
-                    prepared = await prepare(conversation_id, store_=_store["files"])
+                    prepared = await prepare(conversation_id, member=member, store_=_store["files"])
                 state = prepared.state
                 current_run.set(state)
                 state.studio["trace_id"] = current_trace_id()
@@ -213,7 +236,7 @@ async def turn_stream(adapter: VercelAIAdapter, conversation_id: int) -> AsyncIt
                     turn_messages = result.all_messages()[len(prepared.history):]
                     done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
                                         activity=feed.summary())
-                    done["budget"] = (await budget_mod.current()).as_dict()
+                    done["budget"] = (await budget_mod.current(member)).as_dict()
                     done["trace_id"] = state.studio.get("trace_id")
                     root.set({"turn": done["turn"], "cost_usd": done["cost_usd"], "model": done["model"],
                               "mode": done["mode"], "activity": done["activity"]})
@@ -263,9 +286,9 @@ def short_title(text: str, limit: int = 60) -> str | None:
 
 
 @app.post("/api/conversations/{conversation_id}/compact")
-async def compact_now(conversation_id: int, _: str = owner) -> dict[str, Any]:
-    await _chat(conversation_id)
-    current = await budget_mod.current()
+async def compact_now(conversation_id: int, member: Member = me) -> dict[str, Any]:
+    await _chat(conversation_id, member)
+    current = await budget_mod.current(member)
     return {"compacted": await history_mod.compact(conversation_id, current.mode, force=True)}
 
 
@@ -287,22 +310,24 @@ class EditItem(BaseModel):
 
 
 @app.get("/api/memory")
-async def memory_list(q: str | None = None, kind: str | None = None, _: str = owner) -> list[dict[str, Any]]:
-    return await (memory_store.search(q, kind=kind, limit=50) if q else memory_store.items(kind=kind))
+async def memory_list(q: str | None = None, kind: str | None = None, member: Member = me) -> list[dict[str, Any]]:
+    return await (memory_store.search(q, kind=kind, limit=50, member_id=member.id) if q
+                  else memory_store.items(kind=kind, member_id=member.id))
 
 
 @app.post("/api/memory", status_code=status.HTTP_201_CREATED)
-async def memory_add(body: NewItem, _: str = owner) -> dict[str, Any]:
+async def memory_add(body: NewItem, member: Member = me) -> dict[str, Any]:
     try:
-        return await memory_store.remember(body.text, body.kind, tags=body.tags, pinned=body.pinned, evidence="owner")
+        return await memory_store.remember(body.text, body.kind, tags=body.tags, pinned=body.pinned, evidence=member.role,
+                                           member_id=member.id)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
 
 @app.patch("/api/memory/{item_id}")
-async def memory_edit(item_id: int, body: EditItem, _: str = owner) -> dict[str, Any]:
+async def memory_edit(item_id: int, body: EditItem, member: Member = me) -> dict[str, Any]:
     try:
-        row = await memory_store.update_item(item_id, **body.model_dump(exclude_none=True))
+        row = await memory_store.update_item(item_id, **body.model_dump(exclude_none=True), member_id=member.id)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if row is None:
@@ -311,8 +336,9 @@ async def memory_edit(item_id: int, body: EditItem, _: str = owner) -> dict[str,
 
 
 @app.get("/api/evidence/{evidence_id}")
-async def evidence_item(evidence_id: int, _: str = owner) -> dict[str, Any]:
-    """One evidence row, for the E12 chips: where the figure came from and what came back."""
+async def evidence_item(evidence_id: int, member: Member = me) -> dict[str, Any]:
+    """One evidence row, for the E12 chips: where the figure came from and what came back. A guest sees only
+    evidence from their own chats' runs."""
     from app.infra.db.models import Evidence
     from app.studio.recall import _row
 
@@ -320,30 +346,97 @@ async def evidence_item(evidence_id: int, _: str = owner) -> dict[str, Any]:
 
     async with session() as dbs:
         row = await dbs.get(Evidence, evidence_id)
-    if row is None:
+    if row is None or not await _run_is_mine(row.run_id, member):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such evidence")
     return _row(row, chars=4_000)
 
 
+async def _run_is_mine(run_id: int | None, member: Member) -> bool:
+    """The owner sees every run's evidence and files (weekly issues too); a guest only their own chats' runs."""
+    if member.is_owner:
+        return True
+    if run_id is None:
+        return False
+    from app.infra.db.models import Conversation
+
+    async with db.session() as s:
+        owner_id = await s.scalar(select(Conversation.member_id).where(Conversation.run_id == run_id).limit(1))
+    return owner_id == member.id
+
+
 @app.delete("/api/memory/{item_id}")
-async def memory_forget(item_id: int, _: str = owner) -> dict[str, Any]:
-    if not await memory_store.forget(item_id):
+async def memory_forget(item_id: int, member: Member = me) -> dict[str, Any]:
+    if not await memory_store.forget(item_id, member_id=member.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such item")
     return {"forgot": item_id}
+
+
+# ---- members (the owner's panel) -------------------------------------------------------------------
+
+
+class NewMember(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    name: str | None = Field(default=None, max_length=120)
+    budget_usd: float | None = Field(default=None, ge=0, le=100)
+
+
+class Budgeted(BaseModel):
+    budget_usd: float = Field(ge=0, le=100)
+
+
+@app.get("/api/members")
+async def member_list(_: Member = owner) -> list[dict[str, Any]]:
+    return await members_mod.listing()
+
+
+async def _decided(member: Member) -> dict[str, Any]:
+    row = await members_mod.row(member.id)
+    assert row is not None
+    result = await invites.on_decided(row, welcomed=row["welcomed"])
+    return {**(await members_mod.row(member.id) or row), **result}
+
+
+@app.post("/api/members", status_code=status.HTTP_201_CREATED)
+async def member_add(body: NewMember, _: Member = owner) -> dict[str, Any]:
+    try:
+        member = await members_mod.add(body.email, name=body.name, budget_usd=body.budget_usd)
+    except QueueRuleError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return await _decided(member)
+
+
+@app.post("/api/members/{member_id}/{action}")
+async def member_decide(member_id: int, action: str, body: Budgeted | None = None, _: Member = owner) -> dict[str, Any]:
+    if action not in ("approve", "reject", "revoke"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no such action")
+    try:
+        member = await members_mod.decide(member_id, action, budget_usd=body.budget_usd if body else None)  # type: ignore[arg-type]
+    except QueueRuleError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return await _decided(member)
+
+
+@app.patch("/api/members/{member_id}")
+async def member_budget(member_id: int, body: Budgeted, _: Member = owner) -> dict[str, Any]:
+    try:
+        member = await members_mod.set_budget(member_id, body.budget_usd)
+    except QueueRuleError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return await members_mod.row(member.id) or {}
 
 
 # ---- files -----------------------------------------------------------------------------------------
 
 
 @app.get("/api/files/{key:path}")
-async def file(key: str, _: str = owner) -> Response:
+async def file(key: str, member: Member = me) -> Response:
     """Only what a Studio turn stored: its charts and its files, under a studio run."""
     match = FILE_KEY.fullmatch(key)
     if not match:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such file")
     async with db.session() as s:
         run = await s.get(Run, int(match.group(1)))
-    if run is None or run.kind != "studio":
+    if run is None or run.kind != "studio" or not await _run_is_mine(run.id, member):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such file")
     try:
         data = await files().get(key)
@@ -363,7 +456,7 @@ async def file(key: str, _: str = owner) -> Response:
 
 
 @app.get("/{path:path}", include_in_schema=False)
-async def web(path: str, _: str = owner) -> Response:
+async def web(path: str, _: Member = me) -> Response:
     if path.startswith("api/"):
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     if not DIST.exists():

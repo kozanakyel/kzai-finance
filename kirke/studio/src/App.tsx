@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type PointerEvent as PtrEvent } from 'react';
 import { LiveActivity, Toasts, TurnSummary, describe, modelName, type Toast } from './Activity';
-import { api } from './api';
+import { NoSeat, api } from './api';
 import { boardCards, loadMarks, saveMarks, type Marks } from './board';
 import { BudgetChip, BudgetPanel, MODE_TEXT } from './Budget';
 import { CardBody, cardLabel } from './cards/Cards';
 import { Markdown } from './Markdown';
+import { Members } from './Members';
 import { Memory } from './Memory';
 import { streamTurn, type StreamEvent } from './stream';
 import type { ActivityEvent, BoardCard, Chat, Msg, Part, Status, ToolPart, TurnDone } from './types';
@@ -258,7 +259,10 @@ export function App() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'memory' | 'budget' | null>(null);
+  // ?members (the link in the owner's request mail) opens the Members panel.
+  const [panel, setPanel] = useState<'memory' | 'budget' | 'members' | null>(
+    () => (new URLSearchParams(window.location.search).has('members') ? 'members' : null));
+  const [noSeat, setNoSeat] = useState(false);
   const [tab, setTab] = useState<'desk' | 'board'>('desk');
   const [marks, setMarks] = useState<Marks>({ hidden: [], pinned: [] });
   const [lastTurn, setLastTurn] = useState<TurnDone | null>(null);
@@ -269,7 +273,7 @@ export function App() {
   const end = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(() => {
-    api.status().then(setStatus).catch((e) => setError(String(e)));
+    api.status().then(setStatus).catch((e) => (e instanceof NoSeat ? setNoSeat(true) : setError(String(e.message || e))));
     api.chats().then(setChats).catch(() => {});
   }, []);
   useEffect(refresh, [refresh]);
@@ -367,7 +371,7 @@ export function App() {
         else setMsgs((m) => apply(m, e));
       }, abort.current.signal);
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError(String(e));
+      if ((e as Error).name !== 'AbortError') setError((e as Error).message || String(e));
     } finally {
       setBusy(false);
       abort.current = null;
@@ -380,6 +384,8 @@ export function App() {
   const found = chats.filter((c) => !query.trim() || (c.title || '').toLowerCase().includes(query.trim().toLowerCase()));
   const title = chat === null ? 'New chat' : chats.find((c) => c.id === chat)?.title || `Conversation ${chat}`;
   const withBoard = cards.length > 0 && boardOpen;
+  const guest = status?.role === 'guest';
+  if (noSeat) return <NoSeatPage />;
   return (
     <div className={`studio tab-${tab} ${nav ? 'nav-open' : ''} ${withBoard ? 'with-board' : ''} ${resizing ? 'resizing' : ''}`}
       style={boardW ? ({ '--board-w': `${boardW}px` } as CSSProperties) : undefined}>
@@ -426,10 +432,15 @@ export function App() {
           <button className="foot-row" onClick={() => setPanel(panel === 'memory' ? null : 'memory')}>
             <span>Memory</span><span className="mono kz">{status ? `${status.memory_items} notes` : ''}</span>
           </button>
+          {status?.role === 'owner' && (
+            <button className="foot-row" onClick={() => setPanel(panel === 'members' ? null : 'members')}>
+              <span>Members</span><span className="mono kz">guests</span>
+            </button>
+          )}
           {status && <BudgetChip budget={status.budget} onClick={() => setPanel(panel === 'budget' ? null : 'budget')} />}
           {status && (
-            <div className="who-am-i" title={status.owner}>
-              <span className="avatar-u">{(status.name || status.owner || '?').slice(0, 1).toUpperCase()}</span>
+            <div className="who-am-i" title={status.email}>
+              <span className="avatar-u">{(status.name || status.email || '?').slice(0, 1).toUpperCase()}</span>
               <span className="name">{status.name}</span>
             </div>
           )}
@@ -486,9 +497,9 @@ export function App() {
           <div className="box">
             {mode && mode !== 'normal' && (
               <p className={`mode-note ${mode}`}>
-                {mode === 'eco' && 'Eco mode: Haiku answers to save the budget.'}
+                {mode === 'eco' && (guest ? 'Most of your trial is used: Haiku answers now.' : 'Eco mode: Haiku answers to save the budget.')}
                 {mode === 'deepseek' && 'DeepSeek mode: research is off until next month.'}
-                {mode === 'stop' && 'The month\'s budget is spent: paid tools are off.'}
+                {mode === 'stop' && (guest ? 'Your trial is used up. Thank you for trying Kirke Studio.' : 'The month\'s budget is spent: paid tools are off.')}
               </p>
             )}
             <textarea
@@ -547,6 +558,20 @@ export function App() {
 
       {panel === 'memory' && <Memory onClose={() => { setPanel(null); refresh(); }} />}
       {panel === 'budget' && status && <BudgetPanel status={status} onClose={() => setPanel(null)} />}
+      {panel === 'members' && status?.role === 'owner' && <Members onClose={() => setPanel(null)} />}
     </div>
+  );
+}
+
+/** Signed in through Cloudflare Access, but this email has no seat (not invited yet, or revoked). */
+function NoSeatPage() {
+  return (
+    <main className="no-seat">
+      <img src="/favicon.svg" alt="" />
+      <h1>No seat yet</h1>
+      <p>Kirke Studio is invite only, and this email does not have a seat. Ask for one on the waitlist: a person reads
+        every request.</p>
+      <p><a className="btn-link" href="https://kirkeai.org/studio">Join the waitlist</a></p>
+    </main>
   );
 }

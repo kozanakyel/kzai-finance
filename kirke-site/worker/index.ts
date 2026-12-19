@@ -3,7 +3,7 @@
 // The browser never sees the desk's server. This Worker:
 //   - sends http:// to https:// and www.kirkeai.org to kirkeai.org (301, path and query kept)
 //   - puts the security headers on every page (HSTS, CSP, X-Frame-Options, Referrer-Policy)
-//   - serves the app's pages from the build                  GET  /, /weekly, /how-it-works, /privacy,
+//   - serves the app's pages from the build                  GET  /, /weekly, /how-it-works, /studio, /privacy,
 //                                                                  /unsubscribe
 //     (pre-rendered; the home page gets the newest issue's title written in) and its files
 //   - answers crawlers and agents                             GET  /robots.txt, /sitemap.xml, /llms.txt,
@@ -16,6 +16,7 @@
 //   - serves an old report from the bucket                    GET  /r/:code/:id[/report.pdf | /cN.png]
 //   - checks the question form and forwards it to the desk    POST /api/requests
 //   - forwards the "stop these mails" button to the desk      POST /api/unsubscribe
+//   - checks the Studio waitlist form and forwards it         POST /api/studio-access
 //   - asks the desk how full the day is                       GET  /api/capacity
 //
 // Any other address is a 404 page with status 404. Nothing under runs/ is ever served: that is the
@@ -391,7 +392,7 @@ async function sitemap(request: Request, env: Env): Promise<Response> {
     `  <url><loc>${xml(SITE + path)}</loc>${modified ? `<lastmod>${xml(modified)}</lastmod>` : ''}</url>`;
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[entry('/', newest), entry('/weekly', newest), entry('/how-it-works'), entry('/privacy'), ...list.map((issue) => entry(`/weekly/${issue.number}`, lastmod(issue)))].join('\n')}
+${[entry('/', newest), entry('/weekly', newest), entry('/how-it-works'), entry('/studio'), entry('/privacy'), ...list.map((issue) => entry(`/weekly/${issue.number}`, lastmod(issue)))].join('\n')}
 </urlset>
 `;
   return text(body, 'application/xml; charset=utf-8', request);
@@ -417,6 +418,7 @@ ${lines.length ? lines.join('\n') : '- The first issue is on its way.'}
 - [Every issue of the weekly](${SITE}/weekly): the list, newest first
 - [The newest issue](${SITE}/weekly/latest): redirects to it
 - [Full text of the newest issue](${SITE}/llms-full.txt): plain text
+- [Kirke Studio](${SITE}/studio): a chat with Kirke, invite only; join the waitlist there
 - [How Kirke works](${SITE}/how-it-works): one editor, seven research desks, writers, a fact-check, and a person who says yes
 - [Leave a question](${SITE}/#ask): the question desk
 
@@ -606,6 +608,19 @@ async function ask(request: Request, url: URL, env: Env): Promise<Response> {
   });
 }
 
+// kirkeai.org/studio's waitlist form: an email (and an optional note) asks for a seat at Kirke Studio.
+// The desk only stores it; the owner is mailed and decides in Studio.
+async function studioAccess(request: Request, url: URL, env: Env): Promise<Response> {
+  const post = await posted(request, url, env);
+  if (post instanceof Response) return post;
+  const { form, ip } = post;
+  const email = typeof form.email === 'string' ? form.email.trim().toLowerCase() : '';
+  const note = typeof form.note === 'string' ? form.note.trim().slice(0, 600) : '';
+  if (!EMAIL.test(email) || email.length > 320) return json({ error: 'email' }, 422);
+  if (!(await human(form.turnstile, ip, env))) return json({ error: 'not_human' }, 403);
+  return desk('/studio/waitlist', env, { method: 'POST', body: JSON.stringify({ email, note: note || null }) });
+}
+
 // The link under every mail opens /unsubscribe?token=...; the button on that page posts the token here.
 async function unsubscribe(request: Request, url: URL, env: Env): Promise<Response> {
   const post = await posted(request, url, env);
@@ -623,7 +638,7 @@ async function site(request: Request, url: URL, env: Env): Promise<Response> {
   if (pathname === '/sitemap.xml') return sitemap(request, env);
   if (pathname === '/llms.txt') return llms(request, env);
   if (pathname === '/llms-full.txt') return llmsFull(request, env);
-  // /how-it-works, /privacy and /unsubscribe are their .html files in the build; everything
+  // /how-it-works, /studio, /privacy and /unsubscribe are their .html files in the build; everything
   // else that is a file of the build (scripts, styles, fonts, images) is served as it is.
   const asset = await env.ASSETS.fetch(request);
   return asset.status === 404 ? notFound(false) : asset;
@@ -650,6 +665,7 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
 
   if (pathname === '/api/requests' && request.method === 'POST') return ask(request, url, env);
   if (pathname === '/api/unsubscribe' && request.method === 'POST') return unsubscribe(request, url, env);
+  if (pathname === '/api/studio-access' && request.method === 'POST') return studioAccess(request, url, env);
   if (pathname === '/api/capacity' && request.method === 'GET') return desk('/capacity', env);
   if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
   if (!reading) return json({ error: 'method' }, 405);

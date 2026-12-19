@@ -5,6 +5,7 @@
     GET  /health      liveness, no database, no key
     POST /requests    store a question left on the site                          (bearer key)
     POST /unsubscribe the link under every mail                                  (bearer key)
+    POST /studio/waitlist  a request for a seat at Kirke Studio (stored; the worker mails the owner) (bearer key)
 
 One shared bearer key (``KIRKE_API_KEY``) guards everything but ``/health``; with no key set
 the API is closed. Taking requests is a switch (``INTAKE_OPEN``): while it is off, ``POST
@@ -94,6 +95,26 @@ async def take_request(ask: Ask) -> dict[str, str]:
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "full_today") from exc
         raise HTTPException(422, "invalid_question") from exc
     return {"status": "received"}
+
+
+class SeatRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    note: str | None = Field(default=None, max_length=600)
+
+
+@app.post("/studio/waitlist", dependencies=[Depends(require_key)])
+async def studio_waitlist(body: SeatRequest) -> dict[str, str]:
+    """A request for a seat at Kirke Studio (kirkeai.org/studio). Only stored: the worker mails the owner, the
+    owner decides in Studio. A request already rejected reads as received, so the form never tells who was refused."""
+    from app.studio import members
+
+    try:
+        outcome = await members.request_access(body.email, body.note)
+    except QueueRuleError as exc:
+        raise HTTPException(422, "invalid_email") from exc
+    if outcome == "full_today":
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "full_today")
+    return {"status": {"closed": "received"}.get(outcome, outcome)}
 
 
 @app.post("/unsubscribe", dependencies=[Depends(require_key)])
