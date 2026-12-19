@@ -466,6 +466,7 @@ class TregService:
         max_cost_usd: Optional[float] = None,
         live: bool = True,
         max_wait_s: float = 20.0,
+        headers: Optional[dict] = None,
     ) -> TregCall:
         """Call one catalog endpoint id, or ``<tool>/<path>`` for a registered connection.
 
@@ -478,7 +479,7 @@ class TregService:
         if limiter is not None and not await limiter.acquire(max_wait_s):
             logger.warning({"message": "treg_local_rate_limit", "endpoint": endpoint_id})
             return TregCall(endpoint_id=endpoint_id, status_code=429, error=LOCAL_RATE_LIMIT)
-        headers = {"X-Treg-Token": self.api_key}
+        headers = {**(headers or {}), "X-Treg-Token": self.api_key}
         if live:
             headers["Cache-Control"] = "no-cache"
         if max_cost_usd is not None:
@@ -555,6 +556,24 @@ class TregService:
         call = await self.call(endpoint, method=method, params=params, body=body)
         items = _NORMALIZERS[provider](call.data, datetime.now(timezone.utc)) if call.ok else []
         return TregSearch(call=call, items=items)
+
+    async def mcp_tool(self, name: str, arguments: dict, timeout_s: float = 30) -> Optional[dict]:
+        """One tool of Treg's MCP server (``catalog_search``, ``catalog_get``, ``balance`` ...): its structured
+        answer, or ``None`` on failure."""
+        if not self.configured:
+            return None
+        headers = {"Authorization": f"Bearer {self.api_key}", "Accept": "application/json, text/event-stream"}
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+        try:
+            async with self._client(timeout_s) as client:
+                resp = await client.post(f"{self.base_url}/mcp/", headers=headers, json=payload)
+            result = resp.json()["result"]
+            if result.get("structuredContent"):
+                return result["structuredContent"]
+            return json.loads(result["content"][0]["text"])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning({"message": "treg_mcp_failed", "tool": name, "error": str(exc)})
+            return None
 
     async def balance_usd(self) -> Optional[float]:
         """The team's prepaid balance through Treg's MCP ``balance`` tool; ``None`` on failure."""

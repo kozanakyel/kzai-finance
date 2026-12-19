@@ -34,6 +34,15 @@ OPEN_HEAD = 1_500
 PAGE_MAX = 400_000
 EXTRACT_MAX = 120_000          # characters the extractor reads (about 30K tokens)
 KINDS = {"web": "tinyfish.web.search", "news": "tinyfish.web.search.news", "papers": "tinyfish.web.search.publications"}
+PROVIDERS = {"exa": "exa", "tavily": "tavily", "parallel": "parallel", "perplexity": "perplexity", "brave": "bravesearch",
+             "serper": "serper", "google": "serper", "you": "you", "linkup": "linkup", "tinyfish": "tinyfish"}
+DIRECT = {   # provider -> (endpoint, method, sent as query params?, payload)
+    "parallel": lambda q: ("parallel.web.search", "POST", False,
+                           {"search_queries": [q], "mode": "fast", "advanced_settings": {"max_results": 8}}),
+    "brave": lambda q: ("bravesearch.web.search", "GET", True, {"q": q, "count": 8}),
+    "serper": lambda q: ("serper.web.search", "POST", False, {"q": q}),
+    "google": lambda q: ("serper.web.search", "POST", False, {"q": q}),
+}
 DOMAIN_TYPE = {"web": "web", "news": "news", "papers": "research_paper"}
 
 
@@ -54,13 +63,18 @@ def _rows(data: Any) -> list[dict[str, Any]]:
     rows = data.get("results") if isinstance(data, dict) else None
     if rows is None and isinstance(data, dict) and isinstance(data.get("output"), dict):
         rows = data["output"].get("results")
+    if rows is None and isinstance(data, dict) and isinstance(data.get("web"), dict):      # Brave
+        rows = data["web"].get("results")
+    if rows is None and isinstance(data, dict):                                            # Serper (Google)
+        rows = data.get("organic")
     out = []
     for r in (rows or [])[:8]:
         if not isinstance(r, dict):
             continue
         row = {"title": r.get("title"), "url": r.get("url") or r.get("link"),
                "date": r.get("date") or r.get("publishedDate") or r.get("year"),
-               "snippet": str(r.get("snippet") or r.get("description") or "")[:SNIPPET]}
+               "snippet": str(r.get("snippet") or r.get("description") or " ".join(r.get("excerpts") or [])
+                              or r.get("content") or "")[:SNIPPET]}
         if r.get("authors"):
             row["authors"] = ", ".join(r["authors"][:4]) if isinstance(r["authors"], list) else r["authors"]
         if r.get("venue"):
@@ -72,11 +86,17 @@ def _rows(data: Any) -> list[dict[str, Any]]:
 
 
 async def web_search(ctx: Ctx, query: str, kind: str = "web", after_date: str | None = None,
-                     domains: list[str] | None = None) -> dict[str, Any]:
+                     domains: list[str] | None = None, provider: str = "auto") -> dict[str, Any]:
     """Search the web: kind 'web' (any page), 'news' (recent articles) or 'papers' (research publications with
     authors, venue and year). Returns up to eight rows with title, link, date and a short snippet; open a row
-    with open_link. after_date is YYYY-MM-DD; domains limits the search to those sites. About $0.001."""
+    with open_link. after_date is YYYY-MM-DD; domains limits the search to those sites. About $0.001.
+    provider: 'auto' (TinyFish, the cheapest) or one search engine through Treg: 'exa' (semantic, good for
+    concepts and similar pages), 'tavily' (agent search, ~$0.01), 'parallel', 'perplexity' (fast), 'brave',
+    'serper' (Google results), 'you', 'linkup'. Use another provider when auto's rows are thin."""
     kind = kind if kind in KINDS else "web"
+    provider = (provider or "auto").lower()
+    if provider in PROVIDERS:
+        return await _provider_search(ctx, query, kind, provider)
     params: dict[str, Any] = {"query": query, "domain_type": DOMAIN_TYPE[kind]}
     if after_date:
         params["after_date"] = after_date
@@ -95,6 +115,28 @@ async def web_search(ctx: Ctx, query: str, kind: str = "web", after_date: str | 
     m = meter(ctx)
     m.searches += 1
     return m.sent({"ok": True, "query": query, "kind": kind, "served_by": served, "results": _rows(call.data)})
+
+
+async def _provider_search(ctx: Ctx, query: str, kind: str, provider: str) -> dict[str, Any]:
+    """Treg's routed search with one provider asked first (X-Treg-Route-Prefer); Treg moves on if it fails."""
+    routed = "treg.web.search.news" if kind == "news" else "treg.web.search"
+    if provider in DIRECT:        # Treg's router does not honour a preference for these: call them by id
+        endpoint, verb, as_params, payload = DIRECT[provider](query)
+        call = await TregService().call(endpoint, method=verb, max_cost_usd=0.03,
+                                        **({"params": payload} if as_params else {"body": payload}))
+        routed = endpoint
+    else:
+        call = await TregService().call(routed, body={"q": query, "limit": 8}, max_cost_usd=0.03,
+                                        headers={"X-Treg-Route-Prefer": PROVIDERS[provider]})
+    _charge(ctx, call)
+    if not call.ok:
+        return failure("web_search", call.error or f"{provider} did not answer")
+    meta = call.data.get("_treg") if isinstance(call.data, dict) else None
+    served = call.served_by or (meta or {}).get("served_by") or routed
+    m = meter(ctx)
+    m.searches += 1
+    return m.sent({"ok": True, "query": query, "kind": kind, "provider": provider, "served_by": served,
+                   "results": _rows(call.data)})
 
 
 async def web_answer(ctx: Ctx, question: str) -> dict[str, Any]:

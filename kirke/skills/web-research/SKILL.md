@@ -9,7 +9,7 @@ The `research` tool hands one task to the research and development sub-agent (So
 
 ## 1. What it can do
 
-- **Web search** (Claude's own search, or Treg's routed web search `treg.web.search` when the model has none) and **page reading** (Claude's web fetch, or Kirke's page reader).
+- **Web search** (`web_search`: TinyFish by default, or Exa, Google via Serper, Brave, Tavily, Parallel, Perplexity through Treg) and **page reading** (`open_link`: the page goes to the source store, an extractor quotes the passages that answer the task).
 - **Treg's catalogue through MCP** (`treg_catalog_search`, `treg_catalog_get`, `treg_call`, `treg_call_result`, `treg_task_status`, `treg_balance`): any of 4,400+ endpoints. The ones it needs most:
   - Academic papers: `crawl4ai.research.search.papers` (arXiv search, about $0.0002 a call), `treg.google.serp.scholar` (Google Scholar, about $0.001), `valyu.research.papers.search` (arXiv, PubMed and more with passages, $0.005–0.05).
   - Web and news: `treg.web.search` (open web, $0.001–0.16 a hit, capped per call), `treg.web.search.news` (news), `treg.web.extract` (page text).

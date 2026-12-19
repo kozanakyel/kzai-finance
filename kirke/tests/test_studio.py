@@ -515,3 +515,59 @@ async def test_a_long_tool_result_is_kept_out_of_the_research_context(studio, cl
 
     await agent.run("go", deps=prepared.state)
     assert '"source"' in seen[0] and len(seen[0]) < 1_200
+
+
+async def test_treg_toolset_routes_by_symbol_and_provider_and_keeps_long_answers_out(studio, clean, monkeypatch):
+    import httpx
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.usage import RunUsage
+
+    from app.evidence.log import Datum
+    from app.infra import treg as treg_mod
+    from app.studio import treg_tools, web
+
+    seen: list[tuple[str, str, dict]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        endpoint = request.url.path.split("/call/", 1)[1]
+        seen.append((endpoint, request.method, dict(request.headers)))
+        if endpoint == "treg.stocks.quote.live":
+            return httpx.Response(200, json={"output": {"price": 140.5, "open": 139, "high": 141, "low": 138}},
+                                  headers={"x-treg-served-by": "finnhub.quote", "x-treg-cost-micro": "0"})
+        if endpoint == "bravesearch.web.search":
+            return httpx.Response(200, json={"web": {"results": [{"title": "FOMC", "url": "https://fed.gov", "description": "held"}]}},
+                                  headers={"x-treg-cost-micro": "5000"})
+        if endpoint == "treg.web.search":
+            return httpx.Response(200, json={"output": {"results": [{"title": "Exa row", "url": "https://x.org"}]}})
+        return httpx.Response(200, json={"rows": ["r" * 50] * 400}, headers={"x-treg-cost-micro": "2000"})
+
+    real = treg_mod.TregService.__init__
+    monkeypatch.setattr(treg_mod.TregService, "__init__",
+                        lambda self, **kw: real(self, api_key="k", transport=httpx.MockTransport(handler)))
+
+    async def yahoo(symbol, period="2y"):
+        return Datum("Yahoo Finance", f"https://finance.yahoo.com/quote/{symbol}/",
+                     {"symbol": symbol, "name": "S&P 500", "summary": {}, "series": [{"date": "2026-12-18", "value": 7301.3}]})
+
+    monkeypatch.setattr(treg_tools.macro, "yahoo_history", yahoo)
+    chat_id = await turn.new_conversation(store_=studio)
+    prepared = await turn.prepare(chat_id, store_=studio, sync=False)
+    ctx = RunContext(deps=prepared.state, model=TestModel(), usage=RunUsage())
+
+    assert treg_tools.index_symbol("S&P 500") == "^GSPC" and treg_tools.index_symbol("dow jones") == "^DJI"
+    assert treg_tools.index_symbol("NVDA") is None
+    index = await treg_tools.stock_quote(ctx, "S&P 500")
+    assert index["source"] == "Yahoo Finance" and index["latest_close"]["value"] == 7301.3 and not seen
+    quote = await treg_tools.stock_quote(ctx, "nvda")
+    assert quote["price"] == 140.5 and seen[-1][0] == "treg.stocks.quote.live"
+
+    brave = await web.web_search(ctx, "FOMC", provider="brave")
+    assert brave["results"][0]["title"] == "FOMC" and seen[-1][:2] == ("bravesearch.web.search", "GET")
+    exa = await web.web_search(ctx, "FOMC", provider="exa")
+    assert exa["results"][0]["title"] == "Exa row" and seen[-1][2]["x-treg-route-prefer"] == "exa"
+
+    big = await treg_tools.treg_call(ctx, "some.endpoint", params={"q": "x"}, max_usd=1.0)
+    assert big["ok"] and big["source"] and len(str(big)) < 2_000 and big["usd"] == 0.002
+    assert seen[-1][2]["x-treg-route-max-cost"].startswith("0.05")           # the cap never goes above $0.05
+    assert prepared.state.cost.data_usd["treg"] == pytest.approx(0.007)
