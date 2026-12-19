@@ -29,7 +29,7 @@ MAX_DESK_TOOL_CALLS = 5
 KEEP_MESSAGES = 40
 
 
-async def ask_desks(ctx: Ctx, briefs: list[DeskBrief]) -> dict[str, Any]:
+async def ask_desks(ctx: Ctx, briefs: list[DeskBrief], *, tool_cap: int = MAX_DESK_TOOL_CALLS) -> dict[str, Any]:
     """Ask up to three desks at once; each returns a DeskReport with findings and evidence ids. A desk sees only
     its brief. At most two calls in a turn; keep briefs short (a desk gets at most five tool calls here)."""
     state = ctx.deps
@@ -43,7 +43,7 @@ async def ask_desks(ctx: Ctx, briefs: list[DeskBrief]) -> dict[str, Any]:
         state.check_budget()
     except Exception as exc:  # noqa: BLE001 - the budget message goes back to the model
         return failure("ask_desks", str(exc))
-    briefs = [b.model_copy(update={"max_tool_calls": min(b.max_tool_calls, MAX_DESK_TOOL_CALLS)}) for b in briefs]
+    briefs = [b.model_copy(update={"max_tool_calls": min(b.max_tool_calls, tool_cap)}) for b in briefs]
     state.desk_rounds += 1
     results = await asyncio.gather(*(run_desk(state, b) for b in briefs))
     reports = [r for r in results if isinstance(r, DeskReport)]

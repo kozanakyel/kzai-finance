@@ -33,7 +33,7 @@ export function Plot({ card }: { card: PlotCard }) {
   const pad = (hi - lo) * 0.08;
   lo -= card.kind === 'line' ? pad : 0;
   hi += pad;
-  const H = 220, L = 46, R = 10, T = 10, B = 26;
+  const H = 220, L = 60, R = 10, T = 10, B = 26;
   const w = width - L - R, h = H - T - B;
   const X = (i: number) => L + (xs.length === 1 ? w / 2 : (i / (xs.length - 1)) * w);
   const Y = (v: number) => T + h - ((v - lo) / (hi - lo)) * h;

@@ -280,3 +280,50 @@ def test_a_response_model_finds_its_price():
     assert price_key("claude-haiku-5-5", "anthropic") == "anthropic:claude-haiku-5-5"
     assert price_key("deepseek-flash", "openai") == "deepseek:deepseek-flash"
     assert price_key("function:x:", None) is None
+
+
+def test_series_on_different_axes_get_their_own_charts():
+    from app.studio.tools import same_axis
+    from app.studio.types import Point, Series
+
+    days = Series(name="Net flow per day", points=[Point(x="2026-12-12", y=1.0), Point(x="2026-12-13", y=-2.0)])
+    more_days = Series(name="BTC", points=[Point(x="2026-12-13", y=44000.0)])
+    kinds = Series(name="Net flow by temperament", points=[Point(x="FOMO traders", y=-28.0), Point(x="Whales", y=9.0)])
+    groups = same_axis([days, kinds, more_days])
+    assert [[s.name for s in g] for g in groups] == [["Net flow per day", "BTC"], ["Net flow by temperament"]]
+
+
+def test_the_research_agent_keeps_only_its_newest_results_whole():
+    from pydantic_ai.messages import ModelRequest, ToolReturnPart
+
+    from app.studio.research import SHORT_CHARS, shorten_old_results
+
+    msgs = [ModelRequest(parts=[ToolReturnPart(tool_name="read_page", content="x" * 5000, tool_call_id=f"c{i}")]) for i in range(4)]
+    shorten_old_results(msgs)
+    sizes = [len(m.parts[0].content) for m in msgs]
+    assert sizes[0] < SHORT_CHARS + 100 and sizes[1] < SHORT_CHARS + 100 and sizes[2:] == [5000, 5000]
+
+
+async def test_the_research_agent_answers_once_it_has_read_enough():
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+    from app.studio.research import FinishNow
+
+    offered: list[list[str]] = []
+
+    def model(messages, info: AgentInfo) -> ModelResponse:
+        offered.append([t.name for t in info.function_tools])
+        if info.function_tools:
+            return ModelResponse(parts=[ToolCallPart("search", {"q": "herding"})])
+        return ModelResponse(parts=[TextPart("done")])
+
+    agent = Agent(FunctionModel(model), capabilities=[FinishNow(at=1)])
+
+    @agent.tool_plain
+    def search(q: str) -> str:
+        return "a result " * 50
+
+    out = await agent.run("find papers")
+    assert out.output == "done" and offered[0] == ["search"] and offered[-1] == []

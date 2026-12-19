@@ -94,7 +94,7 @@ Every desk also has the market tools.
 
 ### 5.4 The KZAI sub-agent (`ask_kzai`)
 
-A Haiku analyst with every crowd tool and the `kzai-crowd` skill loaded. It answers one brief with a short finding, its evidence ids and up to two series you can plot. Use it for any crowd question that needs more than one number. Write the brief as a scientist: the question, the window, the comparison you want (by temperament, said vs did, standing orders vs choices, against the price), and what you want back.
+A Haiku analyst with every crowd tool and the `kzai-crowd` skill loaded. It answers one brief with a short finding, its evidence ids and up to two series you can plot. Use it for any crowd question that needs more than one number. Write the brief as a scientist: the question, the window, the comparison you want (by temperament, said vs did, standing orders vs choices, against the price), and what you want back. Its series go on the board as charts by themselves (one chart per axis): do not plot the same numbers again. Use `plot` only for a new view, such as the crowd's flow against the price.
 
 ### 5.5 The research and development sub-agent (`research`)
 

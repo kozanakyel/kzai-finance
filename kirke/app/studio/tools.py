@@ -39,6 +39,9 @@ from app.tools.base import Ctx, failure
 FILE_TYPES = {"csv": "text/csv; charset=utf-8", "md": "text/markdown; charset=utf-8", "json": "application/json",
               "txt": "text/plain; charset=utf-8"}
 MAX_FILE_BYTES = 2_000_000
+# A desk's tool calls in Studio. Five (the old chat's cap) cut the macro desk off before CPI, PCE and liquidity in
+# the first live test; a Haiku desk costs about a cent, so Studio allows eight.
+STUDIO_DESK_TOOL_CALLS = 8
 
 
 def file_url(key: str) -> str:
@@ -74,11 +77,11 @@ def _next_id(state: RunState, prefix: str) -> str:
 async def ask_desks(ctx: Ctx, briefs: list[DeskBrief]) -> dict[str, Any]:
     """Ask one to three research desks at once (crowd, bitcoin_chain, ethereum, flows, derivatives, macro, news);
     each returns findings with evidence ids. A desk sees only its brief: give the objective, two to four questions
-    and the window. At most two calls in a turn."""
+    and the window. At most two calls in a turn; a desk makes at most eight tool calls."""
     refused = _gate(ctx, "ask_desks")
     if refused:
         return refused
-    return await chat_tools.ask_desks(ctx, briefs)
+    return await chat_tools.ask_desks(ctx, briefs, tool_cap=STUDIO_DESK_TOOL_CALLS)
 
 
 async def _sub_agent(ctx: Ctx, name: str, prompt: str, *, limits: UsageLimits, **run_kwargs: Any) -> Any:
@@ -106,7 +109,7 @@ async def ask_kzai(ctx: Ctx, brief: str) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         return failure("ask_kzai", f"{type(exc).__name__}: {exc}")
     assert isinstance(out, SubAgentAnswer)
-    plots = [_store_plot(ctx.deps, out.series[0].name, "line", out.series, None)] if out.series else []
+    plots = [_store_plot(ctx.deps, group[0].name, _kind(group), group, None) for group in same_axis(out.series)]
     return {"ok": True, "card": "kzai", "answer": out.answer, "evidence": out.evidence, "plots": plots,
             "model": key, "cost_usd": round(usd, 4)}
 
@@ -126,7 +129,7 @@ async def research(ctx: Ctx, task: str) -> dict[str, Any]:
         return refused
     from app.studio.research import research_capabilities
 
-    limits = UsageLimits(request_limit=16, tool_calls_limit=24, input_tokens_limit=500_000)
+    limits = UsageLimits(request_limit=14, tool_calls_limit=20, input_tokens_limit=400_000)
     before = ctx.deps.cost.total_usd
     try:
         out, key, usd = await _sub_agent(ctx, "research", task, limits=limits, capabilities=research_capabilities())
@@ -203,6 +206,25 @@ async def draw_chart(ctx: Ctx, kind: ChartKind, title: str, reading: str, start:
     ref = ctx.deps.charts[out["chart"]]
     return {**{k: v for k, v in out.items() if k != "note"}, "card": "chart", "title": title, "reading": reading,
             "svg": file_url(ref.svg_key), "png": file_url(ref.png_key)}
+
+
+def same_axis(series: list[Series]) -> list[list[Series]]:
+    """Series that share x values go on one chart; a series on another axis (days vs temperaments) gets its own."""
+    groups: list[list[Series]] = []
+    for s in series:
+        xs = {str(p.x) for p in s.points}
+        home = next((g for g in groups if xs & {str(p.x) for q in g for p in q.points}), None)
+        if home is None:
+            groups.append([s])
+        else:
+            home.append(s)
+    return groups
+
+
+def _kind(series: list[Series]) -> str:
+    """A line over dates, bars over categories."""
+    xs = [str(p.x) for s in series for p in s.points]
+    return "line" if xs and all(len(x) >= 8 and x[:4].isdigit() for x in xs) else "bar"
 
 
 def _store_plot(state: RunState, title: str, kind: str, series: list[Series], y_label: str | None,
