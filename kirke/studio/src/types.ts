@@ -11,7 +11,24 @@ export type ToolPart = {
 };
 export type TextPart = { kind: 'text'; id: string; text: string };
 export type Part = TextPart | ToolPart;
-export type Msg = { id: string; role: 'user' | 'assistant'; parts: Part[] };
+export type ActivityEvent = {
+  n: number;
+  kind: string;
+  agent: string;
+  t: number;
+  model?: string | null;
+  tool?: string;
+  id?: string;
+  text?: string | null;
+  ok?: boolean;
+  tokens_in?: number;
+  tokens_out?: number;
+  cost_usd?: number;
+  seconds?: number;
+};
+export type AgentTotals = { agent: string; model: string | null; requests: number; tools: number; tokens_in: number; tokens_out: number; cost_usd: number; seconds: number; runs: number };
+export type ActivitySummary = { agents: AgentTotals[]; seconds: number; tokens_in: number; tokens_out: number; cost_usd: number; requests: number; tools: number };
+export type Msg = { id: string; role: 'user' | 'assistant'; parts: Part[]; activity?: ActivityEvent[]; summary?: ActivitySummary | null; cost?: number; model?: string };
 
 export type Budget = {
   budget_usd: number;
@@ -21,9 +38,11 @@ export type Budget = {
   eco_at: number;
   deepseek_at: number;
   turn_cap_usd: number;
+  model: string;
 };
 export type Status = {
   owner: string;
+  name: string;
   budget: Budget;
   conversations: { id: number; title: string | null; turns: number; usd: number }[];
   memory_items: number;
@@ -46,7 +65,9 @@ export type TurnDone = {
   mode: string;
   compacted: { upto_seq: number } | null;
   budget: Budget;
+  activity: ActivitySummary | null;
 };
+export type TurnCost = { turn: number; cost: { total_usd?: number; mode?: string; activity?: ActivitySummary } };
 
 export type Series = { name: string; points: { x: string; y: number }[]; evidence?: string | null };
 export type PlotCard = { card: 'plot'; id: string; title: string; kind: 'line' | 'bar'; y_label?: string | null; x_label?: string | null; series: Series[] };

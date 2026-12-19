@@ -178,3 +178,47 @@ td.n { font-family: var(--mono); font-size: 12px; text-align: right; }
   .card.table, .card.research, .card.kzai, .card.chart { grid-column: auto; }
   .empty h1 { font-size: 42px; }
 }
+
+/* Who is signed in, and the model answering now */
+.who-am-i { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.who-am-i .name { font-size: 13px; font-weight: 600; }
+.who-am-i .mono { font-size: 10px; }
+.model-chip { border: 1px solid var(--hair); padding: 3px 8px; font-size: 11px; color: var(--bone); }
+
+/* The agents at work */
+.activity { border: 1px solid var(--hair); background: var(--panel); padding: 8px 10px; margin: 0 0 12px; }
+.activity-head { display: flex; justify-content: space-between; color: var(--bone-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 4px; }
+.arow { display: grid; grid-template-columns: 10px 112px 1fr auto; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13px; }
+.arow .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--bone-dim); align-self: center; }
+.arow.busy .pulse { animation: blink 1s infinite; }
+.arow .who { font-family: var(--sans); font-stretch: 75%; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow .now { color: var(--bone-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arow .nums { display: flex; gap: 10px; font-size: 11px; color: var(--bone-dim); }
+.arow.done .now { color: var(--bone-dim); opacity: .7; }
+.arow.error .now { color: var(--kirke); }
+.kirke .pulse, .toast.kirke { --c: var(--kirke); }
+.arow.kirke .pulse { background: var(--kirke); } .arow.kirke .who { color: var(--kirke); }
+.arow.kzai .pulse { background: var(--kzai); } .arow.kzai .who { color: var(--kzai); }
+.arow.research .pulse { background: var(--saffron); } .arow.research .who { color: var(--saffron); }
+.arow.desk .pulse { background: var(--bone); }
+
+.turn-summary { margin-top: 4px; }
+.summary-line { display: flex; flex-wrap: wrap; gap: 4px 14px; background: none; color: var(--bone-dim); padding: 2px 0; text-transform: none; letter-spacing: 0; font-weight: 400; font-stretch: 100%; font-size: 11px; text-align: left; }
+.summary-line:disabled { opacity: 1; cursor: default; }
+.summary-line:not(:disabled):hover { color: var(--bone); }
+.summary-line .open { color: var(--kirke); }
+.agents-table { margin-top: 6px; font-size: 12px; }
+.agents-table th { cursor: default; font-size: 10px; }
+.agents-table td { padding: 4px 10px 4px 0; }
+.agents-table td.n { font-size: 11px; }
+.agents-table .who { font-weight: 600; }
+.agents-table .who.kirke { color: var(--kirke); } .agents-table .who.kzai { color: var(--kzai); } .agents-table .who.research { color: var(--saffron); }
+
+/* Each step as it happens */
+.toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 6px; z-index: 20; pointer-events: none; max-width: min(380px, calc(100% - 36px)); }
+.toast { background: var(--panel); border: 1px solid var(--hair); border-left: 2px solid var(--bone); padding: 7px 10px; font-size: 12px; display: flex; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: rise .2s ease-out; }
+.toast .who { font-family: var(--sans); font-stretch: 75%; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; white-space: nowrap; padding-top: 1px; }
+.toast.kirke { border-left-color: var(--kirke); } .toast.kzai { border-left-color: var(--kzai); } .toast.research { border-left-color: var(--saffron); }
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+@media (max-width: 1100px) { .who-am-i .mono { display: none; } }
+@media (max-width: 820px) { .who-am-i, .model-chip { display: none; } .arow { grid-template-columns: 10px 80px 1fr; } .arow .nums { grid-column: 2 / -1; } .toasts { bottom: 90px; } }

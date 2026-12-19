@@ -1,18 +1,18 @@
 import type { Budget, Status } from './types';
 
 const MODE_TEXT: Record<Budget['mode'], string> = {
-  normal: 'Sonnet',
-  eco: 'Eco · Haiku',
-  deepseek: 'DeepSeek only',
+  normal: 'Normal',
+  eco: 'Eco',
+  deepseek: 'DeepSeek',
   stop: 'Budget spent',
 };
 
 export function BudgetChip({ budget, onClick }: { budget: Budget; onClick: () => void }) {
   const used = budget.spent.total / budget.budget_usd;
   return (
-    <button className={`budget-chip ${budget.mode}`} onClick={onClick} title="This month's spend">
+    <button className={`budget-chip ${budget.mode}`} onClick={onClick} title={`$${budget.spent.total.toFixed(2)} of $${budget.budget_usd.toFixed(0)} spent this month`}>
       <span className="bar"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></span>
-      <span className="mono">${budget.spent.total.toFixed(2)} / ${budget.budget_usd.toFixed(0)}</span>
+      <span className="mono">${budget.left_usd.toFixed(2)} left</span>
       <span className="mode">{MODE_TEXT[budget.mode]}</span>
     </button>
   );
@@ -34,7 +34,7 @@ export function BudgetPanel({ status, onClose }: { status: Status; onClose: () =
         <span className="tick" style={mark(b.eco_at)}>eco</span>
         <span className="tick" style={mark(b.deepseek_at)}>DS</span>
       </div>
-      <p className="mono">${b.spent.total.toFixed(2)} spent · ${b.left_usd.toFixed(2)} left this month</p>
+      <p className="mono">${b.spent.total.toFixed(2)} spent · ${b.left_usd.toFixed(2)} left this month · now {b.model.split(':').pop()}</p>
       <p className="dim">
         Sonnet until {Math.round(b.eco_at * 100)}%, Haiku until {Math.round(b.deepseek_at * 100)}%, then DeepSeek. At 100% paid
         tools stop. One turn may cost at most ${b.turn_cap_usd.toFixed(2)}.

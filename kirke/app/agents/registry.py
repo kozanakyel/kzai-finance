@@ -88,8 +88,11 @@ def build_agent(name: str) -> Agent[Any, Any]:
     capabilities += [bundle_capability(b.name, b.description, b.instructions, [load(ref) for ref in b.tools])
                      for b in agent.bundles]
     capabilities += [ProcessHistory(load(ref)) for ref in agent.history]
-    if capabilities:
-        kwargs["capabilities"] = capabilities
+    # Reports to Studio's live feed while a Studio turn runs; does nothing anywhere else.
+    from app.studio.activity import Activity
+
+    capabilities.append(Activity())
+    kwargs["capabilities"] = capabilities
     settings = row.settings()
     if settings is not None:
         kwargs["model_settings"] = settings

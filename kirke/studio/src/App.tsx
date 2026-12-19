@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LiveActivity, Toasts, TurnSummary, describe, type Toast } from './Activity';
 import { api } from './api';
 import { boardCards, loadMarks, saveMarks, type Marks } from './board';
 import { BudgetChip, BudgetPanel } from './Budget';
@@ -6,7 +7,7 @@ import { CardBody, cardLabel } from './cards/Cards';
 import { Markdown } from './Markdown';
 import { Memory } from './Memory';
 import { streamTurn, type StreamEvent } from './stream';
-import type { BoardCard, Chat, Msg, Part, Status, ToolPart, TurnDone } from './types';
+import type { ActivityEvent, BoardCard, Chat, Msg, Part, Status, ToolPart, TurnDone } from './types';
 
 // "Desk + Board": the conversation on the left, every chart, figure, table and file the conversation made on
 // the right. On a phone the two are tabs.
@@ -92,14 +93,16 @@ function ToolRow({ part, onShow }: { part: ToolPart; onShow: (key: string) => vo
   return <div className="tool"><span>{label}</span></div>;
 }
 
-function Turn({ msg, onShow }: { msg: Msg; onShow: (key: string) => void }) {
+function Turn({ msg, onShow, running }: { msg: Msg; onShow: (key: string) => void; running: boolean }) {
   if (msg.role === 'user') {
     const text = msg.parts.map((p) => (p.kind === 'text' ? p.text : '')).join('\n');
     return <div className="turn user"><p>{text}</p></div>;
   }
   return (
     <div className="turn kirke">
+      {running && <LiveActivity events={msg.activity || []} running={running} />}
       {msg.parts.map((p: Part) => (p.kind === 'text' ? <Markdown key={p.id} text={p.text} /> : <ToolRow key={p.id} part={p} onShow={onShow} />))}
+      {!running && <TurnSummary summary={msg.summary} cost={msg.cost} model={msg.model} />}
     </div>
   );
 }
@@ -116,6 +119,7 @@ export function App() {
   const [tab, setTab] = useState<'desk' | 'board'>('desk');
   const [marks, setMarks] = useState<Marks>({ hidden: [], pinned: [] });
   const [lastTurn, setLastTurn] = useState<TurnDone | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const abort = useRef<AbortController | null>(null);
   // A conversation made by the first message is already on screen; loading it would drop the streaming turn.
   const fresh = useRef<number | null>(null);
@@ -131,7 +135,17 @@ export function App() {
     if (chat === null) { setMsgs([]); return; }
     setMarks(loadMarks(chat));
     if (fresh.current === chat) return;
-    api.messages(chat).then(setMsgs).catch((e) => setError(String(e)));
+    Promise.all([api.messages(chat), api.turns(chat).catch(() => [])])
+      .then(([loaded, turns]) => {
+        // The n-th answer is the n-th stored turn: put its cost and the agents' totals under it.
+        let i = 0;
+        setMsgs(loaded.map((m) => {
+          if (m.role !== 'assistant') return m;
+          const t = turns[i++];
+          return t ? { ...m, cost: t.cost.total_usd, summary: t.cost.activity || null } : m;
+        }));
+      })
+      .catch((e) => setError(String(e)));
   }, [chat]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs]);
 
@@ -185,9 +199,25 @@ export function App() {
       setMsgs((m) => [...m, { id: messageId, role: 'user', parts: [{ kind: 'text', id: `${messageId}-0`, text }] }, { id: uid(), role: 'assistant', parts: [] }]);
       abort.current = new AbortController();
       await streamTurn(id, messageId, text, (e) => {
-        if (e.type === 'data-turn') {
-          setLastTurn(e.data as TurnDone);
-          setStatus((s) => (s ? { ...s, budget: (e.data as TurnDone).budget } : s));
+        if (e.type === 'data-activity') {
+          const a = e.data as ActivityEvent;
+          setMsgs((m) => {
+            const last = m[m.length - 1];
+            return [...m.slice(0, -1), { ...last, activity: [...(last.activity || []), a] }];
+          });
+          if (/-start$/.test(a.kind) && !(a.kind === 'agent-start' && a.agent === 'kirke')) {
+            const toast = { id: a.n + Math.random(), agent: a.agent, text: describe(a) };
+            setToasts((t) => [...t.slice(-3), toast]);
+            setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), 3500);
+          }
+        } else if (e.type === 'data-turn') {
+          const done = e.data as TurnDone;
+          setLastTurn(done);
+          setStatus((s) => (s ? { ...s, budget: done.budget } : s));
+          setMsgs((m) => {
+            const last = m[m.length - 1];
+            return [...m.slice(0, -1), { ...last, summary: done.activity, cost: done.cost_usd, model: done.model }];
+          });
         } else if (e.type === 'error') setError(e.errorText || 'The turn failed.');
         else setMsgs((m) => apply(m, e));
       }, abort.current.signal);
@@ -218,6 +248,13 @@ export function App() {
           <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Board{cards.length ? ` ${shown.length}` : ''}</button>
         </nav>
         <div className="right">
+          {status && (
+            <span className="who-am-i">
+              <span className="name">{status.name}</span>
+              <span className="mono dim">{status.owner}</span>
+            </span>
+          )}
+          {status && <span className="model-chip mono" title="The model Kirke answers with now">{status.budget.model.split(':').pop()}</span>}
           <button className="link" onClick={() => setPanel(panel === 'memory' ? null : 'memory')}>
             Memory{status ? ` ${status.memory_items}` : ''}
           </button>
@@ -234,15 +271,10 @@ export function App() {
                 <p className="dim">Markets, the crowd, the week's news. Charts, figures and files land on the board.</p>
               </div>
             )}
-            {msgs.map((m) => <Turn key={m.id} msg={m} onShow={show} />)}
-            {busy && <div className="thinking"><span className="dots" /></div>}
+            {msgs.map((m, i) => <Turn key={m.id} msg={m} onShow={show} running={busy && i === msgs.length - 1} />)}
+            {busy && !(msgs[msgs.length - 1]?.activity || []).length && <div className="thinking"><span className="dots" /></div>}
             {error && <p className="error">{error}</p>}
-            {lastTurn && !busy && (
-              <p className="turn-cost mono dim">
-                turn {lastTurn.turn} · ${lastTurn.cost_usd.toFixed(3)} · {lastTurn.model.split(':').pop()}
-                {lastTurn.compacted ? ' · earlier turns summarised' : ''}
-              </p>
-            )}
+            {lastTurn?.compacted && !busy && <p className="turn-cost mono dim">Earlier turns were summarised to keep the chat short.</p>}
             <div ref={end} />
           </div>
           <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -285,6 +317,7 @@ export function App() {
         </section>
       </main>
 
+      <Toasts toasts={toasts} />
       {panel === 'memory' && <Memory onClose={() => { setPanel(null); refresh(); }} />}
       {panel === 'budget' && status && <BudgetPanel status={status} onClose={() => setPanel(null)} />}
     </div>

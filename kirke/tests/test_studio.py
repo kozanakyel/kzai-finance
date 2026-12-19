@@ -238,3 +238,45 @@ async def test_stop_mode_turns_paid_tools_off(studio, clean):
     made = await tools.write_file(ctx, "flows.csv", "day,usd\n1,2\n")
     assert made["ok"] and made["url"].startswith(f"/api/files/runs/{prepared.state.run_id}/studio/{chat_id}/")
     assert (await tools.write_file(ctx, "../x.sh", "rm"))["ok"] is False
+
+
+async def test_the_agents_activity_streams_with_the_answer(studio, clean):
+    """Kirke's own steps and the KZAI sub-agent's steps arrive as data-activity events while the turn runs,
+    and the turn keeps the totals per agent."""
+
+    def kirke(messages, info: AgentInfo) -> ModelResponse:
+        if any(isinstance(p, ToolReturnPart) for p in messages[-1].parts):
+            return ModelResponse(parts=[TextPart("Panic sold.")], model_name="claude-sonnet-5-5")
+        return ModelResponse(parts=[ToolCallPart("ask_kzai", {"brief": "Who sold on 2026-12-11?"})], model_name="claude-sonnet-5-5")
+
+    def kzai(messages, info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"answer": "Panic sold [E1].", "evidence": ["E1"]})],
+                             model_name="claude-haiku-5-5")
+
+    with build_agent("kirke").override(model=scripted(kirke)), build_agent("kzai").override(model=FunctionModel(kzai)):
+        async with client() as c:
+            chat_id = (await c.post("/api/conversations", json={})).json()["id"]
+            r = await c.post(f"/api/chat/{chat_id}", json=user_message("Who sold?"))
+    events = sse_events(r.text)
+    activity = [e["data"] for e in events if e["type"] == "data-activity"]
+    seen = {(a["agent"], a["kind"]) for a in activity}
+    assert {("kirke", "agent-start"), ("kirke", "model-done"), ("kirke", "tool-start"), ("kzai", "agent-start"),
+            ("kzai", "model-done"), ("kzai", "agent-done"), ("kirke", "tool-done")} <= seen, seen
+    tool = next(a for a in activity if a["kind"] == "tool-start")
+    assert tool["tool"] == "ask_kzai" and "2026-12-11" in tool["text"]
+    kz = next(a for a in activity if a["agent"] == "kzai" and a["kind"] == "model-done")
+    assert kz["model"] and kz["tokens_in"] > 0
+    # the feed is in order and ends before the turn's summary
+    assert [a["n"] for a in activity] == sorted(a["n"] for a in activity)
+    done = next(e["data"] for e in events if e["type"] == "data-turn")
+    agents = {a["agent"]: a for a in done["activity"]["agents"]}
+    assert set(agents) == {"kirke", "kzai"} and agents["kzai"]["requests"] == 1 and agents["kirke"]["tools"] == 1
+    assert done["budget"]["model"] and done["activity"]["tokens_in"] > 0
+
+
+def test_a_response_model_finds_its_price():
+    from app.studio.activity import price_key
+
+    assert price_key("claude-haiku-5-5", "anthropic") == "anthropic:claude-haiku-5-5"
+    assert price_key("deepseek-flash", "openai") == "deepseek:deepseek-flash"
+    assert price_key("function:x:", None) is None

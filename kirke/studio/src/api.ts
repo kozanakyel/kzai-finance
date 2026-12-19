@@ -1,4 +1,4 @@
-import type { Chat, MemoryItem, Msg, Part, Status } from './types';
+import type { Chat, MemoryItem, Msg, Part, Status, TurnCost } from './types';
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401 || res.status === 403) {
@@ -22,6 +22,7 @@ export const api = {
   chats: () => fetch('/api/conversations', { credentials: 'same-origin' }).then(json<Chat[]>),
   newChat: () => fetch('/api/conversations', send('POST', {})).then(json<{ id: number }>),
   messages: (id: number) => fetch(`/api/conversations/${id}/messages`, { credentials: 'same-origin' }).then(json<any[]>).then(fromUi),
+  turns: (id: number) => fetch(`/api/conversations/${id}/turns`, { credentials: 'same-origin' }).then(json<TurnCost[]>),
   memory: (q?: string) => fetch(`/api/memory${q ? `?q=${encodeURIComponent(q)}` : ''}`, { credentials: 'same-origin' }).then(json<MemoryItem[]>),
   addMemory: (item: Partial<MemoryItem>) => fetch('/api/memory', send('POST', item)).then(json<MemoryItem>),
   editMemory: (id: number, item: Partial<MemoryItem>) => fetch(`/api/memory/${id}`, send('PATCH', item)).then(json<MemoryItem>),

@@ -61,11 +61,12 @@ def mode_for(spent: float, budget: float | None = None) -> Mode:
 
 
 def model_for(role_name: str, mode: Mode) -> str:
-    """``provider:model`` of a Studio agent in a mode; the role's own model in normal mode."""
-    if mode in ("normal", "stop"):
+    """``provider:model`` of a Studio agent in a mode; the role's own model in normal mode. Past the budget
+    (stop) Kirke still answers, with the DeepSeek mode's model and no paid tools."""
+    if mode == "normal":
         return role(role_name).model
     modes = model_table().get("studio_modes") or {}
-    key = modes.get(mode) or "role"
+    key = modes.get("deepseek" if mode == "stop" else mode) or "role"
     return role(role_name).model if key == "role" else key
 
 
@@ -82,7 +83,7 @@ class Budget:
     def as_dict(self) -> dict:
         return {"budget_usd": self.budget_usd, "spent": self.spent, "left_usd": self.left_usd, "mode": self.mode,
                 "eco_at": settings.studio_eco_at, "deepseek_at": settings.studio_deepseek_at,
-                "turn_cap_usd": settings.studio_turn_cap_usd}
+                "turn_cap_usd": settings.studio_turn_cap_usd, "model": model_for("studio", self.mode)}
 
 
 async def current() -> Budget:

@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     studio_monthly_budget_usd: float = 20.0
     studio_eco_at: float = 0.70
     studio_deepseek_at: float = 0.95
-    studio_turn_cap_usd: float = 0.50       # one Studio turn, sub-agents included
+    studio_turn_cap_usd: float = 1.50       # one Studio turn, sub-agents included
     studio_research_cap_usd: float = 1.00   # one research task of the research sub-agent
     studio_compact_at_tokens: int = 60_000  # history past this (estimated) is summarised, the last turns kept
     studio_keep_turns: int = 6
@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     # Login: Cloudflare Access in front of studio.kirkeai.org. The app checks the Access JWT itself
     # (Cf-Access-Jwt-Assertion) against the team's keys, the application's AUD and the owner's email.
     studio_owner_email: str = ""
+    studio_owner_name: str = "Ugur"         # shown in Studio's header; the login carries only the email
     cf_access_team_domain: str = ""         # e.g. kzai.cloudflareaccess.com
     cf_access_aud: str = ""
     studio_dev_no_auth: bool = False        # local development only: no login, bound to 127.0.0.1

@@ -78,11 +78,14 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
     return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode))
 
 
-async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, title: str | None = None) -> dict[str, Any]:
+async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, title: str | None = None,
+                 activity: dict[str, Any] | None = None) -> dict[str, Any]:
     state = prepared.state
     state.cost.add_run(AGENT, prepared.model_key, usage)
     cost = state.cost.as_dict()
     cost["mode"] = prepared.mode
+    if activity:
+        cost["activity"] = activity     # per agent: model, requests, tools, tokens, dollars, seconds
     seq = await store.append(state.conversation_id, new_messages, cost=cost, title=title)  # type: ignore[arg-type]
     async with session() as db:
         row = await db.get(Run, state.run_id)
@@ -97,4 +100,4 @@ async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, tit
     except Exception as exc:  # noqa: BLE001 - the turn is kept; the next turn tries again
         state.notes.append(f"compaction failed: {type(exc).__name__}: {exc}")
     return {"conversation_id": state.conversation_id, "turn": seq, "cost_usd": cost["total_usd"], "model": prepared.model_key,
-            "mode": prepared.mode, "compacted": compacted, "notes": list(state.notes)}
+            "mode": prepared.mode, "compacted": compacted, "notes": list(state.notes), "activity": activity}

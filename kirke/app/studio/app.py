@@ -7,7 +7,8 @@
     GET    /api/conversations                the latest chats
     POST   /api/conversations                a new chat -> {id}
     GET    /api/conversations/{id}/messages  every turn, as UI messages (text, tool calls and their cards)
-    POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer streamed (SSE)
+    GET    /api/conversations/{id}/turns     each turn's cost, model mode and the agents' totals
+    POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer and the agents' activity streamed (SSE)
     GET    /api/memory                       what is kept;  POST adds, PATCH edits, DELETE forgets
     GET    /api/files/{key}                  a chart or file a Studio turn stored (R2), behind the login
     GET    /*                                the web app (studio/dist), if it was built
@@ -21,14 +22,15 @@ Unlike kirke-api, this app holds model keys, so it is never reachable without th
 """
 from __future__ import annotations
 
+import asyncio
 import mimetypes
 import re
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
@@ -36,11 +38,14 @@ from app.agents.registry import build_agent, usage_limits
 from app.config.settings import REPO_ROOT, settings
 from app.conversation import store
 from app.infra.db import session as db
-from app.infra.db.models import Run
+from sqlalchemy import select
+
+from app.infra.db.models import ConversationMessage, Run
 from app.infra.storage.base import report_storage
 from app.infra.tracing import flush, instrument_agents
 from app.runtime.state import current_run
 from app.studio import budget as budget_mod
+from app.studio.activity import Feed, current_feed
 from app.studio import history as history_mod
 from app.studio import memory as memory_store
 from app.studio.auth import require_owner
@@ -79,7 +84,7 @@ async def health() -> dict[str, Any]:
 @app.get("/api/status")
 async def status_(email: str = owner) -> dict[str, Any]:
     current = await budget_mod.current()
-    return {"owner": email, "budget": current.as_dict(), "conversations": await budget_mod.conversations_cost(),
+    return {"owner": email, "name": settings.studio_owner_name, "budget": current.as_dict(), "conversations": await budget_mod.conversations_cost(),
             "memory_items": await memory_store.count()}
 
 
@@ -116,30 +121,82 @@ async def messages(conversation_id: int, _: str = owner) -> Response:
     return JSONResponse([m.model_dump(mode="json", by_alias=True) for m in ui])
 
 
+@app.get("/api/conversations/{conversation_id}/turns")
+async def turns(conversation_id: int, _: str = owner) -> list[dict[str, Any]]:
+    """Each turn's cost, mode and the agents' totals, in order (the page shows them under each answer)."""
+    await _chat(conversation_id)
+    async with db.session() as s:
+        rows = (await s.execute(select(ConversationMessage.seq, ConversationMessage.cost)
+                                .where(ConversationMessage.conversation_id == conversation_id)
+                                .order_by(ConversationMessage.seq))).all()
+    return [{"turn": seq, "cost": cost or {}} for seq, cost in rows]
+
+
 @app.post("/api/chat/{conversation_id}")
 async def chat(conversation_id: int, request: Request, _: str = owner) -> Response:
-    """One turn, streamed. The new message is the last user message the browser sends."""
+    """One turn, streamed. The new message is the last user message the browser sends. The answer and the
+    agents' live activity (``data-activity``) share one stream; the turn ends with ``data-turn``."""
     await _chat(conversation_id)
     prepared = await prepare(conversation_id, store_=_store["files"])
     state = prepared.state
     instrument_agents()
     current_run.set(state)      # source code reaches the turn's memo; the request's task ends with the stream
+    try:
+        adapter = await VercelAIAdapter.from_request(request, agent=build_agent(AGENT), sdk_version=6,
+                                                     manage_message_history="server")
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    out: asyncio.Queue = asyncio.Queue()
+    feed = Feed(queue=out)
 
     async def on_complete(result):
         # The adapter puts the owner's message into the history it passes on, so this turn is everything
         # after the history Studio loaded: the owner's message, the tool calls, the answer.
         turn_messages = result.all_messages()[len(prepared.history):]
         try:
-            done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages))
+            done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
+                                activity=feed.summary())
             done["budget"] = (await budget_mod.current()).as_dict()
         finally:
             flush()
         yield DataChunk(type="data-turn", data=done)
 
-    return await VercelAIAdapter.dispatch_request(
-        request, agent=build_agent(AGENT), message_history=prepared.history, deps=state, model=prepared.model,
-        usage_limits=usage_limits(AGENT), manage_message_history="server", on_complete=on_complete,
-        conversation_id=f"kirke-studio-{conversation_id}", sdk_version=6)
+    stream = adapter.run_stream(message_history=prepared.history, deps=state, model=prepared.model,
+                                usage_limits=usage_limits(AGENT), on_complete=on_complete,
+                                conversation_id=f"kirke-studio-{conversation_id}")
+    return adapter.streaming_response(with_activity(stream, feed))
+
+
+_END = object()
+
+
+async def with_activity(stream: AsyncIterator[Any], feed: Feed) -> AsyncIterator[Any]:
+    """The answer's chunks with the feed's events between them, in the order they happen."""
+    out = feed.queue
+
+    async def pump() -> None:
+        try:
+            async for chunk in stream:
+                await out.put(chunk)
+        except BaseException as exc:  # noqa: BLE001 - handed to the reader, which raises it
+            await out.put(exc)
+        finally:
+            await out.put(_END)
+
+    token = current_feed.set(feed)
+    task = asyncio.create_task(pump())      # the run, its tools and its sub-agents see the feed
+    current_feed.reset(token)
+    try:
+        while True:
+            item = await out.get()
+            if item is _END:
+                break
+            if isinstance(item, BaseException):
+                raise item
+            yield DataChunk(type="data-activity", data=item, transient=True) if isinstance(item, dict) else item
+    finally:
+        if not task.done():
+            task.cancel()
 
 
 def _first_text(new_messages: list[Any]) -> str | None:
