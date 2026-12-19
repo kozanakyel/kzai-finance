@@ -100,7 +100,10 @@ jobs:
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
             docker logout ghcr.io >/dev/null
-            docker image prune -f >/dev/null"
+            # Only this commit's KZAI image stays on the server; older tags are pulled again from GHCR if needed.
+            docker images '$IMAGE' --format '{{.Repository}}:{{.Tag}}' | grep -v ':$SHA\$' | xargs -r docker rmi >/dev/null 2>&1 || true
+            docker image prune -f >/dev/null
+            docker builder prune -af --filter until=168h >/dev/null"
 
       - name: Health check
         env:

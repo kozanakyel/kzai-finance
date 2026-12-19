@@ -124,7 +124,7 @@ async def test_a_missing_page_is_refused(monkeypatch):
     assert printer.calls == [] and not await store.exists(f"{folder}/report.pdf")
 
 
-async def test_the_stored_page_prints_with_chromium():
+async def test_the_stored_page_prints_to_pdf():
     store, folder = MemoryStore(), _draft()
     _plant(store, folder, "<!doctype html><html><body><h1>The week</h1></body></html>")
     done = await reprint(folder, store=store)
