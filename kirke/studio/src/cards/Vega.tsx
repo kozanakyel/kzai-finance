@@ -50,7 +50,20 @@ export function Vega({ card }: { card: VegaCard }) {
         setError(String(e));
       }
     })();
-    return () => { gone = true; view?.finalize(); };
+    // A spec with width "container" re-measures on window resize only; the board also changes width when the divider
+    // between chat and board moves, so pass that on.
+    let last = 0;
+    let timer: number | undefined;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      if (!last) { last = w; return; }
+      if (w === last) return;
+      last = w;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    });
+    if (box.current) ro.observe(box.current);
+    return () => { gone = true; ro.disconnect(); clearTimeout(timer); view?.finalize(); };
   }, [card.spec]);
   return (
     <figure className="vega">
@@ -75,6 +88,21 @@ const BOOT = `<script>window.kirke={data:null,_f:[],onData:function(f){this._f.p
   + `addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='kirke-data')return;`
   + `kirke.data=e.data.data;kirke._f.forEach(function(f){f(kirke.data);});});</script>`;
 
+// The page fits its card: an SVG drawn at a fixed size gets a viewBox and scales down to the card's width, a page
+// still wider than the card is zoomed out, and the frame grows to the page's height (it tells Studio by postMessage),
+// so the card never shows a scrollbar of its own.
+const FIT_STYLE = '<style>html{color-scheme:dark}html,body{overflow:hidden}svg,canvas,img,video{max-width:100%}svg{height:auto}</style>';
+const FIT = `<script>(function(){var busy=false;function fit(){if(busy)return;busy=true;`
+  + `document.querySelectorAll('svg').forEach(function(s){if(s.parentNode.closest&&s.parentNode.closest('svg'))return;if(s.getAttribute('viewBox')&&!s.dataset.kw)return;`
+  + `var a=function(n,px){var v=s.getAttribute(n);return v&&/^[\\d.]+(px)?$/.test(v.trim())?parseFloat(v):px;};`
+  + `var w=+s.dataset.kw||a('width',s.clientWidth),h=+s.dataset.kh||a('height',s.clientHeight),bb=null;try{bb=s.getBBox();}catch(e){}`
+  + `if(bb&&bb.width>0){w=Math.max(w,bb.x+bb.width+2);h=Math.max(h,bb.y+bb.height+2);}if(!(w>0&&h>0))return;`
+  + `if(!s.dataset.kw){s.dataset.kw=w;s.dataset.kh=h;}s.setAttribute('viewBox','0 0 '+w+' '+h);s.setAttribute('preserveAspectRatio','xMidYMid meet');});`
+  + `var b=document.body;b.style.zoom='';var W=document.documentElement.clientWidth,S=document.documentElement.scrollWidth;if(S>W+1)b.style.zoom=String(W/S);`
+  + `var z=parseFloat(b.style.zoom)||1;parent.postMessage({type:'kirke-height',h:Math.ceil(b.scrollHeight*z)},'*');busy=false;}`
+  + `addEventListener('load',fit);new ResizeObserver(fit).observe(document.documentElement);`
+  + `new MutationObserver(function(){setTimeout(fit,0);}).observe(document.documentElement,{childList:true,subtree:true});})();</script>`;
+
 /** A page Kirke wrote, run in a sandboxed frame (scripts on, no same-origin: it cannot reach Studio or its cookies). */
 export function Html({ card }: { card: HtmlCard }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -86,16 +114,26 @@ export function Html({ card }: { card: HtmlCard }) {
       if (gone) return;
       const scripts = libs.map((code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`).join('');
       setDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">`
-        + `<style>html,body{margin:0;background:#0A0A0A;color:#F2E9D8;font:14px/1.45 system-ui,sans-serif}</style>${BOOT}${scripts}</head>`
-        + `<body>${card.html}</body></html>`);
+        + `<style>html,body{margin:0;background:#151514;color:#F2E9D8;font:14px/1.45 system-ui,sans-serif}</style>${FIT_STYLE}${BOOT}${scripts}</head>`
+        + `<body>${card.html}${FIT}</body></html>`);
     })();
     return () => { gone = true; };
   }, [card.html, card.libs]);
   const send = () => frame.current?.contentWindow?.postMessage({ type: 'kirke-data', data: card.data ?? null }, '*');
+  const [height, setHeight] = useState<number>(card.height);
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || e.data?.type !== 'kirke-height') return;
+      const h = Number(e.data.h);
+      if (Number.isFinite(h) && h > 0) setHeight(Math.max(160, Math.min(1200, Math.ceil(h))));
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, []);
   return (
     <figure className="html-card">
       <figcaption>{card.title}</figcaption>
-      {doc && <iframe ref={frame} title={card.title} sandbox="allow-scripts" srcDoc={doc} onLoad={send} style={{ height: card.height }} referrerPolicy="no-referrer" />}
+      {doc && <iframe ref={frame} title={card.title} sandbox="allow-scripts" srcDoc={doc} onLoad={send} scrolling="no" style={{ height }} referrerPolicy="no-referrer" />}
       {card.sources.length > 0 && <p>{card.sources.map((s) => (/^E\d+$/.test(s) ? <EvChip key={s} id={s} /> : <span key={s} className="chip ev">{s}</span>))}</p>}
     </figure>
   );

@@ -69,6 +69,12 @@ async def conversations(limit: int = 20) -> list[dict[str, Any]]:
     return [{"id": r.id, "agent": r.agent, "title": r.title, "updated_at": r.updated_at} for r in rows]
 
 
+async def rename(conversation_id: int, title: str) -> None:
+    """Set a chat's title by hand; a turn never overwrites a title once it is set."""
+    async with session() as db:
+        await db.execute(update(Conversation).where(Conversation.id == conversation_id).values(title=title[:120]))
+
+
 async def erase(conversation_id: int, *, mark_agent: str = "deleted") -> None:
     """Delete what a chat said but keep what it cost, so the month's budget still counts it.
 
