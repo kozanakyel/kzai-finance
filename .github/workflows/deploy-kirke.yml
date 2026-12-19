@@ -113,6 +113,8 @@ jobs:
             docker compose run --rm -T kirke-api python -m alembic upgrade head
             docker compose up -d --remove-orphans
             docker logout ghcr.io >/dev/null
+            # Only this commit's Kirke image stays on the server; older tags are pulled again from GHCR if needed.
+            docker images '$IMAGE' --format '{{.Repository}}:{{.Tag}}' | grep -v ':$SHA\$' | xargs -r docker rmi >/dev/null 2>&1 || true
             docker image prune -f >/dev/null"
 
       - name: Health check

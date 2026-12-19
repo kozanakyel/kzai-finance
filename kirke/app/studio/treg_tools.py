@@ -19,6 +19,7 @@ Web search with a chosen provider (Exa, Tavily, Parallel, Perplexity, Brave, Ser
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from app.infra.treg import TregService
@@ -46,6 +47,13 @@ def index_symbol(symbol: str) -> str | None:
     if key in ALIASES:
         return ALIASES[key]
     return key if key.startswith("^") or key.endswith("=F") or key in ("DX-Y.NYB", "XU100.IS") else None
+
+
+def pair_symbol(symbol: str) -> str:
+    """Twelve Data writes a currency or coin pair as BTC/USD; Yahoo's BTC-USD and a bare BTCUSD are turned into that."""
+    key = symbol.strip().upper()
+    m = re.fullmatch(r"([A-Z]{2,6})[-/]?(USD|USDT|EUR|TRY|GBP|JPY)", key)
+    return f"{m.group(1)}/{m.group(2)}" if m and not index_symbol(key) else symbol
 
 
 async def _yahoo(symbol: str, points: int) -> dict[str, Any]:
@@ -92,8 +100,10 @@ def _bars(data: Any) -> list[dict[str, Any]]:
 async def stock_history(ctx: Ctx, symbol: str, interval: str = "1day", points: int = 60) -> dict[str, Any]:
     """Price bars of a US stock or ETF (interval 1day, 1week, 1h, 15min ...; up to 500 points), or the daily closes of
     an index, the dollar index, gold or oil (S&P 500 = ^GSPC, Dow Jones = ^DJI, Nasdaq = ^IXIC, VIX = ^VIX).
+    For bitcoin and other coins use candles (Binance) instead; a pair like BTC/USD works here too.
     Free. Plot it with plot; do not paste long series into the answer."""
     points = max(2, min(int(points), 500))
+    symbol = pair_symbol(symbol)
     yahoo = index_symbol(symbol)
     if yahoo:
         try:
@@ -109,8 +119,15 @@ async def stock_history(ctx: Ctx, symbol: str, interval: str = "1day", points: i
         call = await treg.call("tiingo.daily.prices", method="GET", max_cost_usd=0.01, params={"ticker": symbol.lower()})
         _charge(ctx, call)
         rows, served = (_bars(call.data)[-points:] if call.ok else []), "Tiingo"
+    if not rows and interval == "1day":
+        # Last resort before giving up: Yahoo's daily closes (it writes a coin pair as BTC-USD).
+        try:
+            return await _yahoo(symbol.replace("/", "-"), points)
+        except Exception:  # noqa: BLE001
+            pass
     if not rows:
-        return failure("stock_history", call.error or f"no bars for {symbol}")
+        return failure("stock_history", (call.error or f"no bars for {symbol}") + ". Try another source: candles for "
+                       "coins, quotes/yahoo symbols for indices, treg_find for another provider, or web_search")
     closes = [float(r["close"]) for r in rows if r.get("close") is not None]
     summary = {"first": rows[0]["date"], "last": rows[-1]["date"], "last_close": closes[-1] if closes else None,
                "change_pct": round((closes[-1] / closes[0] - 1) * 100, 2) if len(closes) > 1 and closes[0] else None}

@@ -5,7 +5,7 @@ import type { HtmlCard, VegaCard } from '../types';
 // Kirke's palette for every Vega-Lite chart: dark ground, bone ink, terracotta first.
 const CONFIG = {
   background: 'transparent',
-  font: 'Mona Sans Variable, Inter, system-ui, sans-serif',
+  font: 'Inter Variable, Inter, system-ui, sans-serif',
   view: { stroke: 'transparent' },
   axis: { domainColor: '#3a3631', gridColor: '#262626', tickColor: '#3a3631', labelColor: '#9b9488', titleColor: '#9b9488', labelFont: 'IBM Plex Mono', labelFontSize: 10 },
   legend: { labelColor: '#F2E9D8', titleColor: '#9b9488', labelFontSize: 11 },
@@ -14,6 +14,22 @@ const CONFIG = {
   mark: { color: '#E2623A' },
   line: { strokeWidth: 1.6 },
 };
+
+/** True when the spec's data reached the view but every derived data set (after filters and transforms) is empty:
+ *  the chart would show bare axes. A spec without transforms is judged by its source rows. */
+function drewNothing(view: any): boolean {
+  try {
+    const names = Object.keys(view.getState({ data: () => true, signals: () => false, recurse: true }).data || {})
+      .filter((n) => n !== 'root' && !n.startsWith('_') && !n.endsWith('_marks'));
+    const rows = (n: string) => { try { return (view.data(n) as unknown[]).length; } catch { return null; } };
+    const derived = names.filter((n) => !n.startsWith('source_')).map(rows).filter((n): n is number => n !== null);
+    const sources = names.filter((n) => n.startsWith('source_')).map(rows).filter((n): n is number => n !== null);
+    const judged = derived.length ? derived : sources;
+    return judged.length > 0 && judged.every((n) => n === 0);
+  } catch {
+    return false;
+  }
+}
 
 /** An interactive Vega-Lite chart. The library is loaded only when a card needs it. */
 export function Vega({ card }: { card: VegaCard }) {
@@ -29,6 +45,7 @@ export function Vega({ card }: { card: VegaCard }) {
         const spec = { ...card.spec, width: 'container', autosize: { type: 'fit', contains: 'padding' }, config: CONFIG } as any;
         const result = await embed(box.current, spec, { actions: { export: true, source: false, compiled: false, editor: false }, renderer: 'svg' });
         view = result;
+        if (!gone && drewNothing(result.view)) setError('this chart has no rows to draw: a filter or transform dropped them all');
       } catch (e) {
         setError(String(e));
       }

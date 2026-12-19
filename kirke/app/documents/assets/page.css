@@ -167,5 +167,19 @@ blockquote p{font-family:var(--display);font-weight:300;font-size:22px;line-heig
   .method p{font-size:9.5pt}
   .method .fine,.legend{font-size:8.5pt}
   .lead,figure,blockquote,.strip,.in-short,.watch li,.sources li,.method{break-inside:avoid}
+  /* The PDF printer breaks pages well in block flow and less well inside flex and grid, so on paper
+     the columns and stacks are plain blocks and floats. */
+  .body,.sec,.watch ol{display:block}
+  .body>*+*{margin-top:22px}
+  .sec>*+*{margin-top:10px}
+  .sec h2{margin-top:4px}
+  .strip{display:block}
+  .strip::after{content:"";display:block;clear:both}
+  .strip>div{float:left;box-sizing:border-box}
+  .strip.c1>div{width:100%}
+  .strip.c2>div{width:50%}
+  .strip.c3>div{width:33.333%}
+  .strip.c4>div{width:25%}
+  .strip.c2>div:nth-child(2n+1),.strip.c3>div:nth-child(3n+1),.strip.c4>div:nth-child(4n+1){clear:left}
   .kicker,.sec h2,figure h3,.label{break-after:avoid}
 }

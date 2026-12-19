@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LiveActivity, Toasts, TurnSummary, describe, type Toast } from './Activity';
+import { LiveActivity, Toasts, TurnSummary, describe, modelName, type Toast } from './Activity';
 import { api } from './api';
 import { boardCards, loadMarks, saveMarks, type Marks } from './board';
-import { BudgetChip, BudgetPanel } from './Budget';
+import { BudgetChip, BudgetPanel, MODE_TEXT } from './Budget';
 import { CardBody, cardLabel } from './cards/Cards';
 import { Markdown } from './Markdown';
 import { Memory } from './Memory';
 import { streamTurn, type StreamEvent } from './stream';
 import type { ActivityEvent, BoardCard, Chat, Msg, Part, Status, ToolPart, TurnDone } from './types';
 
-// "Desk + Board": the conversation on the left, every chart, figure, table and file the conversation made on
-// the right. On a phone the two are tabs.
+// Chats in a sidebar on the left, the conversation in the middle (the owner's messages in bubbles on the right,
+// Kirke's answers beside its mark), and every chart, figure, table and file on the board at the right. On a phone the
+// sidebar is a drawer and the conversation and the board are tabs.
 
 const TOOL_TEXT: Record<string, string> = {
   ask_desks: 'Asking the desks',
@@ -69,59 +70,122 @@ function apply(msgs: Msg[], e: StreamEvent): Msg[] {
   return [...msgs.slice(0, -1), { ...last, parts }];
 }
 
-function ToolRow({ part, onShow }: { part: ToolPart; onShow: (key: string) => void }) {
+function CardLink({ part, onShow }: { part: ToolPart; onShow: (key: string) => void }) {
   const o = part.output;
-  const label = TOOL_TEXT[part.name] || part.name;
-  if (part.state === 'error' || o?.ok === false)
-    return <div className="tool err"><span>{label}</span><span className="dim">{part.error || o?.error || 'failed'}</span></div>;
-  if (part.state === 'running') return <div className="tool run"><span>{label}</span><span className="dots" /></div>;
   if (o?.card === 'memory')
     return (
-      <div className="tool mem">
+      <div className="memline">
         <span className="chip mem">{o.id}</span>
         <span>{o.action === 'kept' ? o.item?.text : 'Forgotten'}</span>
       </div>
     );
-  if (o?.card)
-    return (
-      <button className="tool card" onClick={() => onShow(part.id)}>
-        <span>{label}</span>
-        <span className="mono">{o.title || o.name || o.chart || ''}</span>
-        <span className="go">board →</span>
+  const kind = o.card === 'vega' || o.card === 'plot' || o.card === 'chart' ? 'Chart' : o.card === 'html' ? 'Interactive page'
+    : o.card === 'table' ? 'Table' : o.card === 'file' ? 'File' : o.card === 'stats' ? 'Figures' : o.card === 'kzai' ? 'KZAI answer'
+    : o.card === 'research' ? 'Research' : 'Card';
+  return (
+    <button className="cardlink" onClick={() => onShow(part.id)}>
+      <span className="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </span>
+      <span className="txt"><span className="t">{o.title || o.name || o.chart || kind}</span><span className="k">{kind} · on the board</span></span>
+    </button>
+  );
+}
+
+const isCard = (p: Part) => p.kind === 'tool' && p.state === 'done' && p.output?.ok !== false && !!p.output?.card;
+
+/** A run of tool calls folds into one line; open it to see each step. */
+function ToolFold({ parts }: { parts: ToolPart[] }) {
+  const [open, setOpen] = useState(false);
+  const running = parts.find((p) => p.state === 'running');
+  const failed = parts.filter((p) => p.state === 'error' || p.output?.ok === false).length;
+  const label = (p: ToolPart) => TOOL_TEXT[p.name] || p.name.replace(/_/g, ' ');
+  const head = running ? `${label(running)}…` : `Used ${parts.length} tool${parts.length > 1 ? 's' : ''}`;
+  return (
+    <div className={`fold ${open ? 'open' : ''}`}>
+      <button className="fold-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <span>{head}</span>
+        {!running && <span className="dim">{[...new Set(parts.map(label))].slice(0, 3).join(' · ')}</span>}
+        {failed > 0 && <span className="bad">{failed} failed</span>}
+        {running && <span className="dots" />}
       </button>
-    );
-  return <div className="tool"><span>{label}</span></div>;
+      {open && (
+        <ol className="fold-list">
+          {parts.map((p) => {
+            const bad = p.state === 'error' || p.output?.ok === false;
+            return (
+              <li key={p.id} className={bad ? 'bad' : p.state === 'running' ? 'run' : ''}>
+                <span className="mark">{bad ? '×' : p.state === 'running' ? '·' : '✓'}</span>
+                <span className="name">{label(p)}</span>
+                <span className="detail mono">{bad ? (p.error || p.output?.error || 'failed') : p.output?.title || p.output?.name || ''}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 function Turn({ msg, onShow, running }: { msg: Msg; onShow: (key: string) => void; running: boolean }) {
   if (msg.role === 'user') {
     const text = msg.parts.map((p) => (p.kind === 'text' ? p.text : '')).join('\n');
-    return <div className="turn user"><p>{text}</p></div>;
+    return <div className="turn user"><div className="bubble">{text}</div></div>;
+  }
+  // Text in order; consecutive plain tool calls fold into one line; cards become links to the board.
+  const blocks: ({ kind: 'text'; part: Part } | { kind: 'card'; part: ToolPart } | { kind: 'tools'; parts: ToolPart[] })[] = [];
+  for (const p of msg.parts) {
+    if (p.kind === 'text') { if (p.text.trim()) blocks.push({ kind: 'text', part: p }); continue; }
+    if (isCard(p)) { blocks.push({ kind: 'card', part: p }); continue; }
+    const last = blocks[blocks.length - 1];
+    if (last?.kind === 'tools') last.parts.push(p);
+    else blocks.push({ kind: 'tools', parts: [p] });
   }
   return (
     <div className="turn kirke">
-      {running && <LiveActivity events={msg.activity || []} running={running} />}
-      {msg.parts.map((p: Part) => (p.kind === 'text' ? <Markdown key={p.id} text={p.text} /> : <ToolRow key={p.id} part={p} onShow={onShow} />))}
-      {!running && <TurnSummary summary={msg.summary} cost={msg.cost} model={msg.model} />}
+      <img className="avatar" src="/favicon.svg" alt="Kirke" />
+      <div className="body">
+        {running && <LiveActivity events={msg.activity || []} running={running} />}
+        {blocks.map((b, i) =>
+          b.kind === 'text' ? <Markdown key={b.part.id} text={(b.part as any).text} />
+            : b.kind === 'card' ? <CardLink key={b.part.id} part={b.part} onShow={onShow} />
+              : <ToolFold key={`f${i}-${b.parts[0].id}`} parts={b.parts} />)}
+        {!running && <TurnSummary summary={msg.summary} cost={msg.cost} model={msg.model} />}
+      </div>
     </div>
   );
+}
+
+const DAY = 86_400_000;
+function groupChats(chats: Chat[]): [string, Chat[]][] {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const t0 = today.getTime();
+  const groups: [string, Chat[]][] = [['Today', []], ['Yesterday', []], ['Previous 7 days', []], ['Older', []]];
+  for (const c of chats) {
+    const t = new Date(c.updated_at).getTime();
+    groups[t >= t0 ? 0 : t >= t0 - DAY ? 1 : t >= t0 - 7 * DAY ? 2 : 3][1].push(c);
+  }
+  return groups.filter(([, cs]) => cs.length);
 }
 
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [chats, setChats] = useState<Chat[]>([]);
   const [chat, setChat] = useState<number | null>(null);
-  const [sureDel, setSureDel] = useState(false);
-  const deleteChat = async () => {
-    if (chat === null) return;
-    if (!sureDel) { setSureDel(true); setTimeout(() => setSureDel(false), 4000); return; }
-    setSureDel(false);
+  const [sureDel, setSureDel] = useState<number | null>(null);
+  const deleteChat = async (id: number) => {
+    if (sureDel !== id) { setSureDel(id); setTimeout(() => setSureDel((x) => (x === id ? null : x)), 4000); return; }
+    setSureDel(null);
     try {
-      await api.deleteChat(chat);
-      setChats((c) => c.filter((x) => x.id !== chat));
-      setChat(null);
+      await api.deleteChat(id);
+      setChats((c) => c.filter((x) => x.id !== id));
+      if (chat === id) setChat(null);
     } catch { setError('Could not delete the chat.'); }
   };
+  const [nav, setNav] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(true);
+  const [query, setQuery] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -218,7 +282,7 @@ export function App() {
           });
           if ((/-start$/.test(a.kind) || a.kind === 'note') && !(a.kind === 'agent-start' && a.agent === 'kirke')) {
             const toast = { id: a.n + Math.random(), agent: a.agent, text: describe(a) };
-            setToasts((t) => [...t.slice(-3), toast]);
+            setToasts([toast]);
             setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), 3500);
           }
         } else if (e.type === 'data-turn') {
@@ -242,47 +306,81 @@ export function App() {
   };
 
   const mode = status?.budget.mode;
+  const pick = (id: number | null) => { setChat(id); setNav(false); setTab('desk'); };
+  const found = chats.filter((c) => !query.trim() || (c.title || '').toLowerCase().includes(query.trim().toLowerCase()));
+  const title = chat === null ? 'New chat' : chats.find((c) => c.id === chat)?.title || `Conversation ${chat}`;
+  const withBoard = cards.length > 0 && boardOpen;
+  const toggleBoard = () => {
+    if (window.matchMedia('(max-width: 820px)').matches) setTab(tab === 'board' ? 'desk' : 'board');
+    else setBoardOpen(!boardOpen);
+  };
   return (
-    <div className={`studio tab-${tab}`}>
-      <header className="top">
+    <div className={`studio tab-${tab} ${nav ? 'nav-open' : ''} ${withBoard ? 'with-board' : ''}`}>
+      <aside className="side" aria-label="Chats">
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           <span className="word">KIRKE</span>
           <span className="sub">Studio</span>
         </div>
-        <select className="chats" value={chat ?? ''} onChange={(e) => setChat(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">New conversation</option>
-          {chats.map((c) => <option key={c.id} value={c.id}>{c.title || `Conversation ${c.id}`}</option>)}
-        </select>
-        {chat !== null && (
-          <button className={`link del-chat ${sureDel ? 'sure' : ''}`} onClick={deleteChat} title="Delete this conversation (its cost stays in the budget)">
-            {sureDel ? 'Sure? Delete' : 'Delete'}
-          </button>
-        )}
-        <nav className="tabs">
-          <button className={tab === 'desk' ? 'on' : ''} onClick={() => setTab('desk')}>Chat</button>
-          <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Charts{cards.length ? ` ${shown.length}` : ''}</button>
+        <button className="new-chat" onClick={() => pick(null)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          New chat
+        </button>
+        <label className="search">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" /></svg>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search chats" aria-label="Search chats" />
+        </label>
+        <nav className="chat-list">
+          {groupChats(found).map(([label, cs]) => (
+            <div key={label} className="group">
+              <p className="group-label">{label}</p>
+              {cs.map((c) => (
+                <div key={c.id} className={`chat-row ${c.id === chat ? 'on' : ''}`}>
+                  <button className="chat-open" onClick={() => pick(c.id)} title={c.title || undefined}>{c.title || `Conversation ${c.id}`}</button>
+                  <button className={`chat-del ${sureDel === c.id ? 'sure' : ''}`} onClick={() => deleteChat(c.id)}
+                    aria-label="Delete this chat" title="Delete this chat (its cost stays in the budget)">
+                    {sureDel === c.id ? 'Delete?' : (
+                      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ))}
+          {!found.length && <p className="group-label">{chats.length ? 'No chat matches.' : 'Your chats will be listed here.'}</p>}
         </nav>
-        <div className="right">
-          {status && (
-            <span className="who-am-i">
-              <span className="name">{status.name}</span>
-              <span className="mono dim">{status.owner}</span>
-            </span>
-          )}
-          {status && <span className="model-chip mono" title="The model Kirke answers with now">{status.budget.model.split(':').pop()}</span>}
-          <button className="link" onClick={() => setPanel(panel === 'memory' ? null : 'memory')}>
-            Memory{status ? ` ${status.memory_items}` : ''}
+        <div className="side-foot">
+          <button className="foot-row" onClick={() => setPanel(panel === 'memory' ? null : 'memory')}>
+            <span>Memory</span><span className="mono kz">{status ? `${status.memory_items} notes` : ''}</span>
           </button>
           {status && <BudgetChip budget={status.budget} onClick={() => setPanel(panel === 'budget' ? null : 'budget')} />}
+          {status && (
+            <div className="who-am-i" title={status.owner}>
+              <span className="avatar-u">{(status.name || status.owner || '?').slice(0, 1).toUpperCase()}</span>
+              <span className="name">{status.name}</span>
+            </div>
+          )}
         </div>
-      </header>
+      </aside>
+      <div className="scrim" onClick={() => setNav(false)} aria-hidden="true" />
 
-      <main className={cards.length ? "" : "no-board"}>
-        <section className="desk-col" aria-label="Conversation">
-          <div className="turns">
+      <section className="chat-col" aria-label="Conversation">
+        <header className="chat-head">
+          <button className="icon menu" onClick={() => setNav(true)} aria-label="Open chats">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          </button>
+          <span className="chat-title">{title}</span>
+          {cards.length > 0 && (
+            <button className={`board-toggle ${withBoard || tab === 'board' ? 'on' : ''}`} onClick={toggleBoard}>
+              {tab === 'board' ? 'Chat' : `Board · ${shown.length}`}
+            </button>
+          )}
+        </header>
+        <div className="turns">
+          <div className="thread">
             {!msgs.length && (
               <div className="empty">
+                <img src="/favicon.svg" alt="" />
                 <h1>Ask Kirke.</h1>
                 <p className="dim">Markets, the crowd, the week's news. Charts, figures and files land on the board.</p>
               </div>
@@ -293,7 +391,10 @@ export function App() {
             {lastTurn?.compacted && !busy && <p className="turn-cost mono dim">Earlier turns were summarised to keep the chat short.</p>}
             <div ref={end} />
           </div>
-          <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        </div>
+        <Toasts toasts={toasts} />
+        <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <div className="box">
             {mode && mode !== 'normal' && (
               <p className={`mode-note ${mode}`}>
                 {mode === 'eco' && 'Eco mode: Haiku answers to save the budget.'}
@@ -305,24 +406,38 @@ export function App() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder="Ask Kirke anything about the market…"
+              placeholder={msgs.length ? 'Reply to Kirke…' : 'Ask Kirke anything about the market…'}
+              aria-label="Message Kirke"
               rows={2}
             />
-            {busy ? (
-              <button type="button" className="send stop" aria-label="Stop" title="Stop" onClick={() => abort.current?.abort()}><span className="sq" /></button>
-            ) : (
-              <button type="submit" className="send" aria-label="Send" title="Send" disabled={!draft.trim()}>
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
-            )}
-          </form>
-        </section>
+            <div className="box-row">
+              {status && <span className="model-chip" title="The model Kirke answers with now">{modelName(status.budget.model)}</span>}
+              {mode && <span className={`mode-chip ${mode}`}>{MODE_TEXT[mode]}</span>}
+              <span className="hint">Enter to send · Shift+Enter for a new line</span>
+              {busy ? (
+                <button type="button" className="send stop" aria-label="Stop" title="Stop" onClick={() => abort.current?.abort()}><span className="sq" /></button>
+              ) : (
+                <button type="submit" className="send" aria-label="Send" title="Send" disabled={!draft.trim()}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
+              )}
+            </div>
+          </div>
+        </form>
+      </section>
 
-        <section className="board" aria-label="Board">
+      <section className="board" aria-label="Board">
+        <header className="board-head">
+          <span>Board</span>
+          <button className="icon" onClick={toggleBoard} aria-label="Close the board">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          </button>
+        </header>
+        <div className="board-cards">
           {!shown.length && <p className="dim board-empty">The board fills as Kirke draws charts, figures, tables and files.</p>}
           {shown.map((c: BoardCard) => (
             <article key={c.key} id={`card-${c.key}`} className={`card ${c.card} ${marks.pinned.includes(c.key) ? 'pinned' : ''}`}>
-              <div className="card-head mono">
+              <div className="card-head">
                 <span>{cardLabel(c)} · turn {c.turn}</span>
                 <span>
                   <button className="link" onClick={() => mark(c.key, 'pin')}>{marks.pinned.includes(c.key) ? 'Unpin' : 'Pin'}</button>
@@ -332,10 +447,9 @@ export function App() {
               <CardBody card={c} />
             </article>
           ))}
-        </section>
-      </main>
+        </div>
+      </section>
 
-      <Toasts toasts={toasts} />
       {panel === 'memory' && <Memory onClose={() => { setPanel(null); refresh(); }} />}
       {panel === 'budget' && status && <BudgetPanel status={status} onClose={() => setPanel(null)} />}
     </div>

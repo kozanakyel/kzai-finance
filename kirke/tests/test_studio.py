@@ -557,6 +557,8 @@ async def test_treg_toolset_routes_by_symbol_and_provider_and_keeps_long_answers
 
     assert treg_tools.index_symbol("S&P 500") == "^GSPC" and treg_tools.index_symbol("dow jones") == "^DJI"
     assert treg_tools.index_symbol("NVDA") is None
+    assert treg_tools.pair_symbol("BTC-USD") == "BTC/USD" and treg_tools.pair_symbol("ethusdt") == "ETH/USDT"
+    assert treg_tools.pair_symbol("AAPL") == "AAPL" and treg_tools.pair_symbol("DX-Y.NYB") == "DX-Y.NYB"
     index = await treg_tools.stock_quote(ctx, "S&P 500")
     assert index["source"] == "Yahoo Finance" and index["latest_close"]["value"] == 7301.3 and not seen
     quote = await treg_tools.stock_quote(ctx, "nvda")
@@ -591,6 +593,12 @@ async def test_free_form_visuals_keep_data_inline_and_pages_sandboxed(studio, cl
     assert (await visuals.vega_chart(ctx, "x", by_url, ["E1"]))["ok"] is False
     assert (await visuals.vega_chart(ctx, "x", {"data": {}}, ["E1"]))["ok"] is False
     assert (await visuals.vega_chart(ctx, "x", spec, []))["ok"] is False
+    # A date field compared with text drops every row (the empty BTC + 100-day average chart of 19 Dec 2026).
+    dated = {**spec, "transform": [{"filter": "datum.d >= '2026-10-04'"}]}
+    refused = await visuals.vega_chart(ctx, "x", dated, ["E1"])
+    assert refused["ok"] is False and "time(datum.d)" in refused["error"]
+    timed = {**spec, "transform": [{"filter": "time(datum.d) >= time('2026-10-04')"}]}
+    assert (await visuals.vega_chart(ctx, "x", timed, ["E1"]))["ok"]
     page = await visuals.html_card(ctx, "Run toy", "<svg></svg><script>1</script>", data={"k": [1, 2]}, libs=["d3", "d3"],
                                    height=5_000)
     assert page["ok"] and page["card"] == "html" and page["height"] == 900 and page["libs"] == ["d3"]
