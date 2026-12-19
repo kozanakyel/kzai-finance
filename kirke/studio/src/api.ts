@@ -1,12 +1,26 @@
-import type { Chat, MemoryItem, Msg, Part, Status, TurnCost } from './types';
+import type { Chat, Member, MemoryItem, Msg, Part, Status, TurnCost } from './types';
+
+/** Signed in, but this account has no seat (not invited, or the seat was revoked). */
+export class NoSeat extends Error {}
+
+/** The server's ``detail`` when there is one, else the status and body. */
+export async function failure(res: Response): Promise<Error> {
+  const body = await res.text();
+  if (res.status === 403) return new NoSeat(body);
+  try {
+    const detail = JSON.parse(body).detail;
+    if (typeof detail === 'string') return new Error(detail);
+  } catch { /* not JSON */ }
+  return new Error(`${res.status}: ${body}`);
+}
 
 async function json<T>(res: Response): Promise<T> {
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     // Cloudflare Access sends the browser to its login when the session has ended.
     window.location.reload();
     throw new Error('signed out');
   }
-  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  if (!res.ok) throw await failure(res);
   return res.json() as Promise<T>;
 }
 
@@ -29,6 +43,10 @@ export const api = {
   renameChat: (id: number, title: string) => fetch(`/api/conversations/${id}`, send('PATCH', { title })).then(json<{ id: number; title: string }>),
   deleteChat: (id: number) => fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => { if (!r.ok) throw new Error(String(r.status)); }),
   forget: (id: number) => fetch(`/api/memory/${id}`, send('DELETE')).then(json<unknown>),
+  members: () => fetch('/api/members', { credentials: 'same-origin' }).then(json<Member[]>),
+  addMember: (email: string, budget_usd?: number) => fetch('/api/members', send('POST', { email, budget_usd })).then(json<Member>),
+  decide: (id: number, action: 'approve' | 'reject' | 'revoke') => fetch(`/api/members/${id}/${action}`, send('POST')).then(json<Member>),
+  setTrial: (id: number, budget_usd: number) => fetch(`/api/members/${id}`, send('PATCH', { budget_usd })).then(json<Member>),
 };
 
 /** The server's stored turns (AI SDK UI messages) as the UI's messages. */

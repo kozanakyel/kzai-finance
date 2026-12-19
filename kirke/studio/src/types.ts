@@ -40,10 +40,12 @@ export type Budget = {
   deepseek_at: number;
   turn_cap_usd: number;
   model: string;
+  scope?: 'month' | 'trial';
 };
 export type Status = {
-  owner: string;
+  email: string;
   name: string;
+  role: 'owner' | 'guest';
   budget: Budget;
   conversations: { id: number; title: string | null; turns: number; usd: number }[];
   memory_items: number;
@@ -81,3 +83,19 @@ export type KzaiCard = { card: 'kzai'; answer: string; evidence: string[]; plots
 export type VegaCard = { card: 'vega'; id: string; title: string; reading: string; sources: string[]; spec: Record<string, unknown> };
 export type HtmlCard = { card: 'html'; id: string; title: string; html: string; sources: string[]; height: number; data?: unknown; libs?: string[] };
 export type BoardCard = (PlotCard | StatsCard | TableCard | ChartCard | FileCard | ResearchCard | KzaiCard | VegaCard | HtmlCard) & { key: string; turn: number };
+export type Member = {
+  id: number;
+  email: string;
+  name: string;
+  role: 'owner' | 'guest';
+  status: 'pending' | 'active' | 'rejected' | 'revoked';
+  budget_usd: number | null;
+  note: string | null;
+  source: string | null;
+  requested_at: string | null;
+  decided_at: string | null;
+  spent_usd?: number;
+  exhausted: boolean;
+  access_synced: boolean;
+  welcomed: boolean;
+};

@@ -366,3 +366,12 @@ button.chip.ev:hover { border-color: var(--saffron); }
   .arow { grid-template-columns: 10px 80px 1fr; } .arow .nums { grid-column: 2 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+/* Members (the owner's panel) and the no-seat page */
+.drawer .add-member { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 12px 0 8px; }
+.drawer.members .actions { gap: 4px; align-items: center; }
+.no-seat { min-height: 100%; display: grid; place-content: center; text-align: center; padding: 32px; max-width: 520px; margin: 0 auto; }
+.no-seat img { width: 48px; height: 48px; margin: 0 auto 16px; opacity: .8; }
+.no-seat h1 { font-family: var(--display, var(--sans)); font-weight: 400; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 12px; }
+.no-seat p { color: var(--bone-dim); }
+.no-seat .btn-link { display: inline-block; background: var(--kirke); color: var(--ground); padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 500; }
