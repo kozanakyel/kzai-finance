@@ -71,7 +71,9 @@ services:
     env_file: .env
     environment:
       PRICE_PROVIDER_ORDER: '["treg_tiingo","coingecko","binance","treg_twelvedata","yfinance"]'
-      CROWD_SYMBOLS: '["BTCUSDT"]'
+      # One crowd per coin, run one after another (Bitcoin first): same 38 people, a separate
+      # wallet per coin. Not in parallel: persona calls are capped at 10 at once per run.
+      CROWD_SYMBOLS: '["BTCUSDT","ETHUSDT","STRKUSDT"]'
       # Langfuse environment of the server's traces (app/infra/services/tracing.py); laptops are "local".
       KZAI_ENV: server
     command: ["supercronic", "/etc/kzai/crontab"]
