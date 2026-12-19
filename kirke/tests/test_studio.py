@@ -601,7 +601,7 @@ def test_the_after_budget_chain_has_no_free_models_and_backs_up_claude():
     from app.infra.llm import models
 
     chain = models.model_table()["chains"]["after-budget"]
-    assert chain == ["deepseek:deepseek-flash", "respan:respan/deepseek-v4.1-flash-1214", "respan:meta/muse-ember-1.1"]
+    assert chain == ["deepseek:deepseek-flash", "respan:respan/deepseek-v4.1-flash-1214", "respan:inkling-2-mini"]
     assert not any(k.startswith("openrouter-free:") or k.endswith(":free") for k in chain)
     assert models.model_table()["fallback"] == "chain:after-budget"
 
