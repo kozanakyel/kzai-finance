@@ -40,6 +40,11 @@ async def remember(text: str, kind: str = "fact", *, tags: list[str] | None = No
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
     async with session() as db:
+        # The same note kept twice stays one item.
+        same = (await db.execute(select(MemoryItem).where(MemoryItem.forgotten_at.is_(None),
+                                                          func.lower(MemoryItem.text) == text[:MAX_CHARS].lower()))).scalars().first()
+        if same is not None:
+            return _row(same)
         row = MemoryItem(kind=kind, text=text[:MAX_CHARS], tags=[t.strip().lower()[:40] for t in (tags or []) if t.strip()][:8],
                          evidence=evidence, pinned=pinned, conversation_id=conversation_id)
         db.add(row)
