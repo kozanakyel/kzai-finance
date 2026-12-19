@@ -9,11 +9,15 @@
 # between closes, at 08:17 and 16:17. Same commands, same hours and same time limits as
 # the GitHub workflows (daily-crowd.yml, wake-crowd.yml).
 #
+# Every coin in CROWD_SYMBOLS (docker-compose.yml) runs in the close, one after another,
+# Bitcoin first. The wake-ups take the coin as an argument, so they loop over the same list
+# in the same order; one coin failing does not stop the next (`;`, not `&&`).
+#
 # Each line names the clock its workflow ran under, so a job sees the same local time it
 # saw on the GitHub runner: the close under Europe/Istanbul, the wake-ups under UTC.
 CRON_TZ=UTC
 
 17 0 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
 17 1 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
-17 8 * * *  TZ=UTC timeout 20m python main.py wake --slot 0800
-17 16 * * * TZ=UTC timeout 20m python main.py wake --slot 1600
+17 8 * * *  TZ=UTC timeout 20m sh -c 'for s in BTCUSDT ETHUSDT STRKUSDT; do python main.py wake --slot 0800 --symbol "$s"; done'
+17 16 * * * TZ=UTC timeout 20m sh -c 'for s in BTCUSDT ETHUSDT STRKUSDT; do python main.py wake --slot 1600 --symbol "$s"; done'
