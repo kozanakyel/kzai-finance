@@ -28,6 +28,26 @@ class Settings(BaseSettings):
     weekly_cost_cap_usd: float = 2.50       # the same for a weekly issue
     chat_cost_cap_usd: float = 0.50         # one turn of the owner's chat (main.py chat / playground)
 
+    # Kirke Studio (app/studio): the owner's web chat. One budget for the month, every Kirke model run counted
+    # (studio turns, weekly issues, answers). Past eco_at of it the main agent moves to Haiku, past
+    # deepseek_at to DeepSeek, at the budget Studio answers from memory only.
+    studio_monthly_budget_usd: float = 20.0
+    studio_eco_at: float = 0.70
+    studio_deepseek_at: float = 0.95
+    studio_turn_cap_usd: float = 1.50       # one Studio turn, sub-agents included
+    studio_turn_timeout_s: float = 360.0    # one Studio turn's wall clock; past it the turn is stopped
+    studio_research_cap_usd: float = 1.00   # one research task of the research sub-agent
+    studio_compact_at_tokens: int = 60_000  # history past this (estimated) is summarised, the last turns kept
+    studio_keep_turns: int = 6
+    studio_port: int = 8200
+    # Login: Cloudflare Access in front of studio.kirkeai.org. The app checks the Access JWT itself
+    # (Cf-Access-Jwt-Assertion) against the team's keys, the application's AUD and the owner's email.
+    studio_owner_email: str = ""
+    studio_owner_name: str = "Ugur"         # shown in Studio's header; the login carries only the email
+    cf_access_team_domain: str = ""         # e.g. kzai.cloudflareaccess.com
+    cf_access_aud: str = ""
+    studio_dev_no_auth: bool = False        # local development only: no login, bound to 127.0.0.1
+
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.
     weekly_auto: bool = True                # verified end to end on 2026-11-15 (trial run 1 on the server)
@@ -45,6 +65,16 @@ class Settings(BaseSettings):
 
     # The guard at the door (agents/guard/, role guard) runs on Jev through OpenRouter.
     open_router_api_key: str = ""
+
+    # Past the month's budget every Studio agent runs on the after-budget chain (config/models.yaml chains):
+    # three free OpenRouter models, SubQ Savant (free, on Respan), then the cheapest paid ones. OpenRouter's free
+    # models share one account limit (20 a minute, 1,000 a day); past skip_at of the day the chain starts at
+    # Respan. A model that fails (429, 5xx, timeout, a broken tool call) is skipped at once and rests a while.
+    respan_api_key: str = ""
+    openrouter_free_per_day: int = 1000
+    openrouter_free_skip_at: int = 950
+    chain_timeout_s: float = 90.0           # one request of a chain model, before the next model is tried
+    chain_rest_s: float = 60.0              # how long a model that failed is left out
 
     # Questions left on the site. Nothing is answered by itself: the asker gets an acknowledgement and the
     # owner gets one mail a day, when there is something new, at or after this hour (UTC).

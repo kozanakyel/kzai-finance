@@ -26,7 +26,7 @@ current_run: contextvars.ContextVar["RunState | None"] = contextvars.ContextVar(
 @dataclass
 class RunState:
     run_id: int
-    kind: Literal["weekly", "answer", "chat"]
+    kind: Literal["weekly", "answer", "chat", "studio"]
     today: date
     window_start: date
     window_end: date
@@ -55,6 +55,7 @@ class RunState:
     mail: dict[str, Any] | None = None                             # what prepare_mail set for the asker's mail
     conversation_id: int | None = None                             # a chat: its conversation
     memory: list[dict[str, Any]] = field(default_factory=list)     # a chat: what the owner asked to keep
+    studio: dict[str, Any] = field(default_factory=dict)           # a Studio turn: mode, budget, memory index, summary, cards
     _chart_seq: int = 0
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 

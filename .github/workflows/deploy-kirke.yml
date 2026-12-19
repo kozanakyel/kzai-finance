@@ -18,6 +18,7 @@ on:
       - "kirke/agents/**"
       - "kirke/config/**"
       - "kirke/skills/**"
+      - "kirke/studio/**"
       - "kirke/alembic/**"
       - "kirke/alembic.ini"
       - "kirke/main.py"
@@ -108,7 +109,7 @@ jobs:
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             export KIRKE_IMAGE='$IMAGE:$SHA'
-            docker compose pull -q kirke-api kirke-worker
+            docker compose pull -q kirke-api kirke-worker kirke-studio
             docker compose run --rm -T kirke-api python -m alembic upgrade head
             docker compose up -d --remove-orphans
             docker logout ghcr.io >/dev/null

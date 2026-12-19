@@ -36,6 +36,25 @@ api.kirkeai.org {
 	}
 }
 
+# Kirke Studio: the owner's web chat (compose project /srv/kirke, edge network). Cloudflare Access sits
+# in front of it and the app checks the Access JWT itself; answers stream, so no response buffering.
+studio.kirkeai.org {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	log
+	reverse_proxy kirke-studio:8200 {
+		flush_interval -1
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
 # Plain HTTP on the address: only the deploy workflow's health check comes this way.
 http://169.58.211.216 {
 	handle /health {

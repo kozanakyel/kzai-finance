@@ -74,7 +74,7 @@ async def kirke_database():
                    cwd=REPO_ROOT, check=True, capture_output=True)
     db_session.use_database(_test_url().replace("postgresql://", "postgresql+asyncpg://", 1), pool=False)
     async with db_session.session() as db:
-        await db.execute(text("TRUNCATE memories, conversation_messages, conversations, evidence, runs, source_cache, requests, subscribers RESTART IDENTITY CASCADE"))
+        await db.execute(text("TRUNCATE memories, conversation_messages, conversations, evidence, runs, source_cache, requests, subscribers, research_sources, research_notes, llm_counters RESTART IDENTITY CASCADE"))
     settings.source_cache_enabled = False           # tests read the sources themselves; test_cache turns it on
     yield
     await db_session.dispose()
