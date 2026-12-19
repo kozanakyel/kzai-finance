@@ -53,6 +53,7 @@ const MCP_URL = 'https://mcp.kzai.org/mcp'
 const SKILL_URL = '/skills/kzai/SKILL.md'
 
 const TOOLS = [
+  ['crowd_coins', 'The three arenas, Bitcoin, Ethereum and Starknet: each one’s newest day and verdict.'],
   ['crowd_today', 'The newest day: verdict, said vs did, flows and orders by temperament.'],
   ['crowd_day(date)', 'Any stored day, the same shape, with how its call turned out.'],
   ['crowd_calendar', 'Every stored day in one line: live or replay, close, verdict, outcome.'],
@@ -60,6 +61,9 @@ const TOOLS = [
   ['crowd_newspaper(date)', 'The paper the crowd read that day, section by section.'],
   ['crowd_population', 'How the crowd is made up, by temperament.'],
 ] as const
+
+const TOOLS_NOTE =
+  'Every tool takes coin: bitcoin (the default), ethereum or starknet. crowd_calendar and crowd_record return the last 90 days unless you pass from and to.'
 
 const CLAUDE_CODE = `claude mcp add --transport http kzai ${MCP_URL}`
 
@@ -239,6 +243,7 @@ export function Kirke() {
                     <span className="text-sm text-paper-dim">{d}</span>
                   </div>
                 ))}
+                <p className="pt-2.5 text-[13px] leading-relaxed text-paper-dim">{TOOLS_NOTE}</p>
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="num text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">claude code</span>
