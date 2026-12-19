@@ -60,8 +60,8 @@ async def _treg(url: str) -> tuple[str, str | None, str | None]:
 
 
 @source(ttl=DAILY)
-async def read_page(url: str) -> Datum:
-    """The text of one web page (markdown where the reader gives it), at most 12,000 characters."""
+async def read_page(url: str, *, max_chars: int = MAX_CHARS) -> Datum:
+    """The text of one web page (markdown where the reader gives it), at most ``max_chars`` characters (12,000)."""
     url = check_url(url)
     failures: list[str] = []
     text = title = None
@@ -84,4 +84,4 @@ async def read_page(url: str) -> Datum:
     text = text.strip()
     return Datum(f"{urlsplit(url).netloc}, read through {served}", url, {
         "url": url, "title": title or _title(text), "served_by": served, "failed_readers": failures,
-        "chars": len(text), "truncated": len(text) > MAX_CHARS, "note": UNTRUSTED, "text": text[:MAX_CHARS]})
+        "chars": len(text), "truncated": len(text) > max_chars, "note": UNTRUSTED, "text": text[:max_chars]})

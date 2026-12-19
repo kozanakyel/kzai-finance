@@ -13,6 +13,11 @@ tools:
   - app.studio.tools:ask_desks
   - app.studio.tools:ask_kzai
   - app.studio.tools:research
+  - app.studio.web:web_search
+  - app.studio.web:web_answer
+  - app.studio.web:open_link
+  - app.studio.web:find_in_source
+  - app.studio.web:search_sources
   - app.studio.tools:remember
   - app.studio.tools:forget
   - app.studio.tools:memory_search

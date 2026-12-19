@@ -120,10 +120,10 @@ def _days(state: RunState) -> str:
 
 
 async def research(ctx: Ctx, task: str) -> dict[str, Any]:
-    """Give the research and development sub-agent one task outside Kirke's own data: search and read the web,
-    call any API in Treg's catalogue (papers, news, companies, social, SEO, datasets), and prepare a CSV, a
-    Markdown note or a plot for the owner. Say exactly what to find or make and what to return. It costs the most
-    of your tools (up to about a dollar): use it when the owner asks for outside research or nothing else can answer."""
+    """Give the research and development sub-agent one task that needs many sources or outside data: a literature
+    review, papers compared, a dataset, a dossier, any API in Treg's catalogue, a CSV, Markdown note or plot for the
+    owner. Say exactly what to find or make and what to return. It recalls earlier findings and saves new ones. It
+    costs the most of your tools: for one fact or one page use web_search, web_answer or open_link yourself."""
     refused = _gate(ctx, "research", refuse_in=("deepseek", "stop"))
     if refused:
         return refused
@@ -131,18 +131,29 @@ async def research(ctx: Ctx, task: str) -> dict[str, Any]:
 
     limits = UsageLimits(request_limit=14, tool_calls_limit=20, input_tokens_limit=400_000)
     before = ctx.deps.cost.total_usd
+    from app.studio import sources as store
+    from app.studio.web import meter
+
+    outer = ctx.deps.studio.get("meter")
+    ctx.deps.studio["meter"] = store.Meter()       # this task's own count
     try:
         out, key, usd = await _sub_agent(ctx, "research", task, limits=limits, capabilities=research_capabilities())
     except UsageLimitExceeded as exc:
         return failure("research", f"the research agent ran past its limits: {exc}")
     except Exception as exc:  # noqa: BLE001
         return failure("research", f"{type(exc).__name__}: {exc}")
+    finally:
+        task_meter = meter(ctx)
+        ctx.deps.studio["meter"] = outer if outer is not None else store.Meter()
     assert isinstance(out, ResearchAnswer)
+    # The finding goes into the research memory with the sources it read, so a later task recalls it.
+    note_id = await store.note(task, out.answer, source_ids=sorted(set(task_meter.source_ids)))
+    task_meter.notes_saved += 1
     files = [ctx.deps.studio.get("files", {}).get(f) for f in out.files]
     plots = [ctx.deps.studio.get("plots", {}).get(p) for p in out.plots]
     return {"ok": True, "card": "research", "answer": out.answer, "sources": [s.model_dump() for s in out.sources],
-            "files": [f for f in files if f], "plots": [p for p in plots if p], "model": key,
-            "cost_usd": round(ctx.deps.cost.total_usd - before, 4)}
+            "files": [f for f in files if f], "plots": [p for p in plots if p], "model": key, "note": note_id,
+            "metrics": task_meter.as_dict(), "cost_usd": round(ctx.deps.cost.total_usd - before, 4)}
 
 
 # ---- memory --------------------------------------------------------------------------------------

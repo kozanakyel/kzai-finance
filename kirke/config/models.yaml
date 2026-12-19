@@ -83,6 +83,12 @@ roles:
     cache_tool_definitions: 5m
     cache_messages: true
 
+  # Reads one page or paper for Kirke or the research agent, outside their context, and returns only the
+  # quoted passages that answer the question (app/studio/web.py).
+  extractor:
+    model: anthropic:claude-haiku-5-5
+    max_tokens: 2000
+
   # Summarises the old turns of a long Studio chat (compaction).
   summarizer:
     model: anthropic:claude-haiku-5-5

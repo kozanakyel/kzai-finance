@@ -430,3 +430,88 @@ async def test_the_free_request_count_is_kept_per_day(clean):
     await chain._count_free()
     chain.reset()
     assert await chain.free_used() == before + 2
+
+
+def test_grep_returns_only_the_matching_lines():
+    from app.studio.sources import grep_text
+
+    text = "\n".join(f"line {i}" for i in range(100)) + "\nThe herding coefficient was 0.42 in the FOMO group\nend"
+    hits = grep_text(text, r"herding|FOMO")
+    assert hits == ["100: line 99", "101: The herding coefficient was 0.42 in the FOMO group", "102: end"]
+
+
+async def test_a_page_goes_to_the_store_and_only_passages_reach_the_agent(studio, clean, monkeypatch):
+    from pydantic_ai import RunContext
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.usage import RunUsage
+
+    from app.evidence.log import Datum
+    from app.studio import web
+
+    page = "Abstract. We simulate a crypto market.\n" + "filler text. " * 20_000 + "\nHerding raises volatility by 30 percent.\n"
+
+    async def read_page(url, *, max_chars=12_000):
+        return Datum("test", url, {"title": "A paper", "text": page})
+
+    def extractor(messages, info):
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {
+            "relevant": True, "gist": "An ABM of a crypto market.",
+            "passages": [{"quote": "Herding raises volatility by 30 percent.", "why": "effect size"}]})])
+
+    monkeypatch.setattr(web.scrape, "read_page", read_page)
+    monkeypatch.setattr(web, "build_model", lambda key: FunctionModel(extractor))
+    chat_id = await turn.new_conversation(store_=studio)
+    prepared = await turn.prepare(chat_id, store_=studio, sync=False)
+    ctx = RunContext(deps=prepared.state, model=TestModel(), usage=RunUsage())
+
+    out = await web.open_link(ctx, "https://example.org/paper", "How much does herding raise volatility?")
+    assert out["passages"][0]["quote"].startswith("Herding raises") and "head" not in out
+    assert len(str(out)) < 1_000                                  # the 260K-character page stayed out
+    hits = await web.find_in_source(ctx, "volatility by", source=out["source"])
+    assert any(line.endswith("Herding raises volatility by 30 percent.") for line in hits["hits"][0]["lines"])
+    found = await web.search_sources(ctx, "herding volatility")
+    assert any(r["source"] == out["source"] for r in found["results"])
+    again = await web.open_link(ctx, "https://example.org/paper")   # read once: the second open comes from the store
+    assert again["source"] == out["source"]
+    m = web.meter(ctx).as_dict()
+    assert m["sources_saved"] == 1 and m["extractor_calls"] == 1 and m["kept_out_of_context_pct"] > 95
+
+
+async def test_the_research_memory_recalls_and_counts(clean):
+    from app.studio import sources as store
+
+    nid = await store.note("ABM herding in crypto", "Stephan et al. (2025) Simple Influx Model reproduces bubbles.", source_ids=[1])
+    notes = await store.recall("herding crypto")
+    assert notes and notes[0]["note"] == nid
+    stats = await store.stats()
+    assert stats["notes"] >= 1 and stats["recalls"] >= 1
+
+
+async def test_a_long_tool_result_is_kept_out_of_the_research_context(studio, clean):
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from app.studio.research import KeepLongResultsOut
+
+    seen: list[str] = []
+
+    def model(messages, info):
+        returns = [p for m in messages for p in getattr(m, "parts", []) if isinstance(p, ToolReturnPart)]
+        if not returns:
+            return ModelResponse(parts=[ToolCallPart("big_api", {})])
+        seen.append(returns[-1].model_response_str())
+        return ModelResponse(parts=[TextPart("done")])
+
+    chat_id = await turn.new_conversation(store_=studio)
+    prepared = await turn.prepare(chat_id, store_=studio, sync=False)
+    agent = Agent(FunctionModel(model), deps_type=type(prepared.state), capabilities=[KeepLongResultsOut(cap=1_000)])
+
+    @agent.tool_plain
+    def big_api() -> str:
+        return "row " * 5_000
+
+    await agent.run("go", deps=prepared.state)
+    assert '"source"' in seen[0] and len(seen[0]) < 1_200
