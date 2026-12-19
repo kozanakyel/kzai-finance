@@ -42,7 +42,7 @@ from sqlalchemy import select
 
 from app.infra.db.models import ConversationMessage, Run
 from app.infra.storage.base import report_storage
-from app.infra.tracing import flush, instrument_agents
+from app.infra.tracing import current_trace_id, flush, instrument_agents, trace, trace_attributes
 from app.runtime.state import current_run
 from app.studio import budget as budget_mod
 from app.studio.activity import Feed, current_feed
@@ -137,54 +137,64 @@ async def chat(conversation_id: int, request: Request, _: str = owner) -> Respon
     """One turn, streamed. The new message is the last user message the browser sends. The answer and the
     agents' live activity (``data-activity``) share one stream; the turn ends with ``data-turn``."""
     await _chat(conversation_id)
-    prepared = await prepare(conversation_id, store_=_store["files"])
-    state = prepared.state
     instrument_agents()
-    current_run.set(state)      # source code reaches the turn's memo; the request's task ends with the stream
     try:
         adapter = await VercelAIAdapter.from_request(request, agent=build_agent(AGENT), sdk_version=6,
                                                      manage_message_history="server")
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    out: asyncio.Queue = asyncio.Queue()
-    feed = Feed(queue=out)
-
-    async def on_complete(result):
-        # The adapter puts the owner's message into the history it passes on, so this turn is everything
-        # after the history Studio loaded: the owner's message, the tool calls, the answer.
-        turn_messages = result.all_messages()[len(prepared.history):]
-        try:
-            done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
-                                activity=feed.summary())
-            done["budget"] = (await budget_mod.current()).as_dict()
-        finally:
-            flush()
-        yield DataChunk(type="data-turn", data=done)
-
-    stream = adapter.run_stream(message_history=prepared.history, deps=state, model=prepared.model,
-                                usage_limits=usage_limits(AGENT), on_complete=on_complete,
-                                conversation_id=f"kirke-studio-{conversation_id}")
-    return adapter.streaming_response(with_activity(stream, feed))
+    return adapter.streaming_response(turn_stream(adapter, conversation_id))
 
 
 _END = object()
 
 
-async def with_activity(stream: AsyncIterator[Any], feed: Feed) -> AsyncIterator[Any]:
-    """The answer's chunks with the feed's events between them, in the order they happen."""
-    out = feed.queue
+async def turn_stream(adapter: VercelAIAdapter, conversation_id: int) -> AsyncIterator[Any]:
+    """The turn as one Langfuse trace and one stream.
 
-    async def pump() -> None:
+    Everything the turn does runs inside the trace ``studio turn``: loading the chat and KZAI's days, the
+    Kirke run with its model requests, tools, skills and sub-agents (each a child span or generation, with
+    model, tokens and cost), the summary when the chat is compacted. The answer's chunks and the feed's
+    events go out in the order they happen."""
+    out: asyncio.Queue = asyncio.Queue()
+    feed = Feed(queue=out)
+
+    async def run() -> None:
         try:
-            async for chunk in stream:
-                await out.put(chunk)
+            with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "kirke"],
+                                  metadata={"conversation_id": conversation_id}):
+                async with trace("studio turn", run_type="agent", inputs={"conversation_id": conversation_id}) as root:
+                    async with trace("prepare", run_type="chain"):
+                        prepared = await prepare(conversation_id, store_=_store["files"])
+                    state = prepared.state
+                    current_run.set(state)
+                    state.studio["trace_id"] = current_trace_id()
+
+                    async def on_complete(result):
+                        # The adapter puts the owner's message into the history it passes on, so this turn is
+                        # everything after the history Studio loaded: the message, the tool calls, the answer.
+                        turn_messages = result.all_messages()[len(prepared.history):]
+                        done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
+                                            activity=feed.summary())
+                        done["budget"] = (await budget_mod.current()).as_dict()
+                        done["trace_id"] = state.studio.get("trace_id")
+                        root.set({"turn": done["turn"], "cost_usd": done["cost_usd"], "model": done["model"],
+                                  "mode": done["mode"], "activity": done["activity"]})
+                        yield DataChunk(type="data-turn", data=done)
+
+                    stream = adapter.run_stream(message_history=prepared.history, deps=state, model=prepared.model,
+                                                usage_limits=usage_limits(AGENT), on_complete=on_complete,
+                                                conversation_id=f"kirke-studio-{conversation_id}")
+                    async for chunk in stream:
+                        await out.put(chunk)
         except BaseException as exc:  # noqa: BLE001 - handed to the reader, which raises it
             await out.put(exc)
         finally:
+            flush()
             await out.put(_END)
 
     token = current_feed.set(feed)
-    task = asyncio.create_task(pump())      # the run, its tools and its sub-agents see the feed
+    task = asyncio.create_task(run())       # the run, its tools and its sub-agents see the feed and the trace
     current_feed.reset(token)
     try:
         while True:

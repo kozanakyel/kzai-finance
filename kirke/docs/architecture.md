@@ -287,6 +287,12 @@ those are not set. `STUDIO_DEV_NO_AUTH=true` skips the login and binds 127.0.0.1
 - **Compaction.** When a chat's history passes `STUDIO_COMPACT_AT_TOKENS`, the `summarizer` role
   (Haiku) writes a summary into `conversation_summaries`; later turns read the summary and the
   turns after it. The summary works for any model, so a switch to DeepSeek keeps it.
+- **Tracing.** One Studio turn is one Langfuse trace, `studio turn`, session `kirke-studio-<chat>`:
+  `prepare` (the chat, KZAI's days), then `kirke run` with every model request as a generation (model,
+  tokens, cost), every tool call, and each sub-agent (`kzai run`, `research run`, the desks) nested under
+  the tool that asked it; the summary run when the chat is compacted. The root's output holds the turn's
+  cost, mode and the agents' totals. Every model Kirke uses goes through Pydantic AI, so a DeepSeek or
+  any other fallback call is a generation in the same tree.
 - **Budget.** One monthly budget (`STUDIO_MONTHLY_BUDGET_USD`, $20) counts Studio turns, summaries
   and every other run (the weekly issue too). Below 70% Kirke uses the `studio` role (Sonnet); from
   70% Haiku (eco); from 95% DeepSeek with research off; at 100% paid tools stop. A turn may spend
