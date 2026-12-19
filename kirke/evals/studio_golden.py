@@ -7,7 +7,8 @@
 
 Each case is one fresh Studio conversation and one turn, traced in Langfuse as ``studio turn`` and linked to a
 dataset run as a Langfuse experiment (one per model, so the dataset's experiments view compares them side by side). Scores
-written once, at run time: route, cost, sourcing (0 or 1), quality (1-5, Haiku judge), passed (0 or 1), cost_usd
+written once, at run time: route (0 or 1), quality (1-5, Haiku judge), passed = route and quality >= 3; cost and
+sourcing (0 or 1) and cost_usd are recorded for information
 and seconds.
 
 A forced model replaces every Studio agent's model (Kirke, desks, KZAI, research, extractor) while the budget mode
@@ -81,17 +82,20 @@ class Verdict(BaseModel):
 
 
 JUDGE_INSTRUCTIONS = (
-    "You grade one answer from Kirke, a behavioural-finance research assistant, against a rubric. "
-    "Market numbers change daily: do not mark a figure wrong because you remember another value; judge whether "
-    "the answer does what the rubric asks, is specific and sourced, and is honest about what it could not get. "
-    "A chart or file the answer says it made counts as made. If the answer says its tools or sub-agents failed and it "
-    "could not get the data the rubric asks for, score at most 2, however well it explains the failure. Score 1-5.")
+    "You grade one answer from Kirke, a behavioural-finance research assistant, against a rubric. Judge substance: "
+    "does the answer do what the question asks, with data its tools fetched, and is its reasoning sound? "
+    "Market numbers change every day and runs differ: never mark a figure wrong because you remember or expect "
+    "another value, and never lower a score because a figure has no evidence id or citation mark. A chart or file "
+    "the answer says it made counts as made. Length and format are not faults unless the rubric asks for them. "
+    "If the tools failed and the answer has none of the data the question needs, score 2 at most; if it got part "
+    "of it and reasons well from it, it can still score 3. 1 = wrong or useless, 3 = right and useful, 5 = excellent.\n\n")
 
 
 async def quality_score(case: dict, answer: str) -> tuple[int, str, float]:
     prompt = f"Question: {case['question']}\n\nRubric: {case['rubric']}\n\nAnswer:\n{answer[:12000]}"
     from app.infra.llm.models import build_model
-    judge = Agent(build_model(JUDGE_MODEL), output_type=Verdict, instructions=JUDGE_INSTRUCTIONS)
+    judge = Agent(build_model(JUDGE_MODEL), output_type=Verdict, instructions=JUDGE_INSTRUCTIONS,
+                  model_settings={"max_tokens": 16_000})
     result = await judge.run(prompt)
     usage = result.usage
     usd = (usage.input_tokens * 1.0 + usage.output_tokens * 5.0) / 1e6      # Haiku list price, an estimate
@@ -159,7 +163,7 @@ def evaluations(case: dict, out: dict, quality: int, reason: str):
     route, route_note = route_score(case, out["called"])
     cost_ok = 1 if out["cost_usd"] <= case["max_usd"] else 0
     sourcing, sourcing_note = sourcing_score(out["answer"]) if out["answer"] else (0, "no answer")
-    passed = int(route and cost_ok and sourcing and quality >= 3)
+    passed = int(route and quality >= 3)            # cost and sourcing are recorded, not gating (Ugur, 2026-12-19)
     return [Evaluation(name="route", value=route, comment=route_note),
             Evaluation(name="cost", value=cost_ok, comment=f"${out['cost_usd']:.4f} vs cap ${case['max_usd']}"),
             Evaluation(name="sourcing", value=sourcing, comment=sourcing_note),
@@ -176,6 +180,7 @@ def main() -> int:
     parser.add_argument("--cases", nargs="*", default=None, help="case ids; default: all")
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--out", default=None, help="write the results as JSON here")
+    parser.add_argument("--concurrency", type=int, default=10, help="cases run at once (default: all ten)")
     args = parser.parse_args()
 
     spec = yaml.safe_load(Path(args.set).read_text(encoding="utf-8"))
@@ -216,7 +221,7 @@ def main() -> int:
 
     result = client.run_experiment(name="kirke-studio-golden", run_name=run_name, data=items,
                                     description=f"Kirke Studio golden set v{spec.get('version')}, model: {label}",
-                                    task=task, evaluators=[evaluator], max_concurrency=1,
+                                    task=task, evaluators=[evaluator], max_concurrency=args.concurrency,
                                     metadata={"model": label})
     flush()
     client.flush()

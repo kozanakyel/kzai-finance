@@ -24,6 +24,9 @@ MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     "respan:subquadratic/subq-savant-1.4": (0.0, 0.0),
     "respan:meta/muse-ember-1.1": (0.07, 0.35),
     "respan:inkling-2-mini": (0.075, 0.30),
+    "openrouter-paid:deepseek/deepseek-v4.1-flash-1214": (0.034, 0.60),
+    "openrouter-paid:meta/muse-ember-1.1": (0.07, 0.35),
+    "openrouter-paid:thinkingmachines/inkling-2-mini": (0.025, 0.099),
     "respan:respan/deepseek-v4.1-flash-1214": (0.0525, 0.21),
 }
 

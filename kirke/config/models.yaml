@@ -33,14 +33,14 @@ roles:
   # The section writers.
   writer:
     model: anthropic:claude-haiku-5-5
-    max_tokens: 12000
+    max_tokens: 16000
     cache_instructions: 5m
     cache_messages: true
 
   # The editor and checker.
   editor:
     model: anthropic:claude-haiku-5-5
-    max_tokens: 12000
+    max_tokens: 16000
     cache_instructions: 5m
     cache_messages: true
 
@@ -52,7 +52,7 @@ roles:
   # The owner's chat with Kirke (main.py chat, the playground, POST /chat).
   chat:
     model: anthropic:claude-sonnet-5-5
-    max_tokens: 8000
+    max_tokens: 16000
     effort: medium
     cache_instructions: 5m
     cache_tool_definitions: 5m
@@ -61,7 +61,7 @@ roles:
   # Kirke Studio (app/studio): the owner's web chat with Kirke, the behavioural-finance scientist.
   studio:
     model: anthropic:claude-sonnet-5-5
-    max_tokens: 16000                 # DeepSeek stopped at 8,000 on long answers in the golden run
+    max_tokens: 16000
     effort: medium
     cache_instructions: 5m
     cache_tool_definitions: 5m
@@ -70,14 +70,14 @@ roles:
   # Studio's KZAI sub-agent: reads the simulated crowd with the crowd tools and the KZAI guide.
   kzai:
     model: anthropic:claude-haiku-5-5
-    max_tokens: 12000
+    max_tokens: 16000
     cache_instructions: 5m
     cache_messages: true
 
   # Studio's research and development sub-agent: web search and fetch, every Treg tool, files and plots.
   research:
     model: anthropic:claude-sonnet-5-5
-    max_tokens: 12000
+    max_tokens: 16000
     effort: medium
     cache_instructions: 5m
     cache_tool_definitions: 5m
@@ -87,12 +87,12 @@ roles:
   # quoted passages that answer the question (app/studio/web.py).
   extractor:
     model: anthropic:claude-haiku-5-5
-    max_tokens: 2000
+    max_tokens: 16000
 
   # Summarises the old turns of a long Studio chat (compaction).
   summarizer:
     model: anthropic:claude-haiku-5-5
-    max_tokens: 4000
+    max_tokens: 16000
 
 # Kirke Studio's budget modes (app/studio/budget.py): which model every Studio agent runs on once the
 # month's spend passes a threshold of settings.studio_monthly_budget_usd. "role" = the agent's own role.
@@ -108,6 +108,12 @@ studio_modes:
 chains:
   # From 95% of the month's Studio budget on, and the fallback of every Claude agent when Claude cannot answer.
   after-budget:
-    - deepseek:deepseek-flash                    # DeepSeek's own API
-    - respan:respan/deepseek-v4.1-flash-1214     # $0.0525 / $0.21 until 21 Dec 2026, then $0.15 / $0.60
-    - respan:inkling-2-mini                      # $0.025-0.09 / $0.10-0.36; tools and sub-agents tested 2026-12-19
+    # Ugur's order (2026-12-19): DeepSeek V4.1 Flash, then Muse Ember 1.1, then Inkling 2 Mini, each on every
+    # provider that serves it, so the chain only fails when every provider is out of credit.
+    - deepseek:deepseek-flash                                # DeepSeek's own API (= DeepSeek-V4.1-Flash)
+    - respan:respan/deepseek-v4.1-flash-1214                 # $0.0525 / $0.21 until 21 Dec 2026, then $0.15 / $0.60
+    - openrouter-paid:deepseek/deepseek-v4.1-flash-1214      # $0.034 / $0.60
+    - respan:meta/muse-ember-1.1                             # $0.07 / $0.35
+    - openrouter-paid:meta/muse-ember-1.1                    # $0.07 / $0.35
+    - respan:inkling-2-mini                                  # ~$0.075 / $0.30
+    - openrouter-paid:thinkingmachines/inkling-2-mini        # $0.025 / $0.099

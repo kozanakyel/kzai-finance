@@ -39,6 +39,9 @@ RESPAN_NO_LOG = {"X-Data-Respan-Params": json.dumps({"disable_log": True})}
 _MODELS: dict[str, Model] = {}
 
 
+MIN_OUTPUT_TOKENS = 16_000
+
+
 @dataclass(frozen=True)
 class Role:
     """One role of ``config/models.yaml``: its model and settings."""
@@ -53,9 +56,8 @@ class Role:
 
     def settings(self) -> AnthropicModelSettings | None:
         """The role's model settings; providers other than Anthropic ignore the ``anthropic_`` keys."""
-        out: dict[str, Any] = {}
-        if self.max_tokens:
-            out["max_tokens"] = self.max_tokens
+        # Never under MIN_OUTPUT_TOKENS: a long answer or a big tool call must not be cut (Ugur, 2026-12-19).
+        out: dict[str, Any] = {"max_tokens": max(self.max_tokens or 0, MIN_OUTPUT_TOKENS)}
         if self.effort:
             out["anthropic_effort"] = self.effort
         if self.cache_instructions:
@@ -64,7 +66,7 @@ class Role:
             out["anthropic_cache_tool_definitions"] = self.cache_tool_definitions
         if self.cache_messages:
             out["anthropic_cache"] = True
-        return AnthropicModelSettings(**out) if out else None  # type: ignore[typeddict-item]
+        return AnthropicModelSettings(**out)  # type: ignore[typeddict-item]
 
 
 @lru_cache
@@ -115,6 +117,11 @@ def build_model(model_key: str) -> Model:
     elif provider == "openrouter-free":
         # OpenRouter's chat API, for the after-budget chain's free models.
         model = OpenAIChatModel(name, provider=OpenAIProvider(openai_client=_chain_client(OPENROUTER, _key("OPEN_ROUTER_API_KEY", settings.open_router_api_key))))
+    elif provider == "openrouter-paid":
+        # OpenRouter's paid chat API: the after-budget chain's second home for each model.
+        provider_ = OpenAIProvider(openai_client=_chain_client(OPENROUTER, _key("OPEN_ROUTER_API_KEY", settings.open_router_api_key)))
+        profile = {**(provider_.model_profile(name) or {}), "supports_forced_tool_choice": False}
+        model = OpenAIChatModel(name, provider=provider_, profile=profile)
     elif provider == "respan":
         client = _chain_client(RESPAN, _key("RESPAN_API_KEY", settings.respan_api_key), headers=RESPAN_NO_LOG)
         # SubQ Savant reasons at length by default; low effort keeps a chat answer to seconds (tested 2026-12-17).
@@ -153,7 +160,8 @@ def _chain_client(base_url: str, api_key: str, *, headers: dict[str, str] | None
 
 def _has_key(model_key: str) -> bool:
     provider = model_key.split(":", 1)[0]
-    return bool({"openrouter-free": settings.open_router_api_key, "respan": settings.respan_api_key,
+    return bool({"openrouter-free": settings.open_router_api_key, "openrouter-paid": settings.open_router_api_key,
+                 "respan": settings.respan_api_key,
                  "deepseek": settings.deepseek_api_key, "anthropic": settings.anthropic_api_key}.get(provider, True))
 
 
