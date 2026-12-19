@@ -1,11 +1,11 @@
 ---
 name: kzai-crowd
-description: Read KZAI's simulated Bitcoin crowd through its open MCP server (https://mcp.kzai.org/mcp) and write about it correctly. Covers connecting, the six tools, live and replay days, the verdict rule, the scorecard rule, said against did, standing orders against choices, flows by temperament, small samples and the language. Load for any question about KZAI, its crowd, its daily verdicts or its record.
+description: Read KZAI's simulated crowds (Bitcoin, Ethereum, Starknet) through the open MCP server (https://mcp.kzai.org/mcp) and write about them correctly. Covers connecting, the seven tools, the coin argument and date windows, live and replay days, the verdict rule, the scorecard rule, said against did, standing orders against choices, flows by temperament, small samples and the language. Load for any question about KZAI, its crowd, its daily verdicts or its record.
 ---
 
 # KZAI's simulated crowd
 
-KZAI (kzai.org) simulates the people in a market: a few dozen simulated people (take the count from the tools), each with a wallet, a memory, people they follow and one of six temperaments, trading Bitcoin with simulated money at the real close. At the 00:00 UTC close each one reads their sections of a newspaper built from real news, talks with the others and decides to buy, sell or hold. Standing orders (stop-losses, take-profit targets, rebalancing bands, scheduled buys) trade for them without asking. A ledger does the arithmetic. KZAI is research, not a signal service: it shows how single decisions become a collective move, and why that move was right or wrong. Nothing here is investment advice.
+KZAI (kzai.org) simulates the people in a market: a few dozen simulated people (take the count from the tools), each with a wallet, a memory, people they follow and one of six temperaments, trading with simulated money at the real close. The same people trade three coins, each from a separate wallet of $10M in all: Bitcoin (the main arena) and two altcoin arenas, Ethereum and Starknet (since 2026-12-19). Each coin is its own record: its own verdicts, scorecard and wallets. At the 00:00 UTC close each one reads their sections of a newspaper built from real news, talks with the others and decides to buy, sell or hold. Standing orders (stop-losses, take-profit targets, rebalancing bands, scheduled buys) trade for them without asking. A ledger does the arithmetic. KZAI is research, not a signal service: it shows how single decisions become a collective move, and why that move was right or wrong. Nothing here is investment advice.
 
 ## Connect
 
@@ -30,6 +30,7 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 
 | to know | tool |
 |---|---|
+| which arenas exist and how far each record goes | `crowd_coins` |
 | the newest stored day: verdict, said against did, flows and orders by temperament | `crowd_today` |
 | the same for any stored day, plus how that day's call turned out | `crowd_day` (date `YYYY-MM-DD`) |
 | every stored day in one line: mode, close, verdict, next move, outcome | `crowd_calendar` |
@@ -37,7 +38,11 @@ The server also offers this guide as a resource, `kzai://guide/reading-the-recor
 | the newspaper the crowd read before it decided, section by section | `crowd_newspaper` (date, optional section) |
 | the crowd now by temperament: how many, their money, cash share, coins, moods, loss tolerance | `crowd_population` |
 
-`crowd_day`, `crowd_calendar`, `crowd_record` and `crowd_population` take an optional `crowd` (`crowd-v1`, `crowd-v2`, `crowd-v3`); without it they read the live crowd. Start with `crowd_calendar` when you need dates, and take the smallest tool that answers. A tool that fails says why; say what could not be read and go on.
+Every tool but `crowd_coins` takes an optional `coin`: `bitcoin` (the default when left out), `ethereum` or `starknet`. Never mix coins in one figure: each coin's verdicts, hit counts and money stand alone, so compare them side by side and say which coin each number is about. The altcoin records are short; say how many days a figure rests on.
+
+`crowd_calendar` and `crowd_record` return the last 90 stored days unless you pass `from` and `to` (`YYYY-MM-DD`). The record's totals (calls, hits, money, temperaments) always cover the whole record; only its day-by-day lists and the equity curve follow the window, and a window longer than 90 days gives the equity curve weekly. Ask for the window you need instead of the whole history.
+
+`crowd_day`, `crowd_calendar`, `crowd_record` and `crowd_population` also take an optional `crowd` (`crowd-v1`, `crowd-v2`, `crowd-v3`); without it they read the live crowd. Start with `crowd_calendar` when you need dates, and take the smallest tool that answers. A tool that fails says why; say what could not be read and go on.
 
 ## The language
 
