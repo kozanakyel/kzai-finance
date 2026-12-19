@@ -17,6 +17,7 @@ from sqlalchemy import func, select, update
 from app.infra.db.models import Conversation, ConversationMessage, ConversationSummary
 from app.infra.db.session import session
 from app.shared.clock import utcnow
+from app.shared.text import no_nul
 from app.shared.errors import QueueRuleError
 
 
@@ -54,7 +55,7 @@ async def append(conversation_id: int, messages: list[ModelMessage], *, cost: di
     async with session() as db:
         last = await db.scalar(select(func.max(ConversationMessage.seq)).where(ConversationMessage.conversation_id == conversation_id))
         seq = (last or 0) + 1
-        db.add(ConversationMessage(conversation_id=conversation_id, seq=seq, messages=to_jsonable_python(messages), cost=cost))
+        db.add(ConversationMessage(conversation_id=conversation_id, seq=seq, messages=no_nul(to_jsonable_python(messages)), cost=cost))
         row = await db.get(Conversation, conversation_id)
         row.updated_at = utcnow()
         if title and not row.title:

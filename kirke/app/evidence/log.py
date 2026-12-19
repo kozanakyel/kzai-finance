@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.shared.text import no_nul
 from app.infra.db.models import Evidence
 from app.infra.db.session import session
 from app.shared.clock import utcnow
@@ -90,7 +91,7 @@ class EvidenceLog:
         now = utcnow()
         async with session() as db:
             row = Evidence(run_id=self.run_id, kind=datum.kind, source=datum.source, url=datum.url, retrieved_at=now,
-                           payload=datum.data)
+                           payload=no_nul(datum.data))
             db.add(row)
             await db.flush()
             filed = Filed(id=row.id, kind=datum.kind, source=datum.source, url=datum.url, retrieved_at=now, data=datum.data)

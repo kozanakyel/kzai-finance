@@ -14,6 +14,8 @@ research agent works the same way here:
 """
 from __future__ import annotations
 
+from app.shared.text import no_nul
+
 import json
 
 import re
@@ -96,6 +98,7 @@ def records_text(data: Any, path: str = "") -> str:
 
 async def save(text: str, *, url: str | None = None, title: str | None = None, kind: str = "web",
                conversation_id: int | None = None) -> dict[str, Any]:
+    text, title, url = no_nul(text), no_nul(title), no_nul(url)
     async with session() as db:
         row = ResearchSource(url=url, title=(title or "")[:300] or None, kind=kind, text=text, chars=len(text),
                              conversation_id=conversation_id)
@@ -171,7 +174,7 @@ async def search(query: str, *, limit: int = 6) -> list[dict[str, Any]]:
 
 async def note(question: str, text: str, *, source_ids: list[int] | None = None, tags: list[str] | None = None) -> int:
     async with session() as db:
-        row = ResearchNote(question=question[:1000], text=text[:4000], source_ids=list(source_ids or []), tags=list(tags or []))
+        row = ResearchNote(question=no_nul(question)[:1000], text=no_nul(text)[:4000], source_ids=list(source_ids or []), tags=list(tags or []))
         db.add(row)
         await db.flush()
         return row.id

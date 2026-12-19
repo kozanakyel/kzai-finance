@@ -119,7 +119,11 @@ def build_model(model_key: str) -> Model:
         client = _chain_client(RESPAN, _key("RESPAN_API_KEY", settings.respan_api_key), headers=RESPAN_NO_LOG)
         # SubQ Savant reasons at length by default; low effort keeps a chat answer to seconds (tested 2026-12-17).
         extra = OpenAIChatModelSettings(openai_reasoning_effort="low") if "savant" in name else None
-        model = OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client), settings=extra)
+        # Respan's gateway refuses tool_choice "required" for some models (Muse Ember, tested 2026-12-19), which
+        # structured output (desks, sub-agents) asks for; without it pydantic-ai lets the model pick the output tool.
+        provider_ = OpenAIProvider(openai_client=client)
+        profile = {**(provider_.model_profile(name) or {}), "supports_forced_tool_choice": False}
+        model = OpenAIChatModel(name, provider=provider_, settings=extra, profile=profile)
     elif provider == "chain":
         from app.infra.llm.chain import build_chain
 
