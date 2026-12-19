@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     studio_eco_at: float = 0.70
     studio_deepseek_at: float = 0.95
     studio_turn_cap_usd: float = 1.50       # one Studio turn, sub-agents included
+    studio_turn_timeout_s: float = 360.0    # one Studio turn's wall clock; past it the turn is stopped
     studio_research_cap_usd: float = 1.00   # one research task of the research sub-agent
     studio_compact_at_tokens: int = 60_000  # history past this (estimated) is summarised, the last turns kept
     studio_keep_turns: int = 6

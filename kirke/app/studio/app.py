@@ -34,7 +34,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 from pydantic_ai.ui.vercel_ai import VercelAIAdapter
-from pydantic_ai.ui.vercel_ai.response_types import DataChunk
+from pydantic_ai.ui.vercel_ai.response_types import DataChunk, ErrorChunk
 
 from app.agents.registry import build_agent, usage_limits
 from app.config.settings import REPO_ROOT, settings
@@ -170,37 +170,44 @@ async def turn_stream(adapter: VercelAIAdapter, conversation_id: int) -> AsyncIt
 
     async def run() -> None:
         try:
-            with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "kirke"],
-                                  metadata={"conversation_id": conversation_id}):
-                async with trace("studio turn", run_type="agent", inputs={"conversation_id": conversation_id}) as root:
-                    async with trace("prepare", run_type="chain"):
-                        prepared = await prepare(conversation_id, store_=_store["files"])
-                    state = prepared.state
-                    current_run.set(state)
-                    state.studio["trace_id"] = current_trace_id()
-
-                    async def on_complete(result):
-                        # The adapter puts the owner's message into the history it passes on, so this turn is
-                        # everything after the history Studio loaded: the message, the tool calls, the answer.
-                        turn_messages = result.all_messages()[len(prepared.history):]
-                        done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
-                                            activity=feed.summary())
-                        done["budget"] = (await budget_mod.current()).as_dict()
-                        done["trace_id"] = state.studio.get("trace_id")
-                        root.set({"turn": done["turn"], "cost_usd": done["cost_usd"], "model": done["model"],
-                                  "mode": done["mode"], "activity": done["activity"]})
-                        yield DataChunk(type="data-turn", data=done)
-
-                    stream = adapter.run_stream(message_history=prepared.history, deps=state, model=prepared.model,
-                                                usage_limits=usage_limits(AGENT), on_complete=on_complete,
-                                                conversation_id=f"kirke-studio-{conversation_id}")
-                    async for chunk in stream:
-                        await out.put(chunk)
+            async with asyncio.timeout(settings.studio_turn_timeout_s):
+                await body()
+        except TimeoutError:
+            await out.put(ErrorChunk(error_text=f"The turn ran past {settings.studio_turn_timeout_s / 60:g} minutes and was stopped; "
+                                       "nothing from it was saved. Ask again, narrower."))
         except BaseException as exc:  # noqa: BLE001 - handed to the reader, which raises it
             await out.put(exc)
         finally:
             flush()
             await out.put(_END)
+
+    async def body() -> None:
+        with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "kirke"],
+                              metadata={"conversation_id": conversation_id}):
+            async with trace("studio turn", run_type="agent", inputs={"conversation_id": conversation_id}) as root:
+                async with trace("prepare", run_type="chain"):
+                    prepared = await prepare(conversation_id, store_=_store["files"])
+                state = prepared.state
+                current_run.set(state)
+                state.studio["trace_id"] = current_trace_id()
+
+                async def on_complete(result):
+                    # The adapter puts the owner's message into the history it passes on, so this turn is
+                    # everything after the history Studio loaded: the message, the tool calls, the answer.
+                    turn_messages = result.all_messages()[len(prepared.history):]
+                    done = await finish(prepared, turn_messages, result.usage, title=_first_text(turn_messages),
+                                        activity=feed.summary())
+                    done["budget"] = (await budget_mod.current()).as_dict()
+                    done["trace_id"] = state.studio.get("trace_id")
+                    root.set({"turn": done["turn"], "cost_usd": done["cost_usd"], "model": done["model"],
+                              "mode": done["mode"], "activity": done["activity"]})
+                    yield DataChunk(type="data-turn", data=done)
+
+                stream = adapter.run_stream(message_history=prepared.history, deps=state, model=prepared.model,
+                                            usage_limits=usage_limits(AGENT), on_complete=on_complete,
+                                            conversation_id=f"kirke-studio-{conversation_id}")
+                async for chunk in stream:
+                    await out.put(chunk)
 
     token = current_feed.set(feed)
     task = asyncio.create_task(run())       # the run, its tools and its sub-agents see the feed and the trace
