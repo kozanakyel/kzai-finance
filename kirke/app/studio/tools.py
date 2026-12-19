@@ -96,8 +96,9 @@ async def _sub_agent(ctx: Ctx, name: str, prompt: str, *, limits: UsageLimits, *
 
 async def ask_kzai(ctx: Ctx, brief: str) -> dict[str, Any]:
     """Ask the KZAI sub-agent about KZAI's simulated crowd: who did what and why, said vs did, flows by temperament,
-    sell sources, similar days, the scorecard. Write one complete brief: the question, the window (dates) and what
-    you want back. It returns a short finding with evidence ids and up to two series for a chart."""
+    sell sources, similar days, the scorecard. Bitcoin by default; name Ethereum or Starknet in the brief to read an
+    altcoin crowd, or ask to compare the three. Write one complete brief: the question, the coin, the window (dates)
+    and what you want back. It returns a short finding with evidence ids and up to two series for a chart."""
     refused = _gate(ctx, "ask_kzai")
     if refused:
         return refused
