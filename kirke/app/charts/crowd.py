@@ -8,6 +8,7 @@
     scorecard            every call in the window and what the next close did
     similar_days         days like the focus day and the move after them
     crowd_vs_market      the crowd's net flow beside the price or the spot-ETF flow
+    altcoin_crowds       the three crowds' verdicts day by day: Bitcoin, Ethereum, Starknet
 
 Each loader reads the run's KZAI days (``days_of``) and the same sources the crowd desk's tools call,
 so a chart shows the desk's numbers; ``similar_days`` draws the desk's own result when it filed one.
@@ -15,6 +16,7 @@ Each drawer draws from that data alone, in the brand theme, with no title.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -27,6 +29,7 @@ from app.charts.theme import FAINT, INK, MONO, SEA, SMALL, TERRACOTTA, ChartImag
 from app.crowd import compute
 from app.evidence.log import Datum
 from app.kzai.client import kzai_url
+from app.kzai.coins import ALTCOINS, COINS, coin_days, side_by_side
 from app.kzai.days import calendar, days_of
 from app.kzai.sources import kzai_route
 from app.kzai.temperaments import label
@@ -465,6 +468,56 @@ def draw_crowd_vs_market(data: dict[str, Any], start: date, end: date, variant: 
     return finish(figure, "crowd_vs_market")
 
 
+# --- altcoin_crowds ---
+
+
+async def load_altcoin_crowds(state: "RunState", start: date, end: date, variant: str | None) -> Datum:
+    alts = await asyncio.gather(*[coin_days(COINS[c][0], start, end) for c in ALTCOINS])
+    data = side_by_side({"bitcoin": await days_of(state), **dict(zip(ALTCOINS, alts))}, start, end)
+    if not any(c.get("n_days") for c in data["coins"] if c["coin"] != "bitcoin"):
+        raise ValueError("no altcoin day stored in this window")
+    return Datum(f"{RECORD}: the three crowds' verdicts side by side", kzai_url("record"), data, kind="crowd.altcoins")
+
+
+def draw_altcoin_crowds(data: dict[str, Any], start: date, end: date, variant: str | None) -> ChartImage:
+    days = data["by_day"]
+    _need(days)
+    coins = [c for c in data["coins"] if c.get("n_days")]
+    colour = {"bullish": SEA, "bearish": TERRACOTTA, "neutral": theme.TRACK}
+    split_days = {s["date"] for s in data.get("splits") or []}
+    figure, axes = new_figure(0.75 + 0.62 * len(coins))
+    with plt.rc_context(theme.RC):
+        for y, coin in enumerate(coins):
+            row = len(coins) - 1 - y
+            for x, day in enumerate(days):
+                cell = day.get(coin["coin"])
+                if not cell:
+                    continue
+                axes.add_patch(plt.Rectangle((x - 0.42, row - 0.34), 0.84, 0.68, color=colour.get(cell["verdict"], theme.TRACK),
+                                             linewidth=0, zorder=2))
+                move = cell.get("day_move_pct")
+                if move is not None:
+                    ink = theme.PAPER if cell["verdict"] in ("bullish", "bearish") else INK
+                    axes.text(x, row, _pct(move), ha="center", va="center", fontsize=SMALL - 1.5, family=MONO, color=ink, zorder=3)
+        for x, day in enumerate(days):
+            if day["date"] in split_days:
+                axes.add_patch(plt.Rectangle((x - 0.48, -0.44), 0.96, len(coins) - 0.12, fill=False, edgecolor=INK,
+                                             linewidth=1.1, linestyle=(0, (2, 2)), zorder=4))
+        axes.set_xlim(-0.6, len(days) - 0.4)
+        axes.set_ylim(-0.55, len(coins) - 0.45)
+        axes.set_yticks(range(len(coins)), [c["name"] for c in reversed(coins)], family=MONO, weight=500)
+        _date_ticks(axes, [d["date"] for d in days], most=10)
+        for side in ("left", "bottom"):
+            axes.spines[side].set_visible(False)
+        axes.tick_params(length=0)
+        axes.grid(False)
+        entries = [(Patch(color=SEA), "bullish verdict"), (Patch(color=TERRACOTTA), "bearish verdict"),
+                   (Patch(color=theme.TRACK), "neutral"),
+                   (Patch(fill=False, edgecolor=INK, linestyle=(0, (2, 2))), "crowds split")]
+        legend_below(figure, entries, ncol=4)
+    return finish(figure, "altcoin_crowds")
+
+
 CHARTS: dict[str, ChartSpec] = {
     "price_verdicts": ChartSpec("price_verdicts", load_price_verdicts, draw_price_verdicts, default_days=60),
     "said_vs_did": ChartSpec("said_vs_did", load_said_vs_did, draw_said_vs_did, variants=("bearish", "bullish"), default_days=6),
@@ -475,4 +528,5 @@ CHARTS: dict[str, ChartSpec] = {
     "similar_days": ChartSpec("similar_days", load_similar_days, draw_similar_days, default_days=60),
     "crowd_vs_market": ChartSpec("crowd_vs_market", load_crowd_vs_market, draw_crowd_vs_market, variants=("price", "etf"),
                                  default_days=13),
+    "altcoin_crowds": ChartSpec("altcoin_crowds", load_altcoin_crowds, draw_altcoin_crowds, default_days=6),
 }

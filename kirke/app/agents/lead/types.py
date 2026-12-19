@@ -28,7 +28,7 @@ TIER_RULES: dict[str, TierRule] = {
     "short_analysis": TierRule(max_desks=3, max_tool_calls=5, words=(300, 700), sections=(1, 3), charts=(0, 1), writers=False),
     "medium_report": TierRule(max_desks=5, max_tool_calls=8, words=(1500, 2500), sections=(3, 6), charts=(3, 6), writers=True),
     "long_report": TierRule(max_desks=7, max_tool_calls=10, words=(3000, 6000), sections=(6, 10), charts=(4, 10), writers=True),
-    "weekly_issue": TierRule(max_desks=7, max_tool_calls=10, words=(1800, 3000), sections=(5, 10), charts=(10, 14), writers=True),
+    "weekly_issue": TierRule(max_desks=7, max_tool_calls=13, words=(1800, 3000), sections=(5, 10), charts=(10, 14), writers=True),
 }
 
 

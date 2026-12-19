@@ -7,6 +7,7 @@ reports carries an evidence id. A window defaults to the run's window.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from typing import Any, Callable
 
@@ -15,6 +16,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.crowd import compute
 from app.evidence.log import Datum
 from app.kzai.client import kzai_url
+from app.kzai.coins import ALTCOINS, COINS, coin_days, coin_id, side_by_side
 from app.kzai.days import calendar, days_of
 from app.kzai.sources import kzai_anchor_proof, kzai_day_route, kzai_route
 from app.kzai.views import voices_view
@@ -36,6 +38,12 @@ def _day(value: str) -> str:
     return date.fromisoformat(value).isoformat()
 
 
+def _alt(coin: str | None) -> tuple[str, ...]:
+    """No extra argument for Bitcoin (the cache keys stay as they were); the symbol for an altcoin."""
+    cid = coin_id(coin)
+    return () if cid == "bitcoin" else (COINS[cid][0],)
+
+
 async def _computed(ctx: Ctx, what: str, kind: str, work: Callable[[list[dict[str, Any]]], Any]) -> dict[str, Any]:
     """Count over the run's KZAI days and file the result as evidence."""
     source = f"{RECORD}: {what}"
@@ -52,12 +60,20 @@ async def _computed(ctx: Ctx, what: str, kind: str, work: Callable[[list[dict[st
 # --- reading the record and a day ---
 
 
-async def crowd_latest(ctx: Ctx) -> dict[str, Any]:
+async def crowd_latest(ctx: Ctx, coin: str | None = None) -> dict[str, Any]:
     """The newest stored KZAI day: the verdict, what the crowd said (how many read the day bearish,
     bullish, unclear) and did (buyers, sellers, holders, asleep; dollars bought, sold and net), flows by
     temperament and the standing orders that fired.
-    Dollars are USD. Use it first when the question is "what did the crowd do?"."""
-    return await filed(ctx, "KZAI latest", lambda: kzai_route("latest"))
+    Dollars are USD. Use it first when the question is "what did the crowd do?".
+
+    Args:
+        coin: bitcoin (default), ethereum or starknet.
+    """
+    try:
+        extra = _alt(coin)
+    except ValueError as exc:
+        return failure("KZAI latest", str(exc))
+    return await filed(ctx, "KZAI latest", lambda: kzai_route("latest", *extra))
 
 
 async def crowd_record(ctx: Ctx) -> dict[str, Any]:
@@ -88,7 +104,7 @@ async def crowd_calendar(ctx: Ctx, start: str | None = None, end: str | None = N
                                          "last_stored_day": days[-1]["run"]["simulation_date"]})
 
 
-async def crowd_day(ctx: Ctx, day: str) -> dict[str, Any]:
+async def crowd_day(ctx: Ctx, day: str, coin: str | None = None) -> dict[str, Any]:
     """One stored day in full: everything crowd_latest has, plus the sentiment scores the crowd saw
     (-1 to 1), the cash share of its money, and one anonymous row per person under their temperament:
     action, order in USD, trigger (judgement = their own decision; stop_loss, rebalance_buy, dca = a
@@ -96,12 +112,14 @@ async def crowd_day(ctx: Ctx, day: str) -> dict[str, Any]:
 
     Args:
         day: the close to read, YYYY-MM-DD.
+        coin: bitcoin (default), ethereum or starknet.
     """
     try:
         day = _day(day)
+        extra = _alt(coin)
     except ValueError as exc:
         return failure("KZAI day", str(exc))
-    return await filed(ctx, f"KZAI day {day}", lambda: kzai_day_route("day", day))
+    return await filed(ctx, f"KZAI day {day}", lambda: kzai_day_route("day", day, *extra))
 
 
 async def crowd_story(ctx: Ctx, day: str) -> dict[str, Any]:
@@ -119,8 +137,8 @@ async def crowd_story(ctx: Ctx, day: str) -> dict[str, Any]:
     return await filed(ctx, f"KZAI story {day}", lambda: kzai_day_route("story", day))
 
 
-async def _newspaper(day: str, section: str | None) -> Datum:
-    datum = await kzai_day_route("newspaper", day)
+async def _newspaper(day: str, section: str | None, extra: tuple[str, ...] = ()) -> Datum:
+    datum = await kzai_day_route("newspaper", day, *extra)
     data = dict(datum.data)
     digest = data.get("digest") or {}
     if section:
@@ -135,7 +153,7 @@ async def _newspaper(day: str, section: str | None) -> Datum:
     return Datum(datum.source, datum.url, data, kind=datum.kind)
 
 
-async def crowd_newspaper(ctx: Ctx, day: str, section: str | None = None) -> dict[str, Any]:
+async def crowd_newspaper(ctx: Ctx, day: str, section: str | None = None, coin: str | None = None) -> dict[str, Any]:
     """The newspaper the crowd read before that close: headlines and the digest by section (front_page,
     macro_economic, regulatory_political, geopolitical_global, markets, coin_news, market_analysis,
     technical_trading, social_pulse). Without a section each one is cut short; name a section to read it
@@ -144,12 +162,15 @@ async def crowd_newspaper(ctx: Ctx, day: str, section: str | None = None) -> dic
     Args:
         day: the close, YYYY-MM-DD.
         section: one section to read in full (optional).
+        coin: bitcoin (default), ethereum or starknet. The general sections are one global edition
+            every coin shares; only the coin's own desk differs.
     """
     try:
         day = _day(day)
+        extra = _alt(coin)
     except ValueError as exc:
         return failure("KZAI newspaper", str(exc))
-    return await filed(ctx, f"KZAI newspaper {day}", lambda: _newspaper(day, section))
+    return await filed(ctx, f"KZAI newspaper {day}", lambda: _newspaper(day, section, extra))
 
 
 async def _messages(ctx: Ctx, day: str, kind: str | None, limit: int) -> Datum:
@@ -184,7 +205,7 @@ async def crowd_messages(ctx: Ctx, day: str, kind: str | None = None, limit: int
     return await filed(ctx, f"KZAI messages {day}", lambda: _messages(ctx, day, kind, max(1, min(int(limit), 120))))
 
 
-async def crowd_voices(ctx: Ctx, day: str, limit: int = 12) -> dict[str, Any]:
+async def crowd_voices(ctx: Ctx, day: str, limit: int = 12, coin: str | None = None) -> dict[str, Any]:
     """The crowd's own words on a day: up to twelve journal lines, each with the writer's temperament, what
     they did (bought, sold, held), whether their own decision or a standing order placed it, how they read
     the day and their mood. Everyone who traded by choice comes first, then, temperament by temperament,
@@ -195,11 +216,17 @@ async def crowd_voices(ctx: Ctx, day: str, limit: int = 12) -> dict[str, Any]:
     Args:
         day: the close, YYYY-MM-DD.
         limit: at most this many lines (default 12).
+        coin: bitcoin (default), ethereum or starknet.
     """
     source = "KZAI journals, chosen and anonymised by Kirke"
     try:
         day = _day(day)
-        days = await days_of(ctx.deps)
+        extra = _alt(coin)
+        if extra:
+            source = f"{source} ({extra[0]})"
+            days = await coin_days(extra[0])
+        else:
+            days = await days_of(ctx.deps)
         stored = next((d for d in days if d["run"]["simulation_date"] == day), None)
         if stored is None:
             return failure(source, f"no stored KZAI day {day}; the record runs {days[0]['run']['simulation_date']} to "
@@ -207,14 +234,22 @@ async def crowd_voices(ctx: Ctx, day: str, limit: int = 12) -> dict[str, Any]:
         data = voices_view(stored, [d["run"].get("close") for d in days], max(1, min(int(limit), 20)))
     except Exception as exc:  # noqa: BLE001
         return failure(source, f"{type(exc).__name__}: {exc}")
-    return await file_computed(ctx, Datum(f"{source}, {day}", kzai_url("day", day), data, kind="crowd.voices"))
+    return await file_computed(ctx, Datum(f"{source}, {day}", kzai_url("day", day, *extra), data, kind="crowd.voices"))
 
 
-async def crowd_people(ctx: Ctx) -> dict[str, Any]:
-    """The crowd today by temperament: how many people, equity and cash (USD), cash share (%), BTC held,
+async def crowd_people(ctx: Ctx, coin: str | None = None) -> dict[str, Any]:
+    """The crowd today by temperament: how many people, equity and cash (USD), cash share (%), coins held,
     how many hold coins, average result (%), moods, subtypes, days in position, and where their stop-loss
-    orders sit (median distance below cost, %). Never one person."""
-    return await filed(ctx, "KZAI people", lambda: kzai_route("people"))
+    orders sit (median distance below cost, %). Never one person.
+
+    Args:
+        coin: bitcoin (default), ethereum or starknet; each coin has its own wallets.
+    """
+    try:
+        extra = _alt(coin)
+    except ValueError as exc:
+        return failure("KZAI people", str(exc))
+    return await filed(ctx, "KZAI people", lambda: kzai_route("people", *extra))
 
 
 async def crowd_beliefs(ctx: Ctx) -> dict[str, Any]:
@@ -265,6 +300,34 @@ async def crowd_anchors(ctx: Ctx, day: str | None = None) -> dict[str, Any]:
     except ValueError as exc:
         return failure("KZAI anchors", str(exc))
     return await filed(ctx, "KZAI anchors", lambda: _anchors(day))
+
+
+# --- the altcoin crowds ---
+
+
+async def altcoin_crowds(ctx: Ctx, start: str | None = None, end: str | None = None) -> dict[str, Any]:
+    """The altcoin crowds beside Bitcoin's over a window: the same 38 simulated people also trade
+    Ethereum and Starknet (since 2026-12-19), each coin from a separate $10M wallet. Per coin: days stored,
+    the close the crowd saw and its change (%), verdict counts, dollars bought, sold and net, the share of
+    selling done by stop-losses, net dollars by temperament. Per day: each coin's verdict, net flow as a share
+    of that crowd's equity (%) and the day's move. Then the splits: days the crowds' verdicts differed on
+    the same news, sharpest first, with the temperaments that bought one coin and sold another that day.
+    Use it for the weekly "Altcoin crowds" section and any question comparing the coins; then quote the
+    sharpest split with crowd_voices(day, coin=...). The other arithmetic tools read Bitcoin only.
+
+    Args:
+        start: first day, YYYY-MM-DD (default: the run's window start).
+        end: last day, YYYY-MM-DD (default: the run's window end).
+    """
+    source = f"{RECORD}: the three crowds side by side"
+    try:
+        lo, hi = _window(ctx, start, end)
+        btc = await days_of(ctx.deps)
+        alts = await asyncio.gather(*[coin_days(COINS[c][0], lo, hi) for c in ALTCOINS])
+        data = side_by_side({"bitcoin": btc, **dict(zip(ALTCOINS, alts))}, lo, hi)
+    except Exception as exc:  # noqa: BLE001
+        return failure(source, f"{type(exc).__name__}: {exc}")
+    return await file_computed(ctx, Datum(source, kzai_url("record"), data, kind="crowd.altcoins"))
 
 
 # --- the arithmetic ---
@@ -454,5 +517,5 @@ toolset = FunctionToolset([
     crowd_latest, crowd_record, crowd_calendar, crowd_day, crowd_story, crowd_newspaper, crowd_messages, crowd_voices,
     crowd_people, crowd_beliefs, crowd_scorecard, crowd_anchors,
     said_vs_did, net_flow, flow_by_temperament, sell_source, week_totals, similar_days, crowd_traces, crowd_themes,
-    crowd_mood,
+    crowd_mood, altcoin_crowds,
 ])

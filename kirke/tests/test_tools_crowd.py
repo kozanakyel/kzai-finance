@@ -23,7 +23,7 @@ def _ok(answer: dict, private: tuple[str, ...] = ("journal", "backstory", "read_
 
 
 def test_every_tool_tells_the_model_what_it_returns():
-    assert len(toolset.tools) == 21
+    assert len(toolset.tools) == 22
     for name, tool in toolset.tools.items():
         assert len(tool.description) > 80, name
         for arg, schema in tool.function_schema.json_schema["properties"].items():

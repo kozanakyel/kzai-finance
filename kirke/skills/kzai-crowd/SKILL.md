@@ -1,11 +1,11 @@
 ---
 name: kzai-crowd
-description: How to read KZAI's simulated crowd and write about it, covering the crowd desk's tools, live and replay days, verdicts, the scorecard rule, said against did, standing orders against choices, flows by temperament, similar days, small samples and the language. Load for any work that touches the crowd.
+description: How to read KZAI's simulated crowd and write about it, covering the crowd desk's tools, the altcoin arenas (Ethereum, Starknet), live and replay days, verdicts, the scorecard rule, said against did, standing orders against choices, flows by temperament, similar days, small samples and the language. Load for any work that touches the crowd.
 ---
 
 # KZAI's simulated crowd
 
-KZAI (kzai.org) simulates the people in a market: 38 simulated people today (take the count from the record), each with a written life, a wallet, a memory, people they follow and one of six temperaments, trading Bitcoin with simulated money. They wake at 08:00 and 16:00 UTC to check prices and talk. At the 00:00 UTC close each reads their sections of a newspaper built from real news, writes a journal and decides to buy, sell or hold. Standing orders (stop-losses, take-profit targets, rebalancing bands, DCA schedules) trade for them without asking. KZAI is not a signal service: it shows how single decisions become a collective move, and why that move was right or wrong.
+KZAI (kzai.org) simulates the people in a market: 38 simulated people today (take the count from the record), each with a written life, a wallet, a memory, people they follow and one of six temperaments, trading Bitcoin with simulated money. The same people also trade two altcoin arenas, Ethereum and Starknet, since 2026-12-19: each coin from a separate $10M wallet, each coin its own record. Bitcoin is the main arena and the default everywhere; Kirke stays Bitcoin-first. They wake at 08:00 and 16:00 UTC to check prices and talk. At the 00:00 UTC close each reads their sections of a newspaper built from real news, writes a journal and decides to buy, sell or hold. Standing orders (stop-losses, take-profit targets, rebalancing bands, DCA schedules) trade for them without asking. KZAI is not a signal service: it shows how single decisions become a collective move, and why that move was right or wrong.
 
 The crowd desk reads the record with this skill; the main agent writes from its findings with it. The figures below are examples from 8-14 November 2026. Never print them: every figure comes from this run's evidence.
 
@@ -34,6 +34,9 @@ The crowd desk reads the record with this skill; the main agent writes from its 
 | said against did; net flow; flows by temperament; where the selling came from | `said_vs_did`; `net_flow`; `flow_by_temperament`; `sell_source` |
 | the week in totals; moods; days like this one | `week_totals`; `crowd_mood`; `similar_days` |
 | the hash chain that fingerprints the days | `crowd_anchors` |
+| the altcoin crowds beside Bitcoin's: totals per coin, the days side by side, the days the crowds split on the same news, temperaments that bought one coin and sold another | `altcoin_crowds` |
+
+`crowd_latest`, `crowd_day`, `crowd_newspaper`, `crowd_voices` and `crowd_people` take `coin` (`bitcoin`, the default, `ethereum` or `starknet`); every other tool reads Bitcoin only. Name the coin beside every altcoin figure, compare the coins side by side and never add their money, verdicts or hit counts together. The altcoin records are young: give n days with every altcoin finding. Starknet moves far more in a day than Bitcoin; set its moves against its own range, not Bitcoin's.
 
 Reading notes, evidence quotes, life stories and belief notes stay with KZAI (`crowd_beliefs` gives only counts). The words that travel are the messages and short journal lines from `crowd_voices`: attributed to a temperament only ("a cautious investor wrote"), quoted word for word, with "[my coins]" and "[amount]" left as they are; never more than one line from the same day and temperament in a piece. Take the smallest tool that answers; when one returns `ok: false`, say what could not be read and go on.
 

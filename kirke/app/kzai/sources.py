@@ -20,17 +20,21 @@ LABELS = {
 
 
 @source(ttl=HOURLY)
-async def kzai_route(endpoint: str) -> Datum:
-    """One route about the whole record (latest, record, scorecard, people, beliefs, anchors), as its view."""
-    url, raw = await kzai_get(endpoint)  # type: ignore[arg-type]
-    return Datum(LABELS.get(endpoint, f"KZAI {endpoint}"), url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
+async def kzai_route(endpoint: str, symbol: str | None = None) -> Datum:
+    """One route about the whole record (latest, record, scorecard, people, beliefs, anchors), as its view.
+    ``symbol`` picks an altcoin arena (ETHUSDT, STRKUSDT); left out, Bitcoin."""
+    url, raw = await kzai_get(endpoint, symbol=symbol)  # type: ignore[arg-type]
+    label = LABELS.get(endpoint, f"KZAI {endpoint}") + (f" ({symbol})" if symbol else "")
+    return Datum(label, url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
 
 
 @source(ttl=DAILY)
-async def kzai_day_route(endpoint: str, day: str) -> Datum:
-    """One route about one stored day (day, story, messages, tool-calls, newspaper), as its view."""
-    url, raw = await kzai_get(endpoint, day)  # type: ignore[arg-type]
-    return Datum(f"{LABELS.get(endpoint, f'KZAI {endpoint}')}, {day}", url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
+async def kzai_day_route(endpoint: str, day: str, symbol: str | None = None) -> Datum:
+    """One route about one stored day (day, story, messages, tool-calls, newspaper), as its view.
+    ``symbol`` picks an altcoin arena (ETHUSDT, STRKUSDT); left out, Bitcoin."""
+    url, raw = await kzai_get(endpoint, day, symbol=symbol)  # type: ignore[arg-type]
+    label = f"{LABELS.get(endpoint, f'KZAI {endpoint}')}{f' ({symbol})' if symbol else ''}, {day}"
+    return Datum(label, url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
 
 
 @source(ttl=DAILY)

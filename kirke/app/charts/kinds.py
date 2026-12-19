@@ -25,6 +25,8 @@ ChartKind = Literal[
     "fear_greed", "search_interest",
     # the two halves side by side
     "crowd_vs_market",
+    # the altcoin crowds beside Bitcoin's
+    "altcoin_crowds",
 ]
 
 # kind -> (the desk whose data it draws, what it shows in one line)
@@ -50,4 +52,5 @@ CHART_KINDS: dict[str, tuple[str, str]] = {
     "fear_greed": ("news", "the Fear and Greed index with the price"),
     "search_interest": ("news", "Google search interest in bitcoin"),
     "crowd_vs_market": ("crowd", "the crowd's net flow beside the ETF flow or the price, day by day"),
+    "altcoin_crowds": ("crowd", "the Bitcoin, Ethereum and Starknet crowds' verdicts day by day, the days they split marked"),
 }
