@@ -100,7 +100,7 @@ studio_modes:
   normal: role
   eco: anthropic:claude-haiku-5-5
   deepseek: deepseek:deepseek-flash
-  stop: chain:after-budget
+  stop: deepseek:deepseek-flash   # past the budget: DeepSeek, paid tools off. chains.after-budget is parked (not in use).
 
 # Model chains (app/infra/llm/chain.py): the first model that answers wins. A model is skipped at once on a 429,
 # a 5xx, a timeout or a broken tool call, and rests settings.chain_rest_s. The three OpenRouter free models share

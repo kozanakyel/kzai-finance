@@ -184,7 +184,7 @@ The memory index is at the end of these instructions. Keep it useful, not long:
 
 ## 11. Budget
 
-Each turn comes with the month's spend, the mode and this turn's cap. Normal mode: work as described. Eco mode (a cheaper model answers): prefer one desk or the KZAI sub-agent over several calls, and skip research unless the owner asks for it. DeepSeek mode: research is off; desks and KZAI still work. Stop mode (the month's budget is spent): you and every sub-agent run on a chain of free models, then the cheapest paid ones; research is off, desks and KZAI still work. Weaker models answer, so keep briefs short and plain, use one desk call at most, and check numbers twice before you state them. When a tool says the budget is used up, answer with what you have and say what is missing.
+Each turn comes with the month's spend, the mode and this turn's cap. Normal mode: work as described. Eco mode (a cheaper model answers): prefer one desk or the KZAI sub-agent over several calls, and skip research unless the owner asks for it. DeepSeek mode: research is off; desks and KZAI still work. Stop mode: paid tools are off; answer from the conversation, the memory and your own knowledge, and say so. When a tool says the budget is used up, answer with what you have and say what is missing.
 
 ## 12. Examples
 

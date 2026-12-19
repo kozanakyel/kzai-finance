@@ -53,7 +53,7 @@ def _mode(ctx: Ctx) -> str:
     return ctx.deps.studio.get("mode", "normal")
 
 
-def _gate(ctx: Ctx, tool: str, *, refuse_in: tuple[str, ...] = ()) -> dict[str, Any] | None:
+def _gate(ctx: Ctx, tool: str, *, refuse_in: tuple[str, ...] = ("stop",)) -> dict[str, Any] | None:
     """A failure when the month's mode or this turn's cap rules the tool out."""
     mode = _mode(ctx)
     if mode in refuse_in:
@@ -338,8 +338,7 @@ def studio_context(ctx: RunContext[RunState]) -> str:
              f"Budget: about ${round(spent)} of ${budget.get('budget_usd', settings.studio_monthly_budget_usd):.0f} spent this month; "
              f"mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}."]
     if s.get("mode") in ("deepseek", "stop"):
-        lines.append("The research tool is off this month." + (" The month's budget is spent: you, the desks and the KZAI agent "
-                     "run on free and cheap models; desks and the KZAI agent still work." if s.get("mode") == "stop" else ""))
+        lines.append("The research tool is off this month" + (" and so are the desks and the KZAI agent." if s.get("mode") == "stop" else "."))
     lines.append(memory_store.index_text(s.get("memory_index") or [], s.get("memory_total")))
     if s.get("summary"):
         lines.append(f"## Earlier in this chat (summary of turns 1 to {s.get('summary_upto')})\n{s['summary']}")

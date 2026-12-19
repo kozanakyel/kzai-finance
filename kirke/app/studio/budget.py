@@ -5,8 +5,7 @@
                       through their conversation rows too
     mode_for          normal below eco_at of the budget, eco below deepseek_at, deepseek below 100%,
                       stop at the budget
-    model_for         the model a Studio agent runs on in a mode (config/models.yaml studio_modes); past the
-                      budget the after-budget chain (app/infra/llm/chain.py)
+    model_for         the model a Studio agent runs on in a mode (config/models.yaml studio_modes)
 
 Nothing here blocks a weekly issue: the weekly flow keeps its own cap. Studio is what slows down.
 """
@@ -63,7 +62,7 @@ def mode_for(spent: float, budget: float | None = None) -> Mode:
 
 def model_for(role_name: str, mode: Mode) -> str:
     """``provider:model`` of a Studio agent in a mode; the role's own model in normal mode. Past the budget
-    (stop) every Studio agent runs on the after-budget chain (free models first, then the cheapest paid ones)."""
+    (stop) Kirke still answers, with DeepSeek and no paid tools. The after-budget chain is parked."""
     if mode == "normal":
         return role(role_name).model
     modes = model_table().get("studio_modes") or {}
