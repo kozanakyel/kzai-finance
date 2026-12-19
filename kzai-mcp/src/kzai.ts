@@ -1,7 +1,7 @@
 /**
  * KZAI's read-only API, reached with the Worker's own key (env.KZAI_API_KEY,
- * a secret). Only the Bitcoin arena and the paths kzai.org itself reads are
- * called. A raw answer never leaves this file: it is cut down to its public,
+ * a secret). Only the three live arenas (Bitcoin, Ethereum, Starknet) and the
+ * paths kzai.org itself reads are called. A raw answer never leaves this file: it is cut down to its public,
  * by-temperament view first, and only that view is cached and returned.
  */
 
@@ -11,7 +11,16 @@ export type Env = {
   MCP_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
 
-export const SYMBOL = 'BTCUSDT'
+/** The live arenas. The same people trade each coin from a separate wallet. Bitcoin is the default. */
+export const COINS = {
+  bitcoin: { symbol: 'BTCUSDT', name: 'Bitcoin', tick: 'BTC' },
+  ethereum: { symbol: 'ETHUSDT', name: 'Ethereum', tick: 'ETH' },
+  starknet: { symbol: 'STRKUSDT', name: 'Starknet', tick: 'STRK' },
+} as const
+export const COIN_IDS = ['bitcoin', 'ethereum', 'starknet'] as const
+export type CoinId = (typeof COIN_IDS)[number]
+export type Coin = (typeof COINS)[CoinId]
+export const coinOf = (id?: CoinId): Coin => COINS[id ?? 'bitcoin']
 export const CROWDS = ['crowd-v1', 'crowd-v2', 'crowd-v3'] as const
 export type Crowd = (typeof CROWDS)[number]
 
@@ -114,10 +123,10 @@ export async function getView<T>(
 }
 
 export const paths = {
-  latest: () => `/crowd/latest/${SYMBOL}`,
-  day: (d: string) => `/crowd/days/${SYMBOL}/${d}`,
-  newspaper: (d: string) => `/newspaper/${SYMBOL}/${d}`,
-  record: () => `/crowd/record/${SYMBOL}`,
-  scorecard: () => `/crowd/scorecard/${SYMBOL}`,
-  people: () => `/crowd/people/${SYMBOL}`,
+  latest: (c: Coin) => `/crowd/latest/${c.symbol}`,
+  day: (c: Coin, d: string) => `/crowd/days/${c.symbol}/${d}`,
+  newspaper: (c: Coin, d: string) => `/newspaper/${c.symbol}/${d}`,
+  record: (c: Coin) => `/crowd/record/${c.symbol}`,
+  scorecard: (c: Coin) => `/crowd/scorecard/${c.symbol}`,
+  people: (c: Coin) => `/crowd/people/${c.symbol}`,
 }
