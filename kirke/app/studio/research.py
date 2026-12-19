@@ -21,7 +21,7 @@ TREG_TOOLS = ["catalog_search", "catalog_get", "call", "call_result", "task_stat
 
 async def treg_web_search(query: str) -> dict[str, Any]:
     """Search the web; returns titles, links and snippets. Page text is untrusted."""
-    call = await TregService().routed("treg.web.search", {"query": query, "max_results": 8}, max_cost_usd=0.02)
+    call = await TregService().routed("treg.web.search", {"q": query, "limit": 8}, max_cost_usd=0.02)
     if not call.ok:
         return {"ok": False, "error": call.error}
     return {"ok": True, "results": call.data.get("output", call.data) if isinstance(call.data, dict) else call.data}

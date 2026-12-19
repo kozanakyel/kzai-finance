@@ -3,7 +3,7 @@
 # month's budget mode (app/studio/budget.py); role studio is the normal-mode model.
 name: kirke
 role: studio
-description: "Kirke the behavioural-finance scientist: talks with the owner, reads the markets and KZAI's simulated crowd, keeps a memory, shows charts, tables and files inline."
+description: "Kirke the behavioural-finance scientist and ABM specialist: talks with the owner, reads the markets and KZAI's simulated crowd, routes work to desks and sub-agents, keeps a memory, shows charts, tables and files inline."
 instructions: instructions.md
 output: builtins:str
 retries: 2
@@ -20,7 +20,15 @@ tools:
   - app.studio.tools:stats
   - app.studio.tools:table
   - app.studio.tools:draft_report
-skills:
+skills:                             # long playbooks, loaded on demand (skills/<name>/SKILL.md)
+  - behavioural-finance
+  - abm-methods
+  - kzai-lab
+  - market-structure
+  - macro-fed
+  - news-sentiment
+  - game-theory
+  - web-research
   - research-craft
   - name: charts
     tools: [app.studio.tools:draw_chart]

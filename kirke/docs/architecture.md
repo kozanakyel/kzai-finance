@@ -281,6 +281,11 @@ those are not set. `STUDIO_DEV_NO_AUTH=true` skips the login and binds 127.0.0.1
 - **Tools.** Kirke asks the desks, the `kzai` sub-agent and the `research` sub-agent (Treg web search,
   page reading, any Treg tool over MCP), and puts its results on the board with `plot`, `stats`,
   `table`, `draw_chart` and `write_file`. Each card tool returns `{"ok": true, "card": ...}`.
+- **Kirke's mind.** `agents/kirke/instructions.md` (about 3,900 words): who Kirke is (a behavioural-finance
+  scientist and ABM specialist), how it reasons, what it knows about KZAI and how strong that evidence is,
+  a routing map from each kind of question to the tool, desk, sub-agent and skill, and where web research
+  may look. Ten skills load on demand: behavioural-finance, abm-methods, kzai-lab, market-structure,
+  macro-fed, news-sentiment, game-theory, web-research, research-craft and charts.
 - **Memory.** `memory_items` (fact, preference, decision, finding, hypothesis; pinned; full-text
   search). An index of about 6,000 characters is shown to Kirke every turn; `memory_search` finds the
   rest. The owner edits it in the page's Memory drawer.
