@@ -6,7 +6,8 @@ memory is backed up with the rest of Kirke and the owner can list, edit and forg
 Every member has their own memory: each call is for one member (``member_id``, else the member whose turn
 is running; app/studio/members.py scope), and an item of one member is invisible to every other.
 
-    remember      keep one item (kind: fact, preference, decision, finding, hypothesis)
+    remember      keep one item (kind: profile, preference, decision, open, finding, hypothesis, fact)
+                  Kirke keeps items with its `remember` tool; app/studio/autosave.py keeps more after every turn
     forget        date an item out; the row stays
     search        full-text search (websearch syntax, 'simple' config), newest first among equals
     index_text    pinned items, decisions and preferences first, then the newest; at most ~1.5K tokens
@@ -18,13 +19,13 @@ from typing import Any, Literal
 
 from sqlalchemy import case, func, select
 
-from app.infra.db.models import MemoryItem
+from app.infra.db.models import Conversation, MemoryItem
 from app.infra.db.session import session
 from app.shared.clock import utcnow
 from app.studio.members import scope
 
-Kind = Literal["fact", "preference", "decision", "finding", "hypothesis"]
-KINDS: tuple[str, ...] = ("fact", "preference", "decision", "finding", "hypothesis")
+Kind = Literal["profile", "preference", "decision", "open", "finding", "hypothesis", "fact"]
+KINDS: tuple[str, ...] = ("profile", "preference", "decision", "open", "finding", "hypothesis", "fact")
 MAX_CHARS = 600
 INDEX_CHARS = 6000          # about 1.5K tokens
 
@@ -42,10 +43,10 @@ async def _own(db, item_id: int, member_id: int | None) -> MemoryItem | None:
     return row
 
 
-def _row(r: MemoryItem) -> dict[str, Any]:
+def _row(r: MemoryItem, chat_title: str | None = None) -> dict[str, Any]:
     return {"id": r.id, "kind": r.kind, "text": r.text, "tags": list(r.tags or []), "evidence": r.evidence,
-            "pinned": r.pinned, "conversation_id": r.conversation_id,
-            "created_at": r.created_at.isoformat() if r.created_at else None}
+            "pinned": r.pinned, "conversation_id": r.conversation_id, "chat_title": chat_title,
+            "auto": r.evidence == "auto", "created_at": r.created_at.isoformat() if r.created_at else None}
 
 
 async def remember(text: str, kind: str = "fact", *, tags: list[str] | None = None, evidence: str | None = None,
@@ -117,15 +118,16 @@ async def search(query: str, *, kind: str | None = None, limit: int = 8, member_
 
 async def items(*, kind: str | None = None, limit: int = 200, member_id: int | None = None) -> list[dict[str, Any]]:
     async with session() as db:
-        stmt = select(MemoryItem).where(MemoryItem.forgotten_at.is_(None)).order_by(MemoryItem.pinned.desc(), MemoryItem.id.desc()).limit(limit)
+        stmt = (select(MemoryItem, Conversation.title).outerjoin(Conversation, Conversation.id == MemoryItem.conversation_id)
+                .where(MemoryItem.forgotten_at.is_(None)).order_by(MemoryItem.pinned.desc(), MemoryItem.id.desc()).limit(limit))
         if kind:
             stmt = stmt.where(MemoryItem.kind == kind)
-        return [_row(r) for r in (await db.scalars(_mine(stmt, member_id))).all()]
+        return [_row(r, title) for r, title in (await db.execute(_mine(stmt, member_id))).all()]
 
 
 async def index_items(*, member_id: int | None = None) -> list[dict[str, Any]]:
-    """What goes into every turn: pinned first, then decisions and preferences, then the newest."""
-    priority = case((MemoryItem.pinned.is_(True), 0), (MemoryItem.kind.in_(("decision", "preference")), 1), else_=2)
+    """What goes into every turn: pinned first, then decisions, preferences, the profile and open items, then the newest."""
+    priority = case((MemoryItem.pinned.is_(True), 0), (MemoryItem.kind.in_(("decision", "preference", "profile", "open")), 1), else_=2)
     async with session() as db:
         rows = (await db.scalars(_mine(select(MemoryItem).where(MemoryItem.forgotten_at.is_(None)), member_id)
                                  .order_by(priority, MemoryItem.id.desc()).limit(80))).all()

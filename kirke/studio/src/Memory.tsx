@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { MemoryItem } from './types';
 
-const KINDS: MemoryItem['kind'][] = ['fact', 'preference', 'decision', 'finding', 'hypothesis'];
+const KINDS: MemoryItem['kind'][] = ['profile', 'preference', 'decision', 'open', 'finding', 'hypothesis', 'fact'];
 
 /** Kirke's long-term memory: what it keeps between conversations. The owner reads, adds, pins and forgets here. */
 export function Memory({ onClose }: { onClose: () => void }) {
@@ -47,9 +47,11 @@ export function Memory({ onClose }: { onClose: () => void }) {
             <div className="meta mono">
               <span className="chip mem">M{m.id}</span>
               <span className={`kind ${m.kind}`}>{m.kind}</span>
+              {m.auto && <span className="dim" title="Kept by Kirke on its own after a turn">auto</span>}
               {m.tags.map((t) => <span key={t} className="dim">#{t}</span>)}
             </div>
             <p>{m.text}</p>
+            {m.conversation_id && <p className="dim src">from: {m.chat_title || `chat ${m.conversation_id}`}</p>}
             <div className="actions">
               <button className="link" onClick={() => pin(m)}>{m.pinned ? 'Unpin' : 'Pin'}</button>
               <button className="link" onClick={() => forget(m)}>Forget</button>

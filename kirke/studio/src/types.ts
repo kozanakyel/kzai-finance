@@ -53,11 +53,14 @@ export type Status = {
 export type Chat = { id: number; title: string | null; updated_at: string };
 export type MemoryItem = {
   id: number;
-  kind: 'fact' | 'preference' | 'decision' | 'finding' | 'hypothesis';
+  kind: 'profile' | 'preference' | 'decision' | 'open' | 'finding' | 'hypothesis' | 'fact';
   text: string;
   tags: string[];
   evidence: string | null;
   pinned: boolean;
+  conversation_id?: number | null;
+  chat_title?: string | null;
+  auto?: boolean;
   created_at: string | null;
 };
 export type TurnDone = {
