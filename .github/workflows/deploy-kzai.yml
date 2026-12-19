@@ -95,8 +95,7 @@ jobs:
             ls -1t .env.bak-* 2>/dev/null | tail -n +4 | xargs -r rm -f
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
-            # A pull that stalls is stopped and tried again.
-            KZAI_IMAGE='$IMAGE:$SHA' timeout 600 docker compose pull -q --ignore-buildable || KZAI_IMAGE='$IMAGE:$SHA' timeout 600 docker compose pull -q --ignore-buildable
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
             KZAI_IMAGE='$IMAGE:$SHA' docker compose run --rm -T --no-deps kzai-jobs alembic upgrade head
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true

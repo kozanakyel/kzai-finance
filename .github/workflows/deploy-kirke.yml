@@ -109,8 +109,7 @@ jobs:
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
             export KIRKE_IMAGE='$IMAGE:$SHA'
-            # A pull that stalls (seen once over IPv6 for 15 minutes) is stopped and tried again.
-            timeout 600 docker compose pull -q kirke-api kirke-worker kirke-studio || timeout 600 docker compose pull -q kirke-api kirke-worker kirke-studio
+            docker compose pull -q kirke-api kirke-worker kirke-studio
             docker compose run --rm -T kirke-api python -m alembic upgrade head
             docker compose up -d --remove-orphans
             docker logout ghcr.io >/dev/null
