@@ -8,6 +8,7 @@
     POST   /api/conversations                a new chat -> {id}
     GET    /api/conversations/{id}/messages  every turn, as UI messages (text, tool calls and their cards)
     GET    /api/conversations/{id}/turns     each turn's cost, model mode and the agents' totals
+    DELETE /api/conversations/{id}           wipe a chat's words, keep its cost
     POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer and the agents' activity streamed (SSE)
     GET    /api/memory                       what is kept;  POST adds, PATCH edits, DELETE forgets
     GET    /api/files/{key}                  a chart or file a Studio turn stored (R2), behind the login
@@ -101,6 +102,13 @@ class NewChat(BaseModel):
 @app.post("/api/conversations", status_code=status.HTTP_201_CREATED)
 async def create(body: NewChat, _: str = owner) -> dict[str, Any]:
     return {"id": await new_conversation(body.title, store_=_store["files"])}
+
+
+@app.delete("/api/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_chat(conversation_id: int, _: str = owner) -> None:
+    """The chat's words go; its cost stays in the month's budget."""
+    await _chat(conversation_id)
+    await store.erase(conversation_id, mark_agent=f"{AGENT}-deleted")
 
 
 async def _chat(conversation_id: int) -> dict[str, Any]:

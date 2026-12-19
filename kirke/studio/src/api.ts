@@ -26,6 +26,7 @@ export const api = {
   memory: (q?: string) => fetch(`/api/memory${q ? `?q=${encodeURIComponent(q)}` : ''}`, { credentials: 'same-origin' }).then(json<MemoryItem[]>),
   addMemory: (item: Partial<MemoryItem>) => fetch('/api/memory', send('POST', item)).then(json<MemoryItem>),
   editMemory: (id: number, item: Partial<MemoryItem>) => fetch(`/api/memory/${id}`, send('PATCH', item)).then(json<MemoryItem>),
+  deleteChat: (id: number) => fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => { if (!r.ok) throw new Error(String(r.status)); }),
   forget: (id: number) => fetch(`/api/memory/${id}`, send('DELETE')).then(json<unknown>),
 };
 

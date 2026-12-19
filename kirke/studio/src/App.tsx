@@ -111,6 +111,17 @@ export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [chats, setChats] = useState<Chat[]>([]);
   const [chat, setChat] = useState<number | null>(null);
+  const [sureDel, setSureDel] = useState(false);
+  const deleteChat = async () => {
+    if (chat === null) return;
+    if (!sureDel) { setSureDel(true); setTimeout(() => setSureDel(false), 4000); return; }
+    setSureDel(false);
+    try {
+      await api.deleteChat(chat);
+      setChats((c) => c.filter((x) => x.id !== chat));
+      setChat(null);
+    } catch { setError('Could not delete the chat.'); }
+  };
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -243,6 +254,11 @@ export function App() {
           <option value="">New conversation</option>
           {chats.map((c) => <option key={c.id} value={c.id}>{c.title || `Conversation ${c.id}`}</option>)}
         </select>
+        {chat !== null && (
+          <button className={`link del-chat ${sureDel ? 'sure' : ''}`} onClick={deleteChat} title="Delete this conversation (its cost stays in the budget)">
+            {sureDel ? 'Sure? Delete' : 'Delete'}
+          </button>
+        )}
         <nav className="tabs">
           <button className={tab === 'desk' ? 'on' : ''} onClick={() => setTab('desk')}>Chat</button>
           <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>Charts{cards.length ? ` ${shown.length}` : ''}</button>

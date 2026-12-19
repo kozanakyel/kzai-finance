@@ -12,9 +12,9 @@ from typing import Any
 
 from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter
 from pydantic_core import to_jsonable_python
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from app.infra.db.models import Conversation, ConversationMessage
+from app.infra.db.models import Conversation, ConversationMessage, ConversationSummary
 from app.infra.db.session import session
 from app.shared.clock import utcnow
 from app.shared.errors import QueueRuleError
@@ -66,3 +66,17 @@ async def conversations(limit: int = 20) -> list[dict[str, Any]]:
     async with session() as db:
         rows = (await db.scalars(select(Conversation).order_by(Conversation.updated_at.desc()).limit(limit))).all()
     return [{"id": r.id, "agent": r.agent, "title": r.title, "updated_at": r.updated_at} for r in rows]
+
+
+async def erase(conversation_id: int, *, mark_agent: str = "deleted") -> None:
+    """Delete what a chat said but keep what it cost, so the month's budget still counts it.
+
+    The words (messages and summaries) are wiped; the rows stay with their cost; the chat leaves every list.
+    """
+    async with session() as db:
+        await db.execute(update(ConversationMessage).where(ConversationMessage.conversation_id == conversation_id)
+                         .values(messages=[]))
+        await db.execute(update(ConversationSummary).where(ConversationSummary.conversation_id == conversation_id)
+                         .values(text=""))
+        await db.execute(update(Conversation).where(Conversation.id == conversation_id)
+                         .values(agent=mark_agent[:40], title="(deleted chat)"))
