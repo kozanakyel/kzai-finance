@@ -571,3 +571,25 @@ async def test_treg_toolset_routes_by_symbol_and_provider_and_keeps_long_answers
     assert big["ok"] and big["source"] and len(str(big)) < 2_000 and big["usd"] == 0.002
     assert seen[-1][2]["x-treg-route-max-cost"].startswith("0.05")           # the cap never goes above $0.05
     assert prepared.state.cost.data_usd["treg"] == pytest.approx(0.007)
+
+
+async def test_free_form_visuals_keep_data_inline_and_pages_sandboxed(studio, clean):
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.usage import RunUsage
+
+    from app.studio import visuals
+
+    chat_id = await turn.new_conversation(store_=studio)
+    prepared = await turn.prepare(chat_id, store_=studio, sync=False)
+    ctx = RunContext(deps=prepared.state, model=TestModel(), usage=RunUsage())
+    spec = {"mark": "point", "data": {"values": [{"x": 1, "y": 2}]}, "width": 300,
+            "encoding": {"x": {"field": "x", "type": "quantitative"}, "y": {"field": "y", "type": "quantitative"}}}
+    card = await visuals.vega_chart(ctx, "Funding vs return", spec, ["E3"], "each dot is a day")
+    assert card["ok"] and card["card"] == "vega" and "width" not in card["spec"]
+    by_url = {"mark": "line", "data": {"url": "https://evil.example/data.json"}}
+    assert (await visuals.vega_chart(ctx, "x", by_url, ["E1"]))["ok"] is False
+    assert (await visuals.vega_chart(ctx, "x", {"data": {}}, ["E1"]))["ok"] is False
+    assert (await visuals.vega_chart(ctx, "x", spec, []))["ok"] is False
+    page = await visuals.html_card(ctx, "Run toy", "<svg></svg><script>1</script>", height=5_000)
+    assert page["ok"] and page["card"] == "html" and page["height"] == 900

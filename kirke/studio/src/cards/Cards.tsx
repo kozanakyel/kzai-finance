@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Html, Vega } from './Vega';
 import type { BoardCard, ChartCard, FileCard, KzaiCard, ResearchCard, StatsCard, TableCard } from '../types';
 import { Markdown } from '../Markdown';
 import { Plot } from './Plot';
@@ -132,6 +133,8 @@ export function CardBody({ card }: { card: BoardCard }) {
     case 'file': return <File card={card} />;
     case 'kzai': return <Kzai card={card} />;
     case 'research': return <Research card={card} />;
+    case 'vega': return <Vega card={card} />;
+    case 'html': return <Html card={card} />;
   }
 }
 

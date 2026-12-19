@@ -1,6 +1,6 @@
 import type { BoardCard, Msg } from './types';
 
-const BOARD = new Set(['plot', 'stats', 'table', 'chart', 'file', 'kzai', 'research']);
+const BOARD = new Set(['plot', 'stats', 'table', 'chart', 'file', 'kzai', 'research', 'vega', 'html']);
 
 /** Every card the turns made, oldest first. Plots and files inside a KZAI or research answer get their own cards. */
 export function boardCards(msgs: Msg[]): BoardCard[] {

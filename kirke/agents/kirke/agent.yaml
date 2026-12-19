@@ -24,6 +24,8 @@ tools:
   - app.studio.tools:forget
   - app.studio.tools:memory_search
   - app.studio.tools:plot
+  - app.studio.visuals:vega_chart
+  - app.studio.visuals:html_card
   - app.studio.tools:stats
   - app.studio.tools:table
   - app.studio.tools:draft_report

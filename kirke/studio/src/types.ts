@@ -77,4 +77,6 @@ export type ChartCard = { card: 'chart'; chart: string; title: string; reading: 
 export type FileCard = { card: 'file'; id: string; name: string; url: string; bytes: number; note?: string | null };
 export type ResearchCard = { card: 'research'; answer: string; sources: { title: string; url: string }[]; files: FileCard[]; plots: PlotCard[]; cost_usd: number };
 export type KzaiCard = { card: 'kzai'; answer: string; evidence: string[]; plots: PlotCard[]; cost_usd: number };
-export type BoardCard = (PlotCard | StatsCard | TableCard | ChartCard | FileCard | ResearchCard | KzaiCard) & { key: string; turn: number };
+export type VegaCard = { card: 'vega'; id: string; title: string; reading: string; sources: string[]; spec: Record<string, unknown> };
+export type HtmlCard = { card: 'html'; id: string; title: string; html: string; sources: string[]; height: number };
+export type BoardCard = (PlotCard | StatsCard | TableCard | ChartCard | FileCard | ResearchCard | KzaiCard | VegaCard | HtmlCard) & { key: string; turn: number };
