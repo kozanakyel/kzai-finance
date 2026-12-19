@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/oswald';
-import '@fontsource-variable/mona-sans';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/source-serif-4';
 import '@fontsource/ibm-plex-mono/400.css';
 import './styles.css';
 import { App } from './App';

@@ -29,7 +29,11 @@ function inline(text: string, key: string): ReactNode[] {
 }
 
 export function Markdown({ text }: { text: string }) {
-  const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
+  // A heading or sentence followed straight by list lines ("**Notes:**\n- a\n- b") is two blocks: split it there.
+  const kind = (l: string) => (/^\s*[-*•]\s+/.test(l) ? 'ul' : /^\s*\d+[.)]\s+/.test(l) ? 'ol' : /^\s*\|/.test(l) ? 'table' : 'p');
+  const lines = text.replace(/\r/g, '').split('\n');
+  const joined = lines.map((l, i) => (i > 0 && l.trim() && lines[i - 1].trim() && kind(l) !== kind(lines[i - 1]) ? `\n${l}` : l)).join('\n');
+  const blocks = joined.split(/\n{2,}/);
   return (
     <div className="md">
       {blocks.map((block, b) => {
@@ -38,7 +42,8 @@ export function Markdown({ text }: { text: string }) {
         if (lines.every((l) => /^\s*[-*•]\s+/.test(l)))
           return <ul key={b}>{lines.map((l, i) => <li key={i}>{inline(l.replace(/^\s*[-*•]\s+/, ''), `${b}-${i}`)}</li>)}</ul>;
         if (lines.every((l) => /^\s*\d+[.)]\s+/.test(l)))
-          return <ol key={b}>{lines.map((l, i) => <li key={i}>{inline(l.replace(/^\s*\d+[.)]\s+/, ''), `${b}-${i}`)}</li>)}</ol>;
+          // Items split by blank lines arrive one per block: keep the model's own number, not 1 every time.
+          return <ol key={b} start={Number(/^\s*(\d+)/.exec(lines[0])![1])}>{lines.map((l, i) => <li key={i}>{inline(l.replace(/^\s*\d+[.)]\s+/, ''), `${b}-${i}`)}</li>)}</ol>;
         if (lines.length >= 2 && lines.every((l) => l.trim().startsWith('|'))) {
           const rows = lines.filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
           return (
