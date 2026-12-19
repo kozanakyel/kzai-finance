@@ -6,7 +6,10 @@ what it **does** at run time.
 ```
 agents/
   lead/          agent.yaml  instructions.md     the main agent (Sonnet): sizes, briefs, writes, returns the piece
-  chat/          agent.yaml  instructions.md     the owner's chat (main.py chat, main.py playground)
+  chat/          agent.yaml  instructions.md     the owner's chat on the command line (main.py chat, main.py playground)
+  kirke/         agent.yaml  instructions.md     Kirke in Studio, the owner's web chat (main.py studio)
+  kzai/          agent.yaml  instructions.md     Studio's sub-agent for KZAI's crowd and market data (Haiku)
+  research/      agent.yaml  instructions.md     Studio's web research sub-agent: Treg search, page reading, Treg MCP
   writer/        agent.yaml  instructions.md     one report section (Haiku)
   editor/        agent.yaml  instructions.md     checks a draft against the fact pool (Haiku)
   guard/         agent.yaml  instructions.md     Jev at the door: reads a question from the site

@@ -1,11 +1,19 @@
-# Kirke desk: one image for the API and the queue worker.
+# Kirke desk: one image for the API, the queue worker and Studio (the owner's chat).
 #
 #   docker build -t kirke-desk --build-arg GIT_SHA=$(git rev-parse HEAD) .
 #   docker run --env-file .env -p 8100:8100 kirke-desk                 # kirke-api
 #   docker run --env-file .env kirke-desk python main.py worker        # kirke-worker
+#   docker run --env-file .env -p 8200:8200 kirke-desk python main.py studio   # kirke-studio
 #
 # The worker prints pages to PDF with Chromium, so the image carries it.
-# Runs as an unprivileged user.
+# Runs as an unprivileged user. Studio's web page is built in a first stage and only its files are kept.
+FROM node:22-slim AS studio
+WORKDIR /studio
+COPY studio/package.json studio/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY studio/ ./
+RUN npm run build
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -30,6 +38,7 @@ RUN pip install --upgrade pip \
  && rm -rf /var/lib/apt/lists/*
 
 COPY . .
+COPY --from=studio /studio/dist studio/dist
 RUN mkdir -p logs && chown -R kirke:kirke /srv/kirke /ms-playwright
 
 # The commit this image was built from; /health reports it, and the deploy checks it.
