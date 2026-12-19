@@ -165,8 +165,9 @@ async def remember(ctx: Ctx, text: str, kind: memory_store.Kind = "fact", tags: 
 
     Args:
         text: one sentence, e.g. "Ugur wants answers under 150 words" or "Panic sellers sold before the 12 Dec drop (E31)".
-        kind: fact, preference (how the owner wants things), decision (something settled), finding (a result you
-            reached together, with its evidence), hypothesis (an open idea to test).
+        kind: profile (who the person is and how they work), preference (how they want things), decision
+            (something settled), open (asked but not done yet), finding (a result you reached together, with its
+            evidence), hypothesis (an open idea to test), fact.
         tags: up to five short topic words, e.g. ["kzai", "loss-aversion"].
         evidence: the evidence id or URL behind it, when there is one.
     Never keep secrets, keys, passwords or anything about a third person."""

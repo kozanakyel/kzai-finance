@@ -688,3 +688,63 @@ def test_first_title_is_short():
     t = short_title(long)
     assert t.endswith("…") and len(t) <= 61 and "\n" not in t
     assert short_title("## BTC?") == "BTC?" and short_title("  \n\n") is None
+
+
+async def test_auto_memory_keeps_updates_and_forgets_after_a_turn(studio, clean, monkeypatch):
+    from app.conversation import store
+    from app.studio import autosave
+    from app.studio import memory as memory_store
+
+    chat_id = await turn.new_conversation("game theory chat", store_=studio)
+    stale = await memory_store.remember("Wants the 100-day average vs KZAI flows chart, which failed once", "open")
+    rough = await memory_store.remember("Likes charts", "preference")
+    messages = [ModelRequest(parts=[UserPromptPart("Oyun teorisi açısından son haftaya bak, 100 günlük ortalama grafiğini de çiz")]),
+                ModelResponse(parts=[ToolCallPart("vega_chart", {"title": "MA100 vs flows"})]),
+                ModelResponse(parts=[TextPart("Here is the week as a coordination game, and the chart.")])]
+    seq = await store.append(chat_id, messages, cost={"total_usd": 0.10})
+    seen: list[str] = []
+
+    def extractor(msgs, info: AgentInfo) -> ModelResponse:
+        seen.append(_prompts(msgs)[0])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"changes": [
+            {"action": "add", "kind": "profile", "text": "Reads the market through game theory", "tags": ["game-theory"]},
+            {"action": "update", "id": rough["id"], "kind": "preference", "text": "Wants scaled comparison charts"},
+            {"action": "forget", "id": stale["id"]},
+            {"action": "add", "kind": "fact", "text": "a fourth change is dropped"},
+        ]})])
+
+    monkeypatch.setattr(autosave, "build_model", lambda key: FunctionModel(extractor))
+    out = await autosave.run(chat_id, seq, messages, member_id=None)
+
+    assert "PERSON: Oyun teorisi" in seen[0] and "(tool vega_chart)" in seen[0] and f"M{stale['id']} (open)" in seen[0]
+    assert [c["action"] for c in out["changes"]] == ["add", "update", "forget"]
+    kept = {m["text"]: m for m in await memory_store.items()}
+    assert set(kept) == {"Reads the market through game theory", "Wants scaled comparison charts"}
+    auto = kept["Reads the market through game theory"]
+    assert auto["kind"] == "profile" and auto["auto"] and auto["chat_title"] == "game theory chat"
+    from sqlalchemy import select
+    async with session() as db:
+        row = (await db.execute(select(ConversationMessage).where(ConversationMessage.conversation_id == chat_id))).scalars().one()
+    assert row.cost["memory"]["usd"] == out["cost_usd"] and row.cost["total_usd"] >= 0.10
+
+
+def test_auto_memory_is_off_unless_settings_say_so():
+    from app.studio import autosave
+
+    assert autosave.schedule(1, 1, [], member_id=None) is None     # conftest turns it off for every test
+
+
+def test_a_claude_call_that_fell_back_is_priced_at_the_model_that_answered():
+    from pydantic_ai.usage import RequestUsage, RunUsage
+
+    from app.infra.llm.models import RunCost
+
+    answered = ModelResponse(parts=[TextPart("ok")], model_name="deepseek-flash",
+                             usage=RequestUsage(input_tokens=1_000_000, output_tokens=0))
+    claude = ModelResponse(parts=[TextPart("ok")], model_name="claude-sonnet-5-5",
+                           usage=RequestUsage(input_tokens=1_000_000, output_tokens=0))
+    usage = RunUsage(requests=1, input_tokens=1_000_000)
+    cost = RunCost()
+    fell = cost.add_run("kirke", "anthropic:claude-sonnet-5-5", usage, [answered])
+    normal = cost.add_run("kirke", "anthropic:claude-sonnet-5-5", usage, [claude])
+    assert normal == 2.0 and 0 < fell < normal and cost.runs[0]["answered_by"] == ["deepseek-flash"]
