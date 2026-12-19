@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useCoin } from '../hooks/useCoin'
+import { CoinMark } from '../components/layout/CoinMenu'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -17,7 +19,7 @@ import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
 import type { CrowdDay, CrowdRecord, Newspaper, PersonDay, ToolCall, ToolCalls } from '../lib/api'
-import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, SYMBOL, paperSections } from '../lib/api'
+import { MORNING_PAPER_SINCE, ORDER_SOURCE_LABEL, PIPELINE_TIME, SECTION_LABEL, SENTIMENT_KEYS, paperSections } from '../lib/api'
 import { citationsBySection, frontPageItems, quoters, sectionLayout } from '../lib/newspaper'
 import { SealedLine } from '../components/record/Sealed'
 import {
@@ -96,6 +98,7 @@ function DatePicker({
 }
 
 function WhatTheyRead({ date, day }: { date: string; day: CrowdDay }) {
+  const SYMBOL = useCoin().symbol
   const { withPop } = usePopulation()
   const paper = useApi<Newspaper>(withPop(`/newspaper/${SYMBOL}/${date}`))
   return (
@@ -416,8 +419,18 @@ function PeopleTable({ people, toolsByCode }: { people: PersonDay[]; toolsByCode
 
 /* ---------- the page ---------- */
 
+/** `2026-12-19T00:18:48.479124` (UTC, as stored) → `19 Dec 2026, 00:18 UTC`. */
+function utcStamp(iso: string): string {
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`)
+  if (Number.isNaN(d.getTime())) return iso
+  const day = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return `${day}, ${d.toISOString().slice(11, 16)} UTC`
+}
+
 export function Today() {
-  usePageMeta("Today's run", 'One day of the KZAI population in the Bitcoin arena: what they read, what they said on their feed, what each one did and why.')
+  const coin = useCoin()
+  const SYMBOL = coin.symbol
+  usePageMeta("Today's run", 'One day of the KZAI population in one arena (Bitcoin, Ethereum or Starknet): what they read, what they said on their feed, what each one did and why.')
   const [params, setParams] = useSearchParams()
   const { requested, withPop } = usePopulation()
   const record = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
@@ -434,7 +447,7 @@ export function Today() {
   return (
     <>
       <PageHeader
-        eyebrow={`Today · BTC arena · published after the ${PIPELINE_TIME}`}
+        eyebrow={<><CoinMark coin={coin} size={18} />{`Today · ${coin.name} arena · published after the ${PIPELINE_TIME}`}</>}
         title="One day of the crowd."
         lede="Who looked and who slept, what they read, what they said to each other on their feed, and what each of them did and why. Then what the ledger filled. Every figure is the stored run."
       />
@@ -470,6 +483,7 @@ export function Today() {
 }
 
 function DayView({ day, date }: { day: CrowdDay; date: string }) {
+  const SYMBOL = useCoin().symbol
   const { withPop } = usePopulation()
   const r = day.run
   const archetypeOf = useMemo(() => new Map(day.people.map((p) => [p.code, p.archetype])), [day.people])
@@ -552,10 +566,17 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       <Reveal>
         <h2 className="text-2xl text-ink sm:text-3xl">What the ledger filled</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
-          The verdict is net flow against a margin of equity: {r.verdict}, with {ratioPctSigned(r.flow_ratio)} of equity
-          against ±{ratioPct(r.verdict_margin, 0)}. What the crowd believed is never counted in it.
+          Bought {usd(r.buy_usd)}, sold {usd(r.sell_usd)}: net flow {usdSigned(r.net_flow_usd)}, {ratioPctSigned(r.flow_ratio)} of equity
+          against a margin of ±{ratioPct(r.verdict_margin, 0)}, so the verdict is {r.verdict}. What the crowd believed is never counted in it.
         </p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-3">
+        <details className="group mt-5 overflow-hidden rounded-none border-[1.5px] border-ink">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
+            <span>
+              The ledger · flows, who moved, the market maker’s book <span className="font-normal text-ink-soft">· every figure</span>
+            </span>
+            <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+        <div className="grid gap-5 border-t border-hair bg-bg p-4 sm:p-5 lg:grid-cols-3">
           <div className="panel p-5">
             <p className="num text-[10px] uppercase tracking-[0.18em] text-ink-faint">flows</p>
             <div className="mt-2">
@@ -602,6 +623,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
             </p>
           </div>
         </div>
+        </details>
       </Reveal>
 
       {/* what they read */}
@@ -619,7 +641,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
       <Reveal>
         <div className="flex flex-col gap-4 border-t border-hair pt-8">
           <p className="num text-xs text-ink-faint">
-            warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ?? 'n/a'}
+            warnings: {r.warnings.length === 0 ? 'none' : r.warnings.join(' · ')} · run cost ${num(r.cost_usd, 4)} · {r.n_called} model calls · generated {r.generated_at ? utcStamp(r.generated_at) : 'n/a'}
           </p>
           <details className="group overflow-hidden rounded-none border-[1.5px] border-ink">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">

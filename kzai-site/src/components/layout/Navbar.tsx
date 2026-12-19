@@ -3,17 +3,19 @@ import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { NAV, SITE } from '../../data/site'
 import { Wordmark } from './Wordmark'
+import { CoinMenu } from './CoinMenu'
+import { usePopulation } from '../../hooks/usePopulation'
 
-/* The canvas header: black, links either side of the centred lockup, and one
-   outlined button in KZAI's light sea. Below xl the links fold into a menu. */
+/* The canvas header: black, links either side of the centred lockup, and the arena
+   switch (Bitcoin, Ethereum, Starknet) outlined in KZAI's light sea. Below xl the links
+   fold into a menu; on a phone the switch opens a sheet. Links keep the chosen coin. */
 
 const LEFT = NAV.slice(0, 3)
 const RIGHT = NAV.slice(3)
 
-const cta =
-  'label-caps inline-flex min-h-11 items-center justify-center whitespace-nowrap border border-sea-light px-4 text-sea-light transition-colors hover:bg-sea-light hover:text-black'
-
-function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
+function NavItem({ to: path, label, onClick }: { to: string; label: string; onClick?: () => void }) {
+  const { href } = usePopulation()
+  const to = path.includes('#') ? path : href(path)
   const base = 'label-caps border-b py-1.5 transition-colors'
   if (to.includes('#')) {
     return (
@@ -55,17 +57,18 @@ export function Navbar() {
             {RIGHT.map((item) => (
               <NavItem key={item.to} to={item.to} label={item.label} />
             ))}
-            <Link to="/today" className={cta}>
-              Today’s run
-            </Link>
+            <CoinMenu />
           </div>
 
-          <Link to="/today" className={`${cta} ml-auto hidden sm:inline-flex xl:hidden`}>
-            Today’s run
-          </Link>
+          <div className="ml-auto hidden sm:block xl:hidden">
+            <CoinMenu />
+          </div>
+          <div className="ml-auto sm:hidden">
+            <CoinMenu compact />
+          </div>
           <button
             type="button"
-            className="ml-auto inline-flex size-11 items-center justify-center border border-paper/40 text-paper sm:ml-0 xl:hidden"
+            className="inline-flex size-11 items-center justify-center border border-paper/40 text-paper xl:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
@@ -80,9 +83,6 @@ export function Navbar() {
             {NAV.map((item) => (
               <NavItem key={item.to} to={item.to} label={item.label} onClick={close} />
             ))}
-            <Link to="/today" onClick={close} className={`${cta} mt-3 sm:hidden`}>
-              Today’s run
-            </Link>
           </div>
         )}
       </div>

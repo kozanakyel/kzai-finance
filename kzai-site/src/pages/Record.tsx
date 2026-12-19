@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { useCoin } from '../hooks/useCoin'
+import { CoinMark } from '../components/layout/CoinMenu'
 import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { SYMBOL } from '../lib/api'
+
 import { BookSpark, EquityChart, shortDate } from '../components/diagrams/EquityChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
@@ -98,7 +100,7 @@ function ArchiveLine({ shown }: { shown: string }) {
   )
 }
 
-const COIN: Record<string, string> = { BTCUSDT: 'Bitcoin' }
+const COIN: Record<string, string> = { BTCUSDT: 'Bitcoin', ETHUSDT: 'Ethereum', STRKUSDT: 'Starknet' }
 
 function lostOrMade(v: number): string {
   return v < 0 ? 'lost' : 'made'
@@ -147,6 +149,7 @@ function Head({ eyebrow, title, children }: { eyebrow: string; title: string; ch
  *  mixed record is checked at its one boundary: the last replay and the first
  *  live day. If either does not match, the page says nothing per day. */
 function useDayModes(data: CrowdRecord): (string | null)[] {
+  const SYMBOL = useCoin().symbol
   const { withPop } = usePopulation()
   const { record: r, equity } = data
   const n = equity.dates.length
@@ -359,7 +362,7 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
             />
           )}
           {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
-            <Tile k="money, same days" v={`${signedPct(c.money.crowd_pnl_pct)} · ${signedPct(c.money.hold_pct)}`} sub="the crowd · holding Bitcoin" />
+            <Tile k="money, same days" v={`${signedPct(c.money.crowd_pnl_pct)} · ${signedPct(c.money.hold_pct)}`} sub={`the crowd · holding ${COIN[r.symbol] ?? r.symbol}`} />
           )}
           <Tile quiet k="said nothing" v={`${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`} sub={`not counted · ${c.neutral.flat} of them the price stayed within ${band}%`} />
         </div>
@@ -628,6 +631,8 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
 }
 
 export function Record() {
+  const coin = useCoin()
+  const SYMBOL = coin.symbol
   usePageMeta('Record', 'Every KZAI run scored against the real closes that followed, with every rate shown as x of n and the misses kept.')
   const { requested, withPop } = usePopulation()
   const rec = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
@@ -635,7 +640,7 @@ export function Record() {
   return (
     <>
       <PageHeader
-        eyebrow="Record · BTC arena"
+        eyebrow={<><CoinMark coin={coin} size={18} />{`Record · ${coin.name} arena`}</>}
         title="Scores with their denominators."
         lede="Every stored day is marked to the real close that followed. Misses stay in, every rate shows how many days it comes from, and each crowd starts from fresh wallets."
       />

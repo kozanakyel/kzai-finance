@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCoin } from '../../hooks/useCoin'
 import { ArrowRight } from 'lucide-react'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
@@ -78,14 +79,15 @@ function StatCell({ label, value, last = false, small = false }: { label: string
 }
 
 export function StatStrip({ day, record }: { day: ApiState<CrowdDay>; record: ApiState<CrowdRecord> }) {
+  const coinName = useCoin().name
   const r = day.status === 'ok' ? readersSummary(day.data) : null
   const rec = record.status === 'ok' ? record.data.record : null
   return (
     <section aria-label="The record in three numbers" className="border-y border-hair">
       <div className="mx-auto grid max-w-[1280px] md:grid-cols-3">
-        <StatCell label="Yesterday, what they did" value={r ? `sold ${r.sold} · bought ${r.bought} · held ${r.held}` : '—'} small />
+        <StatCell label={`Yesterday in the ${coinName} arena`} value={r ? `sold ${r.sold} · bought ${r.bought} · held ${r.held}` : '—'} small />
         <StatCell label="On the record" value={rec ? `${rec.n_days_scored} days` : '—'} />
-        <StatCell label="The crowd vs holding Bitcoin" value={rec ? `${pctSigned(rec.crowd_pnl_pct)} · ${pctSigned(rec.buy_and_hold_pct)}` : '—'} last />
+        <StatCell label={`The crowd vs holding ${coinName}`} value={rec ? `${pctSigned(rec.crowd_pnl_pct)} · ${pctSigned(rec.buy_and_hold_pct)}` : '—'} last />
       </div>
     </section>
   )
