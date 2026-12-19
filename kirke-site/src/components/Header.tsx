@@ -12,6 +12,7 @@ export function Header({ t, home }: { t: Copy; home: boolean }) {
           <a href="/weekly">{t.navWeekly}</a>
           <a href={at('ask')}>{t.navAsk}</a>
           <a href="/how-it-works">{t.navHow}</a>
+          <a href="/studio">{t.navStudio}</a>
         </nav>
         <a href={home ? '#top' : '/'} className="k-brand" aria-label="Kirke, home">
           <img src="/brand/kirke-medallion.svg" alt="" width={44} height={44} style={{ width: 44, height: 44 }} />

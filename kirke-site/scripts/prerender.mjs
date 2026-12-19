@@ -5,6 +5,7 @@
 //   dist/weekly.html       /weekly, pre-rendered (the list itself comes from /weekly/index.json)
 //   dist/how-it-works.html /how-it-works, pre-rendered
 //   dist/privacy.html      /privacy, pre-rendered
+//   dist/studio.html       /studio, pre-rendered (Kirke Studio and its waitlist)
 //   dist/unsubscribe.html  /unsubscribe, empty: it depends on the link's token, so it is drawn in the browser
 //
 // It needs the server build of the app: `vite build --ssr src/entry-server.tsx --outDir dist-ssr`.
@@ -80,6 +81,22 @@ page('privacy.html', privacy, [
   [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${PRIVACY_DESCRIPTION}" />`],
   [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${PRIVACY_DESCRIPTION}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${PRIVACY_DESCRIPTION}" />`],
+]);
+
+const STUDIO_TITLE = 'Kirke Studio · Talk to a behavioral finance analyst';
+const STUDIO_DESCRIPTION =
+  'Kirke Studio is a chat with Kirke: ask why the market moved and it sends its research desks out, reads KZAI’s simulated crowd and answers with sources and charts. Invite only: join the waitlist.';
+const studio = render('studio');
+if (!studio.includes('Talk to a behavioral finance analyst') || !studio.includes('Join the waitlist')) throw new Error('prerender: /studio is missing its pitch or form');
+page('studio.html', studio, [
+  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${STUDIO_TITLE}</title>`],
+  ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/studio" />'],
+  ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/studio" />'],
+  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${STUDIO_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${STUDIO_TITLE}" />`],
+  [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${STUDIO_DESCRIPTION}" />`],
+  [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${STUDIO_DESCRIPTION}" />`],
+  [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${STUDIO_DESCRIPTION}" />`],
 ]);
 
 page('unsubscribe.html', '', [
