@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from app.studio.tools import _next_id
@@ -18,6 +19,27 @@ from app.tools.base import Ctx, failure
 SPEC_MAX = 200_000         # characters of a Vega-Lite spec, data included
 HTML_MAX = 300_000
 TOP_KEYS = {"mark", "layer", "hconcat", "vconcat", "concat", "facet", "repeat", "spec"}
+
+
+# A date field Vega-Lite reads as a date (any field the x or y axis treats as temporal) becomes a Date object, and a
+# Date compared with text ('2026-10-04') is false for every row: the chart draws empty axes. Kirke's first chart of
+# BTC, its 100-day average and the crowd's flow (19 Dec 2026) died this way.
+DATE_TEXT = re.compile(r"datum(?:\.\w+|\[['\"][^'\"]+['\"]\])\s*[<>=!]=?=?\s*['\"]\d{4}-\d{2}-\d{2}"
+                       r"|['\"]\d{4}-\d{2}-\d{2}[^'\"]*['\"]\s*[<>=!]=?=?\s*datum")
+
+
+def _date_text_filters(value: Any) -> list[str]:
+    """Filter expressions that compare a date field with a date written as text."""
+    found: list[str] = []
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in ("filter", "calculate", "test") and isinstance(v, str) and DATE_TEXT.search(v):
+                found.append(v)
+            found.extend(_date_text_filters(v))
+    elif isinstance(value, list):
+        for v in value:
+            found.extend(_date_text_filters(v))
+    return found
 
 
 def _urls(value: Any) -> list[str]:
@@ -53,6 +75,11 @@ async def vega_chart(ctx: Ctx, title: str, spec: dict[str, Any], sources: list[s
         return failure("vega_chart", f"spec too large (over {SPEC_MAX:,} characters): aggregate or sample the data")
     if not sources:
         return failure("vega_chart", "name the evidence ids or sources of the numbers")
+    bad = _date_text_filters(spec)
+    if bad:
+        return failure("vega_chart", f"{bad[0]!r} compares a date with text, which drops every row and leaves the chart "
+                       "empty. Use time(datum.d) >= time('2026-10-04'), or {\"filter\": {\"field\": \"d\", \"timeUnit\": "
+                       "\"yearmonthdate\", \"gte\": \"2026-10-04\"}}, or cut the rows before they go into data.values")
     spec = {k: v for k, v in spec.items() if k not in ("width", "$schema", "config")}
     return {"ok": True, "card": "vega", "id": _next_id(ctx.deps, "v"), "title": title[:100], "reading": reading[:300],
             "sources": sources[:12], "spec": spec}
