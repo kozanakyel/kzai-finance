@@ -6,6 +6,6 @@ instructions: instructions.md
 inline_skills: [kzai-crowd]
 output: app.agents.desks.types:DeskReport
 retries: 2
-limits: {requests: 14}          # tool calls: the brief's max_tool_calls + 3
+limits: {requests: 16}          # tool calls: the brief's max_tool_calls + 3 (13 in the weekly)
 toolsets: [market, crowd]         # app/tools/market.py and app/tools/crowd.py
 guards: [app.agents.guards.desk:cites_its_own_rows]

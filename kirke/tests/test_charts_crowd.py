@@ -24,7 +24,7 @@ def _check(image, kind: str) -> None:
 
 
 @pytest.mark.parametrize("kind,variant", [(k, v) for k, spec in CHARTS.items() for v in (spec.variants or (None,))
-                                          if (k, v) != ("crowd_vs_market", "etf")])
+                                          if (k, v) != ("crowd_vs_market", "etf") and k != "altcoin_crowds"])
 async def test_crowd_chart_draws(run_state, kind, variant):
     spec = CHARTS[kind]
     start = END - timedelta(days=spec.default_days)
@@ -33,6 +33,35 @@ async def test_crowd_chart_draws(run_state, kind, variant):
     assert not has_persona_code(json.dumps(datum.data, ensure_ascii=False))
     _check(spec.draw(datum.data, start, END, variant), kind)
     print(kind, variant, json.dumps(datum.data["summary"])[:160])
+
+
+async def test_altcoin_crowds_draws_three_rows_and_marks_splits(run_state, monkeypatch):
+    """The altcoin arenas start on 2026-12-19, so the stored Bitcoin week stands in for them here:
+    Ethereum as the same days, Starknet with every verdict turned bearish, so the crowds split."""
+    import copy
+
+    from app.charts import crowd as charts_crowd
+    from app.kzai.days import days_of
+
+    btc = await days_of(run_state)
+
+    async def fake_days(symbol, start=None, end=None):
+        days = [d for d in btc if str(start) <= d["run"]["simulation_date"] <= str(end)]
+        if symbol == "STRKUSDT":
+            days = copy.deepcopy(days)
+            for d in days:
+                d["run"]["verdict"] = "bearish"
+        return days
+
+    monkeypatch.setattr(charts_crowd, "coin_days", fake_days)
+    spec = CHARTS["altcoin_crowds"]
+    start = END - timedelta(days=spec.default_days)
+    datum = await spec.load(run_state, start, END, None)
+    assert datum.kind == "crowd.altcoins"
+    assert datum.data["summary"]["days_stored"] == {"bitcoin": 7, "ethereum": 7, "starknet": 7}
+    assert {s["date"] for s in datum.data["splits"]} == {r["date"] for r in datum.data["by_day"]
+                                                        if r["bitcoin"]["verdict"] != "bearish"}
+    _check(spec.draw(datum.data, start, END, None), "altcoin_crowds")
 
 
 @pytest.mark.parametrize("kind", ["said_vs_did", "net_flow", "sell_source", "crowd_vs_market"])
