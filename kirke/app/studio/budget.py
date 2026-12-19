@@ -62,7 +62,7 @@ def mode_for(spent: float, budget: float | None = None) -> Mode:
 
 def model_for(role_name: str, mode: Mode) -> str:
     """``provider:model`` of a Studio agent in a mode; the role's own model in normal mode. Past the budget
-    (stop) Kirke still answers, with DeepSeek and no paid tools. The after-budget chain is parked."""
+    (stop) Kirke still answers on the after-budget chain (DeepSeek, then Respan) with no paid tools."""
     if mode == "normal":
         return role(role_name).model
     modes = model_table().get("studio_modes") or {}

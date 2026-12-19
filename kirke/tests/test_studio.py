@@ -168,7 +168,7 @@ async def test_budget_modes_follow_the_month(clean, monkeypatch):
     assert [budget.mode_for(x) for x in (0, 13.9, 14.0, 19.0, 20.0)] == ["normal", "normal", "eco", "deepseek", "stop"]
     assert budget.model_for("studio", "normal") == "anthropic:claude-sonnet-5-5"
     assert budget.model_for("studio", "eco") == "anthropic:claude-haiku-5-5"
-    assert budget.model_for("research", "deepseek") == "deepseek:deepseek-flash"
+    assert budget.model_for("research", "deepseek") == budget.model_for("studio", "stop") == "chain:after-budget"
     async with session() as db:
         db.add(Run(kind="weekly", status="published", secret="a", prompt_version="t", cost={"total_usd": 15.0}))
         old = Run(kind="weekly", status="published", secret="b", prompt_version="t", cost={"total_usd": 9.0},
@@ -593,3 +593,12 @@ async def test_free_form_visuals_keep_data_inline_and_pages_sandboxed(studio, cl
     assert (await visuals.vega_chart(ctx, "x", spec, []))["ok"] is False
     page = await visuals.html_card(ctx, "Run toy", "<svg></svg><script>1</script>", height=5_000)
     assert page["ok"] and page["card"] == "html" and page["height"] == 900
+
+
+def test_the_after_budget_chain_has_no_free_models_and_backs_up_claude():
+    from app.infra.llm import models
+
+    chain = models.model_table()["chains"]["after-budget"]
+    assert chain == ["deepseek:deepseek-flash", "respan:respan/deepseek-v4.1-flash-1214", "respan:meta/muse-ember-1.1"]
+    assert not any(k.startswith("openrouter-free:") or k.endswith(":free") for k in chain)
+    assert models.model_table()["fallback"] == "chain:after-budget"

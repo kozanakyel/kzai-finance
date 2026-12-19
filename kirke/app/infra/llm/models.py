@@ -165,11 +165,20 @@ def _chain_member(model_key: str) -> Model:
 def fallback() -> Model | None:
     """The one model every Claude agent falls back to (``fallback`` in config/models.yaml)."""
     key = model_table().get("fallback") or ""
-    if not key or not settings.deepseek_api_key:
+    if not key:
         return None
     provider, name = key.split(":", 1)
+    if provider == "chain":         # DeepSeek, then Respan's models: built only from the members with a key
+        keys = [k for k in (model_table().get("chains") or {}).get(name) or [] if _has_key(k)]
+        if not keys:
+            return None
+        from app.infra.llm.chain import build_chain
+
+        return build_chain(name, [(k, _chain_member(k)) for k in keys])
     if provider != "deepseek":
-        raise ValueError(f"the fallback model must be a DeepSeek model, got {key!r}")
+        raise ValueError(f"the fallback must be a DeepSeek model or a chain, got {key!r}")
+    if not settings.deepseek_api_key:
+        return None
     return OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
 
 
