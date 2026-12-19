@@ -1,3 +1,4 @@
+import { EvChip } from './EvChip';
 import { Fragment, type ReactNode } from 'react';
 
 // A small Markdown reader for Kirke's answers: paragraphs, - and 1. lists, **bold**, *italic*, `code`,
@@ -20,7 +21,7 @@ function inline(text: string, key: string): ReactNode[] {
       const mm = /^\[([^\]]+)\]\((.+)\)$/.exec(t)!;
       out.push(<a key={k} href={mm[2]} target="_blank" rel="noreferrer noopener">{mm[1]}</a>);
     } else if (t.startsWith('*')) out.push(<em key={k}>{t.slice(1, -1)}</em>);
-    else out.push(<span key={k} className={t[0] === 'E' ? 'chip ev' : 'chip mem'}>{t}</span>);
+    else out.push(t[0] === 'E' ? <EvChip key={k} id={t} /> : <span key={k} className="chip mem">{t}</span>);
     last = m.index + t.length;
   }
   if (last < text.length) out.push(text.slice(last));

@@ -1,3 +1,4 @@
+import { EvChip } from '../EvChip';
 import { useMemo, useState } from 'react';
 import { Html, Vega } from './Vega';
 import type { BoardCard, ChartCard, FileCard, KzaiCard, ResearchCard, StatsCard, TableCard } from '../types';
@@ -13,7 +14,7 @@ function Stats({ card }: { card: StatsCard }) {
           <div className="stat" key={i}>
             <span className="label">{s.label}</span>
             <span className="value">{s.value}</span>
-            {(s.note || s.evidence) && <span className="note">{s.note}{s.evidence && <span className="chip ev">{s.evidence}</span>}</span>}
+            {(s.note || s.evidence) && <span className="note">{s.note}{s.evidence && <EvChip id={s.evidence} />}</span>}
           </div>
         ))}
       </div>
@@ -79,7 +80,7 @@ function Chart({ card }: { card: ChartCard }) {
     <figure className="chart">
       <figcaption>{card.title}</figcaption>
       <img src={card.svg} alt={card.title} loading="lazy" />
-      <p>{card.reading} <span className="chip ev">{card.evidence}</span></p>
+      <p>{card.reading} {card.evidence && <EvChip id={card.evidence} />}</p>
       <div className="foot"><a className="link" href={card.png} download>PNG</a><a className="link" href={card.svg} download>SVG</a></div>
     </figure>
   );
@@ -101,7 +102,7 @@ function Kzai({ card }: { card: KzaiCard }) {
     <div className="desk kzai">
       <h3>KZAI crowd</h3>
       <Markdown text={card.answer} />
-      {card.evidence.length > 0 && <div className="chips">{card.evidence.map((e) => <span key={e} className="chip ev">{e}</span>)}</div>}
+      {card.evidence.length > 0 && <div className="chips">{card.evidence.map((e) => <EvChip key={e} id={e} />)}</div>}
       <div className="foot mono dim">${card.cost_usd.toFixed(3)}</div>
     </div>
   );

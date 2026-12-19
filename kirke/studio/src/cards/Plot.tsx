@@ -1,3 +1,4 @@
+import { EvChip } from '../EvChip';
 import { useEffect, useRef, useState } from 'react';
 import type { PlotCard } from '../types';
 
@@ -75,7 +76,7 @@ export function Plot({ card }: { card: PlotCard }) {
           return (
             <span key={si}>
               <i style={{ background: COLORS[si] }} />
-              {s.name}{p ? `: ${fmt(p.y)}` : ''}{s.evidence ? <span className="chip ev">{s.evidence}</span> : null}
+              {s.name}{p ? `: ${fmt(p.y)}` : ''}{s.evidence ? <EvChip id={s.evidence} /> : null}
             </span>
           );
         })}

@@ -9,6 +9,7 @@
     GET    /api/conversations/{id}/messages  every turn, as UI messages (text, tool calls and their cards)
     GET    /api/conversations/{id}/turns     each turn's cost, model mode and the agents' totals
     DELETE /api/conversations/{id}           wipe a chat's words, keep its cost
+    GET    /api/evidence/{id}                one evidence row (source, url, time, data)
     POST   /api/chat/{id}                    one turn: the owner's message in, Kirke's answer and the agents' activity streamed (SSE)
     GET    /api/memory                       what is kept;  POST adds, PATCH edits, DELETE forgets
     GET    /api/files/{key}                  a chart or file a Studio turn stored (R2), behind the login
@@ -271,6 +272,21 @@ async def memory_edit(item_id: int, body: EditItem, _: str = owner) -> dict[str,
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such item")
     return row
+
+
+@app.get("/api/evidence/{evidence_id}")
+async def evidence_item(evidence_id: int, _: str = owner) -> dict[str, Any]:
+    """One evidence row, for the E12 chips: where the figure came from and what came back."""
+    from app.infra.db.models import Evidence
+    from app.studio.recall import _row
+
+    from app.infra.db.session import session
+
+    async with session() as dbs:
+        row = await dbs.get(Evidence, evidence_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no such evidence")
+    return _row(row, chars=4_000)
 
 
 @app.delete("/api/memory/{item_id}")

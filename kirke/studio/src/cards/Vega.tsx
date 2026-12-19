@@ -1,3 +1,4 @@
+import { EvChip } from '../EvChip';
 import { useEffect, useRef, useState } from 'react';
 import type { HtmlCard, VegaCard } from '../types';
 
@@ -38,7 +39,7 @@ export function Vega({ card }: { card: VegaCard }) {
     <figure className="vega">
       <figcaption>{card.title}</figcaption>
       {error ? <p className="dim mono">chart error: {error}</p> : <div ref={box} className="vega-box" />}
-      <p>{card.reading} {card.sources.map((s) => <span key={s} className="chip ev">{s}</span>)}</p>
+      <p>{card.reading} {card.sources.map((s) => (/^E\d+$/.test(s) ? <EvChip key={s} id={s} /> : <span key={s} className="chip ev">{s}</span>))}</p>
     </figure>
   );
 }
@@ -78,7 +79,7 @@ export function Html({ card }: { card: HtmlCard }) {
     <figure className="html-card">
       <figcaption>{card.title}</figcaption>
       {doc && <iframe ref={frame} title={card.title} sandbox="allow-scripts" srcDoc={doc} onLoad={send} style={{ height: card.height }} referrerPolicy="no-referrer" />}
-      {card.sources.length > 0 && <p>{card.sources.map((s) => <span key={s} className="chip ev">{s}</span>)}</p>}
+      {card.sources.length > 0 && <p>{card.sources.map((s) => (/^E\d+$/.test(s) ? <EvChip key={s} id={s} /> : <span key={s} className="chip ev">{s}</span>))}</p>}
     </figure>
   );
 }
