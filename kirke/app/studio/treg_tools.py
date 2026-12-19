@@ -119,8 +119,15 @@ async def stock_history(ctx: Ctx, symbol: str, interval: str = "1day", points: i
         call = await treg.call("tiingo.daily.prices", method="GET", max_cost_usd=0.01, params={"ticker": symbol.lower()})
         _charge(ctx, call)
         rows, served = (_bars(call.data)[-points:] if call.ok else []), "Tiingo"
+    if not rows and interval == "1day":
+        # Last resort before giving up: Yahoo's daily closes (it writes a coin pair as BTC-USD).
+        try:
+            return await _yahoo(symbol.replace("/", "-"), points)
+        except Exception:  # noqa: BLE001
+            pass
     if not rows:
-        return failure("stock_history", call.error or f"no bars for {symbol}")
+        return failure("stock_history", (call.error or f"no bars for {symbol}") + ". Try another source: candles for "
+                       "coins, quotes/yahoo symbols for indices, treg_find for another provider, or web_search")
     closes = [float(r["close"]) for r in rows if r.get("close") is not None]
     summary = {"first": rows[0]["date"], "last": rows[-1]["date"], "last_close": closes[-1] if closes else None,
                "change_pct": round((closes[-1] / closes[0] - 1) * 100, 2) if len(closes) > 1 and closes[0] else None}

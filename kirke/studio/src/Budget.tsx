@@ -1,6 +1,6 @@
 import type { Budget, Status } from './types';
 
-const MODE_TEXT: Record<Budget['mode'], string> = {
+export const MODE_TEXT: Record<Budget['mode'], string> = {
   normal: 'Normal',
   eco: 'Eco',
   deepseek: 'DeepSeek',
@@ -11,9 +11,8 @@ export function BudgetChip({ budget, onClick }: { budget: Budget; onClick: () =>
   const used = budget.spent.total / budget.budget_usd;
   return (
     <button className={`budget-chip ${budget.mode}`} onClick={onClick} title={`$${budget.spent.total.toFixed(2)} of $${budget.budget_usd.toFixed(0)} spent this month`}>
+      <span className="row"><span>Budget</span><span className="mono">${budget.left_usd.toFixed(2)} left of ${budget.budget_usd.toFixed(0)}</span></span>
       <span className="bar"><i style={{ width: `${Math.min(100, used * 100)}%` }} /></span>
-      <span className="mono">${budget.left_usd.toFixed(2)} left</span>
-      <span className="mode">{MODE_TEXT[budget.mode]}</span>
     </button>
   );
 }

@@ -5,7 +5,7 @@ import type { HtmlCard, VegaCard } from '../types';
 // Kirke's palette for every Vega-Lite chart: dark ground, bone ink, terracotta first.
 const CONFIG = {
   background: 'transparent',
-  font: 'Mona Sans Variable, Inter, system-ui, sans-serif',
+  font: 'Inter Variable, Inter, system-ui, sans-serif',
   view: { stroke: 'transparent' },
   axis: { domainColor: '#3a3631', gridColor: '#262626', tickColor: '#3a3631', labelColor: '#9b9488', titleColor: '#9b9488', labelFont: 'IBM Plex Mono', labelFontSize: 10 },
   legend: { labelColor: '#F2E9D8', titleColor: '#9b9488', labelFontSize: 11 },
