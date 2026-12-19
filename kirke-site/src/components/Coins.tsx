@@ -2,9 +2,8 @@ import type { Copy } from '../copy';
 
 const COINS = [
   { ticker: 'BTC', live: true },
-  { ticker: 'ETH', live: false },
-  { ticker: 'STRK', live: false },
-  { ticker: 'TIA', live: false },
+  { ticker: 'ETH', live: true },
+  { ticker: 'STRK', live: true },
   { ticker: 'SOL', live: false },
 ];
 
