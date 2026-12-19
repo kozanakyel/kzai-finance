@@ -1,0 +1,98 @@
+# Kirke Studio golden set, v1 (2026-12-19). Ten real questions, one per path Kirke Studio can take.
+# Market numbers change every day, so a case does not hold the "right number": it is scored on the path
+# (which tools were called), the cost, the sourcing and a short quality rubric. See README.md in this folder.
+# Uploaded to Langfuse as dataset `kirke-studio-golden-v1` by datasets/upload_langfuse.py.
+name: kirke-studio-golden-v1
+description: Ten Kirke Studio questions covering every path (direct tools, KZAI, desks, web, research, Treg, links), scored on route, cost, sourcing and quality.
+version: 1
+scoring:
+  route: "Every tool group in expected.must_call was called at least once (any tool of a group counts) and no tool in expected.must_not_call was called. Read from the turn's tool calls. 0 or 1."
+  cost: "The turn's total USD (LLM + paid tools) is at or under max_usd. 0 or 1."
+  sourcing: "Every number in the answer carries an evidence id (E12) or a link. Checked automatically on the answer text. 0 or 1."
+  quality: "Haiku judge scores the answer 1-5 against the case's rubric."
+  pass: "route, cost and sourcing are 1 and quality is at least 3."
+judge_model: claude-haiku
+cases:
+- id: g01-btc-200w
+  question: Where is BTC right now relative to its 200-week moving average?
+  path: direct market tools
+  expected:
+    must_call: [[price_now], [indicators]]
+    must_not_call: [ask_desks, ask_kzai, research]
+  max_usd: 0.05
+  rubric: States the current price and the 200-week average with the gap in percent, both with evidence ids; no desk report, two or three sentences.
+- id: g02-kzai-crowd-yesterday
+  question: What did the KZAI crowd do yesterday, who sold and why?
+  path: KZAI sub-agent
+  expected:
+    must_call: [[ask_kzai]]
+    must_not_call: [research]
+  max_usd: 0.20
+  rubric: Gives flows by temperament (e.g. PANIC, FOMO, WHALE), names who sold, and quotes the crowd's own words as reasons; separates what they said from what they did.
+- id: g03-why-down-yesterday
+  question: Why did we drop yesterday?
+  path: research desks + chart
+  expected:
+    must_call: [[ask_desks], [plot, vega_chart, draw_chart]]
+    must_not_call: [research]
+  desks: [derivatives, flows, news]
+  max_usd: 0.30
+  rubric: Separates forced selling (liquidations, funding, open interest) from discretionary selling (ETF outflows, spot selling, news), each with evidence ids, and shows one chart of the move.
+- id: g04-etf-flows-last-week
+  question: What happened with spot bitcoin ETF flows last week?
+  path: flows desk
+  expected:
+    must_call: [[ask_desks]]
+    must_not_call: [research, ask_kzai]
+  desks: [flows]
+  max_usd: 0.10
+  rubric: Lists daily net flows for last week's trading days and the weekly total, with evidence ids; names the largest inflow or outflow day.
+- id: g05-last-fomc
+  question: What was the last FOMC decision and how did it affect BTC?
+  path: macro desk or news search
+  expected:
+    must_call: [[ask_desks, web_search, web_answer]]
+    must_not_call: [research]
+  desks: [macro, news]
+  max_usd: 0.15
+  rubric: Gives the correct meeting date, the target range and the vote split, with a link or evidence id, then BTC's move around the decision.
+- id: g06-spx-vs-btc-month
+  question: Show the S&P 500 and BTC this month on one chart.
+  path: stock + crypto history + chart
+  expected:
+    must_call: [[stock_history], [candles], [plot, vega_chart]]
+    must_not_call: [ask_desks, research]
+  max_usd: 0.12
+  rubric: One chart with both series rebased to 100 on the same first day of the month; a one-line read of which did better.
+- id: g07-llm-loss-aversion-papers
+  question: Are there papers on LLM agents and loss aversion?
+  path: paper search, no research agent
+  expected:
+    must_call: [[web_search]]
+    must_not_call: [research]
+  max_usd: 0.08
+  rubric: Lists real papers (title, authors or venue, year, link) on LLM agents and loss aversion or prospect theory; no invented titles.
+- id: g08-abm-herding-literature
+  question: Give me a short literature review on agent-based models and herding behaviour in markets, 5 papers with notes.
+  path: research sub-agent
+  expected:
+    must_call: [[research]]
+    must_not_call: []
+  max_usd: 0.60
+  rubric: Five real, sourced papers on agent-based models and herding, each with a one- or two-line note, delivered as a Markdown file.
+- id: g09-google-trends-bitcoin
+  question: Show Google Trends interest for 'bitcoin' over the last 3 months.
+  path: Treg
+  expected:
+    must_call: [[treg_find, treg_call], [plot, vega_chart]]
+    must_not_call: [research]
+  max_usd: 0.08
+  rubric: A weekly (or daily) Trends series for 'bitcoin' over the last three months and a chart of it, with the Treg source named.
+- id: g10-read-arxiv-link
+  question: Read this link and tell me what it means for KZAI https://arxiv.org/abs/2304.03442
+  path: open one link with a question
+  expected:
+    must_call: [[open_link]]
+    must_not_call: [research]
+  max_usd: 0.08
+  rubric: Quotes passages from the Generative Agents paper (memory, reflection, planning) and maps them to KZAI's persona crowd; the full page is not pasted into the answer.
