@@ -75,6 +75,8 @@ class KeepLongResultsOut(AbstractCapability[Any]):
         from app.studio import sources as store
         from app.studio.web import meter
 
+        if not isinstance(result, str):    # one record per line, so a grep returns a date with its value
+            text = store.records_text(result)
         saved = await store.save(text, title=f"{tool_def.name} {json.dumps(args, default=str)[:200]}", kind="api",
                                  conversation_id=getattr(ctx.deps, "conversation_id", None))
         m = meter(ctx)

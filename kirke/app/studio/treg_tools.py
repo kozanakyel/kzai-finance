@@ -152,6 +152,8 @@ async def treg_call(ctx: Ctx, endpoint_id: str, params: dict[str, Any] | None = 
     if len(text) <= RESULT_CAP:
         out["result"] = call.data
         return m.sent(out)
+    if not isinstance(call.data, str):     # one record per line, so a grep returns a date with its value
+        text = store.records_text(call.data)
     saved = await store.save(text, title=f"treg {endpoint_id} {json.dumps(params or body or {}, default=str)[:160]}",
                              kind="api", conversation_id=getattr(ctx.deps, "conversation_id", None))
     m.capped_results += 1

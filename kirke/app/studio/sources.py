@@ -14,6 +14,8 @@ research agent works the same way here:
 """
 from __future__ import annotations
 
+import json
+
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -56,6 +58,40 @@ class Meter:
         out["extractor_usd"] = round(self.extractor_usd, 6)
         out["kept_out_of_context_pct"] = round(100 * (1 - self.chars_to_agent / self.chars_saved), 1) if self.chars_saved else None
         return out
+
+
+
+def _flat(value: Any) -> bool:
+    """A record that reads well on one line: a dict of scalars and short lists of scalars."""
+    if not isinstance(value, dict):
+        return False
+    for v in value.values():
+        if isinstance(v, dict):
+            return False
+        if isinstance(v, list) and (len(v) > 12 or any(isinstance(x, (dict, list)) for x in v)):
+            return False
+    return True
+
+
+def records_text(data: Any, path: str = "") -> str:
+    """An API answer as greppable text: each record (a dict of scalars) on one line with its path, so a date and
+    its value come back together from find_in_source; other values as ``path: value``."""
+    lines: list[str] = []
+
+    def walk(value: Any, at: str) -> None:
+        if isinstance(value, list):
+            for i, item in enumerate(value):
+                walk(item, f"{at}[{i}]")
+        elif _flat(value):
+            lines.append(f"{at} {json.dumps(value, default=str, ensure_ascii=False)}")
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, f"{at}.{k}" if at else str(k))
+        else:
+            lines.append(f"{at}: {value}")
+
+    walk(data, path)
+    return "\n".join(lines)
 
 
 async def save(text: str, *, url: str | None = None, title: str | None = None, kind: str = "web",
