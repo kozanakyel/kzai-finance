@@ -369,6 +369,8 @@ def studio_context(ctx: RunContext[RunState]) -> str:
              f"mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}."]
     if s.get("mode") in ("deepseek", "stop"):
         lines.append("The research tool is off this month" + (" and so are the desks and the KZAI agent." if s.get("mode") == "stop" else "."))
+    if s.get("market"):
+        lines.append(s["market"])
     snapshot = kzai_snapshot(getattr(ctx.deps, "days", None))
     if snapshot:
         lines.append(snapshot)

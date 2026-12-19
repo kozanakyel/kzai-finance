@@ -25,6 +25,7 @@ from app.infra.storage.base import report_storage
 from app.kzai.days import load_days, sync_days
 from app.runtime.state import RunState
 from app.shared.clock import today, utcnow
+from app.studio import snapshot
 from app.studio import budget as budget_mod
 from app.studio import history as history_mod
 from app.studio import memory as memory_store
@@ -74,7 +75,8 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
     state._chart_seq = (hist.last_seq + 1) * 20       # chart ids stay unique across the turns of one run
     state.studio = {"mode": current.mode, "desk_model": None, "budget": current.as_dict(), "turn": hist.last_seq + 1,
                     "memory_index": await memory_store.index_items(), "memory_total": await memory_store.count(),
-                    "summary": hist.summary, "summary_upto": hist.summary_upto}
+                    "summary": hist.summary, "summary_upto": hist.summary_upto,
+                    "market": await snapshot.market_line()}
     return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode))
 
 
