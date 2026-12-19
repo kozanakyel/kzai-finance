@@ -58,20 +58,29 @@ async def vega_chart(ctx: Ctx, title: str, spec: dict[str, Any], sources: list[s
             "sources": sources[:12], "spec": spec}
 
 
-async def html_card(ctx: Ctx, title: str, html: str, sources: list[str] | None = None, height: int = 420) -> dict[str, Any]:
+LIBS = ("d3", "chartjs")
+
+
+async def html_card(ctx: Ctx, title: str, html: str, data: Any = None, libs: list[str] | None = None,
+                    sources: list[str] | None = None, height: int = 420) -> dict[str, Any]:
     """Show a small interactive page you write yourself on the owner's board: an explainer with sliders, a scenario
-    calculator, a toy agent simulation, a custom diagram. Plain HTML, CSS and JavaScript (SVG or canvas); no external
-    scripts, fonts or fetches (the frame has no network), so write the data into the page. Dark background (#0A0A0A),
-    light text (#F2E9D8), accent #E2623A.
+    calculator, a toy agent simulation, a custom diagram. Plain HTML, CSS and JavaScript (SVG or canvas). The frame has
+    no network: no external scripts, fonts or fetches. Dark background (#0A0A0A), light text (#F2E9D8), accent #E2623A.
 
     Args:
         title: what the page shows.
-        html: the whole page (or a body fragment).
-        sources: evidence ids or named sources of any numbers in it.
+        html: the page's body (markup, style and script).
+        data: the numbers the page draws, as JSON. They reach the page after it loads: read them with
+            kirke.onData(function (data) { ... }). Keep data out of the html, so its sources stay checkable.
+        libs: libraries to load into the page: "d3" (window.d3) and/or "chartjs" (window.Chart).
+        sources: evidence ids or named sources of the numbers in data.
         height: the frame's height in pixels (200 to 900)."""
     if not html.strip():
         return failure("html_card", "the page is empty")
-    if len(html) > HTML_MAX:
-        return failure("html_card", f"page too large (over {HTML_MAX:,} characters)")
-    return {"ok": True, "card": "html", "id": _next_id(ctx.deps, "h"), "title": title[:100], "html": html,
-            "sources": (sources or [])[:12], "height": max(200, min(int(height), 900))}
+    if len(html) > HTML_MAX or len(json.dumps(data, default=str)) > SPEC_MAX:
+        return failure("html_card", f"page or data too large (page at most {HTML_MAX:,}, data {SPEC_MAX:,} characters)")
+    unknown = [lib for lib in libs or [] if lib not in LIBS]
+    if unknown:
+        return failure("html_card", f"unknown libs {unknown}; available: {', '.join(LIBS)}")
+    return {"ok": True, "card": "html", "id": _next_id(ctx.deps, "h"), "title": title[:100], "html": html, "data": data,
+            "libs": list(dict.fromkeys(libs or [])), "sources": (sources or [])[:12], "height": max(200, min(int(height), 900))}

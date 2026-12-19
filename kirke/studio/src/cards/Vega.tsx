@@ -46,15 +46,38 @@ export function Vega({ card }: { card: VegaCard }) {
 // No network, no fonts or scripts from outside, no forms or popups: the page can only draw.
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:";
 
+// Libraries a page may ask for, inlined into the frame (it has no network). Loaded only when a page needs one.
+const LIBS: Record<string, () => Promise<{ default: string }>> = {
+  d3: () => import('../../node_modules/d3/dist/d3.min.js?raw'),
+  chartjs: () => import('../../node_modules/chart.js/dist/chart.umd.min.js?raw'),
+};
+
+// The page's data arrives by postMessage after load (as in MCP Apps), kept apart from the page's code.
+const BOOT = `<script>window.kirke={data:null,_f:[],onData:function(f){this._f.push(f);if(this.data!==null)f(this.data);}};`
+  + `addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='kirke-data')return;`
+  + `kirke.data=e.data.data;kirke._f.forEach(function(f){f(kirke.data);});});</script>`;
+
 /** A page Kirke wrote, run in a sandboxed frame (scripts on, no same-origin: it cannot reach Studio or its cookies). */
 export function Html({ card }: { card: HtmlCard }) {
-  const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">`
-    + `<style>html,body{margin:0;background:#0A0A0A;color:#F2E9D8;font:14px/1.45 system-ui,sans-serif}</style></head>`
-    + `<body>${card.html}</body></html>`;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [doc, setDoc] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      const libs = await Promise.all((card.libs || []).filter((l) => LIBS[l]).map((l) => LIBS[l]().then((m) => m.default)));
+      if (gone) return;
+      const scripts = libs.map((code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`).join('');
+      setDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">`
+        + `<style>html,body{margin:0;background:#0A0A0A;color:#F2E9D8;font:14px/1.45 system-ui,sans-serif}</style>${BOOT}${scripts}</head>`
+        + `<body>${card.html}</body></html>`);
+    })();
+    return () => { gone = true; };
+  }, [card.html, card.libs]);
+  const send = () => frame.current?.contentWindow?.postMessage({ type: 'kirke-data', data: card.data ?? null }, '*');
   return (
     <figure className="html-card">
       <figcaption>{card.title}</figcaption>
-      <iframe title={card.title} sandbox="allow-scripts" srcDoc={doc} style={{ height: card.height }} referrerPolicy="no-referrer" />
+      {doc && <iframe ref={frame} title={card.title} sandbox="allow-scripts" srcDoc={doc} onLoad={send} style={{ height: card.height }} referrerPolicy="no-referrer" />}
       {card.sources.length > 0 && <p>{card.sources.map((s) => <span key={s} className="chip ev">{s}</span>)}</p>}
     </figure>
   );

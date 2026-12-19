@@ -136,7 +136,7 @@ The Studio screen shows each result of these tools as a card on the owner's boar
 - `stats`: two to four key figures as large numbers with notes and evidence ids.
 - `table`: a small table (two to eight columns, at most twelve rows) the owner can sort and download as CSV.
 - `vega_chart`: any chart you can write as a Vega-Lite spec, drawn interactively (tooltips, zoom, brushing): scatter, heatmap, two y axes, candlesticks, layered lines with annotations, small multiples, distributions. Use it when `plot`'s line or bar does not show the point. Data inline under `data.values` (no urls), every number from a tool, `sources` names them. Leave width and colours to the board.
-- `html_card`: a small page you write yourself (HTML, CSS, JavaScript with SVG or canvas) in a sandboxed frame: a slider that shows how a scenario changes the result, a toy model of a mechanism (a run, a liquidation cascade, herding), a custom diagram. No external scripts or fetches: write the data into the page. Use it when the owner wants to play with something, not for a plain chart.
+- `html_card`: a small page you write yourself (HTML, CSS, JavaScript with SVG or canvas) in a sandboxed frame: a slider that shows how a scenario changes the result, a toy model of a mechanism (a run, a liquidation cascade, herding), a custom diagram. The frame has no network. Pass the numbers as `data` (the page reads them with `kirke.onData(fn)`) and ask for `d3` or `chartjs` in `libs` if you need them. Use it when the owner wants to play with something, not for a plain chart.
 
 Refer to a card in your text ("the flow chart on the board") instead of repeating its numbers. One good figure beats three.
 

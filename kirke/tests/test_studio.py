@@ -591,8 +591,10 @@ async def test_free_form_visuals_keep_data_inline_and_pages_sandboxed(studio, cl
     assert (await visuals.vega_chart(ctx, "x", by_url, ["E1"]))["ok"] is False
     assert (await visuals.vega_chart(ctx, "x", {"data": {}}, ["E1"]))["ok"] is False
     assert (await visuals.vega_chart(ctx, "x", spec, []))["ok"] is False
-    page = await visuals.html_card(ctx, "Run toy", "<svg></svg><script>1</script>", height=5_000)
-    assert page["ok"] and page["card"] == "html" and page["height"] == 900
+    page = await visuals.html_card(ctx, "Run toy", "<svg></svg><script>1</script>", data={"k": [1, 2]}, libs=["d3", "d3"],
+                                   height=5_000)
+    assert page["ok"] and page["card"] == "html" and page["height"] == 900 and page["libs"] == ["d3"]
+    assert (await visuals.html_card(ctx, "x", "<p>", libs=["jquery"]))["ok"] is False
 
 
 def test_the_after_budget_chain_has_no_free_models_and_backs_up_claude():
