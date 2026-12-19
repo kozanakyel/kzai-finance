@@ -328,6 +328,36 @@ async def draft_report(ctx: Ctx, question: str) -> dict[str, Any]:
 # ---- per-turn instructions -------------------------------------------------------------------------
 
 
+def _f(v: Any, nd: int = 0) -> str:
+    try:
+        return f"{float(v):,.{nd}f}"
+    except (TypeError, ValueError):
+        return "?"
+
+
+def kzai_snapshot(days: list[dict[str, Any]] | None) -> str | None:
+    """The latest stored KZAI day in four lines, read from what is already loaded (no call, no cost)."""
+    if not days:
+        return None
+    day = days[-1]
+    run = day.get("run") or {}
+    inner = run.get("payload") or {}
+    market = inner.get("market") or day.get("market") or {}
+    belief = inner.get("belief") or {}
+    senti = inner.get("sentiment") or day.get("sentiment") or {}
+    date = market.get("date") or run.get("simulation_date") or "?"
+    lines = [f"## KZAI's crowd, latest stored day ({date}; read it, do not quote it as today's market)",
+             f"- Verdict {run.get('verdict', '?')}: bought ${_f(run.get('buy_usd'))}, sold ${_f(run.get('sell_usd'))}, "
+             f"net ${_f(run.get('net_flow_usd'))} on ${_f(run.get('crowd_equity_usd'))} of equity; "
+             f"heads buy/sell/hold {run.get('heads_buy', '?')}/{run.get('heads_sell', '?')}/{run.get('heads_hold', '?')}.",
+             f"- Beliefs: {belief.get('heads_bearish', '?')} bearish, {belief.get('heads_bullish', '?')} bullish, "
+             f"{belief.get('heads_unclear', '?')} unclear; pent-up selling ${_f(belief.get('pent_up_sell_usd'))}.",
+             f"- What they read: newspaper sentiment overall {senti.get('overall', '?')} (Fed {senti.get('fed', '?')}); "
+             f"BTC closed {_f(market.get('close'))}, {market.get('price_change_24h_pct', '?')}% on the day, "
+             f"{market.get('price_change_7d_pct', '?')}% on the week, RSI {market.get('rsi', '?')}."]
+    return "\n".join(lines)
+
+
 def studio_context(ctx: RunContext[RunState]) -> str:
     """Date, budget, memory index and the summary of earlier turns. Kept coarse (the spend in whole dollars)
     so the instructions, and their cache, change rarely."""
@@ -339,6 +369,9 @@ def studio_context(ctx: RunContext[RunState]) -> str:
              f"mode {s.get('mode', 'normal')}; this turn may spend ${ctx.deps.cost_cap_usd:.2f}."]
     if s.get("mode") in ("deepseek", "stop"):
         lines.append("The research tool is off this month" + (" and so are the desks and the KZAI agent." if s.get("mode") == "stop" else "."))
+    snapshot = kzai_snapshot(getattr(ctx.deps, "days", None))
+    if snapshot:
+        lines.append(snapshot)
     lines.append(memory_store.index_text(s.get("memory_index") or [], s.get("memory_total")))
     if s.get("summary"):
         lines.append(f"## Earlier in this chat (summary of turns 1 to {s.get('summary_upto')})\n{s['summary']}")

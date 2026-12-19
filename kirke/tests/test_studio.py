@@ -615,3 +615,27 @@ def test_step_lines_are_plain_english():
     assert step("vega_chart", {"title": "Funding vs return"}) == "Drawing a chart: Funding vs return"
     assert step("no_such_tool", None) == "No such tool"          # never raises
     assert agent_step("desk_derivatives") == "The derivatives desk is gathering data"
+
+
+def test_old_tool_results_are_trimmed_but_newest_turn_is_whole():
+    from pydantic_ai.messages import ModelRequest, ToolReturnPart
+
+    from app.studio.recall import trim
+
+    long = "x " * 2000
+    old = [ModelRequest(parts=[ToolReturnPart(tool_name="ask_desks", content=long, tool_call_id="c1")])]
+    new = [ModelRequest(parts=[ToolReturnPart(tool_name="ask_desks", content=long, tool_call_id="c2")])]
+    out = trim([old, new])
+    assert 'tool_result("c1")' in out[0].parts[0].content and len(out[0].parts[0].content) < 900
+    assert out[1].parts[0].content == long
+
+
+def test_kzai_snapshot_reads_the_latest_day():
+    from app.studio.tools import kzai_snapshot
+
+    day = {"run": {"verdict": "neutral", "buy_usd": 750.7, "sell_usd": 559.2, "net_flow_usd": 191.5, "crowd_equity_usd": 1e6,
+                   "simulation_date": "2026-12-18", "payload": {"market": {"date": "2026-12-18", "close": 45698, "rsi": 29.5},
+                                                                 "belief": {"heads_bearish": 6}, "sentiment": {"overall": -0.5}}}}
+    text = kzai_snapshot([day])
+    assert "2026-12-18" in text and "Verdict neutral" in text and "6 bearish" in text
+    assert kzai_snapshot([]) is None

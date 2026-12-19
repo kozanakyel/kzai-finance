@@ -258,7 +258,7 @@ main.no-board .desk-col { max-width: 980px; width: 100%; justify-self: center; b
 .composer .send.stop .sq { width: 11px; height: 11px; background: var(--ground); border-radius: 2px; }
 /* Kirke's mark, faint, behind the conversation. */
 .desk-col { position: relative; }
-.desk-col::before { content: ""; position: absolute; inset: 0 0 90px; background: url(/kirke-mark.svg) center / min(52%, 360px) no-repeat; opacity: .06; filter: grayscale(1); pointer-events: none; }
+.desk-col::before { content: ""; position: absolute; inset: 0 0 90px; background: url(/favicon.svg) center / min(52%, 360px) no-repeat; opacity: .09; pointer-events: none; }
 .desk-col > * { position: relative; }
 
 @media (max-width: 820px) {

@@ -48,7 +48,9 @@ async def load(conversation_id: int) -> History:
                                   .where(ConversationMessage.conversation_id == conversation_id, ConversationMessage.seq > upto)
                                   .order_by(ConversationMessage.seq))).all()
         last = max([t[0] for t in turns], default=upto)
-    messages = [m for _, turn in turns for m in ModelMessagesTypeAdapter.validate_python(turn)]
+    from app.studio.recall import trim     # old tool results go in short; the database keeps them whole
+
+    messages = trim([ModelMessagesTypeAdapter.validate_python(turn) for _, turn in turns])
     return History(messages, summary.text if summary else None, upto, last)
 
 
