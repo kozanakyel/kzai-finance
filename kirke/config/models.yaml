@@ -1,7 +1,9 @@
 # Which model each role runs on, and with what settings. One line moves a role to another model.
 #
 # Every agent in agents/*/agent.yaml names a role; the agent takes its model and settings from here.
-# A key is "provider:model": anthropic, deepseek, openai, or openrouter (TypeSafe's typed models).
+# A key is "provider:model": anthropic, deepseek, openai, openrouter (TypeSafe's typed models),
+# openrouter-free (OpenRouter's chat API, the :free models), respan (Respan's gateway), or chain:<name>
+# (a row of `chains`, tried in order).
 # Every Claude model falls back to `fallback` when Claude cannot answer (rate limit, overload,
 # outage); with no DEEPSEEK_API_KEY there is no fallback.
 #
@@ -92,3 +94,19 @@ studio_modes:
   normal: role
   eco: anthropic:claude-haiku-5-5
   deepseek: deepseek:deepseek-flash
+  stop: chain:after-budget
+
+# Model chains (app/infra/llm/chain.py): the first model that answers wins. A model is skipped at once on a 429,
+# a 5xx, a timeout or a broken tool call, and rests settings.chain_rest_s. The three OpenRouter free models share
+# the account's 1,000 requests a day (counted in llm_counters); near the limit, or after a 402 (negative balance),
+# the chain starts at Respan. Prices are in app/infra/llm/pricing.py.
+chains:
+  # Past the month's Studio budget: every Studio agent (Kirke, KZAI, research, desks, summarizer).
+  after-budget:
+    - openrouter-free:z-ai/glm-5.3:free
+    - openrouter-free:nvidia/nemotron-3-ultra-550b-a55b:free
+    - openrouter-free:prime-intellect/intellect-4:free
+    - respan:subquadratic/subq-savant-1.4        # free on Respan, its own quota
+    - respan:meta/muse-ember-1.1                 # $0.07 / $0.35; not through OpenRouter
+    - respan:respan/deepseek-v4.1-flash-1214     # $0.0525 / $0.21 until 21 Dec 2026, then $0.15 / $0.60
+    - deepseek:deepseek-flash

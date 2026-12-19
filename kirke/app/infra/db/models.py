@@ -195,3 +195,13 @@ class ConversationSummary(Base):
 
 Index("ix_requests_schedule", Request.status, Request.scheduled_for, Request.queued_at)
 Index("ix_runs_kind_window", Run.kind, Run.window_end)
+
+
+class LlmCounter(Base):
+    """A count per UTC day, e.g. requests to OpenRouter's free models (one shared limit for the account)."""
+
+    __tablename__ = "llm_counters"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)

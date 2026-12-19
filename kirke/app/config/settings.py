@@ -65,6 +65,16 @@ class Settings(BaseSettings):
     # The guard at the door (agents/guard/, role guard) runs on Jev through OpenRouter.
     open_router_api_key: str = ""
 
+    # Past the month's budget every Studio agent runs on the after-budget chain (config/models.yaml chains):
+    # three free OpenRouter models, SubQ Savant (free, on Respan), then the cheapest paid ones. OpenRouter's free
+    # models share one account limit (20 a minute, 1,000 a day); past skip_at of the day the chain starts at
+    # Respan. A model that fails (429, 5xx, timeout, a broken tool call) is skipped at once and rests a while.
+    respan_api_key: str = ""
+    openrouter_free_per_day: int = 1000
+    openrouter_free_skip_at: int = 950
+    chain_timeout_s: float = 90.0           # one request of a chain model, before the next model is tried
+    chain_rest_s: float = 60.0              # how long a model that failed is left out
+
     # Questions left on the site. Nothing is answered by itself: the asker gets an acknowledgement and the
     # owner gets one mail a day, when there is something new, at or after this hour (UTC).
     questions_per_day: int = 5

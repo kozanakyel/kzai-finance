@@ -72,7 +72,7 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
     state.conversation_id = conversation_id
     hist = await history_mod.load(conversation_id)
     state._chart_seq = (hist.last_seq + 1) * 20       # chart ids stay unique across the turns of one run
-    state.studio = {"mode": current.mode, "budget": current.as_dict(), "turn": hist.last_seq + 1,
+    state.studio = {"mode": current.mode, "desk_model": budget_mod.model_for("desk", "stop") if current.mode == "stop" else None, "budget": current.as_dict(), "turn": hist.last_seq + 1,
                     "memory_index": await memory_store.index_items(), "memory_total": await memory_store.count(),
                     "summary": hist.summary, "summary_upto": hist.summary_upto}
     return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode))
@@ -81,7 +81,7 @@ async def prepare(conversation_id: int, *, store_=None, sync: bool = True) -> Pr
 async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, title: str | None = None,
                  activity: dict[str, Any] | None = None) -> dict[str, Any]:
     state = prepared.state
-    state.cost.add_run(AGENT, prepared.model_key, usage)
+    state.cost.add_run(AGENT, prepared.model_key, usage, new_messages)
     cost = state.cost.as_dict()
     cost["mode"] = prepared.mode
     if activity:

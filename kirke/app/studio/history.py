@@ -91,12 +91,12 @@ async def compact(conversation_id: int, mode: Mode = "normal", *, keep_turns: in
     old = [m for turn in turns for m in ModelMessagesTypeAdapter.validate_python(turn)]
     text = (f"Summary so far (turns 1 to {history.summary_upto}):\n{history.summary}\n\n" if history.summary else "") + \
         f"Turns {history.summary_upto + 1} to {upto}:\n{transcript(old)}"
-    key = model_for("summarizer", mode if mode != "stop" else "deepseek")
+    key = model_for("summarizer", mode)
     agent: Agent[None, str] = Agent(build_model(key), instructions=SUMMARY_PROMPT, output_type=str,
                                     model_settings=role("summarizer").settings())
     result = await agent.run(text[:400_000])
     cost = RunCost()
-    cost.add_run("summarizer", key, result.usage)
+    cost.add_run("summarizer", key, result.usage, result.new_messages())
     async with session() as db:
         db.add(ConversationSummary(conversation_id=conversation_id, upto_seq=upto, text=result.output.strip(), cost=cost.as_dict()))
     return {"upto_seq": upto, "cost_usd": cost.total_usd, "model": key}

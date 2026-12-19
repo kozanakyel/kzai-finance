@@ -26,7 +26,7 @@ from app.agents.briefs.desk import brief_text
 from app.agents.desks.types import DeskBrief, DeskReport
 from app.agents.registry import build_agent, model_key, usage_limits
 from app.agents.spec import desk_agent_name
-from app.infra.llm.models import run_totals
+from app.infra.llm.models import build_model, run_totals
 from app.infra.tracing import trace
 from app.runtime.state import RunState
 
@@ -41,15 +41,17 @@ async def run_desk(state: RunState, brief: DeskBrief) -> DeskReport | dict[str, 
     limits = usage_limits(name, tool_calls=brief.max_tool_calls + 3)
     async with trace(f"desk:{brief.desk}", run_type="agent", inputs={"brief": brief.model_dump(mode="json")}) as span:
         try:
-            result = await desk_agent(brief.desk).run(brief_text(state, brief), deps=state, usage_limits=limits)
+            override = (getattr(state, "studio", None) or {}).get("desk_model")   # Studio past its budget: the chain
+            result = await desk_agent(brief.desk).run(brief_text(state, brief), deps=state, usage_limits=limits,
+                                                      **({"model": build_model(override)} if override else {}))
         except UsageLimitExceeded as exc:
             span.set(outputs={"ok": False, "error": str(exc)})
             return {"ok": False, "desk": brief.desk, "error": f"the desk ran past its limits: {exc}"}
         except Exception as exc:  # noqa: BLE001 - the lead goes on without this desk
             span.set(outputs={"ok": False, "error": f"{type(exc).__name__}: {exc}"})
             return {"ok": False, "desk": brief.desk, "error": f"{type(exc).__name__}: {exc}"}
-        key = model_key(name)
-        usd = state.cost.add_run(f"desk:{brief.desk}", key, result.usage)
+        key = override or model_key(name)
+        usd = state.cost.add_run(f"desk:{brief.desk}", key, result.usage, result.new_messages())
         span.add_metadata(run_totals(key, result.usage, usd))
         span.set(outputs=result.output.model_dump(mode="json"))
         return result.output

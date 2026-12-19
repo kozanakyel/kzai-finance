@@ -16,7 +16,7 @@ from typing import Any
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
 
-from app.infra.llm.pricing import MODEL_PRICES_PER_M, estimate_cost_usd
+from app.infra.llm.pricing import estimate_cost_usd, price_key
 
 SKILL_TOOL = "load_capability"
 
@@ -62,15 +62,6 @@ class Feed:
 
 
 current_feed: ContextVar[Feed | None] = ContextVar("studio_feed", default=None)
-
-
-def price_key(model_name: str | None, provider: str | None = None) -> str | None:
-    """The pricing table's key for a response's model (``claude-sonnet-5-5`` -> ``anthropic:claude-sonnet-5-5``)."""
-    if not model_name:
-        return None
-    if provider and f"{provider}:{model_name}" in MODEL_PRICES_PER_M:
-        return f"{provider}:{model_name}"
-    return next((k for k in MODEL_PRICES_PER_M if k.split(":", 1)[1] == model_name), None)
 
 
 def _agent(ctx: RunContext[Any]) -> str:

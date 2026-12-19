@@ -8,6 +8,7 @@ retries a passing failure itself, then the same call goes to the fallback model 
 """
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -20,7 +21,8 @@ from anthropic import AsyncAnthropic  # noqa: E402
 from pydantic_ai.models import Model  # noqa: E402
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings  # noqa: E402
 from pydantic_ai.models.fallback import FallbackModel  # noqa: E402
-from pydantic_ai.models.openai import OpenAIChatModel  # noqa: E402
+from openai import AsyncOpenAI  # noqa: E402
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings  # noqa: E402
 from pydantic_ai.providers.anthropic import AnthropicProvider  # noqa: E402
 from pydantic_ai.providers.deepseek import DeepSeekProvider  # noqa: E402
 from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
@@ -29,6 +31,10 @@ from app.config.settings import REPO_ROOT, settings  # noqa: E402
 from app.infra.llm.pricing import estimate_cost_usd  # noqa: E402
 
 OPENROUTER = "https://openrouter.ai/api/v1"
+RESPAN = "https://api.respan.ai/api"
+# Respan keeps a log row of every call; this header drops the prompt and the answer from it (the row with model,
+# tokens and cost stays). Checked 2026-12-17.
+RESPAN_NO_LOG = {"X-Data-Respan-Params": json.dumps({"disable_log": True})}
 
 _MODELS: dict[str, Model] = {}
 
@@ -106,10 +112,54 @@ def build_model(model_key: str) -> Model:
         if not settings.open_router_api_key:
             raise MissingKeyError("OPEN_ROUTER_API_KEY")
         model = SystemOneModel(name, provider=SystemOneProvider(base_url=OPENROUTER, api_key=settings.open_router_api_key))
+    elif provider == "openrouter-free":
+        # OpenRouter's chat API, for the after-budget chain's free models.
+        model = OpenAIChatModel(name, provider=OpenAIProvider(openai_client=_chain_client(OPENROUTER, _key("OPEN_ROUTER_API_KEY", settings.open_router_api_key))))
+    elif provider == "respan":
+        client = _chain_client(RESPAN, _key("RESPAN_API_KEY", settings.respan_api_key), headers=RESPAN_NO_LOG)
+        # SubQ Savant reasons at length by default; low effort keeps a chat answer to seconds (tested 2026-12-17).
+        extra = OpenAIChatModelSettings(openai_reasoning_effort="low") if "savant" in name else None
+        model = OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client), settings=extra)
+    elif provider == "chain":
+        from app.infra.llm.chain import build_chain
+
+        keys = (model_table().get("chains") or {}).get(name)
+        if not keys:
+            raise ValueError(f"config/models.yaml has no chain {name!r}")
+        model = build_chain(name, [(k, _chain_member(k)) for k in keys if _has_key(k)])
     else:
         raise ValueError(f"unknown model provider in {model_key!r}")
     _MODELS[model_key] = model
     return model
+
+
+def _key(name: str, value: str) -> str:
+    from app.shared.errors import MissingKeyError
+
+    if not value:
+        raise MissingKeyError(name)
+    return value
+
+
+def _chain_client(base_url: str, api_key: str, *, headers: dict[str, str] | None = None) -> AsyncOpenAI:
+    """No retries of its own and a short timeout: in a chain the next model is the retry."""
+    return AsyncOpenAI(base_url=base_url, api_key=api_key, default_headers=headers, max_retries=0,
+                       timeout=settings.chain_timeout_s)
+
+
+def _has_key(model_key: str) -> bool:
+    provider = model_key.split(":", 1)[0]
+    return bool({"openrouter-free": settings.open_router_api_key, "respan": settings.respan_api_key,
+                 "deepseek": settings.deepseek_api_key, "anthropic": settings.anthropic_api_key}.get(provider, True))
+
+
+def _chain_member(model_key: str) -> Model:
+    """A chain's model: DeepSeek without the SDK's own retries (the chain moves on instead), others as built."""
+    provider, name = model_key.split(":", 1)
+    if provider == "deepseek":
+        client = _chain_client("https://api.deepseek.com", settings.deepseek_api_key)
+        return OpenAIChatModel(name, provider=DeepSeekProvider(openai_client=client))
+    return build_model(model_key)
 
 
 def fallback() -> Model | None:
@@ -152,7 +202,10 @@ class RunCost:
     runs: list[dict[str, Any]] = field(default_factory=list)
     data_usd: dict[str, float] = field(default_factory=dict)
 
-    def add_run(self, agent: str, model_key: str, usage: Any) -> float:
+    def add_run(self, agent: str, model_key: str, usage: Any, messages: list[Any] | None = None) -> float:
+        """Price one agent run. A chain's run is priced response by response, at the model that answered each."""
+        if model_key.startswith("chain:") and messages is not None:
+            return self._add_chain_run(agent, model_key, usage, messages)
         tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
         tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
         cache_read = int(getattr(usage, "cache_read_tokens", 0) or 0)
@@ -161,6 +214,29 @@ class RunCost:
         self.runs.append({"agent": agent, "model": model_key, "requests": int(getattr(usage, "requests", 0) or 0),
                           "input_tokens": tokens_in, "output_tokens": tokens_out, "cache_read_tokens": cache_read,
                           "cache_write_tokens": cache_write, "cost_usd": cost})
+        return cost
+
+    def _add_chain_run(self, agent: str, model_key: str, usage: Any, messages: list[Any]) -> float:
+        from pydantic_ai.messages import ModelResponse
+
+        from app.infra.llm.pricing import price_key
+
+        cost, answered = 0.0, []
+        for m in messages:
+            if not isinstance(m, ModelResponse):
+                continue
+            key = price_key(m.model_name)
+            if m.model_name and m.model_name not in answered:
+                answered.append(m.model_name)
+            if key:
+                u = m.usage
+                cost += estimate_cost_usd(key, u.input_tokens, u.output_tokens, u.cache_read_tokens, u.cache_write_tokens)
+        cost = round(cost, 6)
+        self.runs.append({"agent": agent, "model": model_key, "answered_by": answered,
+                          "requests": int(getattr(usage, "requests", 0) or 0),
+                          "input_tokens": int(getattr(usage, "input_tokens", 0) or 0),
+                          "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+                          "cache_read_tokens": 0, "cache_write_tokens": 0, "cost_usd": cost})
         return cost
 
     def add_data(self, source: str, usd: float) -> None:

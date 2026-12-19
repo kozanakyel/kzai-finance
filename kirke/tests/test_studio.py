@@ -220,7 +220,7 @@ async def test_login_checks_the_access_token(monkeypatch):
         assert (await c.get("/api/health")).status_code == 200
 
 
-async def test_stop_mode_turns_paid_tools_off(studio, clean):
+async def test_stop_mode_turns_research_off(studio, clean):
     from pydantic_ai import RunContext
     from pydantic_ai.models.test import TestModel
     from pydantic_ai.usage import RunUsage
@@ -231,8 +231,8 @@ async def test_stop_mode_turns_paid_tools_off(studio, clean):
     prepared = await turn.prepare(chat_id, store_=studio, sync=False)
     prepared.state.studio["mode"] = "stop"
     ctx = RunContext(deps=prepared.state, model=TestModel(), usage=RunUsage())
-    for result in (await tools.ask_kzai(ctx, "who sold?"), await tools.research(ctx, "find papers")):
-        assert result["ok"] is False and "stop" in result["error"]
+    result = await tools.research(ctx, "find papers")
+    assert result["ok"] is False and "stop" in result["error"]
     prepared.state.studio["mode"] = "deepseek"
     assert "deepseek" in (await tools.research(ctx, "find papers"))["error"]
     made = await tools.write_file(ctx, "flows.csv", "day,usd\n1,2\n")
@@ -327,3 +327,106 @@ async def test_the_research_agent_answers_once_it_has_read_enough():
 
     out = await agent.run("find papers")
     assert out.output == "done" and offered[0] == ["search"] and offered[-1] == []
+
+
+def _chain(*models):
+    from app.infra.llm import chain
+
+    chain.reset()
+    return chain.build_chain("test", list(models))
+
+
+async def test_the_chain_moves_on_at_once_and_names_who_answered(monkeypatch):
+    from pydantic_ai import Agent
+    from pydantic_ai.exceptions import ModelHTTPError
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from app.infra.llm import chain
+    from app.infra.llm.models import RunCost
+
+    calls: list[str] = []
+
+    def busy(messages, info):
+        calls.append("busy")
+        raise ModelHTTPError(429, "busy", body={"error": "rate limited"})
+
+    def broken(messages, info):
+        calls.append("broken")
+        return ModelResponse(parts=[ToolCallPart("no_such_tool", {"x": 1})])
+
+    def good(messages, info):
+        calls.append("good")
+        return ModelResponse(parts=[TextPart("answer")])
+
+    model = _chain(("openrouter-free:z-ai/glm-5.3:free", FunctionModel(busy)),
+                   ("respan:meta/muse-ember-1.1", FunctionModel(broken)),
+                   ("respan:respan/deepseek-v4.1-flash-1214", FunctionModel(good)))
+    monkeypatch.setattr(chain, "_count_free", _no_count)
+    result = await Agent(model).run("hi")
+    assert result.output == "answer" and calls == ["busy", "broken", "good"]
+    assert result.all_messages()[-1].model_name == "respan/deepseek-v4.1-flash-1214"
+    assert chain.resting("openrouter-free:z-ai/glm-5.3:free") and chain.resting("respan:meta/muse-ember-1.1")
+
+    calls.clear()
+    await Agent(model).run("again")
+    assert calls == ["good"]             # the two that failed rest; no call is made to them
+
+    cost = RunCost()
+    usd = cost.add_run("kirke", "chain:test", result.usage, result.new_messages())
+    assert cost.runs[0]["answered_by"] == ["respan/deepseek-v4.1-flash-1214"] and usd >= 0
+
+
+async def _no_count(**_):
+    return None
+
+
+async def test_the_chain_skips_the_free_models_near_the_daily_limit(monkeypatch):
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelResponse, TextPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from app.config.settings import settings
+    from app.infra.llm import chain
+
+    calls: list[str] = []
+
+    def free(messages, info):
+        calls.append("free")
+        return ModelResponse(parts=[TextPart("free")])
+
+    def paid(messages, info):
+        calls.append("paid")
+        return ModelResponse(parts=[TextPart("paid")])
+
+    model = _chain(("openrouter-free:z-ai/glm-5.3:free", FunctionModel(free)), ("respan:meta/muse-ember-1.1", FunctionModel(paid)))
+
+    async def near_limit():
+        return settings.openrouter_free_skip_at
+
+    monkeypatch.setattr(chain, "free_used", near_limit)
+    assert (await Agent(model).run("hi")).output == "paid" and calls == ["paid"]
+
+
+def test_a_broken_tool_call_is_seen():
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.models import ModelRequestParameters
+    from pydantic_ai.tools import ToolDefinition
+
+    from app.infra.llm.chain import broken_tool_call
+
+    params = ModelRequestParameters(function_tools=[ToolDefinition(name="candles")])
+    assert broken_tool_call(ModelResponse(parts=[ToolCallPart("candles", '{"limit": 5}')]), params) is None
+    assert "not JSON" in broken_tool_call(ModelResponse(parts=[ToolCallPart("candles", '{"limit": ')]), params)
+    assert "unknown" in broken_tool_call(ModelResponse(parts=[ToolCallPart("candle", "{}")]), params)
+
+
+async def test_the_free_request_count_is_kept_per_day(clean):
+    from app.infra.llm import chain
+
+    chain.reset()
+    before = await chain.free_used()
+    await chain._count_free()
+    await chain._count_free()
+    chain.reset()
+    assert await chain.free_used() == before + 2
