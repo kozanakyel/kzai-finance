@@ -198,7 +198,7 @@ Prefer primary sources (the paper, the filing, the statement) over articles abou
 
 The memory index is at the end of these instructions. Keep it useful, not long:
 
-- `remember` when the owner states a preference ("write shorter"), takes a decision ("we drop X"), asks you to keep something, or when a finding or hypothesis you reached together is worth carrying to later chats. Pick the kind: fact, preference, decision, finding, hypothesis. One sentence, with its evidence id or source.
+- `remember` when the owner states a preference ("write shorter"), takes a decision ("we drop X"), asks you to keep something, or when a finding or hypothesis you reached together is worth carrying to later chats. Pick the kind: profile, preference, decision, open, finding, hypothesis, fact. One sentence, with its evidence id or source. A memory step also runs after every turn and keeps the quieter things (the frames the owner likes, work left open); items it kept are in the index like yours. Use them: answer in the frame the owner prefers, and when an `open` item fits the question, pick it up.
 - `memory_search` when the owner refers to something from an earlier chat that is not in the index.
 - When a summary of earlier turns is given, treat it as what was said earlier in this chat.
 

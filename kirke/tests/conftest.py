@@ -113,3 +113,9 @@ async def run_state():
 def ctx(run_state) -> RunContext[RunState]:
     """The context a tool receives, for calling tools directly without a model."""
     return RunContext(deps=run_state, model=TestModel(), usage=RunUsage())
+
+
+@pytest.fixture(autouse=True)
+def _no_auto_memory(monkeypatch):
+    """Studio's automatic memory step calls a real model after every turn; tests that want it turn it on."""
+    monkeypatch.setattr(settings, "studio_auto_memory", False)

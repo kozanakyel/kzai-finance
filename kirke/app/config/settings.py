@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     studio_research_cap_usd: float = 1.00   # one research task of the research sub-agent
     studio_compact_at_tokens: int = 60_000  # history past this (estimated) is summarised, the last turns kept
     studio_keep_turns: int = 6
+    studio_auto_memory: bool = True         # after every turn a small model keeps what should outlive it (autosave.py)
     studio_port: int = 8200
     # Login: Cloudflare Access in front of studio.kirkeai.org. The app checks the Access JWT itself
     # (Cf-Access-Jwt-Assertion) against the team's keys, the application's AUD and the owner's email.

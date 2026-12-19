@@ -272,6 +272,9 @@ td.n { font-family: var(--mono); font-size: 12px; text-align: right; }
 .drawer .kind.decision { color: var(--kirke); }
 .drawer .kind.preference { color: var(--kzai); }
 .drawer .kind.hypothesis { color: var(--saffron); }
+.drawer .kind.profile { color: var(--kzai); }
+.drawer .kind.open { color: var(--kirke); }
+.drawer .src { font-size: 11px; margin-top: 2px; }
 .drawer .actions { display: flex; justify-content: flex-end; }
 .meter { position: relative; height: 6px; background: var(--hair); margin: 26px 0 12px; }
 .meter i { display: block; height: 100%; background: var(--bone); }

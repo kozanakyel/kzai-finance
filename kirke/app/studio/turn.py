@@ -4,8 +4,9 @@
     prepare           the member's budget and mode (the owner's month, a guest's trial), the model for it, a fresh
                       RunState for this turn (turn cap from the budget), the history after the latest summary,
                       the member's memory index
-    finish            store the turn's new messages with its cost, add it to the run's bill, compact
-                      the history when it has grown past the threshold
+    finish            store the turn's new messages with its cost, add it to the run's bill, start the
+                      automatic memory step (autosave.py) in the background, compact the history when it has
+                      grown past the threshold
 
 The model run itself happens in app/studio/app.py, streamed to the browser.
 """
@@ -25,7 +26,7 @@ from app.infra.storage.base import report_storage
 from app.kzai.days import load_days, sync_days
 from app.runtime.state import RunState
 from app.shared.clock import today, utcnow
-from app.studio import snapshot
+from app.studio import autosave, snapshot
 from app.studio import budget as budget_mod
 from app.studio import history as history_mod
 from app.studio import memory as memory_store
@@ -48,6 +49,7 @@ class Prepared:
     history: list[Any]
     mode: budget_mod.Mode
     model_key: str
+    member_id: int | None = None
 
     @property
     def model(self):
@@ -83,7 +85,7 @@ async def prepare(conversation_id: int, *, member: Member | None = None, store_=
                     "memory_total": await memory_store.count(member_id=member_id),
                     "summary": hist.summary, "summary_upto": hist.summary_upto,
                     "market": await snapshot.market_line()}
-    return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode))
+    return Prepared(state, hist.messages, current.mode, budget_mod.model_for("studio", current.mode), member_id)
 
 
 async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, title: str | None = None,
@@ -102,6 +104,7 @@ async def finish(prepared: Prepared, new_messages: list[Any], usage: Any, *, tit
                     "total_usd": round(float(before.get("total_usd", 0.0)) + cost["total_usd"], 6)}
         row.status = "studio"
         row.finished_at = utcnow()
+    autosave.schedule(state.conversation_id, seq, new_messages, member_id=prepared.member_id, mode=prepared.mode)
     compacted = None
     try:
         compacted = await history_mod.compact(state.conversation_id, prepared.mode)  # type: ignore[arg-type]

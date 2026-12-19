@@ -216,6 +216,16 @@ def run_totals(model_key: str, usage: Any, cost_usd: float) -> dict[str, Any]:
             "estimated_cost_usd": cost_usd}
 
 
+def _fell_back(model_key: str, messages: list[Any]) -> bool:
+    """True when a response came from another model than ``model_key`` (a Claude call that went to its fallback)."""
+    from pydantic_ai.messages import ModelResponse
+
+    from app.infra.llm.pricing import price_key
+
+    return any(isinstance(m, ModelResponse) and m.model_name and price_key(m.model_name) not in (None, model_key)
+               for m in messages)
+
+
 @dataclass
 class RunCost:
     """What a run cost: every model run and every paid data call, added up."""
@@ -225,7 +235,7 @@ class RunCost:
 
     def add_run(self, agent: str, model_key: str, usage: Any, messages: list[Any] | None = None) -> float:
         """Price one agent run. A chain's run is priced response by response, at the model that answered each."""
-        if model_key.startswith("chain:") and messages is not None:
+        if messages is not None and (model_key.startswith("chain:") or _fell_back(model_key, messages)):
             return self._add_chain_run(agent, model_key, usage, messages)
         tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
         tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
