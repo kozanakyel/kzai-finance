@@ -267,6 +267,42 @@ into a question with the `main.py answer N` command. A turn may spend `CHAT_COST
 127.0.0.1, with a real run state, to try an agent by hand. Neither is served by kirke-api, which
 has no model keys by design; both run where the keys are (the worker container, or a laptop).
 
+## Studio: the owner's web chat
+
+`python main.py studio` serves `app/studio/` (FastAPI) and the page in `studio/` (React, built into
+`studio/dist`) on port 8200; on the server it is the `kirke-studio` container behind Caddy and
+Cloudflare Access (studio.kirkeai.org). Each request carries the Access token; the app checks it
+against the team's keys, the application's AUD and `STUDIO_OWNER_EMAIL`, and refuses everything when
+those are not set. `STUDIO_DEV_NO_AUTH=true` skips the login and binds 127.0.0.1 only.
+
+- **A turn.** `POST /api/chat/{id}` runs the `kirke` agent and streams its answer as Server-Sent
+  Events in the AI SDK data-stream format (Pydantic AI's Vercel adapter writes it; the page reads it
+  with its own small reader). The turn is stored with its cost and mode in `conversation_messages`.
+- **Tools.** Kirke asks the desks, the `kzai` sub-agent and the `research` sub-agent (Treg web search,
+  page reading, any Treg tool over MCP), and puts its results on the board with `plot`, `stats`,
+  `table`, `draw_chart` and `write_file`. Each card tool returns `{"ok": true, "card": ...}`.
+- **Kirke's mind.** `agents/kirke/instructions.md` (about 3,900 words): who Kirke is (a behavioural-finance
+  scientist and ABM specialist), how it reasons, what it knows about KZAI and how strong that evidence is,
+  a routing map from each kind of question to the tool, desk, sub-agent and skill, and where web research
+  may look. Ten skills load on demand: behavioural-finance, abm-methods, kzai-lab, market-structure,
+  macro-fed, news-sentiment, game-theory, web-research, research-craft and charts.
+- **Memory.** `memory_items` (fact, preference, decision, finding, hypothesis; pinned; full-text
+  search). An index of about 6,000 characters is shown to Kirke every turn; `memory_search` finds the
+  rest. The owner edits it in the page's Memory drawer.
+- **Compaction.** When a chat's history passes `STUDIO_COMPACT_AT_TOKENS`, the `summarizer` role
+  (Haiku) writes a summary into `conversation_summaries`; later turns read the summary and the
+  turns after it. The summary works for any model, so a switch to DeepSeek keeps it.
+- **Tracing.** One Studio turn is one Langfuse trace, `studio turn`, session `kirke-studio-<chat>`:
+  `prepare` (the chat, KZAI's days), then `kirke run` with every model request as a generation (model,
+  tokens, cost), every tool call, and each sub-agent (`kzai run`, `research run`, the desks) nested under
+  the tool that asked it; the summary run when the chat is compacted. The root's output holds the turn's
+  cost, mode and the agents' totals. Every model Kirke uses goes through Pydantic AI, so a DeepSeek or
+  any other fallback call is a generation in the same tree.
+- **Budget.** One monthly budget (`STUDIO_MONTHLY_BUDGET_USD`, $20) counts Studio turns, summaries
+  and every other run (the weekly issue too). Below 70% Kirke uses the `studio` role (Sonnet); from
+  70% Haiku (eco); from 95% DeepSeek with research off; at 100% paid tools stop. A turn may spend
+  `STUDIO_TURN_CAP_USD`, a research call `STUDIO_RESEARCH_CAP_USD`.
+
 ## The owner's part
 
 1. A weekly draft or an answer draft arrives by mail with its link.

@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Boolean, Computed, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infra.db.base import Base
@@ -160,5 +160,82 @@ class Memory(Base):
     forgotten_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
+class MemoryItem(Base):
+    """What Kirke Studio keeps across chats: a fact, a preference, a decision, a finding or a hypothesis.
+
+    ``tsv`` is a generated column for Postgres full-text search ('simple' config, so Turkish and English
+    both match); forgetting keeps the row, dated. Pinned rows always go into the memory index."""
+
+    __tablename__ = "memory_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="fact")
+    text: Mapped[str] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
+    evidence: Mapped[Optional[str]] = mapped_column(Text)          # where it came from: an evidence id, a URL, "owner"
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    conversation_id: Mapped[Optional[int]] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"))
+    tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, text)", persisted=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    forgotten_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class ConversationSummary(Base):
+    """A conversation's turns 1..upto_seq, summarised, so a long chat sends the summary and the last turns."""
+
+    __tablename__ = "conversation_summaries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"))
+    upto_seq: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    cost: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 Index("ix_requests_schedule", Request.status, Request.scheduled_for, Request.queued_at)
 Index("ix_runs_kind_window", Run.kind, Run.window_end)
+
+
+class LlmCounter(Base):
+    """A count per UTC day, e.g. requests to OpenRouter's free models (one shared limit for the account)."""
+
+    __tablename__ = "llm_counters"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ResearchSource(Base):
+    """A page, paper or API result the research agent read. The full text stays here, never in the model's
+    context: the agent greps it, searches it, or has the extractor pull the passages a question needs."""
+
+    __tablename__ = "research_sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    url: Mapped[Optional[str]] = mapped_column(Text)
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(20), default="web")       # web, api, search
+    text: Mapped[str] = mapped_column(Text)
+    chars: Mapped[int] = mapped_column(Integer, default=0)
+    conversation_id: Mapped[Optional[int]] = mapped_column(Integer)
+    tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, coalesce(title, '') || ' ' || text)", persisted=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ResearchNote(Base):
+    """The research agent's memory: what it found for a question, with the sources it rests on. Recalled by
+    full-text search; recalls are counted so the owner can see what the memory is worth."""
+
+    __tablename__ = "research_notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    question: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    source_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(40)), default=list)
+    recalls: Mapped[int] = mapped_column(Integer, default=0)
+    last_recalled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed("to_tsvector('simple'::regconfig, question || ' ' || text)", persisted=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

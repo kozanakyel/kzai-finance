@@ -1,0 +1,85 @@
+import { EvChip } from '../EvChip';
+import { useEffect, useRef, useState } from 'react';
+import type { HtmlCard, VegaCard } from '../types';
+
+// Kirke's palette for every Vega-Lite chart: dark ground, bone ink, terracotta first.
+const CONFIG = {
+  background: 'transparent',
+  font: 'Mona Sans Variable, Inter, system-ui, sans-serif',
+  view: { stroke: 'transparent' },
+  axis: { domainColor: '#3a3631', gridColor: '#262626', tickColor: '#3a3631', labelColor: '#9b9488', titleColor: '#9b9488', labelFont: 'IBM Plex Mono', labelFontSize: 10 },
+  legend: { labelColor: '#F2E9D8', titleColor: '#9b9488', labelFontSize: 11 },
+  title: { color: '#F2E9D8' },
+  range: { category: ['#E2623A', '#F2E9D8', '#7FB2CC', '#E8A93B', '#8fbf8a', '#c79bd6', '#9b9488', '#e06a5a'] },
+  mark: { color: '#E2623A' },
+  line: { strokeWidth: 1.6 },
+};
+
+/** An interactive Vega-Lite chart. The library is loaded only when a card needs it. */
+export function Vega({ card }: { card: VegaCard }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let view: { finalize: () => void } | null = null;
+    let gone = false;
+    (async () => {
+      try {
+        const { default: embed } = await import('vega-embed');
+        if (gone || !box.current) return;
+        const spec = { ...card.spec, width: 'container', autosize: { type: 'fit', contains: 'padding' }, config: CONFIG } as any;
+        const result = await embed(box.current, spec, { actions: { export: true, source: false, compiled: false, editor: false }, renderer: 'svg' });
+        view = result;
+      } catch (e) {
+        setError(String(e));
+      }
+    })();
+    return () => { gone = true; view?.finalize(); };
+  }, [card.spec]);
+  return (
+    <figure className="vega">
+      <figcaption>{card.title}</figcaption>
+      {error ? <p className="dim mono">chart error: {error}</p> : <div ref={box} className="vega-box" />}
+      <p>{card.reading} {card.sources.map((s) => (/^E\d+$/.test(s) ? <EvChip key={s} id={s} /> : <span key={s} className="chip ev">{s}</span>))}</p>
+    </figure>
+  );
+}
+
+// No network, no fonts or scripts from outside, no forms or popups: the page can only draw.
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:";
+
+// Libraries a page may ask for, inlined into the frame (it has no network). Loaded only when a page needs one.
+const LIBS: Record<string, () => Promise<{ default: string }>> = {
+  d3: () => import('../../node_modules/d3/dist/d3.min.js?raw'),
+  chartjs: () => import('../../node_modules/chart.js/dist/chart.umd.min.js?raw'),
+};
+
+// The page's data arrives by postMessage after load (as in MCP Apps), kept apart from the page's code.
+const BOOT = `<script>window.kirke={data:null,_f:[],onData:function(f){this._f.push(f);if(this.data!==null)f(this.data);}};`
+  + `addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='kirke-data')return;`
+  + `kirke.data=e.data.data;kirke._f.forEach(function(f){f(kirke.data);});});</script>`;
+
+/** A page Kirke wrote, run in a sandboxed frame (scripts on, no same-origin: it cannot reach Studio or its cookies). */
+export function Html({ card }: { card: HtmlCard }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [doc, setDoc] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      const libs = await Promise.all((card.libs || []).filter((l) => LIBS[l]).map((l) => LIBS[l]().then((m) => m.default)));
+      if (gone) return;
+      const scripts = libs.map((code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`).join('');
+      setDoc(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">`
+        + `<style>html,body{margin:0;background:#0A0A0A;color:#F2E9D8;font:14px/1.45 system-ui,sans-serif}</style>${BOOT}${scripts}</head>`
+        + `<body>${card.html}</body></html>`);
+    })();
+    return () => { gone = true; };
+  }, [card.html, card.libs]);
+  const send = () => frame.current?.contentWindow?.postMessage({ type: 'kirke-data', data: card.data ?? null }, '*');
+  return (
+    <figure className="html-card">
+      <figcaption>{card.title}</figcaption>
+      {doc && <iframe ref={frame} title={card.title} sandbox="allow-scripts" srcDoc={doc} onLoad={send} style={{ height: card.height }} referrerPolicy="no-referrer" />}
+      {card.sources.length > 0 && <p>{card.sources.map((s) => (/^E\d+$/.test(s) ? <EvChip key={s} id={s} /> : <span key={s} className="chip ev">{s}</span>))}</p>}
+    </figure>
+  );
+}

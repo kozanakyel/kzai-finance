@@ -1,0 +1,11 @@
+# Studio's KZAI sub-agent: asked by Kirke's ask_kzai with one brief; reads KZAI's simulated crowd with the
+# crowd tools and returns a short finding with its evidence ids. Its own context; Kirke sees only the answer.
+name: kzai
+role: kzai
+description: "Reads KZAI's simulated crowd (38 agent-based investors): who did what, why, by temperament, against the market."
+instructions: instructions.md
+inline_skills: [kzai-crowd]
+output: app.studio.types:SubAgentAnswer
+retries: 2
+limits: {requests: 12, tool_calls: 14}
+toolsets: [market, crowd]

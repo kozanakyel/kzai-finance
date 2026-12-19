@@ -15,6 +15,7 @@
     python main.py daily-mail 2026-11-22 [--dry-run]   the night mail for a closed KZAI day now (--dry-run prints it, sends nothing)
     python main.py chat [--conversation 3] [--list]    talk to Kirke (owner only); every turn is kept in the database
     python main.py playground [--agent chat] [--port 7932]   any agent in a browser, on this machine only (127.0.0.1)
+    python main.py studio [--port 8200]               Kirke Studio, the owner's web chat (app/studio)
 """
 from __future__ import annotations
 
@@ -214,6 +215,17 @@ async def cmd_playground(args: argparse.Namespace) -> None:
     await uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning")).serve()
 
 
+async def cmd_studio(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from app.config.settings import settings
+
+    host = "127.0.0.1" if settings.studio_dev_no_auth else args.host
+    say(f"Kirke Studio on http://{host}:{args.port}" + (" (no login: this machine only)" if settings.studio_dev_no_auth else ""))
+    await uvicorn.Server(uvicorn.Config("app.studio.app:app", host=host, port=args.port, log_level="info",
+                                        proxy_headers=True, forwarded_allow_ips="*")).serve()
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Kirke")
     commands = root.add_subparsers(dest="command", required=True)
@@ -252,6 +264,10 @@ def parser() -> argparse.ArgumentParser:
     playground.add_argument("--agent", default="chat", help="an agent name from agents/ (default: chat)")
     playground.add_argument("--port", type=int, default=7932)
     playground.set_defaults(run=cmd_playground)
+    studio = commands.add_parser("studio", help="Kirke Studio, the owner's web chat (behind Cloudflare Access)")
+    studio.add_argument("--host", default="0.0.0.0")
+    studio.add_argument("--port", type=int, default=8200)
+    studio.set_defaults(run=cmd_studio)
     for name, handler, text in (("publish", cmd_publish, "publish a weekly draft"), ("send", cmd_send, "mail an answer"),
                                 ("discard", cmd_discard, "drop a draft"), ("trace", cmd_trace, "a run's Langfuse trace")):
         command = commands.add_parser(name, help=text)

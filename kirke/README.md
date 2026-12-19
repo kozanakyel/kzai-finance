@@ -68,6 +68,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py daily-mail [DAY] [--dry-run]` | the night mail for a closed KZAI day now (`--dry-run` prints it) |
 | `main.py chat [--conversation N] [--list]` | talk to Kirke (owner only); every turn is kept in the database |
 | `main.py playground [--agent NAME] [--port 7932]` | any agent in a browser chat, on 127.0.0.1 only |
+| `main.py studio [--port 8200]` | Kirke Studio, the owner's web chat (login: Cloudflare Access; `STUDIO_DEV_NO_AUTH=true` for this machine only) |
 
 On the server the owner's word becomes:
 
@@ -100,11 +101,16 @@ docker compose up -d
 Files always go straight to the R2 bucket `kirke-reports` over the S3 API (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`,
 `R2_SECRET_ACCESS_KEY`); there is no local folder. The site's Worker only reads the bucket.
 
+Studio's page, from `kirke/studio/` (Node 22): `npm ci && npm run build` once (the server reads
+`studio/dist`), or `npm run dev` on port 5184 beside `STUDIO_DEV_NO_AUTH=true main.py studio`.
+Studio needs `STUDIO_OWNER_EMAIL`, `CF_ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`) and
+`CF_ACCESS_AUD` (the Access application's AUD tag) in `.env` on the server.
+
 ## Deploy
 
 A push to `main` that changes `kirke/` builds the image, pushes it to GHCR, writes `/srv/kirke/.env`
-from the repo's `PROD_ENV` secret, runs the migrations on the server and restarts `kirke-api` and
-`kirke-worker` (`.github/workflows/deploy-kirke.yml` at the repo root). The server keeps only that
+from the repo's `PROD_ENV` secret, runs the migrations on the server and restarts `kirke-api`,
+`kirke-worker` and `kirke-studio` (`.github/workflows/deploy-kirke.yml` at the repo root). The server keeps only that
 `.env` and the compose file.
 
 ## Test

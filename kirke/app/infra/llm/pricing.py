@@ -16,7 +16,30 @@ MODEL_PRICES_PER_M: dict[str, tuple[float, float]] = {
     # The backup when Claude cannot answer. DeepSeek's first-party rate as most
     # sources cited it on 2026-11-08; not read off the official page.
     "deepseek:deepseek-flash": (0.30, 1.20),
+    # The after-budget chain (config/models.yaml chains), read from OpenRouter /models and Respan /api/models on
+    # 2026-12-19. Respan's DeepSeek price is a discount valid until 2026-12-21 01:00 UTC; list (0.15, 0.60).
+    "openrouter-free:z-ai/glm-5.3:free": (0.0, 0.0),
+    "openrouter-free:nvidia/nemotron-3-ultra-550b-a55b:free": (0.0, 0.0),
+    "openrouter-free:prime-intellect/intellect-4:free": (0.0, 0.0),
+    "respan:subquadratic/subq-savant-1.4": (0.0, 0.0),
+    "respan:meta/muse-ember-1.1": (0.07, 0.35),
+    "respan:inkling-2-mini": (0.075, 0.30),
+    "openrouter-paid:deepseek/deepseek-v4.1-flash-1214": (0.034, 0.60),
+    "openrouter-paid:meta/muse-ember-1.1": (0.07, 0.35),
+    "openrouter-paid:thinkingmachines/inkling-2-mini": (0.025, 0.099),
+    "respan:respan/deepseek-v4.1-flash-1214": (0.0525, 0.21),
 }
+
+
+def price_key(model_name: str | None, provider: str | None = None) -> str | None:
+    """The table's key for a response's model (``claude-sonnet-5-5`` -> ``anthropic:claude-sonnet-5-5``)."""
+    if not model_name:
+        return None
+    if model_name in MODEL_PRICES_PER_M:
+        return model_name
+    if provider and f"{provider}:{model_name}" in MODEL_PRICES_PER_M:
+        return f"{provider}:{model_name}"
+    return next((k for k in MODEL_PRICES_PER_M if k.split(":", 1)[1] == model_name), None)
 
 
 # Anthropic prompt caching: writing a 5-minute cache entry costs 1.25x the input price, reading it 0.1x.
