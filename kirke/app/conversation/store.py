@@ -21,9 +21,10 @@ from app.shared.text import no_nul
 from app.shared.errors import QueueRuleError
 
 
-async def create(*, agent: str = "chat", title: str | None = None, run_id: int | None = None) -> int:
+async def create(*, agent: str = "chat", title: str | None = None, run_id: int | None = None,
+                 member_id: int | None = None) -> int:
     async with session() as db:
-        row = Conversation(agent=agent, title=title, run_id=run_id)
+        row = Conversation(agent=agent, title=title, run_id=run_id, member_id=member_id)
         db.add(row)
         await db.flush()
         return row.id
@@ -34,7 +35,7 @@ async def get(conversation_id: int) -> dict[str, Any]:
         row = await db.get(Conversation, conversation_id)
         if row is None:
             raise QueueRuleError(f"there is no conversation {conversation_id}")
-        return {"id": row.id, "agent": row.agent, "title": row.title, "run_id": row.run_id}
+        return {"id": row.id, "agent": row.agent, "title": row.title, "run_id": row.run_id, "member_id": row.member_id}
 
 
 async def set_run(conversation_id: int, run_id: int) -> None:
@@ -63,9 +64,13 @@ async def append(conversation_id: int, messages: list[ModelMessage], *, cost: di
         return seq
 
 
-async def conversations(limit: int = 20) -> list[dict[str, Any]]:
+async def conversations(limit: int = 20, *, member_id: int | None = None) -> list[dict[str, Any]]:
+    """The latest chats; with ``member_id`` only that Studio member's."""
+    q = select(Conversation)
+    if member_id is not None:
+        q = q.where(Conversation.member_id == member_id)
     async with session() as db:
-        rows = (await db.scalars(select(Conversation).order_by(Conversation.updated_at.desc()).limit(limit))).all()
+        rows = (await db.scalars(q.order_by(Conversation.updated_at.desc()).limit(limit))).all()
     return [{"id": r.id, "agent": r.agent, "title": r.title, "updated_at": r.updated_at} for r in rows]
 
 

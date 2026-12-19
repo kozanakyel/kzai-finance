@@ -1,3 +1,4 @@
+import { failure } from './api';
 // Reads one Studio turn from POST /api/chat/{id}: Server-Sent Events in the AI SDK's data-stream format,
 // written by Pydantic AI on the server. No client library: each `data:` line is one JSON event.
 
@@ -21,11 +22,11 @@ export async function streamTurn(
     }),
     signal,
   });
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     window.location.reload();
     return;
   }
-  if (!res.ok || !res.body) throw new Error(`${res.status}: ${await res.text()}`);
+  if (!res.ok || !res.body) throw await failure(res);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {

@@ -9,6 +9,8 @@
       daily_mail/   the night mail per closed KZAI day         worker (from 01:17 UTC), main.py daily-mail
       digest/       the owner's daily list of new questions    worker (once a day), main.py digest
       publish/      publish, send, discard a draft             main.py publish / send / discard
+    app/studio/invites.py  Studio waitlist: owner mail, acks,  worker (every round)
+                           Access list syncs, welcomes
 
 ``owner_mail.py`` mails the owner for all of them. The worker runs ``SCHEDULE`` in order every
 round; each step has its own try, so one failing step never keeps the others from their turn.
@@ -45,6 +47,13 @@ def _digest(listed: int) -> str | None:
     return f"questions: the owner was mailed a list of {listed}" if listed else None
 
 
+def _studio(done: dict[str, int]) -> str | None:
+    if any(done.values()):
+        return (f"studio seats: {done['requests']} new requests mailed, {done['synced']} Access syncs, "
+                f"{done['welcomed']} welcomes")
+    return None
+
+
 def _night(mailed: dict[str, Any] | None) -> str | None:
     return f"night mail {mailed['day']}: {mailed['status']}: {mailed['subject']}" if mailed else None
 
@@ -52,6 +61,7 @@ def _night(mailed: dict[str, Any] | None) -> str | None:
 SCHEDULE: tuple[Scheduled, ...] = (
     Scheduled("intake", "app.workflows.agentic.intake.flow:run_if_due", _intake),
     Scheduled("digest", "app.workflows.deterministic.digest.flow:run_if_due", _digest),
+    Scheduled("studio seats", "app.studio.invites:run_if_due", _studio),
     Scheduled("night mail", "app.workflows.deterministic.daily_mail.flow:run_if_due", _night),
     Scheduled("weekly", "app.workflows.agentic.weekly.flow:run_if_due", lambda outcome: None, shows_outcome=True),
 )

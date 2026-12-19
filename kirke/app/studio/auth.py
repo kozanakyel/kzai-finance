@@ -1,10 +1,12 @@
-"""Who may use Studio: the owner, signed in through Cloudflare Access.
+"""Who may use Studio: the owner and active guests, signed in through Cloudflare Access.
 
-Cloudflare Access sits in front of studio.kirkeai.org: only the owner's email gets past its login
-(a one-time code to the inbox, or Google). Access then sends every request with a signed JWT in
-``Cf-Access-Jwt-Assertion``. Studio does not trust the network: it checks that JWT itself against
-the team's public keys, the application's AUD tag and the owner's email, so a request that reaches
-the server some other way (straight to the IP, a forged header) is refused.
+Cloudflare Access sits in front of studio.kirkeai.org: only emails in its list get past its login (a
+one-time code to the inbox, or Google); app/studio/access.py keeps that list in step with the active rows
+of ``studio_members``. Access then sends every request with a signed JWT in ``Cf-Access-Jwt-Assertion``.
+Studio does not trust the network: it checks that JWT itself against the team's public keys and the
+application's AUD tag, then looks the email up in ``studio_members`` on every request, so a request that
+reaches the server some other way (straight to the IP, a forged header) is refused, and a revoked guest
+is out at once even if Access still lets them through.
 
 ``settings.studio_dev_no_auth`` turns the check off for local development; Studio then binds to
 127.0.0.1 only (main.py studio).
@@ -19,6 +21,8 @@ import jwt
 from fastapi import HTTPException, Request, status
 
 from app.config.settings import settings
+from app.studio import members
+from app.studio.members import Member
 
 _KEYS: dict[str, Any] = {"at": 0.0, "keys": {}}
 KEYS_TTL_S = 3600
@@ -55,20 +59,35 @@ async def verify_token(token: str) -> str:
                             issuer=f"https://{settings.cf_access_team_domain}")
     except jwt.PyJWTError as exc:
         raise PermissionError(f"invalid token: {exc}") from exc
-    email = str(claims.get("email") or "").lower()
-    if email != settings.studio_owner_email.lower():
-        raise PermissionError("this account is not Studio's owner")
+    email = str(claims.get("email") or "").strip().lower()
+    if not email:
+        raise PermissionError("the token carries no email")
     return email
 
 
-async def require_owner(request: Request) -> str:
-    """FastAPI dependency: the owner's email, or 401/403."""
+async def require_member(request: Request) -> Member:
+    """FastAPI dependency: the signed-in member (the owner or an active guest), or 401/403."""
     if settings.studio_dev_no_auth:
-        return "dev@localhost"
+        member = await members.ensure_owner()
+        assert member is not None
+        return member
     token = request.headers.get("cf-access-jwt-assertion") or request.cookies.get("CF_Authorization")
     if not token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "sign in through Cloudflare Access")
     try:
-        return await verify_token(token)
+        email = await verify_token(token)
     except PermissionError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    member = await members.by_email(email)
+    if member is None or not member.active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "this account has no seat at Kirke Studio yet: "
+                            "ask for one at https://kirkeai.org/studio")
+    return member
+
+
+async def require_owner(request: Request) -> Member:
+    """FastAPI dependency: the owner only (the Members panel and its actions)."""
+    member = await require_member(request)
+    if not member.is_owner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "only Studio's owner can do this")
+    return member

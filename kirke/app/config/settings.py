@@ -47,6 +47,18 @@ class Settings(BaseSettings):
     cf_access_team_domain: str = ""         # e.g. kzai.cloudflareaccess.com
     cf_access_aud: str = ""
     studio_dev_no_auth: bool = False        # local development only: no login, bound to 127.0.0.1
+    # Guests: people the owner approved from the waitlist on kirkeai.org/studio. Each gets a one-time trial
+    # budget (in total, not monthly); at it their Studio stops and the owner gets one mail.
+    studio_guest_budget_usd: float = 5.0
+    studio_guest_turn_cap_usd: float = 0.50
+    studio_guest_treg_cap_usd: float = 0.01  # the most one Treg call of a guest may cost
+    studio_waitlist_per_day: int = 30        # new waitlist requests a day; past it the form says "full today"
+    studio_public_url: str = "https://studio.kirkeai.org"
+    # Cloudflare Access in front of Studio lets in only the emails in one Zero Trust list (type EMAIL). Studio
+    # adds a guest to it on approval and removes them on revoke. The token needs Zero Trust edit.
+    cf_api_token: str = ""
+    cf_account_id: str = ""
+    cf_access_list_id: str = ""
 
 
     # The weekly issue: drafted by itself once a week, published only when the owner says so.

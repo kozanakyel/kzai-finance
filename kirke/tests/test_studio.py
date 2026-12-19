@@ -45,8 +45,13 @@ def studio(monkeypatch):
 
 @pytest.fixture
 async def clean():
+    from app.studio import members
+
     async with session() as db:
-        await db.execute(text("TRUNCATE memory_items, conversation_summaries, conversation_messages, conversations, evidence, runs RESTART IDENTITY CASCADE"))
+        await db.execute(text("TRUNCATE memory_items, conversation_summaries, conversation_messages, conversations, evidence, runs, "
+                              "research_sources, research_notes, studio_members RESTART IDENTITY CASCADE"))
+    members._OWNER.update(id=None, email=None)
+    members.current_id.set(None)
 
 
 def client() -> httpx.AsyncClient:
@@ -194,7 +199,7 @@ async def test_long_chats_are_compacted(studio, clean, monkeypatch):
     assert _prompts(loaded.messages)[0].startswith("question 6")
 
 
-async def test_login_checks_the_access_token(monkeypatch):
+async def test_login_checks_the_access_token(monkeypatch, clean):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     monkeypatch.setattr(settings, "cf_access_team_domain", "kzai.cloudflareaccess.com")
     monkeypatch.setattr(settings, "cf_access_aud", "aud-1")
@@ -211,7 +216,8 @@ async def test_login_checks_the_access_token(monkeypatch):
         return jwt.encode(claims, key, algorithm="RS256", headers={"kid": "k1"})
 
     assert await auth.verify_token(token("Owner@example.com")) == "owner@example.com"
-    for bad in (token("someone@example.com"), token("owner@example.com", aud="other"), token("owner@example.com", exp=-60)):
+    assert await auth.verify_token(token("someone@example.com")) == "someone@example.com"   # Studio's table decides who is in
+    for bad in (token("owner@example.com", aud="other"), token("owner@example.com", exp=-60)):
         with pytest.raises(PermissionError):
             await auth.verify_token(bad)
     async with client() as c:
