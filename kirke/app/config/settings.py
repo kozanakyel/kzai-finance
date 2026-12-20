@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     studio_guest_treg_cap_usd: float = 0.01  # the most one Treg call of a guest may cost
     studio_waitlist_per_day: int = 30        # new waitlist requests a day; past it the form says "full today"
     studio_public_url: str = "https://studio.kirkeai.org"
+    # The scope gate (app/studio/scope.py): Jev reads each message first; one picked "outside the scope" with at
+    # least this probability gets a fixed answer in the member's language, with no Kirke run. all | guests | off.
+    studio_scope_guard: str = "all"
+    studio_scope_reject_at: float = 0.80
     # Cloudflare Access in front of Studio lets in only the emails in one Zero Trust list (type EMAIL). Studio
     # adds a guest to it on approval and removes them on revoke. The token needs Zero Trust edit.
     cf_api_token: str = ""

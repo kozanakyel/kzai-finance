@@ -13,6 +13,7 @@ agents/
   writer/        agent.yaml  instructions.md     one report section (Haiku)
   editor/        agent.yaml  instructions.md     checks a draft against the fact pool (Haiku)
   guard/         agent.yaml  instructions.md     Jev at the door: reads a question from the site
+  scope/         agent.yaml  instructions.md     Jev at Studio's door: in Kirke's scope or not, and the language
   desks/<desk>/  agent.yaml  instructions.md     one research desk each (Haiku): crowd, bitcoin_chain, ...
 config/models.yaml                               the roles: which model, max tokens, effort, caching; the fallback
 skills/<name>/SKILL.md                           the skills an agent loads whole or on demand
