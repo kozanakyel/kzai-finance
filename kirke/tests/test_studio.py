@@ -38,6 +38,7 @@ def studio(monkeypatch):
         monkeypatch.setattr(module, "sync_days", nothing)
         monkeypatch.setattr(module, "load_days", no_days)
     monkeypatch.setattr(settings, "studio_dev_no_auth", True)
+    monkeypatch.setattr(settings, "studio_scope_guard", "off")     # the gate has its own tests (test_studio_scope.py)
     files = MemoryStore()
     monkeypatch.setitem(studio_app._store, "files", files)
     return files
