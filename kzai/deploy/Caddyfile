@@ -2,7 +2,7 @@
 # Both APIs take small requests only (1 MB at most) and every request is logged; the
 # Authorization header is never written to the log.
 {
-	email kozanakyel@gmail.com
+	email hello@kzai.org
 }
 
 api.kzai.org {
