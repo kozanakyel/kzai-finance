@@ -245,6 +245,7 @@ the trace's link and what it holds.
 | main agent | Claude Sonnet 5.5, effort medium, prompt caching | DeepSeek Flash |
 | desks, writers, editor | Claude Haiku 5.5, prompt caching | DeepSeek Flash |
 | guard at the door | TypeSafe Jev 1.14 through OpenRouter | none (the question waits) |
+| Studio scope gate | TypeSafe Jev 1.14 through OpenRouter (role guard) | none (the message goes to Kirke) |
 
 | the owner's chat | Claude Sonnet 5.5, effort medium, prompt caching | DeepSeek Flash |
 

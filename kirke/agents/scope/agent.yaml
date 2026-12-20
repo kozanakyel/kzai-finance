@@ -1,0 +1,10 @@
+# The scope gate of Kirke Studio: before a member's message reaches Kirke, Jev reads it and picks
+# whether it is Kirke's kind of question, and the language it is written in. Jev writes no text: a
+# message outside the scope gets a fixed answer in that language (app/studio/scope.py), no Kirke run.
+name: scope
+role: guard
+description: "Reads a Studio member's message: inside Kirke's scope or not, and its language, with a probability for each pick."
+instructions: instructions.md
+output: app.studio.scope:Scope
+deps: none
+retries: 1

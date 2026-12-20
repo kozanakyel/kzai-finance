@@ -14,7 +14,8 @@ each member sees only their own chats, memory, evidence and files (the owner als
     DELETE /api/conversations/{id}           wipe a chat's words, keep its cost
     GET    /api/evidence/{id}                one evidence row (source, url, time, data)
     POST   /api/chat/{id}                    one turn: the member's message in, Kirke's answer and the agents' activity streamed (SSE);
-                                             402 when a guest's trial is used up
+                                             402 when a guest's trial is used up; a message outside Kirke's scope
+                                             gets a fixed answer, with no Kirke run (scope.py)
     GET    /api/memory                       what is kept;  POST adds, PATCH edits, DELETE forgets
     GET    /api/files/{key}                  a chart or file a Studio turn stored (R2), behind the login
     GET    /api/members                      owner only: everyone who asked or was let in, with their spend
@@ -36,11 +37,15 @@ import asyncio
 import mimetypes
 import re
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any, AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, ValidationError
+from pydantic_ai import Agent
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from pydantic_ai.ui.vercel_ai.response_types import DataChunk, ErrorChunk
 
@@ -61,6 +66,7 @@ from app.studio import history as history_mod
 from app.studio import memory as memory_store
 from app.studio import invites
 from app.studio import members as members_mod
+from app.studio import scope
 from app.studio.auth import require_member, require_owner
 from app.studio.members import Member
 from app.studio.turn import AGENT, finish, new_conversation, prepare
@@ -189,7 +195,76 @@ async def chat(conversation_id: int, request: Request, member: Member = me) -> R
                                                      manage_message_history="server")
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    if scope.gated(member):
+        text = new_message_text(adapter)
+        if text:
+            hist = await history_mod.load(conversation_id)
+            with trace_attributes(session_id=f"kirke-studio-{conversation_id}", tags=["studio", "scope", member.role],
+                                  metadata={"conversation_id": conversation_id, "member_id": member.id}):
+                reading = await scope.check(text, previous=last_user_text(hist.messages))
+            if reading.get("reject"):
+                refusing = replace(adapter, agent=_refusal_agent())
+                return refusing.streaming_response(refusal_stream(refusing, conversation_id, member, hist.messages, reading))
     return adapter.streaming_response(turn_stream(adapter, conversation_id, member))
+
+
+def new_message_text(adapter: VercelAIAdapter) -> str:
+    """The text of the member's new message: the last user message the browser sent."""
+    messages = getattr(adapter.run_input, "messages", None) or []
+    last = messages[-1] if messages else None
+    if last is None or getattr(last, "role", None) != "user":
+        return ""
+    return "\n".join(p.text for p in last.parts if getattr(p, "type", None) == "text" and getattr(p, "text", None)).strip()
+
+
+def last_user_text(messages: list[Any]) -> str | None:
+    """The member's previous message in the chat, so a short follow-up is read with its context."""
+    for message in reversed(messages):
+        if isinstance(message, ModelRequest):
+            for part in reversed(message.parts):
+                if isinstance(part, UserPromptPart) and isinstance(part.content, str):
+                    return part.content
+    return None
+
+
+_REFUSAL: dict[str, Agent] = {}
+
+
+def _refusal_agent() -> Agent:
+    """An agent with no tools and no instructions: it only carries the fixed answer to the stream."""
+    if "agent" not in _REFUSAL:
+        _REFUSAL["agent"] = Agent(name="kirke-scope", output_type=str)
+    return _REFUSAL["agent"]
+
+
+def _fixed(text: str) -> FunctionModel:
+    async def stream(messages, info):
+        yield text
+
+    return FunctionModel(lambda messages, info: ModelResponse(parts=[TextPart(text)]), stream_function=stream,
+                         model_name="scope-refusal")
+
+
+async def refusal_stream(adapter: VercelAIAdapter, conversation_id: int, member: Member,
+                         history: list[Any], reading: dict[str, Any]) -> AsyncIterator[Any]:
+    """A turn outside the scope: the fixed answer in the member's language, kept in the chat like any turn.
+    Its only cost is Jev's reading; Kirke, the memory step and compaction do not run."""
+    current = await budget_mod.current(member)
+    model_key = scope.scope_model()
+
+    async def on_complete(result):
+        turn_messages = result.all_messages()[len(history):]
+        cost = {"total_usd": float(reading.get("cost_usd") or 0.0), "mode": current.mode, "model": model_key,
+                "scope": {k: reading.get(k) for k in ("in_scope", "p_out", "language")}}
+        seq = await store.append(conversation_id, turn_messages, cost=cost, title=_first_text(turn_messages))
+        done = {"conversation_id": conversation_id, "turn": seq, "cost_usd": cost["total_usd"], "model": model_key,
+                "mode": current.mode, "compacted": None, "notes": ["outside Kirke's scope: fixed answer, no Kirke run"],
+                "activity": None, "scope": cost["scope"], "budget": (await budget_mod.current(member)).as_dict()}
+        yield DataChunk(type="data-turn", data=done)
+
+    async for chunk in adapter.run_stream(message_history=history, model=_fixed(scope.refusal(reading.get("language"))),
+                                          on_complete=on_complete, conversation_id=f"kirke-studio-{conversation_id}"):
+        yield chunk
 
 
 _END = object()
