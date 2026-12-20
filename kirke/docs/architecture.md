@@ -308,10 +308,10 @@ those are not set. `STUDIO_DEV_NO_AUTH=true` skips the login and binds 127.0.0.1
 
 1. A weekly draft or an answer draft arrives by mail with its link.
 2. The owner reads it and tells his Claude session "publish" or "send" (or "discard").
-3. The session runs the command on the server:
+3. The session runs the command in the worker container on the server:
 
 ```bash
-ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python main.py publish 12"
+docker compose exec -T kirke-worker python main.py publish 12      # on the server, beside its compose file
 ```
 
 ## Tests

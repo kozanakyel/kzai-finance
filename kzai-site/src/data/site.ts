@@ -9,7 +9,7 @@ export const SITE = {
   description:
     "KZAI runs a population of AI agents with their own memories and habits, lets them act on the day's news, and publishes what they did and how it scored.",
   origin: 'https://kzai.org',
-  contactEmail: 'kozanakyel@gmail.com',
+  contactEmail: 'hello@kzai.org',
   /** The site's only compliance line, printed once in the footer. */
   disclaimer: 'KZAI publishes simulated research for information only. It is not investment advice.',
   kirkeUrl: 'https://kirkeai.org',

@@ -23,10 +23,11 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
 | `/newspaper`  | `/crowd/record` (dates), `/newspaper/{date}`, `/crowd/days/{date}`, `/crowd/people` | "The Morning Paper": one stored paper laid out as a front page. Sections in the order of how many people quoted them as evidence; headlines are each section's own first line or sentence; the most-quoted sentence marked; margin notes are the readers' stored reasons (traders first); a dot strip of who read each section in full or by headline; said vs did; back issues. The Morning Paper is numbered from 2026-11-09 (No. 1), when the paper became a global edition with a front page; earlier days print as "wire briefings", their short notes as stored, listed under "Before the paper". `?date=` and `?population=` as on `/today` |
 | `/record`     | `/crowd/record`, `/crowd/days/{date}` (the replay → live boundary only), `/anchors`, `/anchors/{date}/proof` | the record as one sentence with four numbers, crowd vs holding by day (replayed days shaded when the boundary checks out, hover or arrow keys for a day, table view), the market-maker book, cohorts ranked against holding with the full tables folded, correlations and verdict vs always-neutral in plain words, model line, scoring rules folded, Sealed on Bitcoin (every stored day's fingerprint chained and timestamped on Bitcoin: one square per day, its block, how long before its outcome, the `.ots` proof, how to check it), archive links at the foot |
 | `/population` | `/crowd/people`, `/crowd/record`        | the crowd's make-up only, never one person's life, rules or words: heads against money by temperament, sub-type counts, loss tolerance / patience / leverage as unlabelled dots, follows counted temperament by temperament, evening groups, mood, coins vs cash and position P&L across the crowd |
-| `/technology` | `/health`, `/crowd/people`              | the three layers, the nine-step crowd chain (dots from the live population) and newspaper diagrams, engineering rules, the API panel |
+| `/how-it-works` | built-in diagrams (`src/data/howItWorks`) | how the simulation works, one illustrated section each: three worlds, a day, a person, the feed, the paper, the money, the rules (`/technology` redirects here) |
+| `/kirke`      | `/crowd/latest`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record`, `/crowd/people`, `/crowd/scorecard` | Kirke & MCP: what an agent can read from KZAI, the ways in (mcp.kzai.org, the API, the skill file) and where Kirke stands; nothing about any one person's life, rules or words |
 | `/research`  | `/crowd/record?population=` for each crowd | every version of the crowd side by side (the first from its paper, the rest from the record today): what it was, money against holding, direction against always-neutral, its lesson; the three papers with two-sentence briefs and PDFs; what actually worked; the log one line per step |
 
-Old paths are 301 redirects in `public/_redirects` (`/history` and `/science`
+Old paths are 301 redirects in `public/_redirects` (`/technology` → `/how-it-works`, `/history` and `/science`
 → `/research`, `/tiresias` → `/kirke#fit`, `/ask` → `https://kirkeai.org/#ask`,
 and others). `public/robots.txt` allows every crawler, AI crawlers named;
 `public/llms.txt` is the plain-text summary for agents. The prerender step puts
@@ -74,6 +75,8 @@ Custom domains `kzai.org` and `www.kzai.org` are attached to the Worker
 and does not pass through the Worker.
 
 ## Local development
+
+Node 22. The commands are the same on Linux, macOS and Windows.
 
 ```bash
 npm install

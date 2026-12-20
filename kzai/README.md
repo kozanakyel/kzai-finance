@@ -30,7 +30,11 @@ Each person is a folder: `app/people/personas/<population>/<CODE>/`
 
 ## Run it
 
+From `kzai/`, with Python 3.11 and a Postgres in `DATABASE_URL` (the one `.env` at the repo root;
+names in `.env.example`). KZAI uses the virtual environment at the repo root.
+
 ```bash
+python3 -m venv ../venv && source ../venv/bin/activate    # Windows: python -m venv ..\venv; ..\venv\Scripts\activate
 pip install -r requirements.txt
 python -m alembic upgrade head
 
@@ -43,6 +47,6 @@ python -m pytest                                          # free tests
 
 ## Papers
 
-[When Six Agents Always Have an Opinion](docs/paper/kzai-v1-postmortem-v1.0.pdf) · [Thirty-Six Personas, Six If-Statements](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
+[When Six Agents Always Have an Opinion](docs/paper/kzai-v1-postmortem-v1.0.pdf) · [Thirty-Six Personas, Six If-Statements](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf) · [A Society Layer for LLM Market Agents](docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
 
 <sub>For informational purposes only. Not financial advice. No accuracy claims.</sub>

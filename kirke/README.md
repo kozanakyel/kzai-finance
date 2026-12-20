@@ -73,30 +73,37 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 On the server the owner's word becomes:
 
 ```bash
-ssh root@<server> "cd /srv/kirke && docker compose exec -T kirke-worker python main.py publish 12"
+docker compose exec -T kirke-worker python main.py publish 12      # on the server, beside its compose file
 ```
 
 ## Run locally
 
-From `kirke/`. Settings come from the one `.env` at the repo root (gitignored); Kirke has its
-own virtual environment in `kirke/venv`, made once:
+From `kirke/`, with Python 3.11 and Docker. Settings come from the one `.env` at the repo root
+(gitignored; names in `.env.example`). Kirke has its own virtual environment in `kirke/venv`, made
+once. `docker compose up -d` starts a local Postgres on 127.0.0.1:5443.
+
+Linux and macOS:
 
 ```bash
-python -m venv venv
-./venv/Scripts/python.exe -m pip install -r requirements.txt
-```
-
-```bash
+python3 -m venv venv
+./venv/bin/python -m pip install -r requirements.txt
 docker compose up -d
+./venv/bin/python -m alembic upgrade head
+./venv/bin/python main.py answer 7
 ```
 
-```bash
-./venv/Scripts/python.exe -m alembic upgrade head
+Windows (PowerShell):
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+docker compose up -d
+.\venv\Scripts\python.exe -m alembic upgrade head
+.\venv\Scripts\python.exe main.py answer 7
 ```
 
-```bash
-./venv/Scripts/python.exe main.py answer 7
-```
+The commands below are written for Linux and macOS (`./venv/bin/python`); on Windows use
+`.\venv\Scripts\python.exe`.
 
 Files always go straight to the R2 bucket `kirke-reports` over the S3 API (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`,
 `R2_SECRET_ACCESS_KEY`); there is no local folder. The site's Worker only reads the bucket.
@@ -108,7 +115,7 @@ Studio needs `STUDIO_OWNER_EMAIL`, `CF_ACCESS_TEAM_DOMAIN` (`<team>.cloudflareac
 
 ## Deploy
 
-A push to `main` that changes `kirke/` builds the image, pushes it to GHCR, writes `/srv/kirke/.env`
+A push to `main` that changes `kirke/` builds the image, pushes it to GHCR, writes the server's `.env`
 from the repo's `PROD_ENV` secret, runs the migrations on the server and restarts `kirke-api`,
 `kirke-worker` and `kirke-studio` (`.github/workflows/deploy-kirke.yml` at the repo root). The server keeps only that
 `.env` and the compose file.
@@ -116,11 +123,8 @@ from the repo's `PROD_ENV` secret, runs the migrations on the server and restart
 ## Test
 
 ```bash
-./venv/Scripts/python.exe -m pytest
-```
-
-```bash
-./venv/Scripts/python.exe -m pytest --paid
+./venv/bin/python -m pytest
+./venv/bin/python -m pytest --paid
 ```
 
 The free suite runs on real sources, the real KZAI API and a real Postgres, with a memory store and a
