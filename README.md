@@ -1,13 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/dist/kzai/lockup-night.svg">
-    <img src="brand/dist/kzai/lockup-light.svg" height="96" alt="KZAI">
-  </picture>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/dist/kirke/lockup-night.svg">
-    <img src="brand/dist/kirke/lockup-light.svg" height="96" alt="Kirke">
-  </picture>
+  <img src="docs/readme/banner.png" width="100%" alt="KZAI, a halftone ship and its crew, beside Kirke, a halftone Circe holding her cup.">
 </p>
 
 <h3 align="center">We don't predict the market. We simulate the people in it, and then we read them.</h3>
@@ -111,33 +103,33 @@ flowchart TB
 
 People, the market and money are kept apart in the code. A crowd day is the place where all three meet: people **read** the market, **order** with their money, and the market **fills** at the close. Words never move money on their own.
 
-<img src="kzai/docs/readme/worlds.svg" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
+<img src="docs/readme/worlds.png" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
 
 ### A person
 
 Each investor is a folder. A written life of 2,255 to 3,336 words, with no type label and no thresholds in the prompt. Around it: a wallet, reflexes written in code (stops, targets, DCA), tools to read the paper and their own history, and memory that fills day by day.
 
-<img src="kzai/docs/readme/person.svg" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
+<img src="docs/readme/person.png" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
 
 ### A day
 
 Two wake-ups a day decide who looks. A choice model picks the mood and the action; a language model is called only when the person has something to say. At 00:17 UTC the close fills the orders and the ledger writes the verdict.
 
-<img src="kzai/docs/readme/day.svg" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store.">
+<img src="docs/readme/day.png" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store.">
 
-<img src="kzai/docs/paper/v3/figures/fig6_day.svg" width="100%" alt="The crowd-v3 day: wake-ups at 08:00 and 16:00 UTC, the close at 00:17 UTC, and what carries over to tomorrow.">
+<img src="docs/readme/fig6_day.png" width="100%" alt="The crowd-v3 day: wake-ups at 08:00 and 16:00 UTC, the close at 00:17 UTC, and what carries over to tomorrow.">
 
 ### The newspaper
 
 The crowd reads one paper, written fresh each day by agents: a global edition with seven planned searches, and a desk per coin with five more. Every section is written by its own small model and cites its sources.
 
-<img src="kzai/docs/paper/v3/figures/fig7_paper.svg" width="100%" alt="The newspaper pipeline: discovery, editor, five searches, writers and sections for the global edition, then a desk editor and a coin desk per coin.">
+<img src="docs/readme/fig7_paper.png" width="100%" alt="The newspaper pipeline: discovery, editor, five searches, writers and sections for the global edition, then a desk editor and a coin desk per coin.">
 
 ### The crowd changes its own ties
 
 People follow and unfollow each other. The relations ledger is real state, kept across days. This is the follow graph after the first weeks of crowd-v3:
 
-<p align="center"><img src="kzai/docs/paper/v3/figures/fig4_network.svg" width="70%" alt="The crowd-v3 follow network: personas such as CAUT-04 and WHALE-01 gather followers; arrows show who follows whom."></p>
+<p align="center"><img src="docs/readme/fig4_network.png" width="70%" alt="The crowd-v3 follow network: personas such as CAUT-04 and WHALE-01 gather followers; arrows show who follows whom."></p>
 
 ### Use the crowd from your own agent
 
@@ -340,9 +332,9 @@ Each model was run through the golden set before it joined the fallback chain.
 
 KZAI is an experiment about crowds, not a forecaster. The papers report every miss.
 
-<img src="kzai/docs/paper/v3/figures/fig1_window.svg" width="100%" alt="Bitcoin's close from 4 October to 9 November 2026, falling about 12.5%, with each crowd's daily call as an up, down or neutral marker underneath.">
+<img src="docs/readme/fig1_window.png" width="100%" alt="Bitcoin's close from 4 October to 9 November 2026, falling about 12.5%, with each crowd's daily call as an up, down or neutral marker underneath.">
 
-<p align="center"><img src="kzai/docs/paper/v3/figures/fig3_unanimity.svg" width="70%" alt="Bar chart, crowd-v2 vs crowd-v3: cohort-days unanimous 29% vs 47%; acting cohort-days unanimous 7% vs 1%; decisions a rule table reproduces 62% vs 80%."></p>
+<p align="center"><img src="docs/readme/fig3_unanimity.png" width="70%" alt="Bar chart, crowd-v2 vs crowd-v3: cohort-days unanimous 29% vs 47%; acting cohort-days unanimous 7% vs 1%; decisions a rule table reproduces 62% vs 80%."></p>
 
 **From if-statements to people.** In v1 and v2, a Python rule table reproduced 611 of 611 of the crowd's decisions. With judgement, reflexes and talk (crowd-v2), the same table reproduces 61.8%, and when a cohort acts, its members act identically on 6.7% of days instead of 20 of 26. In crowd-v3, whose people hold more often, the table reproduces 80%; the v3 paper takes that apart.
 
