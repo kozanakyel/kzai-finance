@@ -35,11 +35,14 @@ class ResendService:
         from_: str,
         tags: dict[str, str] | None = None,
         attachments: list[dict[str, str]] | None = None,
+        reply_to: str | None = None,
     ) -> str:
         """Send one email; returns Resend's message id. Raises ExternalAPIError on failure."""
         if not self.configured:
             raise ExternalAPIError("RESEND_API_KEY is not set")
         payload: dict[str, Any] = {"from": from_, "to": to, "subject": subject, "html": html, "text": text}
+        if reply_to:
+            payload["reply_to"] = reply_to
         if tags:
             payload["tags"] = [{"name": k, "value": v} for k, v in tags.items()]
         if attachments:
