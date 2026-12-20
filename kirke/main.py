@@ -12,7 +12,8 @@
     python main.py send 15              mail the answer of run 15 to the person who asked
     python main.py discard 15           drop a draft
     python main.py trace 15             the run's Langfuse trace: link, agents, tool calls, model calls, tokens
-    python main.py daily-mail 2026-11-22 [--dry-run]   the night mail for a closed KZAI day now (--dry-run prints it, sends nothing)
+    python main.py daily-mail 2026-11-22 [--coin eth] [--dry-run]   the night mail for a closed KZAI day now, every coin
+                                                       or one (--dry-run prints it, sends nothing)
     python main.py chat [--conversation 3] [--list]    talk to Kirke (owner only); every turn is kept in the database
     python main.py playground [--agent chat] [--port 7932]   any agent in a browser, on this machine only (127.0.0.1)
     python main.py studio [--port 8200]               Kirke Studio, the owner's web chat (app/studio)
@@ -113,17 +114,20 @@ _PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(
 
 
 async def cmd_daily_mail(args: argparse.Namespace) -> None:
-    from app.workflows.deterministic.daily_mail.flow import send_daily_mail
+    from app.kzai.coins import symbol_of
+    from app.workflows.deterministic.daily_mail.flow import send_daily_mail, symbols
     from app.shared.clock import today
 
     day = date.fromisoformat(args.day) if args.day else today() - timedelta(days=1)
-    done = await send_daily_mail(day, dry_run=args.dry_run)
-    say(f"night mail {day}: {done['status']}" + (f" (run {done['run_id']})" if done.get("run_id") else ""))
-    say("subject:", done["subject"].translate(_PLAIN))
-    if args.dry_run:
-        say("")
-        for line in done["mail"]["text"].splitlines():
-            say(line.translate(_PLAIN))
+    for symbol in [symbol_of(args.coin)] if args.coin else symbols():
+        done = await send_daily_mail(day, symbol, dry_run=args.dry_run)
+        say(f"night mail {day} {symbol}: {done['status']}" + (f" (run {done['run_id']})" if done.get("run_id") else ""))
+        say("subject:", done["subject"].translate(_PLAIN))
+        if args.dry_run:
+            say("")
+            for line in done["mail"]["text"].splitlines():
+                say(line.translate(_PLAIN))
+            say("")
 
 
 async def cmd_runs(args: argparse.Namespace) -> None:
@@ -246,6 +250,7 @@ def parser() -> argparse.ArgumentParser:
     weekly.set_defaults(run=cmd_weekly)
     night = commands.add_parser("daily-mail", help="the night mail for a closed KZAI day, now")
     night.add_argument("day", nargs="?", help="the KZAI day, YYYY-MM-DD (default: yesterday, UTC)")
+    night.add_argument("--coin", help="one coin only: bitcoin, ethereum or starknet (also BTC, ETH, STRK); default every coin")
     night.add_argument("--dry-run", action="store_true", help="compose it and print the subject and text; send nothing")
     night.set_defaults(run=cmd_daily_mail)
     runs = commands.add_parser("runs", help="the latest runs")

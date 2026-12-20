@@ -6,7 +6,7 @@
       intake/       the guard reads new questions; acks        worker (every round)
       chat/         one turn of the owner's chat with Kirke    main.py chat, playground, POST /chat
     deterministic/  no model
-      daily_mail/   the night mail per closed KZAI day         worker (from 01:17 UTC), main.py daily-mail
+      daily_mail/   the night mail per closed KZAI day & coin  worker (from 01:17 UTC), main.py daily-mail
       digest/       the owner's daily list of new questions    worker (once a day), main.py digest
       publish/      publish, send, discard a draft             main.py publish / send / discard
     app/studio/invites.py  Studio waitlist: owner mail, acks,  worker (every round)
@@ -54,8 +54,10 @@ def _studio(done: dict[str, int]) -> str | None:
     return None
 
 
-def _night(mailed: dict[str, Any] | None) -> str | None:
-    return f"night mail {mailed['day']}: {mailed['status']}: {mailed['subject']}" if mailed else None
+def _night(mailed: list[dict[str, Any]] | None) -> str | None:
+    if not mailed:
+        return None
+    return "\n".join(f"night mail {m['day']} {m['symbol']}: {m['status']}: {m['subject']}" for m in mailed)
 
 
 SCHEDULE: tuple[Scheduled, ...] = (
