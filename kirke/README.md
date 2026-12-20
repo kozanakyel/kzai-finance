@@ -65,7 +65,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |
 | `main.py close N` | a question has been dealt with, without an answer |
 | `main.py digest` | mail the owner the new questions now |
-| `main.py daily-mail [DAY] [--dry-run]` | the night mail for a closed KZAI day now (`--dry-run` prints it) |
+| `main.py daily-mail [DAY] [--coin eth] [--dry-run]` | the night mail for a closed KZAI day now, one mail per coin (BTC, ETH, STRK) or `--coin` alone (`--dry-run` prints it) |
 | `main.py chat [--conversation N] [--list]` | talk to Kirke (owner only); every turn is kept in the database |
 | `main.py playground [--agent NAME] [--port 7932]` | any agent in a browser chat, on 127.0.0.1 only |
 | `main.py studio [--port 8200]` | Kirke Studio, the owner's web chat (login: Cloudflare Access; `STUDIO_DEV_NO_AUTH=true` for this machine only) |
