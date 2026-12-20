@@ -54,14 +54,22 @@ def ack_mail() -> dict[str, str]:
 def welcome_mail(m: dict[str, Any]) -> dict[str, str]:
     budget = m.get("budget_usd") or settings.studio_guest_budget_usd
     url = settings.studio_public_url.rstrip("/")
-    html = _page("<p>You have a seat at Kirke Studio.</p>"
-                 f'<p>Open <a href="{url}">{escape(url.removeprefix("https://"))}</a> and sign in with this email '
+    name = (m.get("name") or "").strip()
+    # A member with no name of their own shows the start of their email; the mail then says "Hi there".
+    hello = f"Hi {escape(name)}," if name and name != (m.get("email") or "").split("@", 1)[0] else "Hi there,"
+    html = _page(f"<p>{hello}</p>"
+                 "<p>Thanks for your interest in Kirke. You have a seat at Kirke Studio.</p>"
+                 f'<p>Go to <a href="{url}">{escape(url.removeprefix("https://"))}</a> and sign in with this email '
                  "address: a one-time code comes to this inbox.</p>"
-                 "<p>Ask Kirke why the market moved. It sends its research desks out, reads KZAI's simulated crowd and "
-                 "answers with sources you can open and charts you can play with. Your chats and Kirke's memory of "
-                 "you are your own.</p>"
-                 f"<p>Your seat comes with a one-time trial of ${budget:.0f} of model time. Studio shows what is left; "
-                 "when it is used up, the chat stops.</p>")
+                 "<p>Kirke is a behavioural-finance research agent. Ask it why the market moved: it sends its research "
+                 "desks out (on-chain, derivatives, ETF flows, macro, news), reads KZAI's simulated crowd of investors, "
+                 "and answers with sources you can open and charts you can play with. Your chats and Kirke's memory of "
+                 "you stay private to you. It sticks to markets and crowd behaviour; small analysis code on market data "
+                 "is fine.</p>"
+                 f"<p>Your seat comes with a one-time ${budget:.0f} of model time, and Studio shows what is left. When it "
+                 "is used up, the chat stops.</p>"
+                 "<p>I would really value your feedback: just reply to this mail.</p>"
+                 f"<p>Best,<br>{escape(settings.studio_owner_name)}</p>")
     return {"subject": "Your seat at Kirke Studio", "html": html}
 
 
@@ -74,13 +82,14 @@ def exhausted_mail(m: dict[str, Any], spent: float) -> dict[str, str]:
 
 
 async def _send(to: str, mail: dict[str, str], tag: str) -> bool:
+    # A guest's reply to a Studio mail goes to the owner, not to the sending address.
     service = ResendService()
     if not service.configured:
         logger.warning("studio mail not sent (%s): no RESEND_API_KEY", tag)
         return False
     try:
         await service.send(to=[to], subject=mail["subject"], html=mail["html"], text=plain_text(mail["html"]),
-                           from_=settings.mail_from, tags={"kind": tag})
+                           from_=settings.mail_from, tags={"kind": tag}, reply_to=settings.studio_owner_email or None)
         return True
     except Exception as exc:  # noqa: BLE001
         logger.warning("studio mail failed (%s): %s", tag, exc)
