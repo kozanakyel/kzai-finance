@@ -22,7 +22,7 @@
 
 KZAI gives 38 simulated investors a written life, a wallet, a memory and a social circle. Every day they read the same newspaper, talk to each other and decide whether to trade Bitcoin, Ethereum and Starknet. A ledger, not a model, turns their orders into one daily verdict. Kirke reads that record beside real market data and writes research from it.
 
-Each day is stored before its outcome is known, then sealed on Bitcoin and on Starknet's test network.
+Each live day is stored before its outcome is known, then sealed on Bitcoin and on Starknet's test network.
 
 <p align="center">
   <img src="docs/readme/record.png" width="100%" alt="A grid of 38 people by 43 live days, 8 November to 20 December 2026. Blue cells bought, orange cells sold, pale cells held. Bitcoin's close runs above the grid; the crowd's net flow and daily verdict run below it.">
@@ -115,7 +115,7 @@ KZAI writes one record per coin per day. Everything else reads that record throu
 
 ```mermaid
 flowchart TB
-    IN["Market prices + the day's news"] --> SIM["KZAI daily simulation<br/>38 people, one ledger"]
+    IN["Prices and news"] --> SIM["KZAI daily simulation<br/>38 people, one ledger"]
     SIM --> DB[("Postgres<br/>one stored day per coin")]
     DB --> SEAL["Daily seal<br/>Bitcoin + Starknet Sepolia"]
     DB --> API["Read-only API"]
@@ -152,19 +152,15 @@ Each of the 38 people is a folder of plain files. The temperament used for analy
 
 ```mermaid
 flowchart TB
-    W1["08:17 and 16:17 UTC · wake-ups<br/>a choice model picks who looks, mood and action"]
-    W1 --> WORDS["Notes, posts, messages, follows<br/>a language model writes them"]
-    WORDS --> CLOSE["00:17 UTC · close<br/>read the paper, then decide in two rounds"]
-    CLOSE --> LEDGER["Ledger fills orders<br/>net flow gives the verdict"]
+    W1["Wake-ups, 08:17 and 16:17 UTC<br/>who looks, in what mood"]
+    W1 --> WORDS["Words only<br/>notes, posts, follows"]
+    WORDS --> CLOSE["Close, 00:17 UTC<br/>read the paper, decide"]
+    CLOSE --> LEDGER["Ledger<br/>fills orders, sets verdict"]
     LEDGER --> MEM["Journal, memory, relations"]
     MEM -->|"tomorrow"| W1
 ```
 
 Two models share the work. A small decision model returns probabilities and a seeded draw picks from them, so a day can be re-run. A language model is called only when words or judgement are needed. The verdict is arithmetic: the crowd is bullish or bearish when net flow passes 1% of its equity, and neutral otherwise.
-
-<p align="center">
-  <img src="docs/readme/fig6_day.png" width="100%" alt="One crowd-v3 day in UTC: wake-ups at 08:17 and 16:17 carry words only; money moves at the 00:17 close; journal, notes, relations and wallet carry over to tomorrow.">
-</p>
 
 ### The newspaper
 
@@ -192,7 +188,7 @@ A track record is only worth something if it cannot be edited afterwards. Each s
 
 ```mermaid
 flowchart TB
-    DAY["Stored day"] --> PUB["public_hash<br/>rebuilt by anyone from the API"]
+    DAY["Stored day"] --> PUB["public_hash<br/>anyone can rebuild"]
     DAY --> FULL["full_hash<br/>covers private rows"]
     PREV["Previous day's root"] --> ROOT
     PUB --> ROOT["chain root · SHA-256"]
@@ -230,7 +226,7 @@ An agent is a folder, not a program: a specification and its instructions. One f
 
 ```mermaid
 flowchart TB
-    SPEC["agents/NAME/<br/>agent.yaml + instructions.md"] --> F["build_agent()"]
+    SPEC["agents/NAME/<br/>spec + instructions"] --> F["build_agent()"]
     ROLES["config/models.yaml<br/>one role per model"] --> F
     SKILLS["skills/<br/>loaded on demand"] --> F
     F --> RUN["Run state<br/>evidence, budget, facts"]
@@ -316,15 +312,15 @@ Ten questions, one per path through the agent. A case passes when the right tool
 
 ## Repository
 
-| Folder | What it holds | Built with |
-|:--|:--|:--|
-| [`kzai/`](kzai/README.md) | Simulation, newspaper, ledger, seals, API | Python, FastAPI, Postgres |
-| [`kirke/`](kirke/README.md) | Research agents, workflows, evals, Studio | Python, Pydantic AI, React |
-| [`contracts/seal_registry/`](contracts/seal_registry/README.md) | The `SealRegistry` contract | Cairo, Scarb 2.22.0, snforge |
-| [`kzai-mcp/`](kzai-mcp/README.md) | The public MCP server | TypeScript, Workers |
-| [`kzai-site/`](kzai-site/README.md) | kzai.org | React, Workers |
-| [`kirke-site/`](kirke-site/README.md) | kirkeai.org | React, Workers |
-| [`brand/`](brand/README.md) | Marks, tokens, brand book | SVG, Python |
+| Folder | What it holds |
+|:--|:--|
+| [`kzai/`](kzai/README.md) | Simulation, newspaper, ledger, seals and API. Python, FastAPI, Postgres |
+| [`kirke/`](kirke/README.md) | Research agents, workflows, evals and Studio. Python, Pydantic AI, React |
+| [`contracts/`](contracts/seal_registry/README.md) | The `SealRegistry` contract. Cairo, Scarb 2.22.0, snforge |
+| [`kzai-mcp/`](kzai-mcp/README.md) | The public MCP server. TypeScript on Cloudflare Workers |
+| [`kzai-site/`](kzai-site/README.md) | kzai.org. React on Cloudflare Workers |
+| [`kirke-site/`](kirke-site/README.md) | kirkeai.org. React on Cloudflare Workers |
+| [`brand/`](brand/README.md) | Marks, design tokens and the brand book |
 
 Work is merged into `dev`, then released to `main`. A merge to `main` deploys only the modules it touched.
 
