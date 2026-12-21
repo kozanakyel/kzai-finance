@@ -57,9 +57,12 @@ fallback; static files never run any code. `worker/index.ts` runs only for
 `/api/*` (`run_worker_first`). The browser never holds the API key: the Worker
 allowlists the endpoints the site reads, the anchor chain and each day's proof file included (the proof passes through byte for byte as a `.ots` download) (and the `symbol`, `population`,
 `start`, `end` query parameters), adds `Authorization: Bearer ${KZAI_API_KEY}`
-server-side, forwards the upstream status and body verbatim (so a 404's
-`detail` reaches the page) and keeps successful answers in Cloudflare's edge
-cache for five minutes, so one upstream call per path serves every visitor.
+server-side, forwards the upstream status and (for person-list paths) a body
+whose person rows are cut to the fields the pages draw — every other field,
+notably the `run` object on `/crowd/days`, stays byte-for-byte so whole floats
+keep the `0.0` / `10.0` spelling `public_hash` needs — and keeps successful
+answers in Cloudflare's edge cache for five minutes, so one upstream call per
+path serves every visitor.
 
 | Variable        | Value                    | Where                                                          |
 | :-------------- | :----------------------- | :------------------------------------------------------------- |
