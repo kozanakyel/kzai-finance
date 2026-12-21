@@ -1,14 +1,14 @@
 # KZAI
 
-**We don't predict the market. We simulate the people in it.**
+**From individual decisions to collective behaviour.**
 
-Give it any coin. Named people with wallets read the day's paper, talk to each other and place one order each. A ledger does the rest; no model votes.
+An agent-based market simulation. Thirty-eight named people with wallets, memories and changing social ties read the day's paper, talk to each other and decide whether to trade. A ledger fills their orders and computes one verdict per coin per day; no model votes.
 
 <img src="docs/readme/worlds.svg" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
 
 ## A person
 
-<img src="docs/readme/person.svg" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
+<img src="../docs/readme/person.png" width="100%" alt="The layers of a crowd-v3 prompt, from shared rules through a written life, its facts, memories, monthly and weekly notes, to the person's own voice. Outside the model: wallet, reflexes, tools, relations and the day.">
 
 Each person is a folder: `app/people/personas/<population>/<CODE>/`
 
