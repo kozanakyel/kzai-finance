@@ -49,7 +49,8 @@ python -m pytest                                          # free tests
 
 ```bash
 python scripts/verify_record.py                  # public_hash + chain digests from kzai.org/api
-python scripts/verify_record.py --rpc-url ... --contract ...   # optional SealRegistry tip check
+python scripts/verify_record.py --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+       --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
 ```
 
 Stdlib only. `full_hash` is private. See [`../contracts/seal_registry/README.md`](../contracts/seal_registry/README.md).

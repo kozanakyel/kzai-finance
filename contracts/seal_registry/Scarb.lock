@@ -3,18 +3,28 @@ version = 1
 
 [[package]]
 name = "openzeppelin_access"
-version = "2.0.0"
+version = "4.0.1"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:511681dd26d814ee2bc996d44ff8cb4aaa5ae9d14272130def7eb901cf004850"
+checksum = "sha256:a543c537fffbaecf8a5110e7ccd442398279b01821cc336d13d755693a285458"
 dependencies = [
+ "openzeppelin_interfaces",
  "openzeppelin_introspection",
 ]
 
 [[package]]
-name = "openzeppelin_introspection"
-version = "2.0.0"
+name = "openzeppelin_interfaces"
+version = "2.2.0"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:87773ed6cd2318f169283ecbbb161890d1996260a80302d81ec45b70ee5e54c1"
+checksum = "sha256:200679b2fc9d477ad09fff53d86ba737a1e0595f583f8c3cf3dd14290cd05ef5"
+
+[[package]]
+name = "openzeppelin_introspection"
+version = "4.0.1"
+source = "registry+https://scarbs.xyz/"
+checksum = "sha256:087017ddb37b430704470a042c0d358a3e33098ac277b7f783dfb6cddbd4ad23"
+dependencies = [
+ "openzeppelin_interfaces",
+]
 
 [[package]]
 name = "seal_registry"
@@ -26,15 +36,15 @@ dependencies = [
 
 [[package]]
 name = "snforge_scarb_plugin"
-version = "0.45.0"
+version = "0.62.1"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:568482e8c40e7018d9ea729d6df3d5ec22b665cfff1e89181d8ad31bacca11cc"
+checksum = "sha256:f029f266be8fd2e66339be3e39e1cdada308d49cc12c2f76f3f5e949668361da"
 
 [[package]]
 name = "snforge_std"
-version = "0.45.0"
+version = "0.62.1"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:c08b359c266e45c4e71b71baa3c4af8dae7fc5416fc8168f0983e5c9a2ac0abe"
+checksum = "sha256:20ef99a8f3d6515ec609499334f9b2fe86ddf9264b84156ff068f40b28994bc8"
 dependencies = [
  "snforge_scarb_plugin",
 ]

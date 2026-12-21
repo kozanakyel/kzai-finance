@@ -4,8 +4,9 @@
 Stdlib only (urllib, json, hashlib, argparse). No starknet-py, no project imports.
 
   python kzai/scripts/verify_record.py
-  python kzai/scripts/verify_record.py --symbol BTCUSDT --rpc-url $STARKNET_RPC_URL \\
-      --contract $STARKNET_CONTRACT_ADDRESS
+  python kzai/scripts/verify_record.py --symbol BTCUSDT \
+      --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+      --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
 
 ``full_hash`` covers private database rows and is NOT re-verified here; only
 ``public_hash`` (from ``/crowd/days``) and the SHA-256 chain linkage of each
@@ -186,8 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--symbol", action="append", dest="symbols", default=None,
                         help="repeatable; default BTCUSDT ETHUSDT STRKUSDT")
     parser.add_argument("--population", default="crowd-v3")
-    parser.add_argument("--rpc-url", default=None, help="optional Starknet JSON-RPC URL")
-    parser.add_argument("--contract", default=None, help="optional SealRegistry address")
+    parser.add_argument("--rpc-url", default=None, help="optional Starknet JSON-RPC URL (Sepolia: https://starknet-sepolia-rpc.publicnode.com)")
+    parser.add_argument("--contract", default=None, help="optional SealRegistry address (Sepolia: 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6)")
     parser.add_argument("--check-starknet-head-only", action="store_true",
                         help="only compare SealRegistry.head to --expect-day-u32 (CI helper)")
     parser.add_argument("--expect-day-u32", type=int, default=None)

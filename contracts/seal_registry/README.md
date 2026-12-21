@@ -22,8 +22,8 @@ require `prev_root == head.root` and a strictly greater `day`. <!-- pragma: allo
 
 ## Build and test
 
-Requires [Scarb](https://docs.swmansion.com/scarb/) 2.11.x and
-[Starknet Foundry](https://foundry-rs.github.io/starknet-foundry/) (`snforge`) 0.45.x.
+Requires [Scarb](https://docs.swmansion.com/scarb/) **2.22.0** (Cairo 2.22.0, Sierra 1.10.0) and
+[Starknet Foundry](https://foundry-rs.github.io/starknet-foundry/) (`snforge`) **0.62.0**.
 
 ```bash
 cd contracts/seal_registry
@@ -44,11 +44,25 @@ the public API and optionally compares the tip to `SealRegistry.head` via JSON-R
 
 ```bash
 python kzai/scripts/verify_record.py
-python kzai/scripts/verify_record.py --rpc-url "$STARKNET_RPC_URL" --contract "$STARKNET_CONTRACT_ADDRESS"
+python kzai/scripts/verify_record.py \
+  --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+  --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
 ```
 
 `full_hash` covers private database rows and is not re-verified publicly. See also
 the root [README](../../README.md#verify-the-public-record). <!-- pragma: allowlist secret -->
+
+## Deployed addresses
+
+| Network | Field | Value |
+| --- | --- | --- |
+| Starknet Sepolia (`SN_SEPOLIA`) | Contract | [`0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6`](https://sepolia.starkscan.co/contract/0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6) |
+| | Class hash | `0x037c501823ac0f7fe2faf989d3507da47b33ff89dc54b7cebe9fea28c076f9db` |
+| | Starkscan | [sepolia.starkscan.co](https://sepolia.starkscan.co/contract/0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6) |
+| | Voyager | [sepolia.voyager.online](https://sepolia.voyager.online/contract/0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6) |
+| | Public RPC | `https://starknet-sepolia-rpc.publicnode.com` |
+
+Mainnet: not deployed yet.
 
 ## ABI sketch
 

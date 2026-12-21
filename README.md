@@ -446,7 +446,8 @@ to the on-chain `SealRegistry` head. The verifier is **Python stdlib only** (no
 ```bash
 python kzai/scripts/verify_record.py
 python kzai/scripts/verify_record.py --symbol BTCUSDT \
-  --rpc-url "$STARKNET_RPC_URL" --contract "$STARKNET_CONTRACT_ADDRESS"
+  --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+  --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
 ```
 
 `full_hash` covers private database rows and is not public. Contract details:

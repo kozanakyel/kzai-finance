@@ -8,7 +8,7 @@ import type { Anchor, Anchors } from '../../lib/api'
 import { useApi } from '../../hooks/useApi'
 import { usePopulation } from '../../hooks/usePopulation'
 import { num } from '../../lib/format'
-import { STARKNET_IS_TESTNET, STARKNET_LABEL } from '../../data/starknet'
+import { STARKNET_EXPLORER_URL, STARKNET_IS_TESTNET, STARKNET_LABEL } from '../../data/starknet'
 
 /**
  * Sealed on Bitcoin: every stored day is fingerprinted, chained to the day before and
@@ -181,7 +181,7 @@ export function SealedSection() {
               : ' Live on Starknet mainnet.'}
           </p>
           <a
-            href="https://github.com/kozanakyel/kzai-finance/blob/dev/contracts/seal_registry/README.md" // pragma: allowlist secret
+            href={STARKNET_EXPLORER_URL}
             target="_blank"
             rel="noreferrer"
             className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea no-underline hover:underline"
