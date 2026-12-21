@@ -19,5 +19,7 @@ CRON_TZ=UTC
 
 17 0 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
 17 1 * * *  TZ=Europe/Istanbul timeout 25m python scripts/daily_run.py --skip-if-exists
+# After the 01:17 retry: publish any new Bitcoin-chained digests to SealRegistry (no-op if STARKNET_* unset).
+47 1 * * *  TZ=UTC timeout 5m python main.py anchor starknet --all-symbols
 17 8 * * *  TZ=UTC timeout 20m sh -c 'for s in BTCUSDT ETHUSDT STRKUSDT; do python main.py wake --slot 0800 --symbol "$s"; done'
 17 16 * * * TZ=UTC timeout 20m sh -c 'for s in BTCUSDT ETHUSDT STRKUSDT; do python main.py wake --slot 1600 --symbol "$s"; done'

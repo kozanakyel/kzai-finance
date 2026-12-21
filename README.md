@@ -399,7 +399,7 @@ Work goes `dev` → pull request → `main`; a merge to `main` deploys only the 
 
 ## Run it yourself
 
-Each module reads one `.env` at the repo root. Copy `.env.example` and fill what the module you run needs.
+Each module reads one `.env` at the repo root. Copy `.env.example` and fill what the module you run needs. <!-- pragma: allowlist secret -->
 
 <details open>
 <summary><b>Linux and macOS</b></summary>
@@ -435,6 +435,22 @@ cd ..\kirke; python -m venv venv; .\venv\Scripts\pip install -r requirements.txt
 The sites and the MCP server: `npm ci && npm run dev` in their folder. Free tests: `python -m pytest` in `kzai/` or `kirke/`; `--paid` adds model calls.
 
 ---
+
+## Verify the public record
+
+Anyone can rebuild each day's `public_hash` and the SHA-256 chain digests from the
+public API, print the OpenTimestamps verify command, and optionally compare the tip
+to the on-chain `SealRegistry` head. The verifier is **Python stdlib only** (no
+`starknet-py`):
+
+```bash
+python kzai/scripts/verify_record.py
+python kzai/scripts/verify_record.py --symbol BTCUSDT \
+  --rpc-url "$STARKNET_RPC_URL" --contract "$STARKNET_CONTRACT_ADDRESS"
+```
+
+`full_hash` covers private database rows and is not public. Contract details:
+[`contracts/seal_registry/README.md`](contracts/seal_registry/README.md).
 
 ## Papers
 

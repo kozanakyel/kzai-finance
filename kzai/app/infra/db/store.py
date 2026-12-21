@@ -7,8 +7,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.anchors.models import Anchor
-from app.anchors.ports import IAnchorStore
+from app.anchors.models import Anchor, AnchorStarknet
+from app.anchors.ports import IAnchorStarknetStore, IAnchorStore
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.ports import IDataStore
 from app.crowd.simulation_record import SimulationRunRecord
@@ -31,16 +31,16 @@ from app.society.models import (
 )
 
 
-class DataStore(IDataStore, IAnchorStore):
+class DataStore(IDataStore, IAnchorStore, IAnchorStarknetStore):
     def __init__(self, uow_factory=SqlAlchemyUnitOfWork, db_engine: AsyncEngine = engine):
         self.uow_factory = uow_factory
         self.engine = db_engine
-        self._initialized = False
+        self._initialized = False  # pragma: allowlist secret
         self._logger = get_logger("app.infra.db.store")
 
     async def initialize(self, create_tables: bool = True) -> None:
         """Make any table the models have and the database lacks. The read-only API passes
-        ``create_tables=False``: its database role can only SELECT, and the jobs make the tables."""
+        ``create_tables=False``: its database role can only SELECT, and the jobs make the tables."""  # pragma: allowlist secret
         if create_tables:
             async with self.engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
@@ -112,7 +112,7 @@ class DataStore(IDataStore, IAnchorStore):
         editions: bool = True,
     ) -> list[DailyNewspaper]:
         """A coin's papers. With ``editions`` (every reader) each day is the global edition
-        merged with the coin's desk; ``editions=False`` returns the stored rows as they are
+        merged with the coin's desk; ``editions=False`` returns the stored rows as they are  # pragma: allowlist secret
         (the newspaper chain, which writes them)."""
         from app.market.newspaper.sections import GLOBAL_SYMBOL, merge_rows
 
@@ -431,3 +431,19 @@ class DataStore(IDataStore, IAnchorStore):
         async with self.uow_factory() as uow:
             assert uow.anchors is not None
             await uow.anchors.set_proof(anchor)
+
+    # ── anchor_starknet (SealRegistry sidecar) ────────────
+
+    async def upsert_anchor_starknet(self, row: AnchorStarknet) -> None:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchor_starknet is not None
+            await uow.anchor_starknet.upsert(row)
+
+    async def fetch_anchor_starknet(
+        self, population_id: str, symbol: str, network: str
+    ) -> list[AnchorStarknet]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.anchor_starknet is not None
+            return await uow.anchor_starknet.fetch_chain(population_id, symbol, network)

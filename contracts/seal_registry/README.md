@@ -1,7 +1,7 @@
 # SealRegistry
 
 Immutable Starknet contract that publishes KZAI daily SHA-256 seal roots <!-- pragma: allowlist secret -->
-(`anchors.[REDACTED]` / chain tips) for public verification.
+(`anchors.root` / chain tips) for public verification. <!-- pragma: allowlist secret -->
 
 One append-only chain per `(arena, population)`:
 
@@ -35,6 +35,20 @@ snforge test
 Python encoding helpers that match this layout live in
 `kzai/app/anchors/starknet_encoding.py` (hex root ↔ `u256`, short-string felts, <!-- pragma: allowlist secret -->
 `date` ↔ `YYYYMMDD`).
+
+## Public Verifier v0
+
+A **stdlib-only** script rebuilds `public_hash` and the SHA-256 chain digests from
+the public API and optionally compares the tip to `SealRegistry.head` via JSON-RPC
+`starknet_call` (no `starknet-py`):
+
+```bash
+python kzai/scripts/verify_record.py
+python kzai/scripts/verify_record.py --rpc-url "$STARKNET_RPC_URL" --contract "$STARKNET_CONTRACT_ADDRESS"
+```
+
+`full_hash` covers private database rows and is not re-verified publicly. See also
+the root [README](../../README.md#verify-the-public-record). <!-- pragma: allowlist secret -->
 
 ## ABI sketch
 

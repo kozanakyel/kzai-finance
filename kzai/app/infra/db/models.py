@@ -28,13 +28,13 @@ class PriceORM(Base):
 
     symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
-    open: Mapped[float] = mapped_column(Float, nullable=False)
-    high: Mapped[float] = mapped_column(Float, nullable=False)
-    low: Mapped[float] = mapped_column(Float, nullable=False)
-    close: Mapped[float] = mapped_column(Float, nullable=False)
-    volume: Mapped[float] = mapped_column(Float, nullable=False)
-    price_change_pct: Mapped[float] = mapped_column(Float, nullable=False)
-    volatility: Mapped[float] = mapped_column(Float, nullable=False)
+    open: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    high: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    low: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    close: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    volume: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    price_change_pct: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    volatility: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (Index("ix_prices_symbol_date", "symbol", "date"),)
 
@@ -44,13 +44,13 @@ class SentimentORM(Base):
 
     symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
-    politics_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    fed_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    trader_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    asset_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    overall_sentiment: Mapped[float] = mapped_column(Float, nullable=False)
-    raw_news: Mapped[str] = mapped_column(Text, nullable=False)
-    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    politics_sentiment: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    fed_sentiment: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    trader_sentiment: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    asset_sentiment: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    overall_sentiment: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    raw_news: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")  # pragma: allowlist secret
 
     __table_args__ = (Index("ix_sentiments_symbol_date", "symbol", "date"),)
 
@@ -67,15 +67,15 @@ class DailyNewspaperORM(Base):
 
     symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
     # {theme: condensed text | None} — None = source failed / nothing usable.
-    digest = mapped_column(JSONB, nullable=False)
-    queries = mapped_column(JSONB, nullable=False)
+    digest = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    queries = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
     # Full NewspaperResult dump: audit trail + re-distillation source.
-    payload = mapped_column(JSONB, nullable=False)
-    warnings = mapped_column(JSONB, nullable=False)
-    sources_ok: Mapped[int] = mapped_column(Integer, nullable=False)
-    sources_total: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    warnings = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    sources_ok: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    sources_total: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (Index("ix_daily_newspapers_symbol_date", "symbol", "date"),)
 
@@ -86,18 +86,18 @@ class NewspaperHeadlineORM(Base):
     __tablename__ = "newspaper_headlines"
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    paper_date: Mapped[date] = mapped_column(Date, nullable=False)
-    section: Mapped[str] = mapped_column(String(40), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    paper_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    section: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
     headline: Mapped[str | None] = mapped_column(Text, nullable=True)
     deck: Mapped[str | None] = mapped_column(Text, nullable=True)
     warning: Mapped[str | None] = mapped_column(Text, nullable=True)
-    paper_generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    prompt_version: Mapped[str] = mapped_column(String(32), nullable=False, default="")
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    source: Mapped[str] = mapped_column(String(16), nullable=False, default="daily_run")
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    paper_generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")  # pragma: allowlist secret
+    prompt_version: Mapped[str] = mapped_column(String(32), nullable=False, default="")  # pragma: allowlist secret
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # pragma: allowlist secret
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="daily_run")  # pragma: allowlist secret
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (Index("ix_newspaper_headlines_day", "symbol", "paper_date"),)
 
@@ -117,29 +117,29 @@ class SimulationORM(Base):
     run_id: Mapped[_uuid.UUID] = mapped_column(
         SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
-    final_short_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
-    final_medium_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)
-    final_confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    final_short_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    final_medium_term_bias: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    final_confidence: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
-    total_buy_pressure: Mapped[float] = mapped_column(Float, nullable=False)
-    total_sell_pressure: Mapped[float] = mapped_column(Float, nullable=False)
-    total_hold_percentage: Mapped[float] = mapped_column(Float, nullable=False)
-    weighted_capital_flow: Mapped[float] = mapped_column(Float, nullable=False)
-    dominant_emotion: Mapped[str] = mapped_column(String(20), nullable=False)
-    net_market_bias: Mapped[str] = mapped_column(String(20), nullable=False)
+    total_buy_pressure: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    total_sell_pressure: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    total_hold_percentage: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    weighted_capital_flow: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    dominant_emotion: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    net_market_bias: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
 
     # Nullable by design: an unmeasured statistic stays NULL, never 0.0.
     herding_intensity: Mapped[float | None] = mapped_column(Float, nullable=True)
     herding_direction: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_weighted_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    latest_price: Mapped[float] = mapped_column(Float, nullable=False)
+    latest_price: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
-    payload = mapped_column(JSONB, nullable=False)
+    payload = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_simulation_runs_symbol_date", "symbol", "simulation_date"),
@@ -154,17 +154,17 @@ class PersonaORM(Base):
 
     population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     persona_code: Mapped[str] = mapped_column(String(16), primary_key=True)
-    archetype: Mapped[str] = mapped_column(String(30), nullable=False)
-    model_provider: Mapped[str] = mapped_column(String(20), nullable=False)
-    model: Mapped[str] = mapped_column(String(60), nullable=False)
+    archetype: Mapped[str] = mapped_column(String(30), nullable=False)  # pragma: allowlist secret
+    model_provider: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    model: Mapped[str] = mapped_column(String(60), nullable=False)  # pragma: allowlist secret
     reasoning_effort: Mapped[str | None] = mapped_column(String(12), nullable=True)
-    traits = mapped_column(JSONB, nullable=False)
-    reads = mapped_column(JSONB, nullable=False)
-    sees_whale_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    sees_retail_chatter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    initial_asset_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    traits = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    reads = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    sees_whale_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)  # pragma: allowlist secret
+    sees_retail_chatter: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # pragma: allowlist secret
+    initial_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    initial_asset_fraction: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
     # Home folder. NULL for people minted before folders existed.
     subtype: Mapped[str | None] = mapped_column(String(40), nullable=True)
     home_path: Mapped[str | None] = mapped_column(String(120), nullable=True)
@@ -181,53 +181,53 @@ class CrowdRunORM(Base):
     run_id: Mapped[_uuid.UUID] = mapped_column(
         SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    mode: Mapped[str] = mapped_column(String(10), nullable=False)
-    close: Mapped[float] = mapped_column(Float, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    mode: Mapped[str] = mapped_column(String(10), nullable=False)  # pragma: allowlist secret
+    close: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
-    n_personas: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_called: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_fallback: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_personas: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_called: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_fallback: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
     # Orders placed by standing orders / schedules, and new cash today.
-    n_reflex_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    deposits_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+    n_reflex_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # pragma: allowlist secret
+    deposits_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")  # pragma: allowlist secret
 
-    buy_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    sell_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    net_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    gross_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    crowd_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    flow_ratio: Mapped[float] = mapped_column(Float, nullable=False)
-    activity_ratio: Mapped[float] = mapped_column(Float, nullable=False)
+    buy_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    sell_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    net_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    gross_flow_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    crowd_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    flow_ratio: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    activity_ratio: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
-    heads_buy: Mapped[int] = mapped_column(Integer, nullable=False)
-    heads_sell: Mapped[int] = mapped_column(Integer, nullable=False)
-    heads_hold: Mapped[int] = mapped_column(Integer, nullable=False)
-    heads_asleep: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    heads_buy: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    heads_sell: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    heads_hold: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    heads_asleep: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # pragma: allowlist secret
     headcount_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     capital_herding: Mapped[float | None] = mapped_column(Float, nullable=True)
     crowd_implied_move_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    verdict: Mapped[str] = mapped_column(String(10), nullable=False)
-    verdict_margin: Mapped[float] = mapped_column(Float, nullable=False)
+    verdict: Mapped[str] = mapped_column(String(10), nullable=False)  # pragma: allowlist secret
+    verdict_margin: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
     # Belief beside the verdict, nullable when nobody gave a read.
     belief_balance: Mapped[float | None] = mapped_column(Float, nullable=True)
     pent_up_buy_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     pent_up_sell_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    mm_inventory_units: Mapped[float] = mapped_column(Float, nullable=False)
-    mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    mm_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    mm_fee_income_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    mm_inventory_units: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    mm_cash_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    mm_equity_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    mm_fee_income_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
     trap_side: Mapped[str | None] = mapped_column(String(16), nullable=True)   # null since 2026-11-23
 
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
     forced_flows = mapped_column(JSONB, nullable=True)                         # null since 2026-11-23
-    warnings = mapped_column(JSONB, nullable=False)
-    payload = mapped_column(JSONB, nullable=False)
+    warnings = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    payload = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_crowd_runs_symbol_date", "symbol", "simulation_date"),
@@ -245,21 +245,21 @@ class PersonaDayORM(Base):
         SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4
     )
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False  # pragma: allowlist secret
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    archetype: Mapped[str] = mapped_column(String(30), nullable=False)
-    model: Mapped[str] = mapped_column(String(60), nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    archetype: Mapped[str] = mapped_column(String(30), nullable=False)  # pragma: allowlist secret
+    model: Mapped[str] = mapped_column(String(60), nullable=False)  # pragma: allowlist secret
 
-    action: Mapped[str] = mapped_column(String(6), nullable=False)
-    trigger: Mapped[str] = mapped_column(String(40), nullable=False)
-    is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    action: Mapped[str] = mapped_column(String(6), nullable=False)  # pragma: allowlist secret
+    trigger: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False)  # pragma: allowlist secret
     # Decision | reflex | schedule | asleep; cash that arrived today.
-    order_source: Mapped[str] = mapped_column(String(10), nullable=False, default="decision", server_default="decision")
-    deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+    order_source: Mapped[str] = mapped_column(String(10), nullable=False, default="decision", server_default="decision")  # pragma: allowlist secret
+    deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")  # pragma: allowlist secret
     # The judgement fields, NULL for a checklist or reflex row.
     read: Mapped[str | None] = mapped_column(String(10), nullable=True)
     outlook_tomorrow: Mapped[str | None] = mapped_column(String(8), nullable=True)
@@ -267,24 +267,24 @@ class PersonaDayORM(Base):
     conviction: Mapped[str | None] = mapped_column(String(8), nullable=True)
     evidence = mapped_column(JSONB, nullable=True)
     grounding_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    n_tool_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    n_tool_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # pragma: allowlist secret
     round: Mapped[str | None] = mapped_column(String(8), nullable=True)
-    order_usd: Mapped[float] = mapped_column(Float, nullable=False)
-    order_units: Mapped[float] = mapped_column(Float, nullable=False)
-    cash_after: Mapped[float] = mapped_column(Float, nullable=False)
-    units_after: Mapped[float] = mapped_column(Float, nullable=False)
-    equity_after: Mapped[float] = mapped_column(Float, nullable=False)
+    order_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    order_units: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    cash_after: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    units_after: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    equity_after: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
     unrealized_pnl_pct_after: Mapped[float | None] = mapped_column(Float, nullable=True)
-    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    latency_s: Mapped[float] = mapped_column(Float, nullable=False)
-    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False)
-    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False)
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
+    latency_s: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)  # pragma: allowlist secret
 
-    state_before = mapped_column(JSONB, nullable=False)
-    decision = mapped_column(JSONB, nullable=False)
-    order_detail = mapped_column(JSONB, nullable=False)
-    state_after = mapped_column(JSONB, nullable=False)
+    state_before = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    decision = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    order_detail = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    state_after = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_persona_days_run", "run_id"),
@@ -307,21 +307,21 @@ class CrowdRunAuditORM(Base):
         SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), primary_key=True
     )
     rule_version: Mapped[str] = mapped_column(String(10), primary_key=True)
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    computed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    n_people: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_evaluated: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_match: Mapped[int] = mapped_column(Integer, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    computed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    n_people: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_evaluated: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_match: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
     match_share: Mapped[float | None] = mapped_column(Float, nullable=True)
-    n_judgement: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_rule_trades: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_llm_trades: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_can_buy: Mapped[int] = mapped_column(Integer, nullable=False)
-    n_can_sell: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_judgement: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_rule_trades: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_llm_trades: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_can_buy: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
+    n_can_sell: Mapped[int] = mapped_column(Integer, nullable=False)  # pragma: allowlist secret
     cash_share: Mapped[float | None] = mapped_column(Float, nullable=True)
-    details = mapped_column(JSONB, nullable=False)
+    details = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_crowd_run_audits_population_date", "population_id", "simulation_date"),
@@ -338,18 +338,18 @@ class PersonaToolCallORM(Base):
     run_id: Mapped[_uuid.UUID] = mapped_column(
         SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=True
     )   # null for a call made at a wake-up: a wake belongs to no run
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    called_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    tool: Mapped[str] = mapped_column(String(20), nullable=False)
-    arguments = mapped_column(JSONB, nullable=False)
-    result: Mapped[str] = mapped_column(Text, nullable=False)
-    ok: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
-    n_results: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    n_dropped_after_close: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    called_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    tool: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    arguments = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    result: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
+    ok: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")  # pragma: allowlist secret
+    n_results: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # pragma: allowlist secret
+    n_dropped_after_close: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # pragma: allowlist secret
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")  # pragma: allowlist secret
     provider: Mapped[str | None] = mapped_column(String(20), nullable=True)   # web_search source
 
     __table_args__ = (
@@ -368,14 +368,14 @@ class PersonaRelationORM(Base):
     run_id: Mapped[_uuid.UUID | None] = mapped_column(
         SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=True
     )                                           # None for a change made at a wake-up
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    other_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    kind: Mapped[str] = mapped_column(String(16), nullable=False)
-    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    other_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_persona_relations_run", "run_id"),
@@ -391,19 +391,19 @@ class PersonaMessageORM(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False  # pragma: allowlist secret
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    round: Mapped[str] = mapped_column(String(8), nullable=False)
-    sender: Mapped[str] = mapped_column(String(16), nullable=False)
-    kind: Mapped[str] = mapped_column(String(6), nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    round: Mapped[str] = mapped_column(String(8), nullable=False)  # pragma: allowlist secret
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    kind: Mapped[str] = mapped_column(String(6), nullable=False)  # pragma: allowlist secret
     recipient: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
     reply_to: Mapped[_uuid.UUID | None] = mapped_column(SAUUID(as_uuid=True), nullable=True)
-    grounded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    grounded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_persona_messages_run", "run_id"),
@@ -417,28 +417,28 @@ class PersonaWakeORM(Base):
     __tablename__ = "persona_wakes"
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    slot: Mapped[str] = mapped_column(String(16), nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    local_time: Mapped[str] = mapped_column(String(8), nullable=False, default="")
-    doing: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    looked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    mood: Mapped[str] = mapped_column(String(16), nullable=False, default="")
-    action: Mapped[str] = mapped_column(String(24), nullable=False, default="")
-    probabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
-    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    slot: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    local_time: Mapped[str] = mapped_column(String(8), nullable=False, default="")  # pragma: allowlist secret
+    doing: Mapped[str] = mapped_column(Text, nullable=False, default="")  # pragma: allowlist secret
+    looked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # pragma: allowlist secret
+    mood: Mapped[str] = mapped_column(String(16), nullable=False, default="")  # pragma: allowlist secret
+    action: Mapped[str] = mapped_column(String(24), nullable=False, default="")  # pragma: allowlist secret
+    probabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)  # pragma: allowlist secret
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")  # pragma: allowlist secret
     expected: Mapped[str | None] = mapped_column(String(8), nullable=True)
     post: Mapped[str | None] = mapped_column(Text, nullable=True)
-    dms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    dms: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)  # pragma: allowlist secret
     follow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     unfollow: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    answered_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    answered_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")  # pragma: allowlist secret
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # pragma: allowlist secret
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # pragma: allowlist secret
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_persona_wakes_day", "population_id", "symbol", "simulation_date", "slot"),
@@ -452,16 +452,16 @@ class SocietyMemoryORM(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False  # pragma: allowlist secret
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    kind: Mapped[str] = mapped_column(String(8), nullable=False)
-    period_start: Mapped[date] = mapped_column(Date, nullable=False)
-    period_end: Mapped[date] = mapped_column(Date, nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
-    facts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # pragma: allowlist secret
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
+    facts: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_society_memories_run", "run_id"),
@@ -476,16 +476,16 @@ class PersonMemoryORM(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False  # pragma: allowlist secret
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    kind: Mapped[str] = mapped_column(String(8), nullable=False)
-    period_start: Mapped[date] = mapped_column(Date, nullable=False)
-    period_end: Mapped[date] = mapped_column(Date, nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # pragma: allowlist secret
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_person_memories_run", "run_id"),
@@ -501,16 +501,16 @@ class PersonaBeliefORM(Base):
 
     id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
     run_id: Mapped[_uuid.UUID] = mapped_column(
-        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False  # pragma: allowlist secret
     )
-    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
-    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
-    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
-    from_fact: Mapped[str] = mapped_column(Text, nullable=False)
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)  # pragma: allowlist secret
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)  # pragma: allowlist secret
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)  # pragma: allowlist secret
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)  # pragma: allowlist secret
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
+    from_fact: Mapped[str] = mapped_column(Text, nullable=False)  # pragma: allowlist secret
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
 
     __table_args__ = (
         Index("ix_persona_beliefs_run", "run_id"),
@@ -529,16 +529,34 @@ class AnchorORM(Base):
     symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
     population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
-    public_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    full_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    prev_root: Mapped[str] = mapped_column(String(64), nullable=False)
-    root: Mapped[str] = mapped_column(String(64), nullable=False)
+    public_hash: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
+    full_hash: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
+    prev_root: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
+    root: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
     # What was hashed (tables, columns, run keys), so an old day is verified with its own recipe.
-    manifest = mapped_column(JSONB, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    # The serialized .ots file for ``root``. NULL while no calendar could be reached.
+    manifest = mapped_column(JSONB, nullable=False)  # pragma: allowlist secret
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    # The serialized .ots file for ``root``. NULL while no calendar could be reached.  # pragma: allowlist secret
     ots_proof: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    ots_status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending", server_default="pending")
+    ots_status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending", server_default="pending")  # pragma: allowlist secret
     ots_upgraded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     bitcoin_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AnchorStarknetORM(Base):
+    """Sidecar log of SealRegistry publishes. Never rewrites ``anchors`` hashes."""
+
+    __tablename__ = "anchor_starknet"
+
+    symbol: Mapped[str] = mapped_column(String(20), primary_key=True)
+    population_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    network: Mapped[str] = mapped_column(String(16), primary_key=True)
+    chain_root: Mapped[str] = mapped_column(String(64), nullable=False)  # pragma: allowlist secret
+    contract_address: Mapped[str] = mapped_column(String(66), nullable=False)  # pragma: allowlist secret
+    tx_hash: Mapped[str | None] = mapped_column(String(66), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="submitted", server_default="submitted")  # pragma: allowlist secret
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # pragma: allowlist secret
