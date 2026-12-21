@@ -450,6 +450,6 @@ The sites and the MCP server: `npm ci && npm run dev` in their folder. Free test
 
 - **Contact:** hello@kzai.org
 - **Security:** please report a vulnerability privately, see [SECURITY.md](SECURITY.md)
-- **Licence:** to be decided. The `brand/` folder (names, logos, artwork) is all rights reserved.
+- **Licence:** source code is [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright, brand exclusions (All Rights Reserved: `brand/`, `kzai-site/public/brand/`, `kirke-site/public/brand/`), third-party coin icons, and bundled font licenses.
 
 <p align="center"><sub>KZAI and Kirke are independent research by Uğur Akyel. For informational purposes only. Not financial advice.</sub></p>
