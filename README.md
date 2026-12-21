@@ -128,16 +128,16 @@ flowchart TB
 
 ## Dual-chain sealing and verification
 
-Each stored crowd day is fingerprinted, chained to the day before, timestamped on Bitcoin through OpenTimestamps, and published to the immutable [`SealRegistry`](contracts/seal_registry/README.md) contract on Starknet Sepolia. Bitcoin OpenTimestamps starts as soon as the day is stored. Starknet publication runs at 01:47 UTC (`kzai/deploy/crontab`), after the 00:17 close and the 01:17 retry.
+Each stored crowd day is fingerprinted, chained to the day before, timestamped on Bitcoin through OpenTimestamps, and published to the immutable [`SealRegistry`](contracts/seal_registry/README.md) contract on Starknet Sepolia. The chain tip is `chain_root`: SHA-256 of `prev_root|public_hash|full_hash|manifest_hash`. Bitcoin OpenTimestamps starts as soon as the day is stored. Starknet publication runs at 01:47 UTC (`kzai/deploy/crontab`), after the 00:17 close and the 01:17 retry. <!-- pragma: allowlist secret -->
 
 ```mermaid
 flowchart TB
     DAY["stored crowd day in Postgres"] --> PUB["public_hash of the public run object"]
     DAY --> FULL["full_hash of the private database rows"]
-    PUB --> ROOT["SHA-256 chain_root: prev_root, public_hash, full_hash, manifest"]  %% pragma: allowlist secret
-    FULL --> ROOT  %% pragma: allowlist secret
-    ROOT --> OTS["OpenTimestamps calendars, then a Bitcoin block attestation"]  %% pragma: allowlist secret
-    ROOT --> SEAL["SealRegistry.seal on Starknet Sepolia"]  %% pragma: allowlist secret
+    PUB --> TIP["SHA-256 chain tip: previous tip, public_hash, full_hash, manifest"]
+    FULL --> TIP
+    TIP --> OTS["OpenTimestamps calendars, then a Bitcoin block attestation"]
+    TIP --> SEAL["SealRegistry.seal on Starknet Sepolia"]
     SEAL --> ADDR["contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6"]
     OTS --> WEB["kzai.org/record"]
     ADDR --> WEB
@@ -480,7 +480,7 @@ One repository. Application modules deploy on their own, and only when their own
 
 ```mermaid
 flowchart TB
-    subgraph repo["kzai-finance"]  %% pragma: allowlist secret
+    subgraph repo["repository"]
         K["kzai/"]
         R["kirke/"]
         KS["kzai-site/"]
