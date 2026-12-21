@@ -1,6 +1,6 @@
 # KZAI
 
-**We don't predict the market. We simulate the people in it.**
+**KZAI is an agent-based market simulation of micro-to-macro investor behaviour.** Kirke, the behavioural-finance research agent, reads this crowd. Every stored day is fingerprinted, chained, and sealed on Bitcoin (OpenTimestamps) and Starknet (`SealRegistry`).
 
 Give it any coin. Named people with wallets read the day's paper, talk to each other and place one order each. A ledger does the rest; no model votes.
 
