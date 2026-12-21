@@ -7,6 +7,10 @@ name: record-check
 # (UTC), or the API does not answer, the job fails and GitHub mails the repository owner.
 # It reads only; it never starts a run. The API key comes from PROD_ENV, like every deploy,
 # so a key changed in .env.prod is the key this check uses.
+#
+# When STARKNET_RPC_URL and STARKNET_CONTRACT_ADDRESS are set in PROD_ENV, a second check
+# asks SealRegistry.head(BTCUSDT, crowd-v3) and fails if the on-chain day is behind
+# yesterday (YYYYMMDD). Unset vars skip that check so CI stays green before Sepolia deploy.
 
 on:
   schedule:
@@ -40,3 +44,54 @@ jobs:
                 | python3 -c "import sys, json; print(json.load(sys.stdin)['run']['simulation_date'])")
           echo "expected $want, the record has $got"
           [ "$got" = "$want" ]
+
+      - name: SealRegistry head (optional)
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -euo pipefail
+          RPC=$(python3 .github/scripts/prod_env.py get STARKNET_RPC_URL || true)
+          CONTRACT=$(python3 .github/scripts/prod_env.py get STARKNET_CONTRACT_ADDRESS || true)
+          if [ -z "${RPC:-}" ] || [ -z "${CONTRACT:-}" ]; then
+            echo "STARKNET_RPC_URL / STARKNET_CONTRACT_ADDRESS unset — skipping SealRegistry check"
+            exit 0
+          fi
+          want=$(date -u -d "yesterday" +%Y%m%d)
+          RPC_URL="$RPC" CONTRACT_ADDRESS="$CONTRACT" WANT_DAY="$want" python3 <<'PY'
+          import json, os, urllib.request
+
+          # get_selector_from_name("head") via starknet-py 0.30 — keep in sync with SealRegistry.
+          HEAD_SELECTOR = "0x1ddd711764f374af026b66ad9ae88a648267af49f32f226868b582df8d8d310"
+
+          def felt(text: str) -> str:
+              return hex(int.from_bytes(text.encode("ascii"), "big"))
+
+          body = {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "starknet_call",
+              "params": [
+                  {
+                      "contract_address": os.environ["CONTRACT_ADDRESS"],
+                      "entry_point_selector": HEAD_SELECTOR,
+                      "calldata": [felt("BTCUSDT"), felt("crowd-v3")],
+                  },
+                  "latest",
+              ],
+          }
+          req = urllib.request.Request(
+              os.environ["RPC_URL"],
+              data=json.dumps(body).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              payload = json.load(resp)
+          if "error" in payload:
+              raise SystemExit(f"RPC error: {payload['error']}")
+          head_day = int(payload["result"][0], 16)
+          want = int(os.environ["WANT_DAY"])
+          print(f"SealRegistry BTCUSDT/crowd-v3 head day={head_day}, need >={want}")
+          if head_day < want:
+              raise SystemExit(1)
+          PY

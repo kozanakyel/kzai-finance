@@ -9,7 +9,7 @@ from sqlalchemy import and_, bindparam, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.anchors.models import Anchor
+from app.anchors.models import Anchor, AnchorStarknet
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.ports import (
     ICrowdRunRepository,
@@ -19,6 +19,7 @@ from app.crowd.ports import (
 from app.crowd.simulation_record import SimulationRunRecord
 from app.infra.db.mappers import (
     anchor_mapper,
+    anchor_starknet_mapper,
     crowd_mapper,
     newspaper_mapper,
     price_mapper,
@@ -27,6 +28,7 @@ from app.infra.db.mappers import (
 )
 from app.infra.db.models import (
     AnchorORM,
+    AnchorStarknetORM,
     CrowdRunAuditORM,
     CrowdRunORM,
     DailyNewspaperORM,
@@ -933,3 +935,47 @@ class AnchorRepository:
                 stmt = text(f"select to_jsonb(t) as row from {table} t where {where}").columns(row=JSONB)
                 rows[table] = list((await self._session.execute(stmt, params)).scalars().all())
         return rows
+
+
+class AnchorStarknetRepository:
+    """SealRegistry publish attempts. Upserts by (symbol, population_id, day, network)."""
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+
+    async def fetch_chain(self, population_id: str, symbol: str, network: str) -> list[AnchorStarknet]:
+        stmt = (
+            select(AnchorStarknetORM)
+            .where(
+                and_(
+                    AnchorStarknetORM.population_id == population_id,
+                    AnchorStarknetORM.symbol == symbol,
+                    AnchorStarknetORM.network == network,
+                )
+            )
+            .order_by(AnchorStarknetORM.day.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [anchor_starknet_mapper.orm_to_domain(r) for r in result.scalars().all()]
+
+    async def upsert(self, row: AnchorStarknet) -> None:
+        payload = anchor_starknet_mapper.domain_to_orm_dict(row)
+        payload["updated_at"] = datetime.utcnow()
+        stmt = insert(AnchorStarknetORM).values([payload])
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[
+                AnchorStarknetORM.symbol,
+                AnchorStarknetORM.population_id,
+                AnchorStarknetORM.day,
+                AnchorStarknetORM.network,
+            ],
+            set_={
+                "chain_root": stmt.excluded.chain_root,  # pragma: allowlist secret
+                "contract_address": stmt.excluded.contract_address,
+                "tx_hash": stmt.excluded.tx_hash,
+                "status": stmt.excluded.status,
+                "error": stmt.excluded.error,
+                "updated_at": stmt.excluded.updated_at,
+            },
+        )
+        await self._session.execute(stmt)

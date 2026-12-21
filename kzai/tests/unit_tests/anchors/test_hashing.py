@@ -92,6 +92,23 @@ def test_public_hash_is_recomputable_from_the_json_the_api_writes():
     assert public_hash(run_object(run), manifest) != public_hash(run_object(_run(verdict="bearish")), manifest)
 
 
+def test_whole_float_wire_spelling_is_part_of_the_public_hash():
+    """``0.0`` and ``0`` are different canonical JSON; a proxy that drops ``.0`` breaks verification."""
+    run = _run(deposits_usd=0.0, payload={"fee_bps": 10.0, "market": {"rsi": 61.0}})
+    manifest = _manifest(run)
+    as_hashed = run_object(run)
+    assert as_hashed["deposits_usd"] == 0.0 and isinstance(as_hashed["deposits_usd"], float)
+    assert as_hashed["payload"]["fee_bps"] == 10.0 and isinstance(as_hashed["payload"]["fee_bps"], float)
+    # What JSON.parse + JSON.stringify of the HTTP body would hand a verifier.
+    mangled = json.loads(json.dumps(as_hashed))  # Python keeps floats; simulate the JS drop:
+    mangled["deposits_usd"] = 0
+    mangled["payload"] = {**mangled["payload"], "fee_bps": 10}
+    assert isinstance(mangled["deposits_usd"], int) and isinstance(mangled["payload"]["fee_bps"], int)
+    assert public_hash(as_hashed, manifest) != public_hash(mangled, manifest)
+    assert '"deposits_usd":0.0' in run.model_dump_json()
+    assert '"fee_bps":10.0' in run.model_dump_json()
+
+
 def test_a_field_added_to_the_run_later_does_not_change_an_older_public_hash():
     class LaterRun(CrowdRunRecord):
         added_later: float = 0.0

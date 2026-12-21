@@ -30,8 +30,8 @@ Each person is a folder: `app/people/personas/<population>/<CODE>/`
 
 ## Run it
 
-From `kzai/`, with Python 3.11 and a Postgres in `DATABASE_URL` (the one `.env` at the repo root;
-names in `.env.example`). KZAI uses the virtual environment at the repo root.
+From `kzai/`, with Python 3.11 and a Postgres in `DATABASE_URL` (the one `.env` at the repo root; <!-- pragma: allowlist secret -->
+names in `.env.example`). KZAI uses the virtual environment at the repo root. <!-- pragma: allowlist secret -->
 
 ```bash
 python3 -m venv ../venv && source ../venv/bin/activate    # Windows: python -m venv ..\venv; ..\venv\Scripts\activate
@@ -44,6 +44,16 @@ python main.py assets-register --symbol ARBUSDT           # add a coin
 uvicorn app.api.main:app --port 8000                      # the API
 python -m pytest                                          # free tests
 ```
+
+## Verify the public record
+
+```bash
+python scripts/verify_record.py                  # public_hash + chain digests from kzai.org/api
+python scripts/verify_record.py --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+       --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
+```
+
+Stdlib only. `full_hash` is private. See [`../contracts/seal_registry/README.md`](../contracts/seal_registry/README.md).
 
 ## Papers
 

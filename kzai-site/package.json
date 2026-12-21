@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "oxlint src",
+    "test:worker": "node --experimental-strip-types --test worker/*.test.ts",
     "preview": "vite preview",
     "preview:worker": "npm run build && wrangler dev --env-file ../.env",
     "deploy": "npm run build && wrangler deploy"

@@ -1,0 +1,34 @@
+KZAI Finance
+Copyright 2026 Ugur Akyel / KZAI
+
+This product's source code is licensed under the Apache License, Version 2.0.
+See the LICENSE file and https://www.apache.org/licenses/LICENSE-2.0
+
+---------------------------------------------------------------------------
+
+Brand assets (All Rights Reserved)
+
+The KZAI and Kirke names, marks, logos, artwork, and brand book are not
+licensed under Apache-2.0. They remain All Rights Reserved, including
+material under:
+
+  brand/
+  kzai-site/public/brand/
+  kirke-site/public/brand/
+
+---------------------------------------------------------------------------
+
+Third-party network / coin icons
+
+Icons under kzai-site/public/coins/ (including btc.svg, eth.svg, and
+strk.svg) belong to their respective owners and are excluded from the
+Apache-2.0 license for this repository.
+
+---------------------------------------------------------------------------
+
+Bundled fonts
+
+Font files remain under their own licenses shipped beside them:
+
+  brand/fonts/OFL-Oswald.txt
+  kirke/app/charts/fonts/LICENSE.txt

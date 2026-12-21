@@ -1,0 +1,23 @@
+[package]
+name = "seal_registry"
+version = "0.1.0"
+edition = "2024_07"
+description = "Immutable on-chain registry of KZAI daily SHA-256 seal roots on Starknet."  # pragma: allowlist secret
+license = "Apache-2.0"
+
+[dependencies]
+starknet = "2.22.0"
+openzeppelin_access = "4.0.1"
+
+[dev-dependencies]
+snforge_std = "0.62.1"
+assert_macros = "2.22.0"
+
+[[target.starknet-contract]]
+sierra = true
+
+[scripts]
+test = "snforge test"
+
+[tool.scarb]
+allow-prebuilt-plugins = ["snforge_std"]

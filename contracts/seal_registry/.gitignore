@@ -1,0 +1,6 @@
+# Scarb / snforge build artifacts (reproduced by `scarb build` / `snforge test`)
+/target/
+.snfoundry_cache/
+snfoundry_trace/
+coverage/
+profile/
