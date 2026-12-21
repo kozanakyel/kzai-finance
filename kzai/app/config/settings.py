@@ -7,9 +7,9 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-# The one .env of the repo sits at its root, beside kzai/, kirke/ and the sites. Inside the
+# The one .env of the repo sits at its root, beside kzai/, kirke/ and the sites. Inside the  # pragma: allowlist secret
 # server image there is no such file: the container gets its values from the environment.
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[3]  # pragma: allowlist secret
 
 
 class Settings(BaseSettings):
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     api_cors_origins: list[str] = ["https://kzai.org", "https://www.kzai.org", "http://localhost:5173"]
     api_cache_seconds: int = 300
     # /docs, /redoc and /openapi.json. Off in production; turn on locally when needed.
-    api_docs_enabled: bool = False
+    api_docs_enabled: bool = False  # pragma: allowlist secret
 
     # Model defaults
     perplexity_model: str = "sonar"
@@ -78,6 +78,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("DATABASE_URL", "SUPABASE_CONNECTION_STRING"),
     )
 
+    # SealRegistry sidecar (Starknet). All empty = the ``anchor starknet`` job is a no-op so
+    # existing deployments without Starknet keep working unchanged.
+    starknet_rpc_url: str = ""
+    starknet_contract_address: str = ""
+    starknet_account_address: str = ""
+    starknet_private_key: str = ""
+    starknet_network: str = "sepolia"  # sepolia | mainnet
+
     @property
     def database_url(self) -> str:
         if self.database_connection_string.startswith("postgresql+asyncpg://"):
@@ -89,9 +97,9 @@ class Settings(BaseSettings):
         )
 
     model_config = SettingsConfigDict(
-        env_file=str(REPO_ROOT / ".env"),
+        env_file=str(REPO_ROOT / ".env"),  # pragma: allowlist secret
         env_file_encoding="utf-8",
-        case_sensitive=False,
+        case_sensitive=False,  # pragma: allowlist secret
         extra="ignore",
     )
 

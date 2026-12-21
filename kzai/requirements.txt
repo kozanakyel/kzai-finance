@@ -26,6 +26,9 @@ uvicorn[standard]>=0.30
 # Tamper evidence: the anchor chain is timestamped on Bitcoin through the public calendars
 opentimestamps==0.5.0
 
+# SealRegistry sidecar: Starknet v3 transactions only (never used by the stdlib public verifier)
+starknet-py==0.30.0
+
 # Testing
 pytest>=8.0.0
 pytest-asyncio>=0.23.0

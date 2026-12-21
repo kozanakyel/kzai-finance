@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
-from app.anchors.models import Anchor
+from app.anchors.models import Anchor, AnchorStarknet
 from app.crowd.models import CrowdRunRecord
 
 
@@ -40,4 +40,20 @@ class IAnchorStore(ABC):
     @abstractmethod
     async def set_anchor_proof(self, anchor: Anchor) -> None:
         """Store the row's proof fields (``ots_*``, ``bitcoin_height``); nothing else is written."""
+        raise NotImplementedError
+
+
+class IAnchorStarknetStore(ABC):
+    """Persistence for SealRegistry publish attempts. Separate from append-only ``anchors``."""
+
+    @abstractmethod
+    async def upsert_anchor_starknet(self, row: AnchorStarknet) -> None:
+        """Insert or update the row keyed by (symbol, population_id, day, network)."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_anchor_starknet(
+        self, population_id: str, symbol: str, network: str
+    ) -> list[AnchorStarknet]:
+        """Published rows for one crowd on one network, oldest day first."""
         raise NotImplementedError

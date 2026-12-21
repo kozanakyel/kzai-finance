@@ -1,4 +1,6 @@
 import { DaySteps, HeroDaylight, PopulationDial, StatStrip, TwoWays } from '../components/home/Daylight'
+import { SealedBox } from '../components/record/Sealed'
+import { Container } from '../components/layout/Container'
 import { useCoin } from '../hooks/useCoin'
 import { FamilyRow, Faq, HonestNumber, ResearchRow } from '../components/home/Story'
 import { useApi } from '../hooks/useApi'
@@ -27,6 +29,11 @@ export function Home() {
       <PopulationDial latest={latest} people={people} day={day} />
       <DaySteps />
       <TwoWays record={record} score={score} />
+      <section aria-label="Sealed record" className="border-t border-hair">
+        <Container className="py-10 sm:py-12">
+          <SealedBox />
+        </Container>
+      </section>
       <HonestNumber record={record} score={score} />
       <ResearchRow />
       <FamilyRow />

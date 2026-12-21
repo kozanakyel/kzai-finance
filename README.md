@@ -399,7 +399,7 @@ Work goes `dev` → pull request → `main`; a merge to `main` deploys only the 
 
 ## Run it yourself
 
-Each module reads one `.env` at the repo root. Copy `.env.example` and fill what the module you run needs.
+Each module reads one `.env` at the repo root. Copy `.env.example` and fill what the module you run needs. <!-- pragma: allowlist secret -->
 
 <details open>
 <summary><b>Linux and macOS</b></summary>
@@ -436,6 +436,23 @@ The sites and the MCP server: `npm ci && npm run dev` in their folder. Free test
 
 ---
 
+## Verify the public record
+
+Anyone can rebuild each day's `public_hash` and the SHA-256 chain digests from the
+public API, print the OpenTimestamps verify command, and optionally compare the tip
+to the on-chain `SealRegistry` head. The verifier is **Python stdlib only** (no
+`starknet-py`):
+
+```bash
+python kzai/scripts/verify_record.py
+python kzai/scripts/verify_record.py --symbol BTCUSDT \
+  --rpc-url https://starknet-sepolia-rpc.publicnode.com \
+  --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
+```
+
+`full_hash` covers private database rows and is not public. Contract details:
+[`contracts/seal_registry/README.md`](contracts/seal_registry/README.md).
+
 ## Papers
 
 | | |
@@ -450,6 +467,6 @@ The sites and the MCP server: `npm ci && npm run dev` in their folder. Free test
 
 - **Contact:** hello@kzai.org
 - **Security:** please report a vulnerability privately, see [SECURITY.md](SECURITY.md)
-- **Licence:** to be decided. The `brand/` folder (names, logos, artwork) is all rights reserved.
+- **Licence:** source code is [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright, brand exclusions (All Rights Reserved: `brand/`, `kzai-site/public/brand/`, `kirke-site/public/brand/`), third-party coin icons, and bundled font licenses.
 
 <p align="center"><sub>KZAI and Kirke are independent research by Uğur Akyel. For informational purposes only. Not financial advice.</sub></p>

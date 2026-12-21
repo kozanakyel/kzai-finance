@@ -1,3 +1,5 @@
+import { STARKNET_SEAL_PHRASE } from './starknet'
+
 // Every sentence on the site. The site is in English; only the question form lets a visitor say
 // their question is in Turkish.
 export const copy = {
@@ -53,8 +55,9 @@ export const copy = {
   legendUp: 'simulated crowd’s verdict: bullish',
   legendDown: 'simulated crowd’s verdict: bearish',
   coinsEyebrow: 'THREE COINS LIVE',
-  coinsTitle: 'Bitcoin has a crowd. So do two altcoins.',
-  coinsBody: 'The same 38 simulated people trade Bitcoin, Ethereum and Starknet, each coin from a separate wallet and with its own record. The weekly stays about Bitcoin and closes with what the altcoin crowds did.',
+  coinsTitle: 'Bitcoin has a crowd. So do Ethereum and Starknet.',
+  coinsBody: 'The same 38 simulated people trade Bitcoin, Ethereum and Starknet, each coin from a separate wallet and with its own record. The weekly stays about Bitcoin and closes with what the other crowds did.',
+  coinsSeal: `Each coin’s daily record is sealed on ${STARKNET_SEAL_PHRASE} and timestamped on Bitcoin.`,
   live: 'LIVE',
   soon: 'crowd not born yet',
   weeklyName: 'KIRKE WEEKLY',

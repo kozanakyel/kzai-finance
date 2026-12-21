@@ -263,7 +263,18 @@ async def test_public_hashes_are_recomputable_from_the_api_alone(anchor_store, s
 
     public = {}
     for day in stored_days:
-        run = (await api.get(f"/crowd/days/{SYM}/{day}", params={"population": POP})).json()["run"]
+        response = await api.get(f"/crowd/days/{SYM}/{day}", params={"population": POP})
+        assert response.status_code == 200
+        raw, run = response.text, response.json()["run"]
+        # Wire spelling must match what run_object()/model_dump_json hashes: whole
+        # floats keep a fraction (``0.0``, ``10.0``), top-level and inside payload.
+        # A proxy that JSON.parse+stringify's the body would emit ``0`` / ``10`` and
+        # break every sealed day's public_hash for an external verifier.
+        if isinstance(run.get("deposits_usd"), (int, float)) and float(run["deposits_usd"]) == 0.0:
+            assert '"deposits_usd":0.0' in raw
+        fee = (run.get("payload") or {}).get("fee_bps")
+        if isinstance(fee, (int, float)) and float(fee) == 10.0:
+            assert '"fee_bps":10.0' in raw
         public[day] = public_hash_of(run, today if day == stored_days[-1] else genesis)
     assert today["public_hash"] == public[stored_days[-1]]
     assert genesis["public_hash"] == _third_party_hash([[str(d), public[d]] for d in stored_days[:-1]])
