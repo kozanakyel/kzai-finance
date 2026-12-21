@@ -2,471 +2,386 @@
   <img src="docs/readme/banner.png" width="100%" alt="KZAI, a halftone ship and its crew, beside Kirke, a halftone Circe holding her cup.">
 </p>
 
-<h3 align="center">We don't predict the market. We simulate the people in it, and then we read them.</h3>
+<h3 align="center">From individual decisions to collective behaviour.</h3>
 
 <p align="center">
-  <b>KZAI</b> is a crowd of 38 LLM investors who read the day's paper, talk, and place one order each.<br>
-  <b>Kirke</b> is a team of research agents that reads that crowd beside real market data, writes a weekly letter, and talks with you in Kirke Studio.
+  <b>Kirke</b> is a behavioural-finance research agent.<br>
+  <b>KZAI</b> is the agent-based market simulation it studies.
 </p>
 
 <p align="center">
   <a href="https://kzai.org">kzai.org</a> ·
+  <a href="https://kzai.org/record">Public record</a> ·
   <a href="https://kirkeai.org">kirkeai.org</a> ·
   <a href="https://kirkeai.org/weekly">Kirke Weekly</a> ·
-  <a href="https://mcp.kzai.org/mcp">mcp.kzai.org</a> ·
-  <a href="https://kirkeai.org/studio">Kirke Studio (invite only)</a> ·
-  <a href="kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf">Paper</a>
+  <a href="https://kirkeai.org/studio">Kirke Studio</a><br>
+  <a href="#papers">Papers</a> ·
+  <a href="https://sepolia.starkscan.co/contract/0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6">SealRegistry on Starknet</a> ·
+  <a href="https://mcp.kzai.org/mcp">MCP server</a>
 </p>
+
+KZAI gives 38 simulated investors a written life, a wallet, a memory and a social circle. Every day they read the same newspaper, talk to each other and decide whether to trade Bitcoin, Ethereum and Starknet. A ledger, not a model, turns their orders into one daily verdict. Kirke reads that record beside real market data and writes research from it.
+
+Each live day is stored before its outcome is known, then sealed on Bitcoin and on Starknet's test network.
 
 <p align="center">
-  <img src="kirke-site/public/studio/studio-desktop-crowd.webp" width="100%" alt="Kirke Studio on a desktop: the chat on the left answers whether KZAI's crowd panicked in the December drop, with evidence chips; the Charts panel on the right shows Bitcoin against its 20-day average and the crowd's daily net flow.">
+  <img src="docs/readme/record.png" width="100%" alt="A grid of 38 people by 43 live days, 8 November to 20 December 2026. Blue cells bought, orange cells sold, pale cells held. Bitcoin's close runs above the grid; the crowd's net flow and daily verdict run below it.">
 </p>
-
-<table>
-  <tr>
-    <td align="center"><h2>38</h2>simulated investors,<br>each with a written life</td>
-    <td align="center"><h2>3</h2>live coins:<br>Bitcoin, Ethereum, Starknet</td>
-    <td align="center"><h2>16</h2>Kirke agents:<br>lead, 7 desks, writers, editor,<br>guards, Studio and its sub-agents</td>
-    <td align="center"><h2>$0.14</h2>a crowd day in models<br>(crowd-v3, all 38 people)</td>
-  </tr>
-</table>
-
----
+<p align="center"><sub><b>Figure 1.</b> The live Bitcoin crowd. Individual decisions in the grid, collective behaviour below it. Drawn from the public API.</sub></p>
 
 ## Contents
 
-1. [How the two fit together](#how-the-two-fit-together)
-2. [KZAI: the simulated crowd](#kzai-the-simulated-crowd)
-3. [Kirke: the research agents](#kirke-the-research-agents)
-4. [Kirke Studio: an agent harness you can watch](#kirke-studio-an-agent-harness-you-can-watch)
-5. [What it found, and what it cannot do](#what-it-found-and-what-it-cannot-do)
-6. [The repository](#the-repository)
-7. [Run it yourself](#run-it-yourself)
-8. [Papers](#papers)
-9. [Contact, security, licence](#contact-security-licence)
+- [Why this research exists](#why-this-research-exists)
+- [Papers](#papers)
+- [Results so far](#results-so-far)
+- [How the system fits together](#how-the-system-fits-together)
+- [KZAI: the simulated crowd](#kzai-the-simulated-crowd)
+- [Verify the public record](#verify-the-public-record)
+- [Kirke: the research agent](#kirke-the-research-agent)
+- [Evaluation and observability](#evaluation-and-observability)
+- [Methods, and where they live](#methods-and-where-they-live)
+- [Limitations](#limitations)
+- [Repository](#repository)
+- [Run it yourself](#run-it-yourself)
+- [Citation, contact and licence](#citation-contact-and-licence)
 
----
+## Why this research exists
 
-## How the two fit together
+AI agents are beginning to act in markets alongside people, and their share may come to exceed ours. How a population of such agents forms a consensus, herds, overreacts or breaks is an empirical question, and it is hard to study in a real market, where nobody can read the participants' reasons.
 
-KZAI produces one stored day per coin. Everything else reads that day through one read-only API.
+A simulation can. In KZAI every order is stored with who placed it, why, what they had read and which messages they had seen. That makes it possible to follow a collective move back to the individual decisions that produced it: from micro to macro.
+
+Kirke is the second half of the programme. The aim is to raise a research agent with real expertise in behavioural finance, and to give it something most language models lack: a dated, tamper-evident record of behaviour to reason from.
+
+KZAI is not a price-prediction system, and its record should not be read as one.
+
+## Papers
+
+Each major version of the crowd closes with a paper that reports what worked and what did not.
+
+**v3 · A Society Layer for LLM Market Agents** · November 2026<br>
+Life histories, memory and changing social ties replace the type card.<br>
+[Read on papers.kzai.org](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
+
+**v2 · Thirty-Six Personas, Six If-Statements** · October 2026<br>
+A negative result: a plain Python table reproduced 611 of 611 decisions.<br>
+[Read on papers.kzai.org](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
+
+**v1 · When Six Agents Always Have an Opinion** · August 2026<br>
+A negative result: six voting archetypes did worse than always answering "neutral".<br>
+[Read on papers.kzai.org](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/kzai-v1-postmortem-v1.0.pdf)
+
+## Results so far
+
+### Do the agents decide, or follow a checklist?
+
+The v2 paper introduced an audit: transcribe the prompts into a fixed rule table, then count how many of the crowd's decisions the table reproduces. For the checklist crowd the answer was all of them. Judgement, reflexes in code, conversation and memory changed that.
+
+<p align="center">
+  <img src="docs/readme/agency.png" width="100%" alt="Decisions a fixed rule table reproduces: checklist crowd 100%, persona crowd 61.8%, written lives 80.4%. Cohort-days with a trade on which the whole cohort acted alike: 76.9%, 6.7%, 0.9%.">
+</p>
+<p align="center"><sub><b>Figure 2.</b> The agency audit across three generations of the crowd.</sub></p>
+
+The match share alone is a blunt measure, because it counts shared silence as agreement. When members of a cohort do trade, they now almost never all do the same thing.
+
+### Does the crowd call the next day?
+
+Not reliably. On the strict test, a ±1% band around the next close, an agent that always says "neutral" beat every completed version of the crowd.
+
+<p align="center">
+  <img src="docs/readme/baseline.png" width="100%" alt="Share of days the daily call matched the next close within a 1% band, crowd against always neutral: v1 23% against 57%; checklist crowd 35% against 65%; persona crowd 26% against 60%; written lives backfill 51% against 60%; written lives live 39% against 34%.">
+</p>
+<p align="center"><sub><b>Figure 3.</b> The crowd against the simplest baseline.</sub></p>
+
+Counting direction only, the persona crowd was right on 13 of 23 calls. A fair coin does at least that well about one time in three. The papers estimate that one to two years of live days are needed before a hit rate means anything.
+
+<p align="center">
+  <img src="docs/readme/fig1_window.png" width="100%" alt="Bitcoin's close from 4 October to 9 November 2026, falling about 12.5%, with the daily up, down or neutral verdicts of crowd-v2 and crowd-v3 underneath.">
+</p>
+<p align="center"><sub><b>Figure 4.</b> The v3 paper's window: crowd-v2 ran live, crowd-v3 is a labelled backfill.</sub></p>
+
+### Does a society form?
+
+In the v3 backfill, 2,736 wake-ups produced 14 new follows. Six went to one person, a chemistry teacher who posts regulatory items with their dates and sources. Nobody programmed that reputation.
+
+<p align="center">
+  <img src="docs/readme/fig4_network.png" width="72%" alt="The crowd-v3 follow network. Arrows show who follows whom; CAUT-04 has gathered the most followers.">
+</p>
+<p align="center"><sub><b>Figure 5.</b> Every follow formed in the backfill. Node size grows with followers.</sub></p>
+
+## How the system fits together
+
+KZAI writes one record per coin per day. Everything else reads that record through one read-only API.
 
 ```mermaid
 flowchart TB
-    subgraph IN[" Inputs, every day "]
-        direction LR
-        MKT["Binance prices<br/>funding · order book"]
-        NEWS["the day's news<br/>Treg search · 7 + 5 queries"]
-    end
-
-    subgraph KZAI[" KZAI · the crowd "]
-        direction LR
-        PAPER["the newspaper<br/>global edition + coin desk"]
-        PEOPLE["38 people<br/>wake-ups 08:00 · 16:00 UTC"]
-        LEDGER["the ledger<br/>orders → fills → verdict"]
-    end
-
-    DB[("Postgres<br/>one row per person per day")]
-    API["api.kzai.org<br/>read-only"]
-
-    subgraph OUT[" Readers "]
-        direction LR
-        SITE["kzai.org<br/>today · record · population"]
-        MCP["mcp.kzai.org<br/>open MCP server"]
-        KIRKE["Kirke<br/>desks · weekly · Studio"]
-    end
-
-    MKT --> PAPER
-    NEWS --> PAPER
-    PAPER --> PEOPLE --> LEDGER --> DB --> API
-    API --> SITE
-    API --> MCP
-    API --> KIRKE
-    KIRKE --> WEEKLY["Kirke Weekly<br/>kirkeai.org/weekly"]
-    KIRKE --> STUDIO["Kirke Studio<br/>chat with charts"]
+    IN["Prices and news"] --> SIM["KZAI daily simulation<br/>38 people, one ledger"]
+    SIM --> DB[("Postgres<br/>one stored day per coin")]
+    DB --> SEAL["Daily seal<br/>Bitcoin + Starknet Sepolia"]
+    DB --> API["Read-only API"]
+    API --> SITE["kzai.org"]
+    API --> MCP["mcp.kzai.org"]
+    API --> KIRKE["Kirke"]
+    REAL["On-chain, ETF, derivatives,<br/>macro and news data"] --> KIRKE
+    KIRKE --> WEEKLY["Kirke Weekly"]
+    KIRKE --> STUDIO["Kirke Studio"]
 ```
-
-| | KZAI | Kirke |
-|---|---|---|
-| **Question it asks** | What would a crowd of different people do with today's news and today's prices? | What does that crowd's behaviour say, next to on-chain, ETF, derivatives and macro data? |
-| **Who works** | 38 personas, one LLM call only when words are needed | a lead agent, 7 research desks, writers, an editor, two guards, and Studio's Kirke with its KZAI and research sub-agents |
-| **What comes out** | one verdict per coin per day, every order and every word kept | a weekly letter, answers to readers, a chat with interactive charts |
-| **Where you see it** | [kzai.org](https://kzai.org), [mcp.kzai.org](https://mcp.kzai.org/mcp) | [kirkeai.org](https://kirkeai.org), Kirke Studio |
-
----
 
 ## KZAI: the simulated crowd
 
-<p align="center"><img src="docs/readme/kzai-home.jpg" width="100%" alt="The kzai.org home page: From individual decisions to collective behaviour, beside a halftone drawing of a ship and its crew."></p>
+<p align="center">
+  <img src="docs/readme/kzai-population.jpg" width="100%" alt="kzai.org: One market, thirty-eight minds. A dial replays a stored day, with the crowd's six temperaments and their head counts beside it.">
+</p>
+<p align="center"><sub>The crowd on <a href="https://kzai.org">kzai.org</a>, replaying a stored day.</sub></p>
 
-### Three worlds, one day
+People, the market and money are separate packages in the code. They meet once a day.
 
-People, the market and money are kept apart in the code. A crowd day is the place where all three meet: people **read** the market, **order** with their money, and the market **fills** at the close. Words never move money on their own.
-
-<img src="docs/readme/worlds.png" width="100%" alt="People, the market and money are three separate domains. Where all three overlap is one crowd day.">
+<p align="center">
+  <img src="docs/readme/worlds.png" width="100%" alt="Three overlapping circles: people, market and money. People read the market, order with their money, and the market fills at the close. Where all three overlap is one day.">
+</p>
 
 ### A person
 
-Each investor is a folder. A written life of 2,255 to 3,336 words, with no type label and no thresholds in the prompt. Around it: a wallet, reflexes written in code (stops, targets, DCA), tools to read the paper and their own history, and memory that fills day by day.
+Each of the 38 people is a folder of plain files. The temperament used for analysis (cautious, FOMO, methodical, speculator, panic, whale) is never written into the prompt: the person decides from their own history.
 
-<img src="docs/readme/person.png" width="100%" alt="A person is six prompt layers, from shared rules on the outside to their own voice at the center, and holds a wallet, reflexes, tools and memory.">
+<p align="center">
+  <img src="docs/readme/person.png" width="100%" alt="The layers of a crowd-v3 prompt, from shared rules through a written life, its facts, memories, monthly and weekly notes, to the person's own voice. Outside the model: wallet, reflexes, tools, relations and the day.">
+</p>
 
 ### A day
 
-Two wake-ups a day decide who looks. A choice model picks the mood and the action; a language model is called only when the person has something to say. At 00:17 UTC the close fills the orders and the ledger writes the verdict.
+```mermaid
+flowchart TB
+    W1["Wake-ups, 08:17 and 16:17 UTC<br/>who looks, in what mood"]
+    W1 --> WORDS["Words only<br/>notes, posts, follows"]
+    WORDS --> CLOSE["Close, 00:17 UTC<br/>read the paper, decide"]
+    CLOSE --> LEDGER["Ledger<br/>fills orders, sets verdict"]
+    LEDGER --> MEM["Journal, memory, relations"]
+    MEM -->|"tomorrow"| W1
+```
 
-<img src="docs/readme/day.png" width="100%" alt="One day runs around a circle: market inputs, wallets, who looks, two rounds of decisions, ledger, evening talk, then store.">
-
-<img src="docs/readme/fig6_day.png" width="100%" alt="The crowd-v3 day: wake-ups at 08:00 and 16:00 UTC, the close at 00:17 UTC, and what carries over to tomorrow.">
+Two models share the work. A small decision model returns probabilities and a seeded draw picks from them, so a day can be re-run. A language model is called only when words or judgement are needed. The verdict is arithmetic: the crowd is bullish or bearish when net flow passes 1% of its equity, and neutral otherwise.
 
 ### The newspaper
 
-The crowd reads one paper, written fresh each day by agents: a global edition with seven planned searches, and a desk per coin with five more. Every section is written by its own small model and cites its sources.
+Everyone reads the same paper, written fresh each day. An editor agent plans the searches, a writer agent writes each section from its own sources, and a separate desk covers each coin.
 
-<img src="docs/readme/fig7_paper.png" width="100%" alt="The newspaper pipeline: discovery, editor, five searches, writers and sections for the global edition, then a desk editor and a coin desk per coin.">
+<p align="center">
+  <img src="docs/readme/fig7_paper.png" width="100%" alt="The newspaper pipeline. Global edition: discovery, editor, five searches, writers, sections. Coin desk: desk editor, five searches, writers, sections.">
+</p>
 
-### The crowd changes its own ties
-
-People follow and unfollow each other. The relations ledger is real state, kept across days. This is the follow graph after the first weeks of crowd-v3:
-
-<p align="center"><img src="docs/readme/fig4_network.png" width="70%" alt="The crowd-v3 follow network: personas such as CAUT-04 and WHALE-01 gather followers; arrows show who follows whom."></p>
+One full measured day, with the paper, two wake-ups, sentiment and the close, cost $0.38 in model and search calls and took 3.6 minutes (v3 paper, Table 3).
 
 ### Use the crowd from your own agent
 
-`mcp.kzai.org` is an open, read-only MCP server over the KZAI API: no key, 60 requests a minute. It answers by temperament and never exposes one simulated person. Add it to any MCP client:
+`mcp.kzai.org` is an open, read-only MCP server: no key, 60 requests a minute. It answers by temperament and never exposes a single simulated person.
 
 ```bash
 claude mcp add --transport http kzai https://mcp.kzai.org/mcp
 ```
 
-```json
-{ "mcpServers": { "kzai": { "type": "http", "url": "https://mcp.kzai.org/mcp" } } }
-```
-
-| Tool | Returns |
-|---|---|
-| `crowd_coins` | the three arenas (Bitcoin, Ethereum, Starknet) and each one's newest day |
-| `crowd_today` | the newest stored day: the verdict, said against did, flows and orders by temperament |
-| `crowd_day` | any stored day, plus how its call turned out at the next close |
-| `crowd_calendar` | which days exist, with their verdicts |
-| `crowd_record` | the scorecard: every call and its outcome, money against holding the coin |
-| `crowd_newspaper` | the paper the crowd read that day |
-| `crowd_population` | who the crowd is, by temperament: head counts, subtypes, simulated money |
-
-<p align="center"><img src="docs/readme/kzai-today.jpg" width="100%" alt="kzai.org/today: one day of the crowd, with what they said and what they did as two bars, the verdict, the net flow and the stored day picker."></p>
-
----
-
-## Kirke: the research agents
-
-<p align="center"><img src="docs/readme/kirke-home.jpg" width="100%" alt="The kirkeai.org home page: Each week, Bitcoin and its simulated crowd, with the latest issue's buttons and a halftone Kirke medallion."></p>
-
-Kirke is named after Circe, who gave Odysseus the sailing brief past the Sirens. KZAI is the ship's crew; Kirke reads the crew and the sea.
-
-### The team
-
-Every number in Kirke's writing is computed by code from a tool and cited to an evidence row. Models decide, brief, write and check; they never invent a figure.
-
-```mermaid
-flowchart TB
-    Q["a question, or Sunday"] --> G{{"Jev guard<br/>is it Kirke's kind of question?"}}
-    G --> L["lead agent · Sonnet 5.5<br/>sizes the answer · loads skills · briefs"]
-    L --> D1["crowd"]
-    L --> D2["Bitcoin on chain"]
-    L --> D3["Ethereum"]
-    L --> D4["flows · ETFs"]
-    L --> D5["derivatives"]
-    L --> D6["macro · Fed"]
-    L --> D7["news"]
-    D1 & D2 & D3 & D4 & D5 & D6 & D7 --> E[("evidence rows<br/>every figure from code")]
-    E --> W["writers · Haiku<br/>one section each"]
-    W --> ED["editor · Haiku<br/>checks every claim against evidence"]
-    ED --> OUT["page · PDF · charts<br/>stored in R2"]
-```
-
-The lead picks one of five sizes (short answer, short analysis, medium report, long report, weekly issue) and loads only the skills that size needs. A twenty-question evaluation keeps that choice honest (`kirke/evals/tier_sizing.yaml`).
-
-### Kirke Weekly
-
-```mermaid
-flowchart LR
-    SUN(["Sunday<br/>the worker wakes"]) --> RUN["the team drafts<br/>the week that ended"]
-    RUN --> R2[("draft in R2")]
-    R2 --> MAIL(["the owner gets<br/>the preview link"])
-    MAIL -->|"publish"| PUB(["kirkeai.org/weekly<br/>issue N + PDF"])
-```
-
-Nothing goes out by itself. An issue costs about $0.57 in models. Every night, an hour after KZAI's close, the owner also gets one short mail per coin, computed in code with no model at all.
-
-<p align="center"><img src="docs/readme/kirke-weekly.jpg" width="100%" alt="kirkeai.org/weekly: every issue of the weekly, newest first, each with a headline built from that week's numbers."></p>
-
----
-
-## Kirke Studio: an agent harness you can watch
-
-Kirke Studio is a web chat with Kirke, a behavioural-finance scientist who can call the seven desks, a KZAI sub-agent and a research sub-agent, and who draws what it finds. It runs in its own container behind Cloudflare Access, at `studio.kirkeai.org`.
-
-<table>
-  <tr>
-    <td width="50%"><img src="kirke-site/public/studio/studio-phone-chat.webp" alt="Studio on a phone: the answer, with the tools it used, two chart links and evidence chips E101 to E103 in the text."></td>
-    <td width="50%"><img src="kirke-site/public/studio/studio-phone-charts.webp" alt="Studio's Charts tab on a phone: Bitcoin vs its 20-day average with KZAI's crowd net flow, and three key numbers."></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>The chat: what it used, links to its charts, an evidence chip after every figure.</sub></td>
-    <td align="center"><sub>The Charts tab: every chart stays, pinned or hidden, per chat.</sub></td>
-  </tr>
-</table>
-
-### One turn, end to end
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant Gate as Scope gate (Jev)
-    participant Turn as Turn harness
-    participant Kirke as Kirke (Sonnet 5.5)
-    participant Subs as Desks · KZAI · Research
-    participant Mem as Memory
-    participant Board as Charts panel
-
-    You->>Gate: a message
-    Gate-->>You: off topic? a fixed reply, no model cost
-    Gate->>Turn: Kirke's kind of question
-    Turn->>Turn: budget mode → model · turn cap $1.50 · 6 min
-    Turn->>Kirke: memory index + history + today's market line
-    Kirke->>Subs: ask_desks · ask_kzai · research (parallel)
-    Subs-->>Kirke: findings with evidence rows
-    Kirke->>Board: plot · stats · table · vega_chart · html_card
-    Kirke-->>You: the answer, streamed, with live activity
-    Turn->>Mem: auto memory (Haiku, at most 3 changes)
-    Turn->>Turn: compact history past 60K tokens
-```
-
-You watch it work: every agent run, model request, tool call and skill load streams to the page as it happens, and each turn is one Langfuse trace.
-
-### The harness: keep the context small
-
-Most of a long agent chat's tokens are old tool results. Studio keeps them out, the way a coding agent never pastes a whole repository into its context: it greps, then reads the lines that matter.
-
-```mermaid
-flowchart TB
-    WEB["a web page · a paper<br/>a 60-day API table"] --> SAVE["research_sources<br/>Postgres + full-text search"]
-    SAVE -->|"id + 300-char head"| CTX(["the model's context"])
-    SAVE -->|"grep · search · quoted passages<br/>(Haiku extractor)"| CTX
-    OLD["tool results of earlier turns"] -->|"cut to their first lines<br/>+ call id"| CTX
-    CTX -->|"tool_result(id)"| OLD
-    HIST["turns 1 … n−6"] -->|"summary past 60K tokens"| CTX
-    LAST["the last 6 turns"] --> CTX
-```
-
-| Rule | What it does |
-|---|---|
-| **Long results out** | a tool result over 4,000 characters is stored as a source; the agent gets an id and a head |
-| **Old results short** | tool results of earlier turns are trimmed to their opening lines; `tool_result` brings one back whole |
-| **Compaction** | past about 60K tokens, everything but the last six turns is summarised on Haiku. It does not depend on the provider, so it still works after a fallback to DeepSeek |
-| **Finish now** | the research agent may only answer once it passes 200K input tokens |
-
-Measured on the same literature question: **$0.54 and 54 s before, $0.09 and 22 s after.**
-
-### Memory
-
-Modelled on how a coding agent keeps memory: a short index goes into every turn, the rest is found by search when it is needed. The store is Postgres, so memory is backed up with everything else and can be listed, edited and forgotten in the UI.
-
-```mermaid
-flowchart TB
-    TURN["a finished turn"] --> AUTO["auto memory · Haiku<br/>after the answer, off the hot path"]
-    AUTO -->|"add · sharpen · forget<br/>at most 3"| ITEMS[("memory_items<br/>profile · preference · decision<br/>open · finding · hypothesis · fact")]
-    SAY["'remember this'<br/>Kirke's remember tool"] --> ITEMS
-    ITEMS -->|"short index"| EVERY(["every turn"])
-    ITEMS -->|"memory_search · full text"| ONDEMAND(["when Kirke needs it"])
-```
-
-Kirke's own `remember` tool keeps what you say outright. Auto memory keeps what you show without saying it: the frames you like, the charts you ask for, the work left open. A four-turn replay produced three notes for $0.0016.
-
-### Models, budget and the fallback chain
-
-One line in `kirke/config/models.yaml` moves any role to another model. The month's budget chooses the mode for every turn:
-
-```mermaid
-flowchart LR
-    N["normal<br/>Sonnet 5.5 + Haiku 5.5<br/>0–70%"] --> E["eco<br/>Haiku 5.5<br/>70–95%"]
-    E --> DS["after-budget chain<br/>95–100%"]
-    DS --> S["past the budget<br/>the same chain, paid tools off"]
-```
-
-When Claude cannot answer (a rate limit, an overload, an outage), or once the budget is spent, Studio walks a chain. The first model that answers wins; a model that fails rests and is skipped.
-
-```mermaid
-flowchart LR
-    C["Claude<br/>Sonnet · Haiku"] -->|"429 · 5xx · timeout<br/>broken tool call · budget"| DS
-    subgraph DS[" DeepSeek V4.1 Flash "]
-        direction TB
-        A["DeepSeek API"] --> B["Respan"] --> D["OpenRouter"]
-    end
-    DS --> F["Muse Ember 1.1<br/>Respan · OpenRouter"] --> I["Inkling 2 Mini<br/>Respan · OpenRouter"]
-```
-
-Invited guests get a one-time $5 trial with a $0.50 turn cap: eco first, then a stop. Guests come in through a waitlist on kirkeai.org/studio; the owner approves, and the guest's email is added to the Cloudflare Access list.
-
-### Charts you can touch, figures you can check
-
-Kirke draws on the Charts panel: line and bar plots, stat cards and tables drawn by the browser, any Vega-Lite chart (scatter, heatmap, candlesticks, brushing and zoom) with its data inline, and small HTML explainers with sliders in a sandboxed frame with no network.
-
-<p align="center"><img src="kirke-site/public/studio/card-cascade.webp" width="70%" alt="An html_card: a liquidation cascade explainer with sliders for average leverage, first drop and book depth, and the resulting price path."></p>
-
-Every figure in an answer carries an evidence chip (`E101`). Click it and you see the tool call and the row it came from.
-
-### Evaluated, not vibed
-
-| Evaluation | What it checks |
-|---|---|
-| `evals/tier_sizing` | 20 questions: does the lead pick the right answer size? |
-| `evals/studio_golden` | a 10-question golden set in Langfuse: right route, right sources, and a judge's quality score of at least 3 out of 5 |
-
-Each model was run through the golden set before it joined the fallback chain.
-
----
-
-## What it found, and what it cannot do
-
-KZAI is an experiment about crowds, not a forecaster. The papers report every miss.
-
-<img src="docs/readme/fig1_window.png" width="100%" alt="Bitcoin's close from 4 October to 9 November 2026, falling about 12.5%, with each crowd's daily call as an up, down or neutral marker underneath.">
-
-<p align="center"><img src="docs/readme/fig3_unanimity.png" width="70%" alt="Bar chart, crowd-v2 vs crowd-v3: cohort-days unanimous 29% vs 47%; acting cohort-days unanimous 7% vs 1%; decisions a rule table reproduces 62% vs 80%."></p>
-
-**From if-statements to people.** In v1 and v2, a Python rule table reproduced 611 of 611 of the crowd's decisions. With judgement, reflexes and talk (crowd-v2), the same table reproduces 61.8%, and when a cohort acts, its members act identically on 6.7% of days instead of 20 of 26. In crowd-v3, whose people hold more often, the table reproduces 80%; the v3 paper takes that apart.
-
-**Direction.** crowd-v2, live for 36 days while Bitcoin fell 12.5%, called direction on 23 days and was right on 13. A crowd that always says "neutral" scores better on the band. We print both.
-
-**Cost.** $0.07 a day for crowd-v2, $0.14 for crowd-v3.
-
-**Limits.** 38 people is a small crowd. The crowd-v3 window is mostly a replay. The crowd never moves a real price; its fills come from a market maker's book in code. LLM personas share one model's habits, and the papers measure how much.
-
-> **Not financial advice.** KZAI's people are simulated. Kirke's letters are research on that simulation beside public market data. Nothing here is a recommendation to buy or sell anything, and there are no accuracy claims.
-
----
-
-## The repository
-
-One repository, five modules side by side. Each deploys on its own, and only when its own folder changes on `main`.
-
-```mermaid
-flowchart LR
-    subgraph repo[kzai-finance]
-        K[kzai/]
-        R[kirke/]
-        KS[kzai-site/]
-        RS[kirke-site/]
-        M[kzai-mcp/]
-        B[brand/]
-    end
-    K -->|deploy-kzai| S1[(server · kzai-api + kzai-jobs)]
-    R -->|deploy-kirke| S2[(server · kirke-api · kirke-worker · kirke-studio)]
-    KS -->|deploy-kzai-site| C1[Cloudflare · kzai.org]
-    RS -->|deploy-kirke-site| C2[Cloudflare · kirkeai.org]
-    M -->|deploy-kzai-mcp| C3[Cloudflare · mcp.kzai.org]
-    S1 -. read-only API .-> C1
-    S1 -. read-only API .-> C3
-    S1 -. read-only API .-> S2
-    S2 -. desk API .-> C2
-```
-
-| Module | What it is | Stack |
-|---|---|---|
-| [`kzai/`](kzai/README.md) | the crowd: people, newspaper, ledger, nightly run, read-only API | Python 3.11, Pydantic AI, FastAPI, Postgres, Alembic |
-| [`kirke/`](kirke/README.md) | the agents: desks, weekly, answers, night mail, Studio | Python 3.11, Pydantic AI, FastAPI, Postgres, R2, Langfuse |
-| [`kirke/studio/`](kirke/studio) | Studio's web app | React, Vite, Vega-Lite |
-| [`kzai-site/`](kzai-site/README.md) | kzai.org | React, Vite, Cloudflare Worker |
-| [`kirke-site/`](kirke-site/README.md) | kirkeai.org | React, Vite, Cloudflare Worker |
-| [`kzai-mcp/`](kzai-mcp/README.md) | mcp.kzai.org | TypeScript, MCP server SDK, Cloudflare Worker |
-| [`brand/`](brand/README.md) | logos, tokens, the brand book and the script that builds every asset | SVG, Python |
-
-### Deploys and secrets
-
-Work goes `dev` → pull request → `main`; a merge to `main` deploys only the folders it touched (`.github/workflows/deploy-<module>.yml`). Every deploy can also be started by hand from the Actions tab. The KZAI and Kirke deploys run their own migrations before they restart, and wait until `/health` answers with the new commit.
-
-```
-.env           local values, for runs on this computer      (never committed)
-.env.prod      server values                                 (never committed)
-.env.example   the same names with no values                 (committed)
-```
-
-`.env.prod` lives in GitHub as one Actions secret, `PROD_ENV`. To change a key: edit the line in `.env.prod`, paste the whole file into `PROD_ENV`, and run the deploy of the module that uses it. KZAI and Kirke get everything above the `DEPLOY-ONLY` line; the sites and the MCP server take only their own keys; the lines under `DEPLOY-ONLY` stay in GitHub and never reach the server. Each Python module keeps its own database and `alembic/`; their migrations never meet.
-
----
-
-## Run it yourself
-
-Each module reads one `.env` at the repo root. Copy `.env.example` and fill what the module you run needs. <!-- pragma: allowlist secret -->
-
-<details open>
-<summary><b>Linux and macOS</b></summary>
-
-```bash
-git clone https://github.com/kozanakyel/kzai-finance && cd kzai-finance
-cp .env.example .env
-
-# KZAI
-python3 -m venv venv && ./venv/bin/pip install -r kzai/requirements.txt
-cd kzai && ../venv/bin/python -m alembic upgrade head
-../venv/bin/python scripts/daily_run.py --symbols BTCUSDT --no-mail
-../venv/bin/uvicorn app.api.main:app --port 8000
-
-# Kirke
-cd ../kirke && python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
-docker compose up -d && ./venv/bin/python -m alembic upgrade head
-STUDIO_DEV_NO_AUTH=true ./venv/bin/python main.py studio     # http://127.0.0.1:8200
-```
-</details>
-
-<details>
-<summary><b>Windows</b></summary>
-
-```powershell
-python -m venv venv; .\venv\Scripts\pip install -r kzai\requirements.txt
-cd kzai; ..\venv\Scripts\python.exe scripts\daily_run.py --symbols BTCUSDT --no-mail
-cd ..\kirke; python -m venv venv; .\venv\Scripts\pip install -r requirements.txt
-.\venv\Scripts\python.exe main.py studio
-```
-</details>
-
-The sites and the MCP server: `npm ci && npm run dev` in their folder. Free tests: `python -m pytest` in `kzai/` or `kirke/`; `--paid` adds model calls.
-
----
+The seven tools (`crowd_coins`, `crowd_today`, `crowd_day`, `crowd_calendar`, `crowd_record`, `crowd_newspaper`, `crowd_population`) are described in [`kzai-mcp/README.md`](kzai-mcp/README.md).
 
 ## Verify the public record
 
-Anyone can rebuild each day's `public_hash` and the SHA-256 chain digests from the
-public API, print the OpenTimestamps verify command, and optionally compare the tip
-to the on-chain `SealRegistry` head. The verifier is **Python stdlib only** (no
-`starknet-py`):
+A track record is only worth something if it cannot be edited afterwards. Each stored day is hashed, chained to the day before it, and sealed in two places.
+
+```mermaid
+flowchart TB
+    DAY["Stored day"] --> PUB["public_hash<br/>anyone can rebuild"]
+    DAY --> FULL["full_hash<br/>covers private rows"]
+    PREV["Previous day's root"] --> ROOT
+    PUB --> ROOT["chain root · SHA-256"]
+    FULL --> ROOT
+    ROOT --> BTC["Bitcoin<br/>OpenTimestamps proof"]
+    ROOT --> STRK["Starknet Sepolia<br/>SealRegistry contract"]
+```
+
+<p align="center">
+  <img src="docs/readme/kzai-seals.jpg" width="100%" alt="kzai.org/record: since 14 November every day was sealed before its outcome. 36 of 36 days, a typical lead of 23.1 hours, and one square per sealed day.">
+</p>
+<p align="center"><sub>The seal chain on <a href="https://kzai.org/record">kzai.org/record</a>, 21 December 2026.</sub></p>
+
+The verifier uses only the Python standard library. It rebuilds each public hash and every link of the chain, then compares the newest root with the contract:
 
 ```bash
-python kzai/scripts/verify_record.py
-python kzai/scripts/verify_record.py --symbol BTCUSDT \
+python kzai/scripts/verify_record.py \
   --rpc-url https://starknet-sepolia-rpc.publicnode.com \
   --contract 0x07716c5c7b726d79b3c7ff6231c96113c3bf46007fbd95382cc19bab03740ff6
 ```
 
-`full_hash` covers private database rows and is not public. Contract details:
-[`contracts/seal_registry/README.md`](contracts/seal_registry/README.md).
+What the seals do and do not show:
 
-## Papers
+- **Bitcoin** gives the time. Since 14 November 2026 each day has its own OpenTimestamps proof. The first 41 days share one seal made on 15 November, so they cannot be proven day by day.
+- **Starknet** gives public, ordered storage. [`SealRegistry`](contracts/seal_registry/README.md) is written in Cairo, has no upgrade path, and rejects a root that does not extend the last one. It went live on the Sepolia test network on 21 December 2026, and the earlier days were added that evening.
+- **`full_hash`** covers private database rows. It is part of the chain, but outsiders cannot recompute it.
 
-| | |
-|---|---|
-| **v3** · [A Society Layer for LLM Market Agents](kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf) | life histories, memory and changing social ties |
-| **v2** · [Thirty-Six Personas, Six If-Statements](kzai/docs/paper/v2/kzai-v2-postmortem-v1.0.pdf) | why a checklist crowd is a rule table |
-| **v1** · [When Six Agents Always Have an Opinion](kzai/docs/paper/kzai-v1-postmortem-v1.0.pdf) | the first crowd and its post-mortem |
+## Kirke: the research agent
 
----
+Kirke is named after Circe, who told Odysseus what lay ahead. It studies the crowd beside on-chain, ETF, derivatives, macro and news data. It does not give advice, forecast a price or name a simulated person.
 
-## Contact, security, licence
+### One harness for every agent
 
-- **Contact:** hello@kzai.org
-- **Security:** please report a vulnerability privately, see [SECURITY.md](SECURITY.md)
-- **Licence:** source code is [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright, brand exclusions (All Rights Reserved: `brand/`, `kzai-site/public/brand/`, `kirke-site/public/brand/`), third-party coin icons, and bundled font licenses.
+An agent is a folder, not a program: a specification and its instructions. One factory builds all sixteen, and every run shares the same evidence log and budget.
 
-<p align="center"><sub>KZAI and Kirke are independent research by Uğur Akyel. For informational purposes only. Not financial advice.</sub></p>
+```mermaid
+flowchart TB
+    SPEC["agents/NAME/<br/>spec + instructions"] --> F["build_agent()"]
+    ROLES["config/models.yaml<br/>one role per model"] --> F
+    SKILLS["skills/<br/>loaded on demand"] --> F
+    F --> RUN["Run state<br/>evidence, budget, facts"]
+    RUN --> A["workflows/agentic<br/>weekly, answer, intake, chat"]
+    A --> TRACE["Langfuse trace"]
+    D["workflows/deterministic<br/>mail, digest, publish"] --> OUT["Issue, answer, mail"]
+    A --> OUT
+```
+
+Adding an agent, a desk or a workflow is documented in [`kirke/agents/README.md`](kirke/agents/README.md); the full design is in [`kirke/docs/architecture.md`](kirke/docs/architecture.md).
+
+### From a question to an issue
+
+A lead agent sizes the work and briefs up to seven research desks in parallel: the crowd, Bitcoin on chain, Ethereum, flows, derivatives, macro and news. Writers draft the sections and an editor checks them. Three rules hold throughout:
+
+1. **Code computes every number.** Models read, compare and write; they do not do arithmetic.
+2. **Every figure cites evidence.** A desk's finding is refused if it cites a row its tools did not file.
+3. **A person publishes.** Nothing reaches the site or a reader until it is approved.
+
+<p align="center">
+  <img src="docs/readme/kirke-issue.jpg" width="100%" alt="Kirke Weekly, issue 6: Stop-loss orders sold the 15 December drop while futures longs rebuilt, with six cited key figures.">
+</p>
+<p align="center"><sub><a href="https://kirkeai.org/weekly/6">Kirke Weekly, issue 6</a>. The small numerals are citations.</sub></p>
+
+### Kirke Studio
+
+Studio is an invite-only chat with Kirke. It can brief the desks, question the KZAI record, search the literature and draw interactive charts. Every figure carries a chip that opens the tool call behind it.
+
+<p align="center">
+  <img src="kirke-site/public/studio/studio-desktop-crowd.webp" width="100%" alt="Kirke Studio: on the left, an answer about whether the crowd panicked in the December drop, with evidence chips; on the right, Bitcoin against its 20-day average and the crowd's daily net flow.">
+</p>
+
+Most of a long agent chat is old tool output, so Studio keeps it out of the context window. Long results are stored in Postgres and searched when needed, old results are trimmed but recoverable, and history past about 60,000 tokens is summarised. On one literature question this cut the cost from **$0.54 to $0.09** and the time from 54 to 22 seconds.
+
+## Evaluation and observability
+
+Evaluation covers both halves of the project: whether the simulated people decide for themselves, and whether the research agent does its job.
+
+**The crowd** · [`kzai/app/evaluation/`](kzai/app/evaluation), [`kzai/tests/unit_tests/evaluation/`](kzai/tests/unit_tests/evaluation)<br>
+Track record against an always-neutral baseline, the rule-table agency audit, and guards that expose a crowd which only ever gives one answer.
+
+**Answer sizing** · [`tier_sizing.yaml`](kirke/evals/tier_sizing.yaml), [`tier_sizing.py`](kirke/evals/tier_sizing.py)<br>
+Twenty real questions that test whether the lead agent picks an acceptable depth. Pass mark: 80%.
+
+**Studio golden set** · [`kirke_studio_golden_v1.yaml`](kirke/datasets/golden/kirke_studio_golden_v1.yaml), [`studio_golden.py`](kirke/evals/studio_golden.py)<br>
+Ten questions, one per path through the agent. A case passes when the right tools were called and an LLM judge scores the answer at least 3 out of 5. The set is versioned here and [uploaded to Langfuse](kirke/datasets/upload_langfuse.py), where each run is stored as an experiment.
+
+| Model under test | Passed |
+|:--|--:|
+| Claude Sonnet 5.5 + Haiku 5.5 | 6 / 10 |
+| DeepSeek V4.1 Flash | 8 / 10 |
+| Muse Ember 1.1 | 10 / 10 |
+| Inkling 2 Mini | 9 / 10 |
+
+<sub>Runs of 19 December 2026, one turn per question. The first two ran before the last round of tool fixes, so this is a regression check, not a ranking.</sub>
+
+**Tracing.** Every Kirke run is one [Langfuse](https://langfuse.com) trace holding each agent, model request, tool call, token count and cost. KZAI traces to its own project. Budgets are enforced in code: a run that reaches its cap finishes with what it has.
+
+## Methods, and where they live
+
+| Method | Code |
+|:--|:--|
+| Agent-based simulation with a ledger | [`kzai/app/crowd`](kzai/app/crowd), [`finance`](kzai/app/finance) |
+| Personas with written lives and layered memory | [`kzai/app/people`](kzai/app/people) |
+| Evolving social graph and message feed | [`kzai/app/society`](kzai/app/society) |
+| Decision model with seeded sampling | [`crowd/wakes.py`](kzai/app/crowd/wakes.py) |
+| Orchestrator, parallel desks, writers, editor | [`kirke/agents`](kirke/agents) |
+| Skills loaded on demand | [`kirke/skills`](kirke/skills) |
+| Evidence log and citation guards | [`evidence`](kirke/app/evidence), [`guards`](kirke/app/agents/guards) |
+| Retrieval, compaction, long-term memory | [`kirke/app/studio`](kirke/app/studio) |
+| Golden datasets and LLM-as-judge | [`datasets`](kirke/datasets), [`evals`](kirke/evals) |
+| Model fallback chains and cost limits | [`infra/llm`](kirke/app/infra/llm), [`models.yaml`](kirke/config/models.yaml) |
+| Hash chain, OpenTimestamps, Starknet seals | [`kzai/app/anchors`](kzai/app/anchors) |
+| MCP server | [`kzai-mcp`](kzai-mcp) |
+
+## Limitations
+
+- Thirty-eight people is a small population, and they share the habits of the language models behind them.
+- The live record is short and covers mostly a falling market, which rewards anyone holding cash.
+- The first 35 days of crowd-v3 are replays. They are labelled as such everywhere and are not a track record.
+- The crowd does not move real prices. Its orders fill against a simulated market maker.
+- People in the crowd can be wrong or invent things. Their words are stored as they said them.
+
+## Repository
+
+| Folder | What it holds |
+|:--|:--|
+| [`kzai/`](kzai/README.md) | Simulation, newspaper, ledger, seals and API. Python, FastAPI, Postgres |
+| [`kirke/`](kirke/README.md) | Research agents, workflows, evals and Studio. Python, Pydantic AI, React |
+| [`contracts/`](contracts/seal_registry/README.md) | The `SealRegistry` contract. Cairo, Scarb 2.22.0, snforge |
+| [`kzai-mcp/`](kzai-mcp/README.md) | The public MCP server. TypeScript on Cloudflare Workers |
+| [`kzai-site/`](kzai-site/README.md) | kzai.org. React on Cloudflare Workers |
+| [`kirke-site/`](kirke-site/README.md) | kirkeai.org. React on Cloudflare Workers |
+| [`brand/`](brand/README.md) | Marks, design tokens and the brand book |
+
+Work is merged into `dev`, then released to `main`. A merge to `main` deploys only the modules it touched.
+
+## Run it yourself
+
+You need Python 3.11, Node 22 and Docker, plus a Postgres database for KZAI. Both Python modules read one `.env` at the repository root.
+
+```bash
+git clone https://github.com/kozanakyel/kzai-finance
+cd kzai-finance
+cp .env.example .env    # fill in the keys for the module you run
+```
+
+#### KZAI
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install -r kzai/requirements.txt
+cd kzai
+../venv/bin/python -m alembic upgrade head
+../venv/bin/python scripts/daily_run.py --symbols BTCUSDT --no-mail
+../venv/bin/uvicorn app.api.main:app --port 8000
+```
+
+#### Kirke
+
+```bash
+cd kirke
+python3 -m venv venv
+./venv/bin/pip install -r requirements.txt
+docker compose up -d
+./venv/bin/python -m alembic upgrade head
+STUDIO_DEV_NO_AUTH=true ./venv/bin/python main.py studio    # http://127.0.0.1:8200
+```
+
+#### Tests
+
+```bash
+python -m pytest             # in kzai/ or kirke/; no paid model calls
+scarb build && snforge test  # in contracts/seal_registry/
+```
+
+On Windows, use `venv\Scripts\python.exe` in place of `venv/bin/python`. The sites and the MCP server start with `npm ci && npm run dev` in their own folder.
+
+## Citation, contact and licence
+
+```bibtex
+@techreport{akyel2026society,
+  author      = {Akyel, Uğur},
+  title       = {A Society Layer for {LLM} Market Agents: Life Histories, Memory and
+                 Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd},
+  institution = {KZAI Finance},
+  type        = {KZAI v3 report},
+  year        = {2026},
+  month       = nov,
+  url         = {https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf}
+}
+```
+
+Questions and collaboration: hello@kzai.org. Please report a vulnerability privately, as described in [SECURITY.md](SECURITY.md).
+
+Source code is licensed under [Apache 2.0](LICENSE). The KZAI and Kirke names, marks and artwork are not; see [NOTICE](NOTICE).
+
+<p align="center"><sub>KZAI and Kirke are independent research by Uğur Akyel. The investors are simulated. Nothing here is investment advice.</sub></p>
