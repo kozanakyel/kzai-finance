@@ -31,7 +31,8 @@ TICK = {"BTCUSDT": "BTC", "ETHUSDT": "ETH", "STRKUSDT": "STRK"}
 
 
 def _get(url: str, headers: dict[str, str] | None = None) -> Any:
-    req = urllib.request.Request(url, headers=headers or {"Accept": "application/json"})
+    # Cloudflare refuses urllib's default User-Agent with a 403, so name the client.
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "kzai-verify-record/0", **(headers or {})})
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode())
 

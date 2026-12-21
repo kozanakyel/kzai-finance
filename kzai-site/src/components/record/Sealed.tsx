@@ -289,7 +289,7 @@ export function SealedSection() {
               </span>
             )}
             {/* pragma: allowlist secret */}
-            <span className="num break-all text-[12px] text-ink-faint">root {sel.root.slice(0, 16)}… · chained to the day before</span> // pragma: allowlist secret
+            <span className="num break-all text-[12px] text-ink-faint">root {sel.root.slice(0, 16)}… · chained to the day before</span>
           </div>
           {sel.height !== null && (
             <div className="flex flex-wrap gap-2.5">
