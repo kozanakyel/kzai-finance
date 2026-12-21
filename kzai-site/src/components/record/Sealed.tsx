@@ -8,6 +8,7 @@ import type { Anchor, Anchors } from '../../lib/api'
 import { useApi } from '../../hooks/useApi'
 import { usePopulation } from '../../hooks/usePopulation'
 import { num } from '../../lib/format'
+import { STARKNET_IS_TESTNET, STARKNET_LABEL } from '../../data/starknet'
 
 /**
  * Sealed on Bitcoin: every stored day is fingerprinted, chained to the day before and
@@ -27,7 +28,7 @@ export type Seal = {
   time: Date | null
   /** Hours from the block to the close the day is scored on; null until the block is known. */
   leadH: number | null
-  root: string
+  root: string // pragma: allowlist secret
 }
 
 export type Chain = {
@@ -58,7 +59,7 @@ const blockNo = (h: number) => h.toLocaleString('en-US')
 const blockUrl = (h: number) => `https://blockstream.info/block-height/${h}`
 
 function isGenesis(a: Anchor): boolean {
-  return (a.note ?? '').startsWith('genesis') || /^0+$/.test(a.prev_root)
+  return (a.note ?? '').startsWith('genesis') || /^0+$/.test(a.prev_root) // pragma: allowlist secret
 }
 
 export function readChain(anchors: Anchor[]): Chain {
@@ -77,7 +78,7 @@ export function readChain(anchors: Anchor[]): Chain {
         height: a.ots_status === 'confirmed' ? a.bitcoin_height : null,
         time,
         leadH: time ? (outcomeAt(a.day) - time.getTime()) / 3_600_000 : null,
-        root: a.root,
+        root: a.root, // pragma: allowlist secret
       }
     })
   return { genesis, seals }
@@ -102,7 +103,23 @@ function stats(seals: Seal[]) {
 
 /* ---------- /record: the section ---------- */
 
-function Stat({ label, value, note, strong = false }: { label: string; value: string; note: string; strong?: boolean }) {
+function CoinPair({ size = 22 }: { size?: number }) {
+  return (
+    <span className="inline-flex items-center" aria-hidden>
+      <img src="/coins/strk.svg" alt="" width={size} height={size} className="relative z-[1] rounded-full" style={{ width: size, height: size }} />
+      <img
+        src="/coins/btc.svg"
+        alt=""
+        width={size}
+        height={size}
+        className="relative -ml-1.5 rounded-full ring-2 ring-bg"
+        style={{ width: size, height: size }}
+      />
+    </span>
+  )
+}
+
+function Stat({ label, value, note, strong = false }: { label: string; value: string; note: string; strong?: boolean }) { // pragma: allowlist secret
   return (
     <div className={`flex flex-col gap-1 rounded-none p-4 sm:p-5 ${strong ? 'bg-sea text-bone' : 'border border-hair bg-panel'}`}>
       <span className={`num text-[11px] uppercase tracking-[0.08em] ${strong ? 'text-[#d9cdb5]' : 'text-ink-faint'}`}>{label}</span>
@@ -130,28 +147,72 @@ export function SealedSection() {
   const confirmed = chain.seals.length - s.waiting
   const title =
     s.timed === 0
-      ? `Since ${shortDay(firstDay)}, every day is sealed in Bitcoin.`
+      ? `Since ${shortDay(firstDay)}, every day is sealed two ways.`
       : s.before === s.timed
-        ? `Since ${shortDay(firstDay)}, every day was sealed in Bitcoin before its outcome.`
+        ? `Since ${shortDay(firstDay)}, every day was sealed before its outcome.`
         : `${s.before} of ${s.timed} days were sealed in Bitcoin before their outcome.`
   const g = chain.genesis
 
   return (
     <section id="sealed" className="scroll-mt-32 flex flex-col gap-6">
       <div className="flex max-w-3xl flex-col gap-3">
-        <p className="num text-[13px] uppercase tracking-[0.08em] text-sea">Sealed on Bitcoin</p>
+        <p className="num inline-flex items-center gap-2.5 text-[13px] uppercase tracking-[0.08em] text-sea">
+          <CoinPair size={18} />
+          Sealed on Starknet and Bitcoin
+        </p>
         <h2 className="font-display text-[28px] font-light leading-[1.08] text-ink sm:text-[40px]">{title}</h2>
         <p className="text-base leading-relaxed text-ink-soft">
-          Each night, once the crowd’s day is stored, its fingerprint is chained to the day before and timestamped through OpenTimestamps. Bitcoin writes it
-          into a block within hours, long before the close the day is scored on. A stored day cannot change afterwards without breaking its seal and every seal
-          after it.
+          Each night, once the crowd’s day is stored, its fingerprint is chained to the day before. OpenTimestamps puts that digest into a Bitcoin
+          block within hours — usually long before the close the day is scored on. The same chain tip is also published to an immutable{' '}
+          <span className="text-ink">SealRegistry</span> contract on Starknet, so anyone can check the day’s tip on-chain without trusting our database.
         </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-2 rounded-none border border-hair bg-panel p-4 sm:p-5">
+          <span className="inline-flex items-center gap-2">
+            <img src="/coins/strk.svg" alt="" width={22} height={22} className="rounded-full" />
+            <span className="num text-[12px] font-semibold uppercase tracking-[0.08em] text-ink">{STARKNET_LABEL}</span>
+          </span>
+          <p className="text-sm leading-relaxed text-ink-soft">
+            SealRegistry holds the latest chain tip per coin. It is not upgradeable: past seals cannot be rewritten.
+            {STARKNET_IS_TESTNET
+              ? ' Labelled Sepolia until the contract moves to mainnet.'
+              : ' Live on Starknet mainnet.'}
+          </p>
+          <a
+            href="https://github.com/kozanakyel/kzai-finance/blob/dev/contracts/seal_registry/README.md" // pragma: allowlist secret
+            target="_blank"
+            rel="noreferrer"
+            className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea no-underline hover:underline"
+          >
+            Contract details <ExternalLink size={13} aria-hidden />
+          </a>
+        </div>
+        <div className="flex flex-col gap-2 rounded-none border border-hair bg-panel p-4 sm:p-5">
+          <span className="inline-flex items-center gap-2">
+            <img src="/coins/btc.svg" alt="" width={22} height={22} className="rounded-full" />
+            <span className="num text-[12px] font-semibold uppercase tracking-[0.08em] text-ink">Bitcoin · OpenTimestamps</span>
+          </span>
+          <p className="text-sm leading-relaxed text-ink-soft">
+            Each day’s digest is timestamped through public calendars. A Bitcoin block takes it within hours. Pick a day below for the proof file
+            and the block.
+          </p>
+          <a
+            href="https://github.com/kozanakyel/kzai-finance/blob/dev/kzai/scripts/verify_record.py" // pragma: allowlist secret
+            target="_blank"
+            rel="noreferrer"
+            className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea no-underline hover:underline"
+          >
+            Public verifier (stdlib) <ExternalLink size={13} aria-hidden />
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           strong
-          label={s.timed === 0 ? 'Sealed on Bitcoin' : 'Sealed before the outcome'}
+          label={s.timed === 0 ? 'Sealed days' : 'Sealed before the outcome'}
           value={s.timed === 0 ? `${confirmed} days` : `${s.before} of ${s.timed} days`}
           note={`${shortDay(firstDay)} → ${shortDay(chain.seals[chain.seals.length - 1].day)}, one seal each${s.waiting > 0 ? ` · ${s.waiting} waiting for a block` : ''}`}
         />
@@ -227,7 +288,8 @@ export function SealedSection() {
                 .
               </span>
             )}
-            <span className="num break-all text-[12px] text-ink-faint">root {sel.root.slice(0, 16)}… · chained to the day before</span>
+            {/* pragma: allowlist secret */}
+            <span className="num break-all text-[12px] text-ink-faint">root {sel.root.slice(0, 16)}… · chained to the day before</span> // pragma: allowlist secret
           </div>
           {sel.height !== null && (
             <div className="flex flex-wrap gap-2.5">
@@ -256,7 +318,7 @@ export function SealedSection() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[
           ['1 · Get the proof', 'Pick a day and download its proof file. It is small and stays valid without us.'],
-          ['2 · Check it against Bitcoin', 'Open it with any OpenTimestamps tool, or run “ots verify”. It names the block and its time.'],
+          ['2 · Check it against Bitcoin', 'Open it with any OpenTimestamps tool, or run “ots verify”. It names the block and its time. Optionally compare the tip to SealRegistry on Starknet.'],
           ['3 · Recompute the day', 'Hash the day exactly as the API serves it; the recipe is published with every seal. Same day, same fingerprint.'],
         ].map(([head, body]) => (
           <div key={head} className="flex flex-col gap-1.5 rounded-none border border-hair p-4 sm:p-5">
@@ -340,28 +402,40 @@ export function SealedLine({ date }: { date: string }) {
 
 export function SealedBox() {
   const { chain } = useChain()
-  if (!chain || chain.seals.length === 0) return null
-  const s = stats(chain.seals)
-  const confirmed = chain.seals.length - s.waiting
-  if (confirmed === 0) return null
+  const s = chain && chain.seals.length > 0 ? stats(chain.seals) : null
+  const confirmed = s && chain ? chain.seals.length - s.waiting : null
+  const since = chain && chain.seals.length > 0 ? shortDay(chain.seals[0].day) : null
+  const live =
+    s && confirmed !== null && since
+      ? s.timed === 0
+        ? `${confirmed} days since ${since}, one seal each`
+        : `${s.before} of ${s.timed} days since ${since}, each before its outcome`
+      : 'Daily digests on SealRegistry; Bitcoin times them.'
+
   return (
     <Link
       to="/record#sealed"
-      className="flex min-h-11 max-w-[460px] items-center gap-3 rounded-none border border-hair bg-panel px-3.5 py-2.5 text-ink no-underline hover:border-ink"
+      className="group flex w-full flex-col gap-3.5 rounded-none border border-hair bg-panel px-4 py-4 text-ink no-underline transition-colors hover:border-ink sm:flex-row sm:items-start sm:justify-between sm:gap-10 sm:px-6 sm:py-5"
     >
-      <span className="flex size-[30px] flex-none items-center justify-center rounded-lg bg-sea">
-        <Lock size={16} className="text-bone" aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold">Sealed on Bitcoin, every night</span>
-        <span className="text-[13px] text-ink-soft">
-          {s.timed === 0
-            ? `${confirmed} days since ${shortDay(chain.seals[0].day)}, one seal each`
-            : `${s.before} of ${s.timed} days since ${shortDay(chain.seals[0].day)}, each before its outcome`}
+      <span className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-5">
+        <CoinPair size={28} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="num text-[11px] font-semibold uppercase tracking-[0.08em] text-sea">
+            {STARKNET_LABEL} · Bitcoin
+          </span>
+          <span className="text-[15px] font-semibold leading-snug sm:text-base">Sealed two ways, every night</span>
+          <span className="max-w-3xl text-[13px] leading-relaxed text-ink-soft sm:text-[14px]">
+            An immutable SealRegistry contract publishes each day’s chain tip on Starknet — anyone can check it without trusting our database.
+            Bitcoin OpenTimestamps then times that same tip into a block.
+          </span>
+          <span className="num pt-0.5 text-[12px] text-ink-faint sm:hidden">{live}</span>
         </span>
       </span>
-      <span className="num ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-sea">
-        the proof <ArrowRight size={14} aria-hidden />
+      <span className="flex flex-col gap-2 border-t border-hair pt-3 sm:items-end sm:border-0 sm:pt-0.5">
+        <span className="num hidden text-[12px] text-ink-faint sm:block sm:max-w-[240px] sm:text-right">{live}</span>
+        <span className="num inline-flex min-h-11 items-center gap-1 self-start whitespace-nowrap text-[13px] font-semibold text-sea group-hover:underline sm:min-h-0 sm:self-end">
+          the record <ArrowRight size={14} aria-hidden />
+        </span>
       </span>
     </Link>
   )
