@@ -63,6 +63,10 @@ KZAI is not a price-prediction system, and its record should not be read as one.
 
 Each major version of the crowd closes with a paper that reports what worked and what did not.
 
+**v4 · Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents** · December 2026<br>
+Across 43 live Bitcoin decisions, removing stop-loss fills while holding the rest of the ledger fixed turns all five bearish calls neutral.<br>
+[Read on papers.kzai.org](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v4/kzai-v4-postmortem-v1.0.pdf) · [Reproduce the analysis](kzai/docs/paper/v4/README.txt)
+
 **v3 · A Society Layer for LLM Market Agents** · November 2026<br>
 Life histories, memory and changing social ties replace the type card.<br>
 [Read on papers.kzai.org](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
@@ -88,7 +92,13 @@ A negative result: six voting archetypes did worse than always answering "neutra
 | Buy on up, exit on down, keep the position on neutral | −23.94% | 48 of 78 days |
 | Buy for one day after each up call, otherwise hold cash | −5.95% | 12 of 78 days |
 
-The last rule lost **42.03 percentage points less** than holding Bitcoin. It spent 66 days in cash during a sell-off. How much did timing help? A useful next test is to compare those 12 days with 12 randomly selected days in the same window. Both call-following rules assume close-to-close trades without fees or slippage.
+The last rule lost **42.03 percentage points less** than holding Bitcoin. It spent 66 days in cash during a sell-off. Both call-following rules assume close-to-close trades without fees or slippage.
+
+### Did the timing help in live trading?
+
+[Report IV](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf) isolates 43 live Bitcoin decisions from 8 November to 20 December 2026, settled through 21 December. The hypothetical up-only rule lost 1.57% over four invested days. Continuous exposure lost 39.77%. Of all 123,410 four-day schedules, 44,444 (36.01%) matched or beat the rule. The short window leaves timing skill unresolved.
+
+Stop losses accounted for 83.9% of simulated dollars sold. Four of five bearish calls preceded a decline, yet only two of eleven declines of at least 3% received a bearish warning.
 
 ### When the crowd picked a side, how often was it right?
 
@@ -420,6 +430,17 @@ On Windows, use `venv\Scripts\python.exe` in place of `venv/bin/python`. The sit
 ## Citation, contact and licence
 
 ```bibtex
+@techreport{akyel2026selloff,
+  author      = {Akyel, Uğur},
+  title       = {Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of {LLM} Market Agents},
+  institution = {KZAI Finance},
+  type        = {KZAI v4 report},
+  number      = {1.0},
+  year        = {2026},
+  month       = dec,
+  url         = {https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf}
+}
+
 @techreport{akyel2026society,
   author      = {Akyel, Uğur},
   title       = {A Society Layer for {LLM} Market Agents: Life Histories, Memory and

@@ -57,6 +57,8 @@ Stdlib only. `full_hash` is private. See [`../contracts/seal_registry/README.md`
 
 ## Papers
 
+[Who Called the Sell-Off?](docs/paper/v4/kzai-v4-postmortem-v1.0.pdf) · [Replication materials](docs/paper/v4/README.txt)
+
 [When Six Agents Always Have an Opinion](docs/paper/kzai-v1-postmortem-v1.0.pdf) · [Thirty-Six Personas, Six If-Statements](docs/paper/v2/kzai-v2-postmortem-v1.0.pdf) · [A Society Layer for LLM Market Agents](docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
 
 <sub>For informational purposes only. Not financial advice. No accuracy claims.</sub>
