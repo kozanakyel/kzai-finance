@@ -1,0 +1,203 @@
+{
+ "run": {
+  "simulation_date": "2026-12-18",
+  "net_flow_usd": 191.47,
+  "crowd_equity_usd": 7784914.0,
+  "verdict": "neutral",
+  "generated_at": "2026-12-19T00:18:48.479124",
+  "close": 45697.993989779556,
+  "flow_ratio": 2.5e-05
+ },
+ "people": [
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 750.7,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -559.23,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  }
+ ]
+}

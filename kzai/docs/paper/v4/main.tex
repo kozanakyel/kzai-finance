@@ -1,0 +1,423 @@
+\documentclass[a4paper,10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\usepackage[left=17mm,right=17mm,top=19mm,bottom=21mm,columnsep=6mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,caption,titlesec}
+\definecolor{ocean}{HTML}{005D62}
+\usepackage[colorlinks=true,allcolors=ocean]{hyperref}
+\hypersetup{pdftitle={Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents},pdfauthor={U\u{g}ur Akyel},pdfsubject={KZAI Finance v4 report v1.0, 22 December 2026}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\titleformat{\section}{\large\bfseries}{\thesection}{.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.55em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{12pt}
+\setlength{\dbltextfloatsep}{12pt}
+\setlength{\intextsep}{9pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\renewcommand{\dbltopfraction}{.85}
+\renewcommand{\topfraction}{.85}
+\renewcommand{\textfraction}{.12}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\btc}{\textsc{btc}}
+\newcommand{\paper}[2]{\href{https://papers.kzai.org/kzai-v#1-postmortem-v1.0.pdf}{#2}}
+\newcommand{\src}[2]{\href{https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/#1.py}{\texttt{#2}}}
+\emergencystretch=1.4em
+\begin{document}
+\twocolumn[{\begin{center}
+{\LARGE\bfseries Who Called the Sell-Off?\\[4pt]
+Order Attribution and Selective Exposure in a\\[4pt] Society of LLM Market Agents\par}
+\vspace{10pt}
+{\large U\u{g}ur Akyel}\quad KZAI Finance --- Independent Research\\[6pt]
+{\small\color{ocean} KZAI v4 report $\cdot$ report v1.0 $\cdot$ 22 December 2026 $\cdot$ Bitcoin observations 8 November--21 December 2026}
+\end{center}
+\begin{center}\begin{minipage}{.92\textwidth}\small
+\textbf{Abstract.}
+When a population of language-model agents issues a bearish market call, which decisions produce it? We reconstruct 43 live verdicts from 1,634 investor-days in KZAI's 38-person Bitcoin simulation. Across 242 nonzero orders, 35 stop losses account for 83.9\% of dollars sold. Subtracting those fills, while holding all other orders and equity fixed, turns every bearish verdict into a neutral one. The corresponding residual is positive on all five dates. Four of five down calls precede losses, yet only two of eleven declines of at least 3\% receive a warning. Six of nine directional calls are correct, a count matched by always predicting a decline on those same dates. Under the three-class test the crowd scores 15/43 versus 13/43 for always neutral. A hypothetical long-only rule loses 1.57\% against a 39.77\% passive loss. Of all 123,410 placements of four invested days, 44,444 do at least as well. The clearest result is an asymmetry in order generation. Stops determine the observed sell signals, while discretionary purchases sustain most buy signals. The short, declining sample leaves the value of timing unresolved.\\[5pt]
+\textbf{Keywords.} Agent-based finance, language models, stop losses, order flow, selective prediction, exact enumeration.
+\end{minipage}\end{center}\vspace{5pt}}]
+\section{Introduction}
+On 3 December, five simulated investors bought Bitcoin and six sold. The next close was 13.89\% lower. Describing the preceding bearish verdict as a successful forecast leaves out two facts. Bitcoin had already lost 10.37\% on the day of the decision. Four stop orders supplied nearly all the dollars sold. An account of what the crowd anticipated must first explain what the ledger recorded.
+
+This question follows three changes in KZAI. Report I aggregated opinions from six archetypes. On a largely flat market the agents kept taking sides, and their verdicts scored 7/30 against 17/30 for a constant neutral answer \cite{v1}. Report II gave investors wallets. It found that a transcription of their instructions could reproduce all 611 valid decisions \cite{v2}. The apparent diversity of voices concealed a small set of common rules.
+
+Report III separated explicit trading rules from judgement. It also introduced personal histories, layered memory, an evolving social graph and a newspaper shared across the population \cite{v3}. In that design an investor can act without consulting a language model at the instant an order fires. The distinction matters even if every investor has a different history. A common price shock can activate several individually reasonable stops together.
+
+\subsection{What is being tested?}
+We ask three questions. First, which executed orders were necessary for the reported daily verdict, conditional on the rest of the ledger? Second, how often did a call precede a move, and how many large moves received no warning? Third, does the performance of a rule that holds Bitcoin on only four days look unusual among schedules with the same exposure?
+
+The unit of forecast evaluation is a date. The 38 agents share a price path and information sources. Treating them as 38 independent forecasts per day would turn one market outcome into 38 apparent observations. We use investor rows to explain aggregation and daily rows to assess outcomes.
+
+\subsection{Report and population identifiers}
+IV denotes this report. The live population remains \texttt{crowd-v3}, the written lives of Report III. KZAI simulates investors. Kirke studies that record alongside market data. The present audit uses archived outputs and deterministic calculations. It neither solicits new language-model responses nor changes the historical agents.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.96\textwidth]{path.pdf}
+\caption{Live Bitcoin window. The upper panel indexes the 8 November close to 100. Dots mark decision dates, with purchases in teal and sales in rust. The lower panel shows net dollars divided by post-trade equity. Dashed lines mark the actual $\pm1\%$ verdict threshold. The shaded sequence is examined in Section~\ref{event}. The last close settles a forecast and contributes no new verdict.}\label{path}
+\end{figure*}
+\section{Related work}
+\subsection{From individual heterogeneity to common action}
+Threshold models explain how aggregate outcomes depend on the distribution of individual activation points \cite{gran}. Recruitment models provide a second route to collective movement through interaction \cite{kirman}. In heterogeneous financial markets, strategy composition itself can change price dynamics \cite{brock}. KZAI has a narrower feedback loop. Agents trade against a simulated counterparty and observe an external price series. The agents can influence their own wealth and one another's information, but their trades cannot move Bitcoin.
+
+This distinction changes how we read a cluster of stops. Osler documents the role of stop orders in currency price cascades \cite{osler}. Here the relevant mechanism runs from the price to the wallet, then to the aggregate verdict. A subsequent loss cannot have been caused by our simulated sales. Identifying stop orders on the sell side does not show that real investors fired stops at the same time.
+
+\subsection{Memory, personas and the source of an order}
+Generative agents can use retrieved experiences to plan and interact \cite{park}. FinMem develops layered memory for trading agents \cite{finmem}, while persona research asks what changes when a model is given a particular role \cite{hu}. Financial evidence that personal experience shapes risk taking \cite{malm,kaustia} motivates testing path dependence in simulated wallets. It does not establish that these agents learn the same way.
+
+Our design distinguishes an investor's history from the immediate trigger of an order. A past judgement can establish a position, select a stop or affect the cash available for a later purchase. The final fill can still be mechanical. An analysis of order source therefore answers a narrower question than a study of the total contribution of the language model.
+
+The distinction also matters for behavioural interpretations. A stop can realise a loss that a discretionary investor might otherwise defer. The disposition effect concerns which positions investors choose to realise \cite{shefrin,odean}. Estimating it would require the opportunity set of realised and unrealised gains and losses. We do not infer it from counts of stop orders.
+
+\subsection{Forecasting with selective participation}
+A direction score depends on the marginal frequencies of predicted and observed signs \cite{pt}. A system free to abstain also selects the dates on which that score is measured. We therefore report coverage, a same-date benchmark and a full-calendar score. We use a different benchmark for investment results because the quantity of market exposure directly changes terminal wealth.
+
+\section{Sample and measurement}
+\subsection{A live window with one terminal close}
+We align 44 daily Bitcoin closes from 8 November to 21 December 2026 and 43 consecutive decisions through 20 December. The first live row is dated 8 November and was generated the following day, consistent with the 9 November transition in Report III. Rows marked replay are excluded from the primary analysis. Figure~\ref{path} shows why the period is a difficult setting for distinguishing defensive timing from low exposure.
+
+For every date we match the simulation day, the population identifier and the symbol. We compare the daily verdict with the scorecard, sum signed fills across 38 rows and verify the result against net flow. All 43 sums match to the cent. Each day receives the same weight, regardless of how many investors traded.
+
+\subsection{Two price anchors}
+Let $P_t$ denote the daily close in the equity series and $C_t$ the price stored with the run. The daily and run-based returns are
+\begin{equation}
+ r_{t+1}=P_{t+1}/P_t-1,\quad
+ \tilde r_{t+1}=P_{t+1}/C_t-1.
+\end{equation}
+The code in \src{api/queries}{queries.py} prefers the daily price for the equity series. The public \src{evaluation/scorecard}{scorecard.py} uses the run price as its starting point. The returns differ beyond rounding on 8--20 November. Only two flat-band assignments change, both on neutral days. On 14 November the run-based move is $-0.424\%$ versus $+1.880\%$ close to close. On 18 November the corresponding moves are $-0.522\%$ and $-1.699\%$. The nine directional hit indicators agree.
+
+A date label is not a fill timestamp. For example, the 21 November record was generated at 07:41 UTC on 22 November. A hypothetical purchase at the earlier close may therefore precede publication of the signal. We use close-to-close marks as a reproducible diagnostic, and separately examine a one-day delay.
+
+\section{How the ledger forms a verdict}
+\subsection{Implemented quantities}
+Following \src{finance/flows}{finance/flows.py}, let $q_{it}$ be signed order dollars and $e^+_{it}$ post-trade equity. A buy is positive, a sale negative and an inactive row zero. For $N=38$, write $[a]_+=\max(a,0)$ and define
+\begin{align}
+ B_t&=\sum_i[q_{it}]_+, & S_t&=\sum_i[-q_{it}]_+,\\
+ F_t&=B_t-S_t, & G_t&=B_t+S_t,\\
+ E_t&=\sum_i e^+_{it}, & A_t&=G_t/E_t.
+\end{align}
+The implementation rounds net flow as a share of equity to six decimals before applying a strict margin. For positive equity,
+\begin{align}
+ s_t&=\operatorname{round}_6(F_t/E_t),\\
+ V_t&=d_\theta(s_t)=
+ \begin{cases}
+ +1 & s_t>\theta,\\
+ -1 & s_t<-\theta,\\
+ 0 & |s_t|\leq\theta.
+ \end{cases}\label{verdict}
+\end{align}
+All runs use $\theta=0.01$. This is a threshold on the share of equity traded net. The later $1\%$ price band has a different unit and purpose. No language model votes on the final sign.
+
+Two imbalances measure participation and dollars separately. With $n_t^+$ buyers and $n_t^-$ sellers,
+\begin{equation}
+ H_t^{n}=\frac{n_t^+-n_t^-}{N},\qquad
+ H_t^{\$}=\frac{F_t}{G_t}\quad(G_t>0).
+\end{equation}
+Before rounding, $F_t/E_t=A_tH_t^{\$}$. Nearly unanimous trading on a small base can leave the verdict neutral. The code also reports an implied percentage move $100\lambda s_t$ with default $\lambda=0.5$. This scaling does not supply an additional independent forecast.
+
+\subsection{Standing instructions}
+The stop branch in \src{finance/reflexes}{reflexes.py} requires a held position, an available unrealised percentage P\&L $p_{it}$, a configured loss threshold $\ell_{it}$ and a stop that is armed. Its eligibility condition can be written
+\begin{equation}
+ I^{\rm stop}_{it}=\ind\{\text{eligible and armed}\}
+                    \ind\{p_{it}\leq-\ell_{it}\}.
+\end{equation}
+A stop sells the configured fraction of the holding. Its trigger depends on the investor's cost basis, not simply on yesterday's market return. The audit uses final signed fills, so it need not infer a requested order size from prose or reconstruct a private cost basis.
+
+\subsection{Which dollars reached the ledger?}
+Of 1,634 entries, 242 have nonzero orders. Only 64 are tagged as reflex fills. They supply slightly more than half of gross trading dollars (Table~\ref{sources}). The category includes 35 stops, 15 dip buys, 11 rebalancing buys and three take-profit orders. The 35 stops alone account for \$1,251,420 of the \$1,492,028 sold. Scheduled trades are kept separate from reflexes throughout.
+\begin{table}[ht]
+\centering\small
+\caption{Live order sources. Volume sums absolute signed fills. The denominator for each share is \$3,037,148.}\label{sources}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+Source&Fills&Gross USD&Share\\\midrule
+Decision&160&1,360,404&44.8\%\\
+Reflex&64&1,580,539&52.0\%\\
+Schedule&18&96,206&3.2\%\\\midrule
+Total&242&3,037,148&100.0\%\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.95\textwidth]{nine.pdf}
+\caption{All nine directional dates (month--day). Left, signed automatic flow and combined decision plus scheduled flow. Dashed lines mark the margin. Right, next close-to-close return. A gold bar means that the direction was wrong. The 3 December sale and 4 December purchase occurred on consecutive days.}\label{nine}
+\end{figure*}
+
+\section{Attributing a threshold crossing}
+\subsection{A fixed-ledger audit}
+Report II asked whether a rule table could reproduce an order. We ask whether a recorded class of orders was necessary for the aggregate call. These questions are distinct. A reproducible order worth a few dollars can have no effect on the final threshold. A single large stop can change the verdict even when most agents hold.
+
+Let $R_t$, $D_t$ and $L_t$ be the signed dollar sums for the \texttt{reflex}, \texttt{decision} and \texttt{schedule} labels. Sleeping rows contribute zero. We use the following accounting identity and deletion operator, where $X_t$ is any subset's signed flow:
+\begin{align}
+ F_t&=R_t+D_t+L_t,\\
+ V_t^{(-X)}&=d_\theta\!\left(\operatorname{round}_6
+ \frac{F_t-X_t}{E_t}\right).\label{del}
+\end{align}
+For $v\in\{-1,+1\}$ define a dependence rate over observed calls of that sign,
+\begin{equation}
+ a_X(v)=\frac{\sum_t\ind\{V_t=v,\ V_t^{(-X)}\ne v\}}
+ {\sum_t\ind\{V_t=v\}}.\label{depend}
+\end{equation}
+Equation~\eqref{del} is a diagnostic introduced here. It leaves the equity denominator, every other order and all future states unchanged. A full intervention would have to recompute the portfolio, future memories and later orders. In particular, calling a fill automatic says nothing about who chose the standing instruction.
+
+\subsection{Stops explain the sign of all five sales}
+For the full reflex category, $a_R(-1)=5/5$ and $a_R(+1)=1/4$. Six of the nine directional verdicts disappear. If we remove only stop losses, the five original negative flows become small positive flows, all below the buy threshold. No neutral day becomes directional. Removing scheduled trades alone changes no verdict.
+
+\begin{table}[ht]
+\caption{Daily flow as a percentage of equity. The final column removes only stop-loss sales. Residuals are computed before rounding the displayed entries.}\label{stops}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+Date&Observed&Stops&Residual\\\midrule
+9 Nov&$-1.685$&$-1.818$&$+0.134$\\
+10 Nov&$-3.144$&$-3.382$&$+0.239$\\
+12 Nov&$-2.148$&$-2.401$&$+0.253$\\
+3 Dec&$-1.771$&$-2.539$&$+0.768$\\
+15 Dec&$-1.617$&$-1.654$&$+0.037$\\\bottomrule
+\end{tabular*}
+\end{table}
+
+Combining discretionary and scheduled trades produces a positive residual on each bearish date. On 9 November the distinction matters. Decisions alone sold about 0.05\% of equity, while scheduled purchases contributed 0.184\%. We cannot describe discretionary orders alone as net purchases on every bearish day.
+
+The buy side is different. On 21 November decisions contributed 1.081\% of equity and automatic purchases added 0.638\%. On 6 and 12 December the buy verdicts came entirely from decisions. Only on 4 December did the positive decision flow need automatic buying to cross the threshold (Figure~\ref{nine}).
+
+\subsection{Does a single order decide the day?}
+For each investor, substitute $X_t=q_{it}$ into Eq.~\eqref{del}. The number of individually pivotal orders is
+\begin{equation}
+ K_t=\sum_{i=1}^{N}\ind\{V_t^{(-q_i)}\ne V_t\}.
+\end{equation}
+Across the nine calls in chronological order, $K_t$ is $(1,0,0,0,1,1,2,1,1)$. Six dates have at least one pivotal order. The two sales on 10 and 12 November survive the removal of any single fill, although neither survives removal of the stop category. A class of orders can be decisive without any single investor being decisive.
+
+\section{The December sequence}\label{event}
+\subsection{One sell-off, four different readings}
+On 2 December a single stop sold \$63,557. Net flow was $-0.746\%$ of equity, still inside the neutral band. The next close was 10.37\% lower. The crowd therefore missed the first leg of the sell-off.
+
+On 3 December buyers spent \$65,414.65 and sellers received \$209,730.34. The four stops sold \$50,817.63, \$9,663.20, \$33,857.88 and \$112,552.58. Their sum, \$206,891.29, was 98.65\% of sales. Net sales of \$144,315.69 against equity of \$8,148,420.04 gave the bearish verdict. The headcount imbalance was just $-1/38$, while the dollar imbalance was $-52.45\%$. Removing the largest stop alone would leave net sales of \$31,763.11, below the threshold.
+
+\begin{table}[ht]
+\caption{The reversal. All moves are percentages. Prior ends at the date's close, next at the following close.}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+Dec&Prior&Flow&Verdict&Next\\\midrule
+2&$-1.29$&$-0.75$&Neutral&$-10.37$\\
+3&$-10.37$&$-1.77$&Down&$-13.89$\\
+4&$-13.89$&$+1.30$&Up&$-5.29$\\
+5&$-5.29$&$-0.05$&Neutral&$+7.82$\\\bottomrule
+\end{tabular*}
+\end{table}
+
+On 4 December six dip purchases and one rebalancing purchase contributed 1.142\% of equity. Together with decision flow they produced an up verdict before another loss. The following day the system was neutral before a 7.82\% recovery. A narrative built around the 3 December success alone would omit a missed fall, a premature reversal and a missed rebound.
+
+\subsection{Dependence on the largest loss}
+Let $\mathcal B=\{t:V_t=-1\}$. Compare mean next-day returns on bearish and remaining days:
+\begin{equation}
+ \Delta=\bar r_{\mathcal B}-\bar r_{\mathcal B^c}.
+\end{equation}
+The respective means are $-4.13\%$ and $-0.70\%$, giving $\Delta=-3.43$ percentage points. Dropping the single largest fall reduces the first mean to $-1.69\%$ and the gap to $-0.99$ points. The Pearson correlation of signed flow with the next return falls from 0.269 to 0.141 under the same deletion. Both summaries depend materially on one event.
+
+\subsection{Reaction versus warning}
+On ten dates the market had just fallen at least 3\%. Three of those dates carried a bearish call, against two of the other 33. Both successful warnings of another decline of at least 3\% came within this group of ten. A simple persistence rule that warns after every such fall catches five of the eleven large declines but issues ten warnings. Our crowd catches two in five warnings. At this cutoff, the persistence rule has both higher precision (50\% versus 40\%) and higher recall (45.5\% versus 18.2\%). The threshold was examined after observing the sample and requires prospective evaluation.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.95\textwidth]{loss.pdf}
+\caption{Coverage and leverage. Left, each bar counts declines at a nested cutoff. Rust marks prior bearish calls. Right, flow against the next close-to-close return, with neutral decisions in grey. The extreme 3 December observation affects the fitted association. The shared shock also makes adjacent days dependent.}\label{loss}
+\end{figure*}
+
+\section{Forecast evaluation}
+\subsection{Two scores and their denominators}
+For a loss threshold $a>0$, set $Y_t(a)=\ind\{r_{t+1}\leq-a\}$ and $W_t=\ind\{V_t=-1\}$. For any decline use $r_{t+1}<0$. The number of true warnings is $M_a=\sum_tW_tY_t(a)$. Then
+\begin{align}
+ \operatorname{Precision}_a&=M_a/\sum_tW_t,\\
+ \operatorname{Recall}_a&=M_a/\sum_tY_t(a).
+\end{align}
+Four of five bearish calls precede negative returns, yet four of 24 negative returns have a warning. At 2\%, 3\% and 5\% the corresponding recalls are 3/14, 2/11 and 1/6 (Figure~\ref{loss}). Eight of the eleven declines of at least 3\% follow neutral calls, one follows a buy signal.
+
+Let $J_t=\ind\{V_t\ne0\}$ and $T=43$. Directional coverage and sign accuracy are
+\begin{align}
+ c&=T^{-1}\sum_tJ_t=9/43,\\
+ h&=\frac{\sum_t\ind\{V_tr_{t+1}>0\}}{\sum_tJ_t}=6/9.
+\end{align}
+The up calls are right twice in four. Among all nine active dates, six returns are negative. Predicting down on the same dates would score 6/9 as well. That comparator knows the selected dates and is useful only for isolating the choice of sign.
+
+For a proportion $\hat p=m/n$, we display Wilson intervals \cite{wilson} with $z=1.96$:
+\begin{equation}
+ \frac{\hat p+\frac{z^2}{2n}\ \pm z\sqrt{\frac{\hat p(1-\hat p)}n+\frac{z^2}{4n^2}}}
+ {1+z^2/n}.
+\end{equation}
+The resulting ranges are 35.4--87.9\% for 6/9, 37.6--96.4\% for 4/5 and 5.1--47.7\% for 2/11. These intervals describe binomial sampling uncertainty. Persistence and clustered sell-offs can violate the independent-trials assumption.
+
+\subsection{The full-calendar test}
+Use the same threshold operator as Eq.~\eqref{verdict}, now on a price return, with $\delta=0.01$. The all-day score and constant-neutral baseline are
+\begin{align}
+ H_\delta&=T^{-1}\sum_t\ind\{V_t=d_\delta(r_{t+1})\},\\
+ H_0^{\rm flat}&=T^{-1}\sum_t\ind\{|r_{t+1}|\leq\delta\}.
+\end{align}
+A bearish call before a loss of 0.58\% is correct by sign but wrong on this measure. This is why comparing 80\% bearish precision with the neutral baseline is invalid.
+
+\begin{table}[ht]
+\caption{Daily-close classification. Columns are realised moves under the $\pm1\%$ rule. The diagonal totals 15.}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+Call&Down&Flat&Up&Total\\\midrule
+Down&\textbf{3}&2&0&5\\
+Neutral&14&\textbf{10}&10&34\\
+Up&1&1&\textbf{2}&4\\\midrule
+Total&18&13&12&43\\\bottomrule
+\end{tabular*}
+\end{table}
+On the 34 neutral dates the two rules agree by construction. On the remaining nine, the crowd alone is right five times, the constant alone three times, and both miss once. Conditional on the eight disagreements in correctness, a two-sided exact McNemar comparison \cite{mcn} gives
+\begin{equation}
+ p=2\sum_{j=0}^{3}\binom{8}{j}2^{-8}=0.7266.
+\end{equation}
+The improvement is two correct dates, $15/43$ versus $13/43$. Using the run price gives $17/43$ versus $15/43$. The paired result survives the anchor change, but offers little evidence against equal performance.
+
+\subsection{A margin sensitivity check}
+We rescore recorded net flows at four equity margins, leaving the price band fixed. Relaxing the margin to 0.5\% more than doubles the number of calls without adding a correct day to the band score. Raising it to 1.5\% leaves a higher conditional hit rate on just six observations. Selecting that margin after observing the results would introduce a search bias \cite{lo}.
+\begin{table}[ht]
+\caption{Alternative decision margins on frozen orders. Only the 1\% row was used by the live system.}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+Margin&Down&Up&Sign hits&Band hits\\\midrule
+0.5\%&7&13&11/20&15/43\\
+1.0\%&5&4&6/9&15/43\\
+1.5\%&5&1&5/6&15/43\\
+2.0\%&2&0&1/2&13/43\\\bottomrule
+\end{tabular*}
+\end{table}
+\begin{figure*}[t]
+\centering\includegraphics[width=.95\textwidth]{timing.pdf}
+\caption{Equal exposure and terminal wealth. Left, the exact distribution of four-day returns in one-point bins. Rust marks the four dates selected by the up calls. Right, wealth begins at 100. The fixed-weight portfolio rebalances daily to $4/43$ in Bitcoin. All curves omit costs and interest.}\label{timing}
+\end{figure*}
+\section{Time in cash and the timing of purchases}
+\subsection{An investor following the verdict}
+The public \emph{Up Only} rule buys for one interval after each up call. This hypothetical follower is distinct from the investors' wallets, which can retain positions on neutral days, trade different fractions and receive deposits. With $w_t=\ind\{V_t=+1\}$ and zero cash interest, its terminal return is
+\begin{equation}
+ R(w)=\prod_{t=1}^T(1+w_t r_{t+1})-1.
+\end{equation}
+The four selected dates are 21 November and 4, 6 and 12 December. The next returns are $+1.79\%$, $-5.29\%$, $+2.17\%$ and $-0.07\%$. Unrounded closes give $R(w)=-1.57\%$. Continuous investment yields $-39.77\%$. The 38.20 percentage point gap compares portfolios carrying different amounts of risk.
+
+A constant fraction $w_t=4/43$ has the same sum of daily weights. It loses 4.32\%. Matching average weight shrinks the difference to 2.75 points. The fixed fraction entails daily rebalancing and less concentrated exposure. We therefore also match the number and size of invested days exactly.
+
+\subsection{Exact exposure-matched distribution}
+Let $S_*$ denote the selected dates, $k=4$, and $\ell_t=\log(P_{t+1}/P_t)$. For each subset $S$ of the $T=43$ intervals define
+\begin{align}
+ \Omega_k&=\{S\subseteq\{1,\ldots,T\}:|S|=k\},\\
+ L(S)&=\sum_{t\in S}\ell_t,\quad R(S)=e^{L(S)}-1,\\
+ |\Omega_k|&=\binom{43}{4}=123{,}410.
+\end{align}
+We enumerate every combination without replacement. All four-date calendars have equal weight. We retain the observed return path, change only the dates of exposure and include ties in the upper tail:
+\begin{equation}
+ p_{\rm cal}=\frac{\sum_{S\in\Omega_k}\ind\{L(S)\geq L(S_*)\}}
+ {|\Omega_k|}=\frac{44{,}444}{123{,}410}.
+\end{equation}
+The tail share is 36.01\%. This calculation has no Monte Carlo sampling error. The distinction between exhaustive enumeration and randomly sampled permutations matters for tail counts \cite{phipson}. The historical choices were not randomly assigned. The result describes this price path under a uniform calendar benchmark.
+
+The median schedule loses 3.90\%. The central 95\% range from $-19.29\%$ to $+9.10\%$ (Figure~\ref{timing}). These quantiles describe alternative calendars on the same prices. They do not bound future returns.
+
+\subsection{A finite-population check}
+Define $\bar\ell=T^{-1}\sum_t\ell_t$ and $\sigma^2=T^{-1}\sum_t(\ell_t-\bar\ell)^2$. Each date is included with probability $k/T$, and each distinct pair with probability $k(k-1)/[T(T-1)]$. Expanding the variance of the sum gives
+\begin{align}
+ \mathbb E[L]&=k\bar\ell,\\
+ \operatorname{Var}(L)&=\frac{k(T-k)}{T-1}\sigma^2.
+\end{align}
+The mean log return is $-0.04716$ and its standard deviation is 0.07574. The observed log return, $-0.01582$, lies only 0.414 standard deviations above the mean. We use the exact tail rather than a normal approximation.
+
+\subsection{Alternative calendar restrictions}
+The four dates were isolated, one fell in November and three followed a rising close. We condition on each feature in turn. Choosing four non-adjacent dates permits $\binom{43-4+1}{4}=91{,}390$ schedules. Matching one date after a negative return permits $\binom{24}{1}\binom{19}{3}=23{,}256$. The 7 November close enters only as a lagged covariate for the first decision in this check.
+
+\begin{table}[ht]
+\caption{Alternative reference sets. Each row imposes a separate restriction. The original calendar is included.}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+Restriction&At least as good&Total&Share\\\midrule
+None&44,444&123,410&36.01\%\\
+No adjacency&32,357&91,390&35.41\%\\
+Prior sign&9,109&23,256&39.17\%\\
+Month counts&9,693&26,220&36.97\%\\
+Circular shift&17&43&39.53\%\\\bottomrule
+\end{tabular*}
+\end{table}
+
+The circular shift preserves the gaps between chosen dates modulo wraparound. It imposes an artificial link between the last and first interval. Matching prior sign preserves a coarse market state without retaining the size of the move. None of these restrictions places the observed rule in an extreme tail.
+
+\subsection{Trading costs and signal availability}
+There are four separate round trips. For a proportional cost $c$ at each entry and exit,
+\begin{equation}
+ R_c=(1+R(w))(1-c)^8-1.
+\end{equation}
+Ten and 25 basis points per side give $-2.35\%$ and $-3.52\%$. Delaying all four positions by one full day changes the gross result to $+3.39\%$. The delayed rule uses the same signals and changes the intervals held. We did not select it as a replacement. Its change of sign shows how four observations can be dominated by the execution convention.
+
+\section{Comparison with earlier reports}
+\begin{table*}[t]
+\centering\small
+\caption{The published three-class tests and the current live window. The dates identify each report's observation window. The number of scored decisions can be smaller than the number of stored closes. Report III's primary test used the persona crowd. Its separate written-lives backfill does not enter that row.}\label{history}
+\begin{tabular*}{.99\textwidth}{@{\extracolsep{\fill}}lllrrr@{}}\toprule
+Report&Window, 2026&Mechanism&Crowd&Always neutral&Gap (points)\\\midrule
+I \cite{v1}&13 Jul--13 Aug&Six voters&7/30 (23.3\%)&17/30 (56.7\%)&$-33.3$\\
+II \cite{v2}&17 Sep--3 Oct&Checklist and wallets&6/17 (35.3\%)&11/17 (64.7\%)&$-29.4$\\
+III \cite{v3}&4 Oct--8 Nov&Persona crowd&9/35 (25.7\%)&21/35 (60.0\%)&$-34.3$\\
+IV&8 Nov--21 Dec&Written lives, live&15/43 (34.9\%)&13/43 (30.2\%)&$+4.7$\\\bottomrule
+\end{tabular*}
+\end{table*}
+\subsection{What improved?}
+For the first time in the four primary windows, the three-class score exceeds the constant-neutral benchmark (Table~\ref{history}). The raw hit rate is still slightly below Report II's 35.3\%. More importantly, the frequency of flat days fell from 60.0\% in Report III to 30.2\% in this window.
+
+Relative to Report III, the margin over neutral increased by 38.9 percentage points using unrounded counts. Of that change, 9.2 points came from the increase in the crowd score and 29.8 points from the drop in the baseline. Components are rounded independently. A causal estimate of an architecture change would require both systems to face the same unseen dates.
+
+Report III's persona crowd called a side on 23 of 35 days and was right on 13. The present population called a side on nine of 43 days and was right on six. Coverage fell from 65.7\% to 20.9\%. The conditional hit rate rose from 56.5\% to 66.7\%, while correctly signed calls per observed day fell from 37.1\% to 14.0\%. Deciding which outcome matters requires specifying the cost of silence.
+
+\subsection{Why a pooled score differs}
+Across the current archive's 35 replay and 43 live decisions the crowd is right on 14 of 22 directional calls. Using adjacent closes, the combined three-class score is 32/78 against 33/78 for always neutral. The apparent live lead disappears. The run-price figures are 34/78 and 35/78.
+
+The older written-lives backfill in Report III reported 18/35 against 21/35. In the current daily-close reconstruction the first 35 positions give 17/35 against 20/35. The score difference is the same. We do not assign the one-day discrepancy to a specific implementation change without the original input snapshot.
+
+\subsection{Two additional markets}
+On the two settled dates, 19 and 20 December, the Starknet crowd correctly signed a rise of 21.335\% and a fall of 9.667\% on the run-price scorecard. Over the three stored closes the wallets gained 5.78\% versus 9.61\% for holding. Ethereum had one missed up call and one neutral decision. Its wallets lost 2.77\% against a 4.95\% passive loss. Correct signs need not imply superior wallet returns. Two dates per market cannot test cross-market generalisation.
+
+\section{Limitations and next experiments}
+\subsection{What the records identify}
+Removing executed fills cannot recover the actions an investor would have taken after a different sequence of fills. The same person may place an instruction days before it fires. Assigning the trade to the reflex category therefore measures the immediate mechanism and leaves earlier judgement unresolved.
+
+News, memory and social links share the same shocks. Two investors selling after the same article could be reacting independently. Research on financial attention \cite{barber} motivates matching exposure to the article before estimating a social effect.
+
+\subsection{Prospective protocol for Report V}
+We propose a fixed 90-outcome monitoring block, followed by the longer one-to-two-year assessment envisaged in Report III. At the observed rate of nine calls per 43 dates, another 90 dates would supply only about 19 directional calls. We would publish the counts even if there were too few events for a precise estimate.
+
+\paragraph{Freeze the evaluation.}
+Keep the 1\% flow margin, 1\% price band and 3\% loss event fixed. Report abstentions, compare warnings with the lagged-loss rule and include passive, constant-weight and exposure-matched calendars. Log publication time, first executable quote, spread and turnover. Evaluate each asset separately and disclose missing dates.
+
+\paragraph{Separate changes to the agents.}
+Record the prompt, model, wallet policy, trigger configuration and memory revision for each run. Mark deployment boundaries before evaluating outcomes. Compare a frozen baseline with a challenger on the same dated information. A new branch must maintain its own wallets and memory after the first divergent trade.
+
+\paragraph{Test mechanisms independently.}
+A paired replay could disable stops, social messages or memory retrieval one component at a time. Compare changes in threshold crossings, pivotal orders and losses. Analyse imitation only where a recipient could observe a message before acting. These interventions have not been run here.
+
+\section{Conclusion}
+Removing only stop losses leaves positive residual demand below the buy threshold on all five bearish dates. Three of four buy signals survive removal of automatic orders. This asymmetry is visible in the ledger even though the record is short.
+
+The crowd wins two dates over always neutral, misses nine of eleven large declines and matches an always-down guess on the dates it chooses to speak. The next study should ask whether the stop-driven response remains useful after conditioning on the fall that activated it.
+
+\section*{Data and computational record}
+The \href{https://kzai.org/record}{KZAI record} was read on 22 December 2026. Under \url{https://kzai.org/api/}, the inputs are \texttt{crowd/record/BTCUSDT}, \texttt{crowd/scorecard/BTCUSDT} and \texttt{crowd/days/BTCUSDT/YYYY-MM-DD}. Substitute ETH or STRK for the additional markets. Select \texttt{crowd-v3} and live mode. Join by simulation date and settle with the following close.
+
+We use signed dollars, full-precision price ratios and a six-decimal flow ratio. Enumerate increasing quadruples of indices and count returns at least as large as the observed subset with a $10^{-10}$ tolerance in log units. No new model inference or agent reruns were used in the analysis. All portfolios are simulated.
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{v1} U. Akyel. \paper{1}{When Six Agents Always Have an Opinion: an Honest Negative Result from an LLM-Based Behavioral Market Simulation}. KZAI Report I, Aug. 2026.
+\bibitem{v2} U. Akyel. \paper{2}{Thirty-Six Personas, Six If-Statements: a Second Negative Result from an LLM-Based Market Crowd}. KZAI Report II, Oct. 2026.
+\bibitem{v3} U. Akyel. \paper{3}{A Society Layer for LLM Market Agents: Life Histories, Memory and Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd}. KZAI Report III, Nov. 2026.
+\bibitem{gran} M. Granovetter. Threshold models of collective behavior. \emph{American Journal of Sociology}, 83(6), 1420--1443, 1978.
+\bibitem{kirman} A. Kirman. Ants, rationality, and recruitment. \emph{Quarterly Journal of Economics}, 108(1), 137--156, 1993.
+\bibitem{brock} W. A. Brock and C. H. Hommes. Heterogeneous beliefs and routes to chaos in a simple asset pricing model. \emph{Journal of Economic Dynamics and Control}, 22, 1235--1274, 1998.
+\bibitem{osler} C. L. Osler. Stop-loss orders and price cascades in currency markets. \emph{Journal of International Money and Finance}, 24(2), 219--241, 2005.
+\bibitem{park} J. S. Park et al. \href{https://arxiv.org/abs/2304.03442}{Generative agents: Interactive simulacra of human behavior}. \emph{ACM UIST}, 2023.
+\bibitem{finmem} Y. Yu et al. \href{https://arxiv.org/abs/2311.13743}{FinMem: A performance-enhanced LLM trading agent with layered memory and character design}. arXiv:2311.13743, 2023.
+\bibitem{hu} T. Hu and N. Collier. Quantifying the persona effect in LLM simulations. \emph{Proceedings of ACL}, 2024.
+\bibitem{malm} U. Malmendier and S. Nagel. Depression babies: Do macroeconomic experiences affect risk taking? \emph{Quarterly Journal of Economics}, 126, 373--416, 2011.
+\bibitem{kaustia} M. Kaustia and S. Kn\"upfer. Do investors overweight personal experience? Evidence from IPO subscriptions. \emph{Journal of Finance}, 63, 2679--2702, 2008.
+\bibitem{shefrin} H. Shefrin and M. Statman. The disposition to sell winners too early and ride losers too long: Theory and evidence. \emph{Journal of Finance}, 40, 777--790, 1985.
+\bibitem{odean} T. Odean. Are investors reluctant to realize their losses? \emph{Journal of Finance}, 53, 1775--1798, 1998.
+\bibitem{pt} M. H. Pesaran and A. Timmermann. A simple nonparametric test of predictive performance. \emph{Journal of Business \& Economic Statistics}, 10, 561--565, 1992.
+\bibitem{wilson} E. B. Wilson. \href{https://doi.org/10.1080/01621459.1927.10502953}{Probable inference, the law of succession, and statistical inference}. \emph{Journal of the American Statistical Association}, 22, 209--212, 1927.
+\bibitem{mcn} Q. McNemar. \href{https://doi.org/10.1007/BF02295996}{Note on the sampling error of the difference between correlated proportions or percentages}. \emph{Psychometrika}, 12, 153--157, 1947.
+\bibitem{lo} A. W. Lo and A. C. MacKinlay. \href{https://doi.org/10.1093/rfs/3.3.431}{Data-snooping biases in tests of financial asset pricing models}. \emph{Review of Financial Studies}, 3, 431--467, 1990.
+\bibitem{phipson} B. Phipson and G. K. Smyth. \href{https://pubmed.ncbi.nlm.nih.gov/21044043/}{Permutation P-values should never be zero: Calculating exact P-values when permutations are randomly drawn}. \emph{Statistical Applications in Genetics and Molecular Biology}, 9, Art. 39, 2010.
+\bibitem{barber} B. M. Barber and T. Odean. All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors. \emph{Review of Financial Studies}, 21, 785--818, 2008.
+\end{thebibliography}
+\end{document}

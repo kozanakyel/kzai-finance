@@ -69,6 +69,12 @@ export const TIMELINE: HistoryEvent[] = [
     body:
       'The persona agents’ 36 live days (2026-10-04 → 11-08) and the design that replaced them were written up as a third paper: the rule table now reproduces 61.8% of decisions rather than all of them, trading cohorts acted alike on 11 of 163 days against 20 of 26 before, and the written lives’ 36-day backfill, labelled as artificial, called direction 13 times and was right 8. Published beside the first two, below.',
   },
+  {
+    id: 'v4-paper',
+    date: '2026-12-22',
+    title: 'Who Called the Sell-Off?',
+    body: 'The fourth report audits 43 live decisions by the written lives. Stop losses accounted for 83.9% of dollars sold. Four of five bearish calls preceded a decline, but only two of eleven declines of at least 3% received a warning.',
+  },
 ]
 
 export type AuditMapping = {

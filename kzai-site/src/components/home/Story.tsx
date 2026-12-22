@@ -600,7 +600,7 @@ export function ResearchRow() {
         <Eyebrow>Research and method</Eyebrow>
         <h2 className="mt-3 font-display text-[44px] leading-[1] tracking-[-2px] text-ink sm:text-[72px]">We publish the versions that lost too.</h2>
       </Reveal>
-      <div className="mt-7 grid gap-3.5 lg:grid-cols-3">
+      <div className="mt-7 grid gap-3.5 md:grid-cols-2">
         {PAPERS.map((p, i) => (
           <Reveal key={p.id} delay={i * 0.05}>
             <Card className="h-full">

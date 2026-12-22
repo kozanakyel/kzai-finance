@@ -1,0 +1,43 @@
+from audit import *
+import matplotlib as mpl
+mpl.use('Agg')
+import matplotlib.pyplot as plt
+mpl.rcParams.update({'font.size':8,'font.family':'DejaVu Sans','axes.spines.top':False,'axes.spines.right':False,'axes.spines.left':False,'axes.linewidth':.5,'axes.edgecolor':'#99a7ae','ytick.major.size':0,'xtick.major.size':2,'text.color':'#132c38','axes.labelcolor':'#132c38','pdf.fonttype':42,'axes.axisbelow':True})
+te='#006f72';rd='#be4627';gr='#9badaf';nav='#18384c';sand='#cf9331'
+def save(name):
+ plt.savefig(name+'.pdf',bbox_inches='tight',pad_inches=.032);plt.close()
+def grid(a):a.grid(axis='y',color='#dce4e4',lw=.5)
+j=np.arange(43);px=np.exp(np.r_[0,np.cumsum(x)])*100
+fig,(a,c)=plt.subplots(2,1,figsize=(7,2.35),sharex=True,gridspec_kw={'height_ratios':[1.4,1],'hspace':.16})
+for ax in [a,c]:grid(ax);ax.set_xlim(-.6,43.5);ax.axvspan(23.5,27.5,color='#f9ecda')
+a.plot(px,color=nav,lw=1.4);a.scatter(js,px[js],s=20,color=np.where(w[js],rd,te),zorder=5)
+a.set_ylabel('BTC index');a.set_yticks([60,80,100]);a.text(29,95,'2–5 Dec shaded',color=nav)
+c.bar(j,F/eq*100,color=np.where(u,te,np.where(w,rd,gr)));c.set_ylabel('Flow (%)');c.set_yticks([-3,-1,1])
+for m in [-1,1]:c.axhline(m,color=nav,linestyle='--',lw=.6)
+c.set_xticks([0,7,14,21,28,35,43],['8 Nov','15 Nov','22 Nov','29 Nov','6 Dec','13 Dec','21 Dec']);save('path')
+fig,(a,c)=plt.subplots(1,2,figsize=(7,2.3),gridspec_kw={'width_ratios':[1.25,1],'wspace':.31});jj=np.arange(9)
+for ax in (a,c):ax.axvline(0,color=nav,lw=.6);ax.invert_yaxis();ax.set_yticks(jj)
+for t in [-1,1]:a.axvline(t,color=gr,ls='--',lw=.7)
+a.set_yticklabels([D[i+35]['date'][5:] for i in js]);c.set_yticklabels([])
+for ax,flow,col,off in [(a,f,rd,-.16),(a,b,te,.16)]:ax.barh(jj+off,100*flow[js]/eq[js],.28,color=col)
+a.set_xlabel('Automatic (rust) and other (teal), % of equity')
+c.barh(jj,z[js],.55,color=np.where(z[js]*y[js]>0,nav,sand));c.set_xlabel('Next return (%)   /   gold = wrong sign')
+for ii,val in enumerate(z[js]):c.text(val+(.4 if val>=0 else -.4),ii,f'{val:.2f}',ha='left' if val>=0 else 'right',va='center',fontsize=7)
+c.set_xlim(-17.5,5);save('nine')
+fig,(a,c)=plt.subplots(1,2,figsize=(7,2.15),gridspec_kw={'wspace':.25})
+for ax in (a,c):grid(ax)
+a.hist(sim,bins=np.arange(-34,24),color='#9cc8c3',edgecolor='white',lw=.3)
+for n,col,lab in [(np.median(sim),nav,'Median'),(np.expm1(x[u].sum())*100,rd,'Observed')]:a.axvline(n,color=col,lw=1.25,label=lab)
+a.legend(frameon=False,loc='upper left',fontsize=7);a.set_xlabel('Four-day return (%)');a.set_ylabel('Schedules');a.set_xlim(-34,24)
+for m,col,lab in [(np.ones(43),nav,'Hold'),(u,te,'Up only'),(np.ones(43)*4/43,rd,'Fixed weight')]:
+ c.plot(100*np.cumprod(np.r_[1,1+m*z/100]),color=col,lw=1.2,label=lab)
+c.set_xlabel('Completed intervals');c.legend(frameon=False,fontsize=7,loc='lower left');c.set_ylabel('Value of 100');save('timing')
+print('constant',100*np.prod(1+4/43*z/100)-100)
+fig,(a,c)=plt.subplots(1,2,figsize=(7,1.93),gridspec_kw={'wspace':.34})
+for ax in [a,c]:grid(ax)
+cut=np.array([0,2,3,5]);counts=np.array([24,14,11,6]);hits=np.array([4,3,2,1]);a.bar(range(4),counts,color='#d2dfdf',width=.64);a.bar(range(4),hits,color=rd,width=.64)
+for i in range(4):a.text(i,counts[i]+.9,f'{hits[i]} / {counts[i]}',ha='center',fontsize=8)
+a.set_ylim(0,29);a.set_xticks(range(4),['Any loss','≥2%','≥3%','≥5%']);a.set_ylabel('Declines')
+c.scatter(100*F/eq,z,s=15,color=np.where(w,rd,np.where(u,te,gr)));c.axhline(0,color=nav,lw=.5)
+for n in [-1,1]:c.axvline(n,color=nav,ls='--',lw=.5)
+c.annotate('3 Dec',(100*F[25]/eq[25],z[25]),(-1.2,-12),arrowprops={'arrowstyle':'-','lw':.6});c.set_xlabel('Signed flow (% of equity)');c.set_ylabel('Next return (%)');save('loss')

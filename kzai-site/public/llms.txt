@@ -17,7 +17,8 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 
 ## Papers
 
-- [papers.kzai.org](https://papers.kzai.org): the research papers, one per crowd version
+- [Research](https://kzai.org/research): the full report series
+- [Who Called the Sell-Off? (v4 PDF)](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf): 43 live Bitcoin decisions, stop-loss attribution and an exact comparison of 123,410 four-day schedules.
 - [The v1 post-mortem (PDF)](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf)
 - [The v2 post-mortem (PDF)](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf)
 - [The v3 report (PDF)](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf)

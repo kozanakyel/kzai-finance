@@ -1,14 +1,4 @@
-/**
- * The post-mortem papers — the single source of truth for their titles,
- * links, summaries and headline numbers, so they cannot drift between the
- * pages that cite them. Sources: juve/docs/paper/main.typ with
- * juve/docs/notes/2026-08-14-reality-audit.md (v1), and
- * juve/docs/paper/v2/main.typ with juve/docs/paper/v2/figures/metrics.json (v2),
- * juve/docs/paper/v3/main.typ with juve/docs/paper/v3/figures/metrics.json (v3).
- *
- * The PDFs are hosted on Supabase public storage — the GitHub repo is
- * private, so there is no public GitHub link to offer.
- */
+/** Published reports in the public kzai-papers R2 bucket. Sources live in kzai/docs/paper/. */
 
 export type PaperStat = {
   stat: string
@@ -17,7 +7,7 @@ export type PaperStat = {
 }
 
 export type Paper = {
-  id: 'v1' | 'v2' | 'v3'
+  id: 'v1' | 'v2' | 'v3' | 'v4'
   /** The system the paper takes apart. */
   system: string
   title: string
@@ -128,5 +118,25 @@ export const PAPER_V3: Paper = {
   ],
 }
 
+export const PAPER_V4: Paper = {
+  id: 'v4',
+  system: 'KZAI Report IV',
+  title: 'Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents',
+  shortTitle: 'The v4 report',
+  author: 'Uğur Akyel',
+  affiliation: 'KZAI Finance — independent research',
+  version: 'report v1.0',
+  publishedOn: '2026-12-22',
+  window: '2026-11-08 → 2026-12-21',
+  pdfUrl: 'https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf',
+  summary: 'We reconstructed 43 live Bitcoin verdicts from 1,634 investor-days. Removing stop losses from the recorded orders while keeping equity and other fills fixed turned all five bearish calls neutral. We also tested every possible placement of four invested days.',
+  brief: 'Which orders drove the sell signals? All five bearish calls turned neutral when we removed stop losses from the ledger and held everything else fixed.',
+  headline: [
+    { stat: '4 of 5', label: 'bearish calls preceded a fall in Bitcoin' },
+    { stat: '2 of 11', label: 'declines of at least 3% had a bearish warning' },
+    { stat: '44,444 of 123,410', label: 'four-day schedules matched or beat the up-only rule' },
+  ],
+}
+
 /** Newest first: the order the History page and the footer list them in. */
-export const PAPERS: readonly Paper[] = [PAPER_V3, PAPER_V2, PAPER_V1]
+export const PAPERS: readonly Paper[] = [PAPER_V4, PAPER_V3, PAPER_V2, PAPER_V1]
