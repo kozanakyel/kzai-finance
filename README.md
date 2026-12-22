@@ -27,7 +27,11 @@ Each live day is stored before its outcome is known, then sealed on Bitcoin and 
 <p align="center">
   <img src="docs/readme/record.png" width="100%" alt="A grid of 38 people by 43 live days, 8 November to 20 December 2026. Blue cells bought, orange cells sold, pale cells held. Bitcoin's close runs above the grid; the crowd's net flow and daily verdict run below it.">
 </p>
-<p align="center"><sub><b>Figure 1.</b> The live Bitcoin crowd. Individual decisions in the grid, collective behaviour below it. Drawn from the public API.</sub></p>
+<p align="center"><sub><b>Figure 1.</b> The live Bitcoin crowd. Individual decisions in the grid, collective behaviour below it. 8 November–20 December 2026 · 43 live days · public API.</sub></p>
+
+**What drove the selling on 15 December?** Standing orders accounted for 73.1% of the simulated Bitcoin crowd’s selling. [Kirke Weekly #6](https://kirkeai.org/weekly/6) traces those orders and compares them with positioning in real futures markets.
+
+**Explore without installing** · [Inspect a day](https://kzai.org/today) · [Compare returns and calls](#results-so-far) · [Connect an agent](#use-the-crowd-from-your-own-agent)
 
 ## Contents
 
@@ -73,6 +77,25 @@ A negative result: six voting archetypes did worse than always answering "neutra
 
 ## Results so far
 
+### How much did time in cash matter?
+
+[Bitcoin record](https://kzai.org/record) · 4 October–21 December 2026 · 79 daily observations (35 replayed, 44 live), giving 78 close-to-close returns.
+
+| Simulation or rule | Return | Time in Bitcoin |
+|:--|--:|:--|
+| Buy and hold | −47.98% | 78 of 78 days |
+| The 38 investors’ wallets, net of deposits | −24.94% | Exposure varies by wallet |
+| Buy on up, exit on down, keep the position on neutral | −23.94% | 48 of 78 days |
+| Buy for one day after each up call, otherwise hold cash | −5.95% | 12 of 78 days |
+
+The last rule lost **42.03 percentage points less** than holding Bitcoin. It spent 66 days in cash during a sell-off. How much did timing help? A useful next test is to compare those 12 days with 12 randomly selected days in the same window. Both call-following rules assume close-to-close trades without fees or slippage.
+
+### When the crowd picked a side, how often was it right?
+
+Bitcoin moved in the called direction on **14 of 22 calls (63.6%)** in that same mixed window. Bitcoin rose after 6 of 12 up calls and fell after 8 of 10 down calls. It stayed neutral on 56 of 78 days. This measure counts a move of any size.
+
+Two more arenas opened on 19 December. By the 21 December close, [Starknet](https://kzai.org/record?coin=strk) had one correct up call and one correct down call. [Ethereum](https://kzai.org/record?coin=eth) had one missed up call and one neutral day. Two outcomes per market are too few to assess forecasting skill.
+
 ### Do the agents decide, or follow a checklist?
 
 The v2 paper introduced an audit: transcribe the prompts into a fixed rule table, then count how many of the crowd's decisions the table reproduces. For the checklist crowd the answer was all of them. Judgement, reflexes in code, conversation and memory changed that.
@@ -84,14 +107,17 @@ The v2 paper introduced an audit: transcribe the prompts into a fixed rule table
 
 The match share alone is a blunt measure, because it counts shared silence as agreement. When members of a cohort do trade, they now almost never all do the same thing.
 
-### Does the crowd call the next day?
+### How do earlier versions compare when neutral days count?
 
-Not reliably. On the strict test, a ±1% band around the next close, an agent that always says "neutral" beat every completed version of the crowd.
+The papers also score every day, treating a next-day move within ±1% as neutral. Always answering “neutral” beat every completed version on this test. Figure 3 separates the ongoing crowd’s live sample from its replay.
 
 <p align="center">
   <img src="docs/readme/baseline.png" width="100%" alt="Share of days the daily call matched the next close within a 1% band, crowd against always neutral: v1 23% against 57%; checklist crowd 35% against 65%; persona crowd 26% against 60%; written lives backfill 51% against 60%; written lives live 39% against 34%.">
 </p>
 <p align="center"><sub><b>Figure 3.</b> The crowd against the simplest baseline.</sub></p>
+
+<details>
+<summary>Earlier persona crowd and the v3 study window</summary>
 
 Counting direction only, the persona crowd was right on 13 of 23 calls. A fair coin does at least that well about one time in three. The papers estimate that one to two years of live days are needed before a hit rate means anything.
 
@@ -99,6 +125,8 @@ Counting direction only, the persona crowd was right on 13 of 23 calls. A fair c
   <img src="docs/readme/fig1_window.png" width="100%" alt="Bitcoin's close from 4 October to 9 November 2026, falling about 12.5%, with the daily up, down or neutral verdicts of crowd-v2 and crowd-v3 underneath.">
 </p>
 <p align="center"><sub><b>Figure 4.</b> The v3 paper's window: crowd-v2 ran live, crowd-v3 is a labelled backfill.</sub></p>
+
+</details>
 
 ### Does a society form?
 
@@ -160,7 +188,7 @@ flowchart TB
     MEM -->|"tomorrow"| W1
 ```
 
-Two models share the work. A small decision model returns probabilities and a seeded draw picks from them, so a day can be re-run. A language model is called only when words or judgement are needed. The verdict is arithmetic: the crowd is bullish or bearish when net flow passes 1% of its equity, and neutral otherwise.
+Two models share the work. A small decision model returns probabilities and a seeded draw picks from them. Repeating the draw with the same probabilities and seed reproduces the choice. A fresh model call can change the probabilities. A language model is called only when words or judgement are needed. The verdict is arithmetic: the crowd is bullish or bearish when net flow passes 1% of its equity, and neutral otherwise.
 
 ### The newspaper
 
@@ -179,6 +207,19 @@ One full measured day, with the paper, two wake-ups, sentiment and the close, co
 ```bash
 claude mcp add --transport http kzai https://mcp.kzai.org/mcp
 ```
+
+<details>
+<summary>JSON configuration and three questions to try</summary>
+
+```json
+{ "mcpServers": { "kzai": { "type": "http", "url": "https://mcp.kzai.org/mcp" } } }
+```
+
+- What did the Bitcoin crowd decide on 15 December 2026?
+- Which headlines did the crowd read that day?
+- How many Starknet calls have a known outcome, and how many were correct?
+
+</details>
 
 The seven tools (`crowd_coins`, `crowd_today`, `crowd_day`, `crowd_calendar`, `crowd_record`, `crowd_newspaper`, `crowd_population`) are described in [`kzai-mcp/README.md`](kzai-mcp/README.md).
 
@@ -287,6 +328,9 @@ Ten questions, one per path through the agent. A case passes when the right tool
 
 ## Methods, and where they live
 
+<details>
+<summary>Find the implementation of each method</summary>
+
 | Method | Code |
 |:--|:--|
 | Agent-based simulation with a ledger | [`kzai/app/crowd`](kzai/app/crowd), [`finance`](kzai/app/finance) |
@@ -301,6 +345,8 @@ Ten questions, one per path through the agent. A case passes when the right tool
 | Model fallback chains and cost limits | [`infra/llm`](kirke/app/infra/llm), [`models.yaml`](kirke/config/models.yaml) |
 | Hash chain, OpenTimestamps, Starknet seals | [`kzai/app/anchors`](kzai/app/anchors) |
 | MCP server | [`kzai-mcp`](kzai-mcp) |
+
+</details>
 
 ## Limitations
 
@@ -326,6 +372,8 @@ Work is merged into `dev`, then released to `main`. A merge to `main` deploys on
 
 ## Run it yourself
 
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-31567a)](kzai/requirements.txt) [![Apache 2.0](https://img.shields.io/badge/Code-Apache%202.0-31567a)](LICENSE)
+
 You need Python 3.11, Node 22 and Docker, plus a Postgres database for KZAI. Both Python modules read one `.env` at the repository root.
 
 ```bash
@@ -334,6 +382,8 @@ cd kzai-finance
 cp .env.example .env    # fill in the keys for the module you run
 ```
 
+Start each setup block from the repository root.
+
 #### KZAI
 
 ```bash
@@ -341,7 +391,7 @@ python3 -m venv venv
 ./venv/bin/pip install -r kzai/requirements.txt
 cd kzai
 ../venv/bin/python -m alembic upgrade head
-../venv/bin/python scripts/daily_run.py --symbols BTCUSDT --no-mail
+../venv/bin/python scripts/daily_run.py --symbols BTCUSDT
 ../venv/bin/uvicorn app.api.main:app --port 8000
 ```
 
@@ -353,14 +403,16 @@ python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 docker compose up -d
 ./venv/bin/python -m alembic upgrade head
+(cd studio && npm ci && npm run build)
 STUDIO_DEV_NO_AUTH=true ./venv/bin/python main.py studio    # http://127.0.0.1:8200
 ```
 
 #### Tests
 
 ```bash
-python -m pytest             # in kzai/ or kirke/; no paid model calls
-scarb build && snforge test  # in contracts/seal_registry/
+(cd kzai && ../venv/bin/python -m pytest)
+(cd kirke && ./venv/bin/python -m pytest)
+(cd contracts/seal_registry && scarb build && snforge test)
 ```
 
 On Windows, use `venv\Scripts\python.exe` in place of `venv/bin/python`. The sites and the MCP server start with `npm ci && npm run dev` in their own folder.
