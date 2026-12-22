@@ -1,0 +1,34 @@
+2026-11-09 flow, stops, residual, next (%) [-1.6848 -1.8184  0.1336 -2.0727]
+2026-11-10 flow, stops, residual, next (%) [-3.1439 -3.3824  0.2385  0.3117]
+2026-11-12 flow, stops, residual, next (%) [-2.1485 -2.4011  0.2526 -4.4136]
+2026-11-21 flow, stops, residual, next (%) [1.7187 0.     1.7187 1.7893]
+2026-12-03 flow, stops, residual, next (%) [ -1.7711  -2.539    0.7679 -13.8889]
+2026-12-04 flow, stops, residual, next (%) [ 1.2961  0.      1.2961 -5.2862]
+2026-12-06 flow, stops, residual, next (%) [1.3797 0.     1.3797 2.1687]
+2026-12-12 flow, stops, residual, next (%) [ 1.3178  0.      1.3178 -0.07  ]
+2026-12-15 flow, stops, residual, next (%) [-1.6171 -1.6538  0.0367 -0.58  ]
+Pivotal [1, 0, 0, 0, 1, 1, 2, 1, 1]
+Loss threshold 0 caught 4 of 24
+Loss threshold 2 caught 3 of 14
+Loss threshold 3 caught 2 of 11
+Loss threshold 5 caught 1 of 6
+Margin, down, up, sign hits, band hits 0.005 7 13 11 15
+Margin, down, up, sign hits, band hits 0.01 5 4 6 15
+Margin, down, up, sign hits, band hits 0.015 5 1 5 15
+Margin, down, up, sign hits, band hits 0.02 2 0 1 13
+Band score, neutral 15 13
+Band score, neutral 17 15
+McNemar 0.7265625
+6 9 ConfidenceInterval(low=np.float64(0.3542021355803963), high=np.float64(0.879416181613089))
+4 5 ConfidenceInterval(low=np.float64(0.3755346297625253), high=np.float64(0.9637758913675698))
+2 11 ConfidenceInterval(low=np.float64(0.05136768974608505), high=np.float64(0.47698056196084415))
+Calendar 44444 123410
+Calendar 32357 91390
+Calendar 9109 23256
+Calendar 9693 26220
+Rotations 17
+Mean, sd, obs log -0.04715923121786511 0.07574119514303237 -0.0158203713618974
+Hold, Up, constant, delay -0.3976771824318699 -0.015695886616396773 -0.04320192472964279 0.03390218789792191
+Calendar range [-19.29322913  -3.90250729   9.10458544]
+Costs [np.float64(-0.02354281406047498), np.float64(-0.03521057424424512)]
+Persistence 10 5

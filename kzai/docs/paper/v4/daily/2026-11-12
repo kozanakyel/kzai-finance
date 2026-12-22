@@ -1,0 +1,203 @@
+{
+ "run": {
+  "simulation_date": "2026-11-12",
+  "net_flow_usd": -196741.89,
+  "crowd_equity_usd": 9157345.51,
+  "verdict": "bearish",
+  "generated_at": "2026-11-13T00:42:37.139795",
+  "close": 71451.4609375,
+  "flow_ratio": -0.021485
+ },
+ "people": [
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": -5131.25,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": -5583.86,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -8024.4,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": -21087.68,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -59833.21,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": -9875.89,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 3970.52,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -49104.29,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": -20537.91,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 22077.82,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -40067.18,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -2915.68,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": -628.88,
+   "order_source": "reflex",
+   "trigger": "stop_loss"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "decision",
+   "trigger": "judgement"
+  },
+  {
+   "order_usd": 0,
+   "order_source": "asleep",
+   "trigger": "none"
+  }
+ ]
+}

@@ -52,7 +52,7 @@ const VERSIONS = [
     name: 'The written lives',
     what: 'Thirty-eight people with written life histories, layered memory and follows that can change.',
     lesson: 'Running now. Its record, day by day, is on the Record page.',
-    paper: 'v3',
+    paper: 'v4',
     live: true,
   },
 ] as const
@@ -205,7 +205,7 @@ function LogEntry({ e }: { e: (typeof TIMELINE)[number] }) {
 export function Research() {
   usePageMeta(
     'Research',
-    'Every version of the KZAI crowd is audited against real closes and written up, including the versions that lost to doing nothing.',
+    'Read the KZAI reports, including the live Bitcoin audit of stop losses, directional calls and time in cash.',
   )
   const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
   const crowds = score.status === 'ok' ? score.data.crowds : undefined
@@ -214,7 +214,7 @@ export function Research() {
       <PageHeader
         eyebrow="Research and method · BTC arena"
         title="We publish the versions that lost too."
-        lede={`${VERSIONS.length === 4 ? 'Four' : VERSIONS.length} versions of the crowd so far, each audited against real closes and written up whatever the result. ${PAPERS.length === 3 ? 'Three' : PAPERS.length} papers, numbers first, denominators attached. Each version was designed from the audit of the one before.`}
+        lede={`${VERSIONS.length === 4 ? 'Four' : VERSIONS.length} versions of the crowd so far, each audited against real closes and written up whatever the result. ${PAPERS.length === 4 ? 'Four' : PAPERS.length} papers, numbers first, denominators attached. Each version was designed from the audit of the one before.`}
       />
 
       <Section
@@ -240,7 +240,7 @@ export function Research() {
       </Section>
 
       <Section id="papers" eyebrow="The papers" title="Read the post-mortems." className="border-t border-hair">
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {PAPERS.map((paper, i) => (
             <Reveal key={paper.id} delay={i * 0.06} className="h-full">
               <article className="panel flex h-full flex-col gap-3.5 p-6">

@@ -1,3 +1,4 @@
+import { PAPER_V4 } from '../data/paper'
 import type { ReactNode } from 'react'
 import { useCoin } from '../hooks/useCoin'
 import { CoinMark } from '../components/layout/CoinMenu'
@@ -451,6 +452,12 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           )}
         </section>
       </Reveal>
+
+      {r.symbol === 'BTCUSDT' && r.population_id === 'crowd-v3' && (
+        <a href={PAPER_V4.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-signature underline">
+          Report IV · Who Called the Sell-Off? · 43 live decisions through 20 December 2026 (PDF)
+        </a>
+      )}
 
       {/* the money, day by day */}
       <Reveal>
