@@ -1085,11 +1085,15 @@
   "model": "deepseek-flash",
   "effort": "low",
   "nights": [
+   "2026-11-28",
+   "2026-11-29",
    "2026-12-06",
    "2026-12-08",
    "2026-12-10",
    "2026-12-11",
    "2026-12-12",
+   "2026-12-14",
+   "2026-12-19",
    "2026-12-20"
   ],
   "people": [
@@ -1134,7 +1138,7 @@
   ],
   "texts": "Pilot A: same wallet, empty diary; with the story twice, without it 10 times a night",
   "judged": "carries: agreement with Haiku on the same person's action minus on different people's",
-  "why_fewer_nights": "the owner pays this model himself: hard cap $2.50, calls stop at $2.30, tests included"
+  "money": "the owner pays this model himself: hard cap $5.00, calls stop at $4.70, tests included"
  },
  "judges": {
   "exam/score_c.py": "ddf7d437b1f5e6e405a45a51f8cd7365b6c7b72240e8b0b1cf3aa143a836cb83",

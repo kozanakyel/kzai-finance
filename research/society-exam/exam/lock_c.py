@@ -1,7 +1,7 @@
 """Lock Pilot C before its first answer is read: python -m exam.lock_c  ->  locks/pilot_c.json, once.
 
 Only four length and cost checks of the second model came first (`exam.deepseek size`); they chose the
-thinking effort and the number of nights that fit the owner's cap.
+thinking effort.
 """
 from __future__ import annotations
 
@@ -14,17 +14,10 @@ PATH = data.ROOT / "locks" / "pilot_c.json"
 JUDGES = ("exam/score_c.py", "exam/score.py", "exam/noise.py", "exam/prompts_c.py", "exam/prompts_b.py", "exam/prompts.py")
 NIGHT_ESTIMATE = 0.27       # dollars; about 188 calls a night at the price of Pilot B
 EFFORT = "low"
-SPREAD = (0, 2, 4, 5, 7, 9)     # places in the ten nights sorted by the day's move: falls, quiet days and rises
-
-
-def second_model_nights(nights: list[str]) -> list[str]:
-    ordered = settings.stored_moves()[nights].sort_values(kind="stable").index
-    return sorted(ordered[i] for i in SPREAD)
 
 
 def content() -> dict:
     nights = settings.check()["pilot_nights"]
-    small = second_model_nights(nights)
     return {
         "question": "Do the person's loss, other people's posts or the model behind them drive what they do?",
         "pilot_nights": nights,
@@ -40,11 +33,11 @@ def content() -> dict:
         "spending_stop_usd": 3.5,
         "request": prompts.REQUEST,
         "second_model": {
-            "model": deepseek.MODEL, "effort": EFFORT, "nights": small, "people": prompts.codes(),
+            "model": deepseek.MODEL, "effort": EFFORT, "nights": nights, "people": prompts.codes(),
             "texts": "Pilot A: same wallet, empty diary; with the story twice, without it "
                      f"{deepseek.BLANKS} times a night",
             "judged": "carries: agreement with Haiku on the same person's action minus on different people's",
-            "why_fewer_nights": "the owner pays this model himself: hard cap $2.50, calls stop at $2.30, tests included",
+            "money": f"the owner pays this model himself: hard cap ${deepseek.CAP_USD:.2f}, calls stop at ${deepseek.STOP_USD:.2f}, tests included",
         },
         "judges": {name: hashlib.sha256((data.ROOT / name).read_bytes()).hexdigest() for name in JUDGES},
         "prompts": {night: {cell: {code: settings.digest(prompts_c.request(night, code, cell))

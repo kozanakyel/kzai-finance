@@ -71,7 +71,7 @@ def test_nothing_changed_since_the_lock():
     locked = lock_c.check()
     rows = [row for night in locked["pilot_nights"] for row in lock_c.requests_for(night, locked)]
     assert len({row["custom_id"] for row in rows}) == len(rows) == 2 * (347 + 100 + 246 + 246)
-    assert len(locked["second_model"]["nights"]) == 6
+    assert len(locked["second_model"]["nights"]) == 10
 
 
 @needs_record

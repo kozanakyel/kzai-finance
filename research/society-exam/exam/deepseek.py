@@ -22,7 +22,7 @@ from exam import batch, data, prompts
 
 URL = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-flash"
-CAP_USD, STOP_USD = 2.50, 2.30
+CAP_USD, STOP_USD = 5.00, 4.70
 RESERVE_USD = 0.02                      # one call at worst: 35k tokens in, 20k out, off-peak
 WORKERS = 12
 MAX_TOKENS = 20_000

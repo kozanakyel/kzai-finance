@@ -12,7 +12,7 @@ after the results.
 | 1 | Offline measurement on the stored record | none | done, `results/step1.json` |
 | 2 | Pilot A: same wallet, with and without a life story | $2.60 | done, `results/pilot_a.json` |
 | 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
-| 4 | Pilot C: loss erased, no posts, no leader, second model | ~$2.5 Haiku, at most $2.50 DeepSeek | locked in `locks/pilot_c.json`, running |
+| 4 | Pilot C: loss erased, no posts, no leader, second model | ~$2.5 Haiku, at most $5 DeepSeek | locked in `locks/pilot_c.json`, running |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
 The budget cap for all steps together is $26.
