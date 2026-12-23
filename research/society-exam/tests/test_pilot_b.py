@@ -6,7 +6,8 @@ from exam import score_b
 
 from tests.conftest import needs_record
 
-b = pytest.importorskip("exam.prompts_b", reason="the live app's packages are not installed")
+pytest.importorskip("exam.prompts", reason="the live app's packages are not installed")     # puts the live app on the path
+b = pytest.importorskip("exam.prompts_b")
 lock_b = pytest.importorskip("exam.lock_b")
 
 NIGHT, CODE = "2026-12-10", "CAUT-06"
