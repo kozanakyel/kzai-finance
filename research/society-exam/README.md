@@ -11,7 +11,7 @@ after the results.
 |---|---|---|---|
 | 1 | Offline measurement on the stored record | none | done, `results/step1.json` |
 | 2 | Pilot A: same wallet, with and without a life story | $2.60 | done, `results/pilot_a.json` |
-| 3 | Pilot B: scorecard, optional question, true stop status | see `locks/pilot_b.json` | locked, paid calls need approval |
+| 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
 | 4 | Pilot C: loss erased, no posts, no leader, second model | ~$5.2 to 6.9 | needs approval |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
@@ -30,6 +30,20 @@ each asked twice (1,520 answers).
 Both intervals are entirely above zero. What people did with their money differs even more
 (`results/pilot_a_after.json`), but the persona cards spell out trading habits, so that part may be a
 role that is followed.
+
+## Pilot B: what we show matters little for one night
+
+The same 10 nights asked again with the person's own wallet and diary, one thing changed at a time
+(1,995 answers). The effect counts as seen when the whole 95% interval is above zero (`locks/pilot_b.json`).
+
+| Changed | Points above repeat noise | 95% interval | Seen |
+|---|---|---|---|
+| No scorecard: the answer for tomorrow | -0.9 | -2.8 to 1.0 | no |
+| True stop status: buy, hold or sell | 0.4 | -1.7 to 2.4 | no |
+
+Given the choice, 3 of 347 answers said "not my horizon". The softer question moved "unsure" from 49% to
+59% and "down" from 46% to 39%; what people did with their money stayed the same. Those shares are
+outside the locked rule. Diaries and memories still came from the old setup, so a longer run may differ.
 
 ## Data
 

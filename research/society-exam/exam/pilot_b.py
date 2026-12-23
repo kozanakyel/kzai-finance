@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -45,6 +46,34 @@ def shares(cube: np.ndarray, names: dict[str, int]) -> dict:
     return table
 
 
+def shifts(cube: np.ndarray, names: dict[str, int], cell: str) -> dict:
+    """Change of each answer's share against today, over the same people, per night. Not part of the locked rule."""
+    runs = [score_b.RUNS.index(r) for r in score_b.RUNS if r.startswith(cell)]
+    asked = cube[..., runs[0]] >= 0
+
+    def share(columns: list[int], code: int) -> np.ndarray:
+        picked = cube[..., columns]
+        known = (picked >= 0) & asked[..., None]
+        return ((picked == code) & known).sum(axis=(1, 2)) / known.sum(axis=(1, 2))
+
+    return {name: {"today": float(share([0, 1], code).mean()), "cell": float(share(runs, code).mean()),
+                   "change": score.estimate(share(runs, code) - share([0, 1], code))} for name, code in names.items()}
+
+
+STOP_IS_OFF = re.compile(r"stop[^.]{0,80}\b(off|already fired|silent|asleep|not (?:armed|live|active)|switched)\b"
+                         r"|\boff\b[^.]{0,40}stop", re.IGNORECASE)
+
+
+def writes_stop_is_off(rows: list[dict], locked: dict) -> dict:
+    """Did the true status reach the text? Share of answers that say the stop is off, among the same people."""
+    said = {"today": [], "stop": []}
+    for row in rows:
+        night, code, run = row["id"].split("_")
+        if run[:-1] in said and code in locked["people"][night]["stop"]:
+            said[run[:-1]].append(bool(STOP_IS_OFF.search(row.get("text") or "")))
+    return {cell: float(np.mean(hits)) for cell, hits in said.items()}
+
+
 def live_agreement(cube: dict, locked: dict) -> dict:
     """Today's cell, asked again, against what the person answered live that night."""
     people = data.person_nights()
@@ -85,6 +114,9 @@ def summary(rows: list[dict], locked: dict) -> dict:
                          for kind, c in (("answer", answer), ("action", action))},
         "answers": shares(answer, score_b.ANSWERS), "actions": shares(action, score_b.ACTIONS),
         "chance_up_week": {run: float(np.nanmean(cube["chance"][..., i])) for i, run in enumerate(score_b.RUNS)},
+        "shifts": {cell: {"answer": shifts(answer, score_b.ANSWERS, cell), "action": shifts(action, score_b.ACTIONS, cell)}
+                   for cell in ("nocard", "optional", "stop")},
+        "writes_stop_is_off": writes_stop_is_off(rows, locked),
         "same_as_live": live_agreement(cube, locked), "missing": missing,
         "models": sorted({row["model"] for row in rows if row.get("model")}),
         "cost_usd": sum(batch.cost(row["usage"]) for row in rows),

@@ -101,3 +101,12 @@ def test_the_summary_reads_every_cell():
     assert result["scorecard"]["mean"] == 0 and result["scorecard"]["seen"] is False
     assert result["true_stop"]["mean"] == 1 and result["without_rule"]["opt_out"]["mean"] == 1
     assert result["answers"]["stop1"]["answers"] == sum(len(p["stop"]) for p in locked["people"].values())
+
+
+def test_a_shift_compares_the_same_people():
+    from exam import pilot_b
+    runs = cube(stop1=1, stop2=1)
+    runs[:, 0, [score_b.RUNS.index(r) for r in ("stop1", "stop2")]] = -1        # not asked in this cell
+    runs[:, 0, :2] = 1
+    change = pilot_b.shifts(runs, {"other": 1}, "stop")["other"]
+    assert (change["today"], change["cell"], change["change"]["mean"]) == (0, 1, 1)
