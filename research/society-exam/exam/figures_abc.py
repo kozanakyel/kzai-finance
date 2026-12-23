@@ -120,10 +120,32 @@ def role(folder: Path) -> None:
     side_by_side(folder / "role.png", [("Full life", groups["story"], blank), ("Habits and labels out", groups["life"], blank)])
 
 
+def within(folder: Path) -> None:
+    """Two people of one group against one person asked twice."""
+    table = read("within_groups")["action"]
+    rows = [("All groups", "all"), *((GROUPS[g], g) for g in GROUPS)]
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.7), sharey=True)
+    for ax, (name, key) in zip(axes, (("Full life", "full_life"), ("Habits and labels out", "habits_out"))):
+        cells = [table[key][g] for _, g in rows] + [table["no_story"]["all"]]
+        for y, c in enumerate(reversed(cells)):
+            ax.plot([100 * c["self"], 100 * c["others"]], [y, y], color=GRID, lw=3, solid_capstyle="round", zorder=1)
+            ax.plot(100 * c["self"], y, "o", ms=8.5, color=ORANGE, mec="white", mew=.8, zorder=2)
+            ax.plot(100 * c["others"], y, "o", ms=6, color=BLUE, mec="white", mew=.8, zorder=3)
+        ax.set_yticks(range(len(cells)), [f"{n} ({c['people']})" for n, c in zip([*(r[0] for r in rows), "No story"], cells)][::-1])
+        ax.axhline(.5, color="#999999", lw=.8)
+        ax.set_xlim(-4, 74)
+        ax.grid(axis="x", color=GRID, lw=.6)
+        ax.spines["left"].set_visible(False)
+        ax.set_title(name, color=SOFT)
+    fig.legend([plt.Line2D([], [], marker="o", ls="", color=c) for c in (BLUE, ORANGE)],
+               ["two people of one group", "one person asked twice"], loc="outside lower center", ncol=2, handlelength=1)
+    plt.savefig(folder / "within.png")
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
-    for draw in (effects, story, shown, leader, models, role):
+    for draw in (effects, story, shown, leader, models, role, within):
         draw(folder)
         plt.close("all")
 
