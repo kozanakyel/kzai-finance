@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SITE } from '../../data/site'
-import { PAPERS } from '../../data/paper'
+import { publications, REPOSITORY } from '../../data/publications'
 import { POPULATIONS } from '../../data/trackRecord'
 import { Container } from './Container'
 import { Wordmark } from './Wordmark'
@@ -46,9 +46,10 @@ export function Footer() {
             <Column title="Builders">
               <Link to="/kirke#ways" className={link}>MCP server</Link>
               <a href="/skills/kzai/SKILL.md" download="SKILL.md" className={link}>Agent skill</a>
-              {PAPERS.map((p) => (
+              <a href={REPOSITORY} className={link}>GitHub ↗</a>
+              {publications.map((p) => (
                 <a key={p.id} href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className={link}>
-                  {p.shortTitle} (PDF)
+                  {p.label} (PDF)
                 </a>
               ))}
             </Column>

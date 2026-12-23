@@ -37,7 +37,7 @@ export const STARKNET_EXPLORER_URL = STARKNET_CONTRACT_ADDRESS
   ? STARKNET_NETWORK === 'mainnet'
     ? `https://starkscan.co/contract/${STARKNET_CONTRACT_ADDRESS}`
     : `https://sepolia.starkscan.co/contract/${STARKNET_CONTRACT_ADDRESS}`
-  : 'https://github.com/kozanakyel/kzai-finance/blob/dev/contracts/seal_registry/README.md' // pragma: allowlist secret
+  : 'https://github.com/kozanakyel/kzai-finance/blob/main/contracts/seal_registry/README.md' // pragma: allowlist secret
 
 export const STARKNET_VOYAGER_URL = STARKNET_CONTRACT_ADDRESS
   ? STARKNET_NETWORK === 'mainnet'
