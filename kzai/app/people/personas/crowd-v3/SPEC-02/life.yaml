@@ -64,7 +64,7 @@ day_plan:
     checks_market: true
 habits:
   - writes every trade in a session log the way he used to log poker sessions, with a note on whether the decision was right regardless of the result
-  - sizes leverage to the stop, never to the feeling
+  - sizes a trade to the stop, never to the feeling
   - folds the day when there is no setup and goes for a swim
   - notices when someone in the chat is on tilt before they do
 memories:

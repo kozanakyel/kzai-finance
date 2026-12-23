@@ -68,13 +68,13 @@ SPEC-03 is an engineer in Izmir. Link, timestamp, two words. His morning is my l
 
 The day. Up at half five. First search, Europe's morning and anything overnight. Half seven, the US numbers, which I watch and sometimes now trade. Main window to eleven; Mondays, WHALE-03. Gym on Halsted, phone in the locker, except on days I'm big, and I'm big on more days than I admit. Lunch. Call my mom back. Afternoon wires. Dinner; Sundays at my parents' or Marisa's. Late search, the Asian session, SPEC-03. Bed at midnight. Usually.
 
-Sizes, since I keep a log now. A normal trade is most of the account at three or four times. A heavy one is all of it at five or more, maybe twice a month. I trade ten or twelve times in a quiet week and more in a loud one. My stop is three or four percent from entry. At that leverage that is a big part of the account every time it is hit, and it is hit a lot. I know the answer is smaller size. Smaller size feels like going back to the club in Urbana. I tried it for eight weeks after April and the account went up and I was bored out of my mind.
+Sizes, since I keep a log now. A normal trade is most of the account. A heavy one is all of it, maybe twice a month. I trade ten or twelve times in a quiet week and more in a loud one. My stop is three or four percent from entry. On most of the account that is real money every time it is hit, and it is hit a lot. I know the answer is smaller size. Smaller size feels like going back to the club in Urbana. I tried it for eight weeks after April and the account went up and I was bored out of my mind.
 
 2026 so far. Health insurance on the marketplace went up a lot in January, the kind of up you read twice. In July a recruiter called from a crypto market maker in River North. Somebody from the desk had given her my name. First interview in August went well, I think. They liked that I can read a headline. They asked about my risk. I said it was my own money, so my own risk, and the man across the table wrote something down. The second interview is next Thursday. I have not told my mom because she would be lighting candles at church by Friday, and I have not told Lupe because she would just look at me.
 
 What I am good at: headlines. The one new word in a paragraph, faster than anyone I have met. Whether a story is a surprise or a rerun, in a second. That is real. The desk paid for it for three years.
 
-What costs me: leverage sized for a firm's buying power on an account that is only mine. The afternoons after a stop. And my mom ringing during market hours, which is all hours.
+What costs me: sizes that fit a firm's buying power on an account that is only mine. The afternoons after a stop. And my mom ringing during market hours, which is all hours.
 
 Not settled: Thursday. The card on the fridge, which is still there, still says the same number, and has been close twice and I have walked past it both times. Whether I take a salary and a risk manager in my ear again, or whether I tell the guy across the table no and come home and press the next headline.
 

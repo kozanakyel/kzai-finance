@@ -1,9 +1,11 @@
 """A written life enters the prompt as two layers; an unwritten one changes nothing — free tier."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from app.crowd.population import JudgementStack, load_home
+from app.crowd.population import JudgementStack, load_home, load_population_homes
 from app.people.homes import PERSONAS_ROOT
 from app.people.life import LifeFacts, prompt_memories
 from app.people.models import Persona
@@ -54,6 +56,17 @@ def test_a_written_life_is_not_told_its_type_or_thresholds():
     assert set(LIFE_HIDDEN_ME_KEYS) <= set(told)
     assert not set(LIFE_HIDDEN_ME_KEYS) & set(hidden)
     assert hidden["code"] == "FOMO-03"
+
+
+TRADES_ON_CREDIT = re.compile(r"\b(I|he|she|they) (now )?(use|uses|trade|trades) [^.;]*(leverage|margin|boost|borrow)", re.I)
+
+
+def test_nobody_in_the_live_crowd_trades_on_credit_today():
+    for home in load_population_homes("crowd-v3"):
+        assert home.spec.traits["leverage"] == 1.0, home.spec.code
+        assert "leverage" not in home.spec.backstory, home.spec.code
+        for sentence in TRADES_ON_CREDIT.finditer(home.life_facts + "\n" + home.life_story):
+            assert re.search(r"without leverage", sentence[0]), (home.spec.code, sentence[0])
 
 
 def test_crowd_v2_prompts_are_exactly_the_six_layers_they_were():

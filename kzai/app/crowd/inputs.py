@@ -150,7 +150,7 @@ def build_persona_payload(
 
 
 # What a person with a written life is not told about themselves (see build_judgement_payload).
-LIFE_HIDDEN_ME_KEYS = ("archetype", "subtype", "loss_tolerance_pct", "patience_days")
+LIFE_HIDDEN_ME_KEYS = ("archetype", "subtype", "loss_tolerance_pct", "patience_days", "leverage")
 
 
 def build_judgement_payload(
@@ -179,7 +179,8 @@ def build_judgement_payload(
 
     A person with a written life is not told their type or their numeric thresholds
     (``archetype``, ``subtype``, ``loss_tolerance_pct``, ``patience_days``): they decide from
-    their life, and the code still uses those numbers for attention and standing orders."""
+    their life, and the code still uses those numbers for attention and standing orders. Nor are
+    they given a ``leverage``: every wallet here is spot."""
     traits = persona.traits
     social = traits.get("social") or {}
     payload = {

@@ -7,7 +7,7 @@ traits:
   desk: derivatives            # 2026-11-27 (E): own page of facts beside the paper
   loss_tolerance_pct: 4.1
   patience_days: 1
-  leverage: 2.1
+  leverage: 1.0
   wealth_rank_in_cohort: 3
 wallet:
   initial_cash_usd: 210723.97

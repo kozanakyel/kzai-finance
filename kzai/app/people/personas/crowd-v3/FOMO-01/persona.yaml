@@ -6,7 +6,7 @@ backstory: 27, junior developer, trades on a phone between meetings.
 traits:
   loss_tolerance_pct: 6.9
   patience_days: 3
-  leverage: 2.1
+  leverage: 1.0
   wealth_rank_in_cohort: 1
   chase_sentiment: 0.49
   chase_min_move_pct: 1.12

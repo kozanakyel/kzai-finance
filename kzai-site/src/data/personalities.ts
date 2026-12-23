@@ -71,11 +71,11 @@ export const ARCHETYPES: Archetype[] = [
     id: 'speculator',
     label: 'Speculator',
     prefix: 'SPEC',
-    behavior: 'Short-term, chart-driven, leveraged. Trades breakouts and momentum.',
+    behavior: 'Short-term, chart-driven. Trades breakouts and momentum.',
     biases: 'Overconfidence Bias · Anchoring Bias (fixates on chart levels)',
     innerVoice: 'The level breaks or it doesn’t — either way I’m sized for it.',
     rules:
-      'Trades levels with tight stops and the highest leverage in the crowd.',
+      'Trades levels with tight stops and close targets.',
     tone: 'signature',
   },
   {
