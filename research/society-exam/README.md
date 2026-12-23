@@ -14,10 +14,11 @@ after the results.
 | 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
 | 4 | Pilot C: loss erased, no diary, no posts, no leader, second model | $2.23 Haiku, $2.69 DeepSeek | done, `results/pilot_c.json` |
 | 5 | Pilot D: the life without the ready-made trading role | $1.37, plus $0.37 to mark the sentences | done, `results/pilot_d.json` |
+| 6 | Pilot E: only the chosen direct orders go, 16 people | $1.40 | done, `results/pilot_e.json` |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
-The budget cap for all steps together is $26; $11.92 was spent. The combined report in Turkish is
-`report/pilots-a-to-d-tr.pdf`, its figures come from `exam/figures_abc.py`.
+The budget cap for all steps together is $26; $13.32 was spent. The combined report in Turkish is
+`report/pilots-a-to-e-tr.pdf`, its figures come from `exam/figures_abc.py`.
 
 ## Pilot A: the stories work
 
@@ -66,7 +67,7 @@ The answer for tomorrow depends more on the model: without a story "up" is 1% in
 
 Limits: one-night changes, ten nights in a falling market, Bitcoin only, and no comparison with real people.
 
-## Pilot D: most of the behaviour follows from the life, part of it is a role
+## Pilot D: most of the effect stays without the ready-made habits
 
 Pilot A again with 1,903 ready-made trading sentences (`texts/habits.json`), the one-line label and the telling
 code names taken out; 78% of the life text stays (760 answers, rule in `locks/pilot_d.json`).
@@ -79,7 +80,23 @@ code names taken out; 78% of the life text stays (760 answers, rule in `locks/pi
 
 Panic sellers still sell (70%, 93% with the full text) and FOMO traders still buy (55%, 72%). The answer for
 tomorrow does not change (0.1, -2.7 to 2.9). Limit: single past trades stay in the text, so the model may read the
-habit from them.
+habit from them; the share that stays is not a measure of character.
+
+## Pilot E: the direct orders are not what moves them
+
+Pilot A again with a small edit: 16 people lose the sentences that say which trade follows when something happens, and
+five of them half of their label (`texts/edits.json`). 22 people keep their text and serve as a check (760 answers,
+rule in `locks/pilot_e.json`).
+
+| Buy, hold or sell | Points | 95% interval |
+|---|---|---|
+| Full life against edited life, 16 people | 1.1 | -4.6 to 6.8 |
+| The same for the 22 unchanged people | -0.7 | -2.7 to 1.3 |
+| Two people of one group beyond one person asked twice, after the edit | 18.4 | 13.7 to 23.0 |
+| Rise in how often an edited person contradicts themselves | 5.0 | 0.9 to 9.1 |
+
+The rise is seen, so by the locked reading the list of sentences goes back to the owner for a decision. Pilot D's large
+cut moved the same 16 people by 15.8 points (10.4 to 21.2) and raised self-contradiction by 11.3.
 
 ## Data
 
@@ -127,6 +144,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `prompts_d`, `lock_d`, `pilot_d` | Texts, lock and result of Pilot D |
 | `within_groups` | Do people of the same group differ from each other? Read from the Pilot A and D answers |
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
+| `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
 
-`texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the sentences proposed for removal in the next version. It is a
-proposal: nothing in `kzai/` was changed.
+`texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the
+sentences it started from. Nothing in `kzai/` was changed.

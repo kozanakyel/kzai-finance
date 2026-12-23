@@ -1,4 +1,4 @@
-"""Figures of the combined report on Pilots A to D: python -m exam.figures_abc <folder>. Reads only results/*.json."""
+"""Figures of the combined report on Pilots A to E: python -m exam.figures_abc <folder>. Reads only results/*.json."""
 from __future__ import annotations
 
 import json
@@ -27,20 +27,20 @@ def shares(table: dict) -> list[float]:
 
 def effects(folder: Path) -> None:
     """What each change does to buy, hold or sell, on one scale."""
-    a, b, c, d = (read(name) for name in ("pilot_a_after", "pilot_b", "pilot_c", "pilot_d"))
+    a, b, c, d, e = (read(name) for name in ("pilot_a_after", "pilot_b", "pilot_c", "pilot_d", "pilot_e"))
     rows = [("Life story taken away", a["action_story_effect"]), ("Leader's posts taken away*", c["leader"]),
             ("Ready-made habits taken out", d["action"]["role"]), ("Diary taken away", c["diary"]), ("Everyone's posts taken away", c["posts"]), ("True stop status shown", b["true_stop"]),
-            ("Scorecard taken away", b["without_rule"]["scorecard_on_action"]), ("Loss erased", c["loss"]),
+            ("Scorecard taken away", b["without_rule"]["scorecard_on_action"]), ("Chosen orders taken out**", e["action"]["edit_effect"]), ("Loss erased", c["loss"]),
             ("Softer question on tomorrow", b["without_rule"]["optional_on_action"])]
-    _, ax = plt.subplots(figsize=(WIDTH, 2.6))
+    _, ax = plt.subplots(figsize=(WIDTH, 2.8))
     ax.axvline(0, color="#999999", lw=.8)
-    for y, (_, e) in enumerate(reversed(rows)):
-        color = BLUE if e["low"] > 0 else "#8a8a8a"
-        ax.plot([100 * e["low"], 100 * e["high"]], [y, y], color=color, lw=2.2, solid_capstyle="round")
-        ax.plot(100 * e["mean"], y, "o", ms=6, color=color, mec="white", mew=1)
-        ax.text(100 * e["high"] + 1.5, y, f"{100 * e['mean']:.0f}".replace("-0", "0"), va="center", fontsize=7.8)
+    for y, (_, found) in enumerate(reversed(rows)):
+        color = BLUE if found["low"] > 0 else "#8a8a8a"
+        ax.plot([100 * found["low"], 100 * found["high"]], [y, y], color=color, lw=2.2, solid_capstyle="round")
+        ax.plot(100 * found["mean"], y, "o", ms=6, color=color, mec="white", mew=1)
+        ax.text(100 * found["high"] + 1.5, y, f"{100 * found['mean']:.0f}".replace("-0", "0"), va="center", fontsize=7.8)
     ax.set_yticks(range(len(rows)), [name for name, _ in reversed(rows)])
-    ax.set_xlim(-4, 46)
+    ax.set_xlim(-7, 46)
     ax.grid(axis="x", color=GRID, lw=.6)
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("points beyond repeat noise")
@@ -120,6 +120,11 @@ def role(folder: Path) -> None:
     side_by_side(folder / "role.png", [("Full life", groups["story"], blank), ("Habits and labels out", groups["life"], blank)])
 
 
+def selective(folder: Path) -> None:
+    groups, blank = read("pilot_e")["by_group"], read("pilot_a_after")["action_by_group"]["no_story"]
+    side_by_side(folder / "selective.png", [("Full life", groups["story"], blank), ("Chosen orders out", groups["edit"], blank)])
+
+
 def within(folder: Path) -> None:
     """Two people of one group against one person asked twice."""
     table = read("within_groups")["action"]
@@ -145,7 +150,7 @@ def within(folder: Path) -> None:
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
-    for draw in (effects, story, shown, leader, models, role, within):
+    for draw in (effects, story, shown, leader, models, role, within, selective):
         draw(folder)
         plt.close("all")
 

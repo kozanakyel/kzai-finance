@@ -37,6 +37,16 @@ def test_people_who_lose_their_character_and_people_who_turn_random():
     assert dice["self_rise"]["mean"] == 1
 
 
+def test_the_two_edits_are_measured_on_the_same_people():
+    import numpy as np
+    after = pytest.importorskip("exam.pilot_e_after")
+    full, large = [0, 0], [0, 1]
+    night = [[*full, *full, *large, 2, 2], [*full, *full, *full, 2, 2], [1, 1, 1, 1, 1, 1, 2, 2], [1, 1, 1, 1, 1, 1, 2, 2]]
+    r = after.summary({"action": np.array([night] * 3)}, np.array([True, True, False, False]), ["g", "g", "h", "h"], list("ABCD"))
+    assert r["self_rise_16_people"]["chosen"]["mean"] == 0 and r["self_rise_16_people"]["large"]["mean"] == 0.5
+    assert r["self_by_person"]["A"] == {"full": 0, "chosen": 0, "large": 1}
+
+
 def test_only_the_edited_people_change_and_the_proposed_sentences_are_gone():
     proposal = json.loads((e.PATH.parent / "edit_proposal.json").read_text())["people"]
     assert set(proposal) == set(e.edits())
