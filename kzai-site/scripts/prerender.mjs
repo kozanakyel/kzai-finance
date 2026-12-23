@@ -24,7 +24,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 const require = createRequire(import.meta.url)
 
-const { render, ROUTES, SITE } = await import(pathToFileURL(join(root, 'dist-ssr', 'entry-server.js')).href)
+const { render, ROUTES, SITE, citationTags } = await import(pathToFileURL(join(root, 'dist-ssr', 'entry-server.js')).href)
 const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'), 'utf8'))
 
 // The stylesheet goes inline: it is the only request that blocks the first
@@ -87,22 +87,23 @@ const jsonLdHash = `'sha256-${createHash('sha256').update(jsonLd, 'utf8').digest
 const h = (type, style, children) => ({ type, props: { style, children } })
 
 /** One route's card: wordmark, the page name, its description, the halftone medallion on the right. */
-async function card({ name, description }, path) {
-  const title = name ?? SITE.slogan
+async function card({ name, description }, path, paper) {
+  const title = paper?.headline ?? name ?? SITE.slogan
+  const cover = paper && await readFile(join(root, 'scripts', 'covers', paper.id + '.jpg'))
   const tree = h('div', { width: 1200, height: 630, display: 'flex', background: C.ground, color: C.bone }, [
     h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, width: 760, padding: '64px 0 56px 80px' }, [
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
         h('div', { fontFamily: 'Oswald', fontSize: 52, letterSpacing: '0.22em', lineHeight: 1 }, SITE.wordmark),
-        h('div', { fontFamily: 'Plex Mono', fontSize: 20, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.seaLight }, `kzai.org${path === '/' ? '' : path}`),
+        h('div', { fontFamily: 'Plex Mono', fontSize: 20, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.seaLight }, paper ? paper.label : `kzai.org${path === '/' ? '' : path}`),
       ]),
       h('div', { display: 'flex', flexDirection: 'column', marginTop: 'auto', gap: 22 }, [
         h('div', { width: 120, height: 4, background: C.seaLight }, []),
-        h('div', { fontFamily: 'Oswald', fontSize: name ? 92 : 76, lineHeight: 1.02, letterSpacing: '-0.01em' }, title),
+        h('div', { fontFamily: 'Oswald', fontSize: paper ? 72 : name ? 92 : 76, lineHeight: 1.02, letterSpacing: '-0.01em' }, title),
         h('div', { fontFamily: 'Mona Sans', fontSize: 26, lineHeight: 1.4, color: C.boneDim, maxWidth: 680, lineClamp: 3 }, description),
       ]),
     ]),
     h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 440, paddingRight: 60 }, [
-      { type: 'img', props: { src: seal, width: 360, height: 360 } },
+      { type: 'img', props: { src: cover ? 'data:image/jpeg;base64,' + cover.toString('base64') : seal, width: 360, height: cover ? 267 : 360 } },
     ]),
   ])
   const svg = await satori(tree, { width: 1200, height: 630, fonts })
@@ -119,6 +120,9 @@ function setTag(html, pattern, replacement) {
 }
 
 function page(route, html, head) {
+  const paper = route.paper
+  const citations = paper ? Object.entries(citationTags(paper, head.url))
+    .map(([key, value]) => `<meta name="${key}" content="${esc(value)}" />`).join('\n    ') : ''
   const chunk = manifest[route.src]
   if (!chunk) throw new Error(`prerender: no chunk for ${route.src} in the Vite manifest`)
   const entry = manifest['index.html'].file
@@ -136,7 +140,7 @@ function page(route, html, head) {
   out = setTag(
     out,
     '</head>',
-    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${jsonLdTag}\n    ${preload}\n  </head>`,
+    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${jsonLdTag}\n    ${citations}\n    ${preload}\n  </head>`,
   )
   out = setTag(out, '<div id="root"></div>', `<div id="root" data-route="${route.path}">${html}</div>`)
   return out
@@ -146,13 +150,21 @@ await mkdir(join(dist, 'og'), { recursive: true })
 for (const route of ROUTES) {
   const { html, head } = await render(route.path)
   if (!head) throw new Error(`prerender: ${route.path} rendered without calling usePageMeta`)
-  // `<!--$!-->` marks a boundary that rendered its fallback: the page suspended.
+  if (route.paper) {
+    for (const [, src] of html.matchAll(/<img [^>]*src="(\/research\/[^"]+)"/g)) {
+      await readFile(join(dist, src))
+    }
+    if (!html.includes('itemprop="articleBody"') && !html.includes('itemProp="articleBody"')) {
+      throw new Error('Missing article body: ' + route.path)
+    }
+  }
   if (html.includes('<!--$!-->') || html.includes('<!--$?-->')) {
     throw new Error(`prerender: ${route.path} suspended during the server render`)
   }
   const file = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`
+  await mkdir(dirname(join(dist, file)), { recursive: true })
   await writeFile(join(dist, file), page(route, html, head))
-  await writeFile(join(dist, 'og', `${route.slug}.png`), await card(head, route.path))
+  await writeFile(join(dist, 'og', `${route.slug}.png`), await card(head, route.path, route.paper))
   console.log(`prerendered ${route.path} → dist/${file}, dist/og/${route.slug}.png`)
 }
 

@@ -17,7 +17,12 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 
 ## Papers
 
-- [Research](https://kzai.org/research): the full report series
+- [38 Voices, How Many Minds?](https://kzai.org/research/38-voices-how-many-minds): Research Note I, biography edits, social influence and repeatability
+- [Who Called the Sell-Off?](https://kzai.org/research/who-called-the-sell-off): Report IV
+- [A Society Layer for LLM Market Agents](https://kzai.org/research/a-society-layer): Report III
+- [Thirty-Six Personas, Six If-Statements](https://kzai.org/research/thirty-six-personas-six-if-statements): Report II
+- [When Six Agents Always Have an Opinion](https://kzai.org/research/when-six-agents-always-have-an-opinion): Report I
+- [Source code](https://github.com/kozanakyel/kzai-finance): KZAI Finance repository
 - [Who Called the Sell-Off? (v4 PDF)](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf): 43 live Bitcoin decisions, stop-loss attribution and an exact comparison of 123,410 four-day schedules.
 - [The v1 post-mortem (PDF)](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf)
 - [The v2 post-mortem (PDF)](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf)

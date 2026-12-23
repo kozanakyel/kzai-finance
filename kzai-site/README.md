@@ -104,3 +104,19 @@ is under the repo's Actions tab.
 - The disclaimer stays on every page that shows numbers.
 
 *For informational purposes only. Not financial advice.*
+
+## Publishing research
+
+The home feature and the archive use the same date-sorted registry in
+`src/data/publications.ts`. Reports keep their audit metadata in `src/data/paper.ts`.
+For each new publication:
+
+1. Keep the source, PDF and replication notes in the corresponding kzai/docs/paper folder.
+2. Add reviewed, static article markup in src/research/<id>.html with unique h2 anchors,
+   local figure links, MathML and a reference list. V1–III use Typst HTML exports and
+   IV/IV.1 use Pandoc LaTeX exports. Check captions, citations and equation numbers
+   against the published PDF. Never import user input or remote HTML into the reader.
+3. Add the cover to public/research/<id>.webp and its small JPEG for Satori to
+   scripts/covers/<id>.jpg. Keep the 540 × 401 ratio. Each archive link opens the article.
+4. Run npm run build, check dist/research and dist/og, and check the mobile layout.
+   The build generates sitemap entries and metadata and checks for missing local figures.

@@ -1,0 +1,387 @@
+<p><strong>Abstract.</strong> When a simulated investor sells into a decline, how much of the decision was already written into the biography? We replay ten Bitcoin nights for 38 language-model investors, using five pilots and 7,773 response slots. We estimate how often a change in context alters a categorical action beyond disagreement between repeated draws. With wallets and news held common, biographies produce 36.3 percentage points of excess disagreement relative to a shared baseline. Removing 1,903 trading sentences and identifying cues leaves a 27.7-point contrast. Even within the same assigned type, agents disagree more often than repeated draws for one agent. A narrower edit to 16 biographies produces a small, imprecise contrast of 1.1 points (95% interval <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>4.6</mn></mrow><annotation encoding="application/x-tex">-4.6</annotation></semantics></math> to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>6.8</mn><annotation encoding="application/x-tex">6.8</annotation></semantics></math>), while repeat disagreement rises from 12.5% to 17.5%. Removing a prominent trader’s posts also moves exposed readers’ actions. These results separate three properties of simulated investors: sensitivity to text, differences between individuals, and stability across draws. Human fidelity and the joint effect of the deployed changes remain open questions.</p>
+
+<p><strong>Keywords.</strong> Agent-based finance, generative agents, persona conditioning, repeated measures, social influence.</p>
+
+<figure><a data-chart="" href="/research/v41-trade.png" title="Enlarge chart"><img width="1700" height="517" alt="Two consequences of editing the same 16 biographies." loading="lazy" src="/research/v41-trade.png"/></a><figcaption>Two consequences of editing the same 16 biographies. A compares each edit with the full text after adjusting for repeat noise. Bars show nominal 95% intervals over ten nights. B counts pairs of identical prompts yielding different actions, out of 160 pairs per condition.</figcaption></figure>
+
+<h2 id="whose-decision-was-it">Whose decision was it?</h2>
+<p>In KZAI Report IV, removing automatic stop fills from a fixed ledger erased all five bearish Bitcoin verdicts <a href="#references">[1]</a>. That finding raised an earlier question in the chain of decisions. Even when the agent chooses its own action, did the author of its biography already choose the trade?</p>
+
+<p>Consider a person who sold during a previous crash. Describing that sale supplies a memory. Instructing the person to sell on every red candle supplies a policy. Both can produce a sale tonight. Editing the policy while keeping the memory lets us ask whether a particular instruction is necessary for the observed behavior.</p>
+
+<p>We study the distribution of <em>buy</em>, <em>hold</em> and <em>sell</em> choices. Tomorrow’s outlook is a second outcome. Neither is a score for profitability. A long-horizon saver can rationally buy while expecting a one-day decline. The central empirical question is whether people with similar roles still differ once we account for the model’s tendency to disagree with itself.</p>
+
+<h3 id="three-competing-explanations">Three competing explanations</h3>
+<p>A common model may respond chiefly to a few labels. A richer biography may instead carry enough information to distinguish individuals even after those labels disappear. Finally, apparent variety may arise from sampling alone. The experiments address these possibilities by holding the financial setting fixed, editing the text and repeating identical requests.</p>
+
+<p>The distinction matters for release design. A system that always repeats a prescribed trade is perfectly stable. A system that draws trades at random can look highly diverse. Neither property in isolation establishes a useful simulation.</p>
+
+<h2 id="design-and-research-setting">Design and research setting</h2>
+<p>KZAI’s earlier studies progressively introduced personal histories, wallets, journals and social ties <a href="#references">[2,3,4]</a>. The present study draws on generative-agent research <a href="#references">[7,10,11]</a> but asks a narrower question than human replication. Each identity here is fictional. The observable reference for a second response is a first draw from the same prompt.</p>
+
+<h3 id="population-and-calendar">Population and calendar</h3>
+<p>The roster comprises 11 cautious investors, seven methodical investors, nine fear-of-missing-out (FOMO) traders, five speculators, three large holders (whales) and three panic sellers. The groups describe authored roles. There is no sampling frame of human traders.</p>
+
+<p>All five pilots reuse the same dates in 2026: November 28 and 29, and December 6, 8, 10, 11, 12, 14, 19 and 20. Bitcoin fell from roughly $59,000 to $46,000 over the window. The replays use archived news and market inputs, with external tools disabled. Each intervention begins from a saved state. Its choices do not enter tomorrow’s journal or determine the external Bitcoin price.</p>
+
+<h3 id="two-experimental-settings">Two experimental settings</h3>
+<p><strong>Common wallet.</strong> In A, D, E and the second-model arm of C, every person has $50,000 cash and $50,000 in Bitcoin acquired at that night’s close. Order sizes are standardized. Journals and the social feed are empty. Differences can still arise from text and sampling.</p>
+
+<p><strong>Own history.</strong> B and the contextual arms of C restore the individual’s recorded wallet, diary and visible social information. Each comparison changes a specified input. Eligible samples differ. For instance, only people shown a leader’s post can lose that exposure.</p>
+
+<div class="center">
+<p><strong>Replay inventory. Counts include one invalid response. Sentence annotation is costed separately.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Arm</th>
+<th>Intervention</th>
+<th>Slots</th>
+<th>USD</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>Biography</td>
+<td>1,520</td>
+<td>2.60</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>Display and wording</td>
+<td>1,995</td>
+<td>2.67</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>Context</td>
+<td>1,878</td>
+<td>2.23</td>
+</tr>
+<tr class="even">
+<td>C</td>
+<td>Second model</td>
+<td>860</td>
+<td>2.69</td>
+</tr>
+<tr class="odd">
+<td>D</td>
+<td>Broad removal</td>
+<td>760</td>
+<td>1.37</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>Sentence marking</td>
+<td>—</td>
+<td>0.37</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>Selective removal</td>
+<td>760</td>
+<td>1.40</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Total reported</td>
+<td>7,773</td>
+<td>13.32</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Costs are rounded by arm. The study ledger uses unrounded charges for its total. The slots include reused designs, not independent investors.</p>
+
+<h2 id="estimating-change-above-noise">Estimating change above noise</h2>
+<p>Write <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mrow><mi>i</mi><mi>t</mi><mi>c</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">Y_{itcr}</annotation></semantics></math> for the answer of person <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> on night <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> under condition <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math> and draw <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>. For actions the alphabet is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="false">{</mo><mi>B</mi><mo>,</mo><mi>H</mi><mo>,</mo><mi>S</mi><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\{B,H,S\}</annotation></semantics></math>. For outlooks it is up, down, flat or unsure, with an additional opt-out in the softer wording arm. Define <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><mi>x</mi><mo>≠</mo><mi>y</mi><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">d(x,y)=\mathbf{1}\{x\ne y\}</annotation></semantics></math>. For a fixed person and night, suppress <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i,t</annotation></semantics></math> and write <span class="equation" data-number="(1–3)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>R</mi><mi>c</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><mi>d</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>Y</mi><mrow><mi>c</mi><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>Y</mi><mrow><mi>c</mi><mn>2</mn></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>M</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></mtd><mtd columnalign="left"><mo>=</mo><mfrac displaystyle="false"><mn>1</mn><mn>4</mn></mfrac><munderover><mo>∑</mo><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow><mn>2</mn></munderover><munderover><mo>∑</mo><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mn>2</mn></munderover><mi>d</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>Y</mi><mrow><mi>a</mi><mi>r</mi></mrow></msub><mo>,</mo><msub><mi>Y</mi><mrow><mi>b</mi><mi>s</mi></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mover><mi>δ</mi><mo accent="true">̂</mo></mover><mrow><mi>a</mi><mi>b</mi></mrow></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>M</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub><mo>−</mo><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>R</mi><mi>a</mi></msub><mo>+</mo><msub><mi>R</mi><mi>b</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ R_c &amp;=d(Y_{c1},Y_{c2}),\\
+ M_{ab}&amp;=\tfrac14\sum_{r=1}^2\sum_{s=1}^2 d(Y_{ar},Y_{bs}),\\
+ \widehat\delta_{ab}&amp;=M_{ab}-\tfrac12(R_a+R_b).
+\end{aligned}</annotation></semantics></math></span> The first term in (3) counts disagreement across prompts. The subtraction removes average disagreement within each prompt. Thus a 10-point estimate does not mean that ten identifiable people in a hundred switched in a particular direction.</p>
+
+<h3 id="what-the-contrast-measures">What the contrast measures</h3>
+<p>If draws are conditionally independent with categorical probabilities <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>a</mi></msub><mo>,</mo><msub><mi>p</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">p_a,p_b</annotation></semantics></math>, then <span class="equation" data-number="(4–6)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>𝔼</mi><msub><mi>M</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></mtd><mtd columnalign="left"><mo>=</mo><mn>1</mn><mo>−</mo><msubsup><mi>p</mi><mi>a</mi><mi>⊤</mi></msubsup><msub><mi>p</mi><mi>b</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>𝔼</mi><msub><mi>R</mi><mi>c</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><mn>1</mn><mi>−</mi><mo form="postfix" stretchy="false">∥</mo><msub><mi>p</mi><mi>c</mi></msub><msubsup><mo form="postfix" stretchy="false">∥</mo><mn>2</mn><mn>2</mn></msubsup><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>𝔼</mi><msub><mover><mi>δ</mi><mo accent="true">̂</mo></mover><mrow><mi>a</mi><mi>b</mi></mrow></msub></mtd><mtd columnalign="left"><mo>=</mo><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mo form="postfix" stretchy="false">∥</mo><msub><mi>p</mi><mi>a</mi></msub><mo>−</mo><msub><mi>p</mi><mi>b</mi></msub><msubsup><mo form="postfix" stretchy="false">∥</mo><mn>2</mn><mn>2</mn></msubsup><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ \mathbb E M_{ab}&amp;=1-p_a^\top p_b,\\
+ \mathbb E R_c&amp;=1-\|p_c\|_2^2,\\
+ \mathbb E\widehat\delta_{ab}&amp;=\tfrac12\|p_a-p_b\|_2^2.
+\end{aligned}</annotation></semantics></math></span> This identity explains why a prompt can change repeatability while producing little estimated distributional displacement. A finite estimate can be negative even though (6) cannot. We retain negative estimates and interval endpoints.</p>
+
+<h3 id="night-level-uncertainty">Night-level uncertainty</h3>
+<p>Average the eligible contrasts within each night to get <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>t</mi></msub><annotation encoding="application/x-tex">z_t</annotation></semantics></math> in percentage points. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">T=10</annotation></semantics></math>, <span class="equation" data-number="(7)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>z</mi><mo accent="true">‾</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>z</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>I</mi><mo>=</mo><mover><mi>z</mi><mo accent="true">‾</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>.975</mn><mo>,</mo><mn>9</mn></mrow></msub><mfrac><msub><mi>s</mi><mi>z</mi></msub><msqrt><mi>T</mi></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\bar z=\frac1T\sum_t z_t,\qquad
+ I=\bar z\pm t_{.975,9}\frac{s_z}{\sqrt T}.</annotation></semantics></math></span> Here <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>z</mi></msub><annotation encoding="application/x-tex">s_z</annotation></semantics></math> is the sample standard deviation of nightly scores. Everyone reads common news, so a night is the unit of inference. Ten dates do not guarantee independent shocks. These are descriptive, nominal intervals, with no adjustment for the many comparisons. A zero-crossing interval leaves the magnitude unresolved.</p>
+
+<p>The optional wording arm has one modified draw. Its estimate subtracts baseline repeat noise alone from the mean of the two cross comparisons. Equation (6) does not generally apply there.</p>
+
+<figure><a data-chart="" href="/research/v41-forest.png" title="Enlarge chart"><img width="1700" height="692" alt="Selected action contrasts across five pilots." loading="lazy" src="/research/v41-forest.png"/></a><figcaption>Selected action contrasts across five pilots. Points and nominal 95% intervals use ten nightly estimates. Teal marks intervals above zero. Each row has its own baseline and eligibility set. The leader row concerns exposed readers, whereas removing all posts concerns the full eligible crowd.</figcaption></figure>
+
+<h2 id="biography-and-context">Biography and context</h2>
+<h3 id="a-a-common-starting-point">A: a common starting point</h3>
+<p>The biography-free baseline holds on about 97% of trials. With biographies, panic sellers sell on 93% and FOMO traders buy on 72% of their respective trials. Against the shared baseline the action contrast is 36.3 points, compared with 9.5 for the stated outlook. The two endpoints have different category sets and base rates.</p>
+
+<p>In A, the initially specified outcomes concerned tomorrow’s answer. The action results are a subsequent analysis. The contrast between two different identities, net of repeat noise, is 46.3 points for actions and 13.8 for outlooks. Many pairs cross role boundaries. Section 5 asks whether the gap survives within a role.</p>
+
+<h3 id="b-showing-the-agent-its-record">B: showing the agent its record</h3>
+<p>Across 347 eligible person-nights, removing the prediction scorecard gives an action contrast of 0.2 points and an outlook contrast of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.9</mn></mrow><annotation encoding="application/x-tex">-0.9</annotation></semantics></math>. The optional wording raises the unsure share from about 49% to 59% and reduces down from 46% to 39%. Only three of 347 explicitly opt out. The share shifts are exploratory.</p>
+
+<p>Correcting the displayed status of a previously triggered stop yields 0.4 points on actions among eligible cases. The estimate concerns one replay. Accuracy of the displayed state is an engineering requirement even if the next trade stays the same.</p>
+
+<h3 id="c-the-reach-of-a-single-post">C: the reach of a single post</h3>
+<p>The social intervention removes visible posts while holding the archived state fixed. Removing all posts yields 6.0 points. FOMO purchases fall from 34% to 9%. Removing only FOMO-03’s posts yields 21.1 points among 100 exposed person-nights.</p>
+
+<div class="center">
+<p><strong>Purchases among exposed readers. This split by leader action was made after inspecting results.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Leader</th>
+<th>Cases</th>
+<th>Visible</th>
+<th>Hidden</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bought (5 nights)</td>
+<td>51</td>
+<td>45%</td>
+<td>0%</td>
+</tr>
+<tr class="even">
+<td>Did not buy (5)</td>
+<td>49</td>
+<td>6%</td>
+<td>9%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The contrast is consistent with a response to a visible buy cue. Some biographies explicitly encourage imitation. Other posts still mention the leader in 14 texts. Removing a message leaves those cues intact. The pilot cannot establish that followers independently discovered a leader or that these ties resemble human networks <a href="#references">[5,6]</a>.</p>
+
+<h3 id="c-memory-and-accounting-loss">C: memory and accounting loss</h3>
+<p>For 246 underwater person-nights, removing journals and memories changes actions by 10.1 points. The buy share rises from 11% to 23%, and from 37% to 67% among underwater FOMO traders. Resetting cost basis to the current price after memory removal gives 0.1 points, with an interval from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2.9</mn></mrow><annotation encoding="application/x-tex">-2.9</annotation></semantics></math> to 3.2. The buy share reaches 27%.</p>
+
+<p>The share change is directional. Equation (3) targets a different quantity. Personal histories still describe former losses. This intervention cannot identify the emotional cost of a loss or test the full disposition effect <a href="#references">[8]</a>.</p>
+
+<figure><a data-chart="" href="/research/v41-group.png" title="Enlarge chart"><img width="1700" height="737" alt="Within-role variation across ten nights." loading="lazy" src="/research/v41-group.png"/></a><figcaption>Within-role variation across ten nights. A shows group-specific excess disagreement with full and broadly edited biographies. B follows the pooled score through the same ten dates, including the selective edit. Each line uses all 38 identities.</figcaption></figure>
+
+<h2 id="separating-people-from-roles">Separating people from roles</h2>
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>i</mi></msub><annotation encoding="application/x-tex">g_i</annotation></semantics></math> be the assigned role and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒫</mi><annotation encoding="application/x-tex">\mathcal P</annotation></semantics></math> the set of ordered pairs <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="true">)</mo></mrow><annotation encoding="application/x-tex">(i,j)</annotation></semantics></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>i</mi></msub><mo>=</mo><msub><mi>g</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">g_i=g_j</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i\ne j</annotation></semantics></math>. Given a condition and night, write <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>d</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>Y</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>Y</mi><mrow><mi>j</mi><mn>2</mn></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">d_{ij}=d(Y_{i1},Y_{j2})</annotation></semantics></math>. The archived pooled statistic is <span class="equation" data-number="(8)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>𝒫</mi></munder><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><mo form="prefix" stretchy="true">|</mo><mi>𝒫</mi><mo form="postfix" stretchy="true">|</mo></mrow></mfrac><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>d</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">G=\frac{\sum_{\mathcal P}d_{ij}}{|\mathcal P|}
+   -\frac1N\sum_{i=1}^{N}d_{ii}.</annotation></semantics></math></span> With 38 people, there are 256 ordered same-role pairs. For the full text, cross-person disagreement is 36.0% and repeat disagreement is 13.4%. The resulting gap is 22.6 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>16.8</mn><mo>,</mo><mn>28.3</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[16.8,28.3]</annotation></semantics></math>. Without biographies it is approximately <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.4</mn></mrow><annotation encoding="application/x-tex">-0.4</annotation></semantics></math> points.</p>
+
+<h3 id="a-weighting-sensitivity-check">A weighting sensitivity check</h3>
+<p>The first average in (8) weights groups by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>g</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>n</mi><mi>g</mi></msub><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">n_g(n_g-1)</annotation></semantics></math>, the second by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>g</mi></msub><annotation encoding="application/x-tex">n_g</annotation></semantics></math>. For example, the 11 cautious investors contribute 110 of 256 pairs but only 11 of 38 repeat comparisons. If repeat noise differs by group, the two averages can differ even with identical behavior inside each group.</p>
+
+<p>As an additional analysis, define <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>G</mi><mi>g</mi></msub><annotation encoding="application/x-tex">G_g</annotation></semantics></math> by restricting both terms of (8) to group <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>. We average group gaps with the same weights in both terms: <span class="equation" data-number="(9)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>g</mi></munder><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>n</mi><mi>g</mi></msub><mi>/</mi><mi>N</mi><mo form="postfix" stretchy="true">)</mo></mrow><msub><mi>G</mi><mi>g</mi></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">G_{\mathrm{person}}=\sum_g (n_g/N)G_g.</annotation></semantics></math></span> Using the stored nightly group summaries, we obtain 24.3 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>18.9</mn><mo>,</mo><mn>29.8</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[18.9,29.8]</annotation></semantics></math> with full biographies and 27.7 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>22.2</mn><mo>,</mo><mn>33.3</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[22.2,33.3]</annotation></semantics></math> after broad removal. The positive pooled result survives the weighting change.</p>
+
+<h3 id="where-individuality-is-unresolved">Where individuality is unresolved</h3>
+<p>The panic group has three members. Its full-text gap is 7 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><mn>8</mn><mo>,</mo><mn>22</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[-8,22]</annotation></semantics></math>. Most choices are sales, which leaves little scope for separation on a three-category scale. The whale group also has three members. Its full-text estimate is zero <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><mn>25</mn><mo>,</mo><mn>25</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[-25,25]</annotation></semantics></math>. A larger gap after broad editing does not establish a change between conditions. Direct paired differences would be needed.</p>
+
+<p>Thus the evidence supports heterogeneity within the roster. It cannot count how many distinct decision policies exist or certify each individual. A held position, for example, can express patience, lack of cash, or avoidance of a realized loss.</p>
+
+<h2 id="does-identity-survive-a-model-change">Does identity survive a model change?</h2>
+<p>On the common-wallet task, paired actions agree 87% of the time across Haiku repeats and 79% for the same identity across Haiku and DeepSeek. Across different identities and models agreement falls to 42%. The matched-minus-unmatched contrast is 37.6 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>33.2</mn><mo>,</mo><mn>42.1</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[33.2,42.1]</annotation></semantics></math> using unrounded rates. Some agreement can come from shared role instructions.</p>
+
+<p>The story contrast is 25.0 points for DeepSeek and 36.3 for Haiku. DeepSeek whales buy on 78% of trials versus 48% for Haiku. The models also differ in verbal optimism. Without biographies, the up share is 20% for DeepSeek and 1% for Haiku. With biographies the corresponding shares are 17% and 5%.</p>
+
+<p>These differences caution against treating a model’s forecast vocabulary as an unfiltered reading of group sentiment <a href="#references">[12]</a>. The comparison uses two models in a standardized setting, without live history.</p>
+
+<h2 id="editing-the-decision-rules">Editing the decision rules</h2>
+<h3 id="d-broad-removal">D: broad removal</h3>
+<p>A biography can carry explicit rules, examples of previous trades and constraints on future choices. Pilot D removes 1,903 trading-related sentences, short labels and revealing identifiers. Haiku marked each text three times. A sentence was flagged if at least two passes selected it. Roughly 78% of the life text remained.</p>
+
+<p>Sales among panic sellers fall from 93% to 70%, while FOMO purchases fall from 72% to 55%. The direct comparison of full and broadly edited text yields 13.2 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>9.1</mn><mo>,</mo><mn>17.3</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[9.1,17.3]</annotation></semantics></math> across all 38 agents. Against the blank baseline, the edited text still yields 27.7 points. The ratio <span class="equation" data-number="(10)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mfrac><msub><mover><mi>z</mi><mo accent="true">‾</mo></mover><mrow><mi>D</mi><mo>,</mo><mn>0</mn></mrow></msub><msub><mover><mi>z</mi><mo accent="true">‾</mo></mover><mrow><mi>A</mi><mo>,</mo><mn>0</mn></mrow></msub></mfrac><mo>=</mo><mfrac><mn>27.7</mn><mn>36.3</mn></mfrac><mo>≃</mo><mn>0.76</mn></mrow><annotation encoding="application/x-tex">\rho=\frac{\bar z_{D,0}}{\bar z_{A,0}}
+       =\frac{27.7}{36.3}\simeq0.76</annotation></semantics></math></span> summarizes retained contrast. It is not a fraction of behavior attributable to character. The terms are distances from a common reference and do not add linearly. Past trades and indirect policy cues remain. The intervention also changes prompt length.</p>
+
+<h3 id="e-a-narrower-editorial-decision">E: a narrower editorial decision</h3>
+<p>A single editorial pass selected 49 direct instructions and five partial labels affecting 16 people. Cleaning up dependent passages produced 75 deleted sentences and seven shortened ones. The other 22 biographies were unchanged. For example, a rule to sell on every red candle was removed while a record of two sales and a purchase in November 2025 remained. Savings plans and social relationships were retained.</p>
+
+<div class="center">
+<p><strong>Same 16 identities across conditions. Repeat counts are disagreeing pairs out of 160. The last column compares each text with the full biography.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Text</th>
+<th>Pairs</th>
+<th>Rate</th>
+<th>Excess (pp)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Full</td>
+<td>20</td>
+<td>12.50%</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>Selective E</td>
+<td>28</td>
+<td>17.50%</td>
+<td>1.1</td>
+</tr>
+<tr class="odd">
+<td>Broad D</td>
+<td>38</td>
+<td>23.75%</td>
+<td>15.8</td>
+</tr>
+<tr class="even">
+<td>Blank</td>
+<td>8</td>
+<td>5.00%</td>
+<td>68.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The 16 affected agents are selected for explicit instructions. Their 68.4-point full-versus-blank contrast is much larger than the all-agent estimate. The untouched 22 serve as a rerun check, not a randomized control for the edited subgroup.</p>
+
+<h3 id="a-change-in-repeatability">A change in repeatability</h3>
+<p>The narrow edit yields 1.1 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><mn>4.6</mn><mo>,</mo><mn>6.8</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[-4.6,6.8]</annotation></semantics></math> on actions and 0.0 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><mn>6.3</mn><mo>,</mo><mn>6.3</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[-6.3,6.3]</annotation></semantics></math> on outlooks. The 22 unchanged texts yield <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.7</mn></mrow><annotation encoding="application/x-tex">-0.7</annotation></semantics></math> points on actions. Across the same 16 people, the edited biography still differs from the blank by 67.8 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>60.1</mn><mo>,</mo><mn>75.5</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[60.1,75.5]</annotation></semantics></math>.</p>
+
+<p>The rise in repeat disagreement, however, is 5.0 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>0.9</mn><mo>,</mo><mn>9.1</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[0.9,9.1]</annotation></semantics></math>. Reversing equation (3) clarifies the distinction. With complete pairs and balanced nights, the implied cross-prompt disagreement is <span class="equation" data-number="(11)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.09</mn><mo>+</mo><mfrac displaystyle="false"><mn>1</mn><mn>2</mn></mfrac><mrow><mo form="prefix" stretchy="true">(</mo><mn>12.50</mn><mo>+</mo><mn>17.50</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>16.09</mn><mi>%</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">1.09+\tfrac12(12.50+17.50)=16.09\%.</annotation></semantics></math></span> A reader counting every mismatched answer would see about 16% disagreement. Repeats alone account for a 15-point reference level. A small excess therefore coexists with a measurable loss of stability. No equivalence margin was specified.</p>
+
+<p>For all 38 agents, the within-role gap after editing is 18.4 points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mn>13.7</mn><mo>,</mo><mn>23.0</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[13.7,23.0]</annotation></semantics></math>. Its paired change relative to full text is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>4.2</mn></mrow><annotation encoding="application/x-tex">-4.2</annotation></semantics></math> points <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><mn>9.2</mn><mo>,</mo><mn>0.8</mn><mo form="postfix" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">[-9.2,0.8]</annotation></semantics></math>. Dropping one date at a time places the narrow edit’s action contrast between <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.9</mn></mrow><annotation encoding="application/x-tex">-0.9</annotation></semantics></math> and 2.3 points and the repeat increase between 3.5 and 5.6. These checks reuse the same sample.</p>
+
+<h2 id="from-pilot-to-release-020">From pilot to release 020</h2>
+<p>The pre-specified review rule returned the edit list for owner review when repeat disagreement increased. The owner accepted the selective edit. The 23 December release retained biographies, journals, social ties, wallets and the primary model. It also corrected stop and target status, removed leverage displays and forecast scorecards, and softened the next-day question. A flat expectation, uncertainty, a horizon opt-out and a missing response now remain separate.</p>
+
+<p>The release audit reports 685 stop checks, including 558 inactive cases, and 454 target checks. The legacy reader reproduced 5,470 records across 145 days. These checks concern state and compatibility. The pilots never tested the complete package together. The leverage edits were outside the behavioral experiments. No post-release outcomes enter this note.</p>
+
+<h2 id="discussion-and-limits">Discussion and limits</h2>
+<p>A role label alone is a poor summary of this population. The full-text gap remains positive within several roles and after person weighting. But the selective edit exposes a trade-off. Removing a literal trigger can make a person’s next action harder to reproduce even when their typical choice appears similar. The same observation is compatible with contextual flexibility and sampling noise.</p>
+
+<p>An external benchmark would need individual spot holdings, purchases, sales and periods of nonparticipation. Retail-trading research offers a comparison framework <a href="#references">[13,9]</a>. No such matched panel was used here. Aggregate resemblance can coexist with poor individual fidelity <a href="#references">[14]</a>. The next validation question is whether agents reproduce conditional behavior across gains, losses and liquidity constraints in unseen periods.</p>
+
+<p>Only ten dates from one declining market were replayed. Twenty further dates were reserved. The present analysis does not use them. Legacy memories can carry earlier instructions. Long-run adaptation, other assets, rising markets and independent annotation of the selective edits remain untested.</p>
+
+<h2 id="reproducibility">Reproducibility</h2>
+<p>The <a href="https://github.com/kozanakyel/kzai-finance/tree/e3835cd3abde0c3970707e0e6a8c79a7d424e331/research/society-exam">study archive</a> at commit <code>e3835cd3</code> contains scoring code, condition definitions, text edits and aggregate results. The frozen exports are identified by a manifest and are not included in the public checkout. This note uses the stored summaries. It adds the person-weighted sensitivity analysis in (9) and the reconstruction in (11). No new agent responses were generated.</p>
+
+<p>The primary model was <code>claude-haiku-5-5</code> at medium effort, in batches. The comparison model was <code>deepseek-flash</code> with thinking enabled. Both used a 20,000-token cap. One second-model response was invalid. Paired analyses use available complete comparisons. The second model’s ten blank draws per night form a shared baseline. Its within-blank noise averages all distinct pairs.</p>
+
+<p>B–E have archived design locks. A’s action analysis, A/D within-role comparisons, subgroup rates and the split by leader purchases are exploratory. The checks in this note should be interpreted alongside the original analysis plan.</p>
+
+<h3 id="conclusion">Conclusion</h3>
+<p>Biographies carry measurable behavioral information beyond explicit instructions. Individual differences, consistency and social influence can move separately. A credible account of an artificial society should report all three before drawing conclusions about its resemblance to people.</p>
+
+<h2 id="appendix-paired-outcomes">Appendix: paired outcomes</h2>
+<p><strong>Excess disagreement in percentage points. Parentheses are nominal 95% intervals over nights. A dash denotes an unreported contrast.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Contrast</th>
+<th>Action</th>
+<th>Outlook</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A Story</td>
+<td>36.3 (31.6,41.1)</td>
+<td>9.5 (4.1,14.9)</td>
+</tr>
+<tr class="even">
+<td>A Identities</td>
+<td>46.3 (40.6,52.0)</td>
+<td>13.8 (6.0,21.5)</td>
+</tr>
+<tr class="odd">
+<td>B No score</td>
+<td>0.2 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>0.8,1.2)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>0.9 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>2.8,1.0)</td>
+</tr>
+<tr class="even">
+<td>B Optional<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>*</mo></msup><annotation encoding="application/x-tex">^*</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>0.2 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>1.6,1.3)</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>B True stop</td>
+<td>0.4 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>1.7,2.4)</td>
+<td>3.8 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>1.7,9.3)</td>
+</tr>
+<tr class="even">
+<td>C Reset basis</td>
+<td>0.1 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>2.9,3.2)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>0.1 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>4.7,4.6)</td>
+</tr>
+<tr class="odd">
+<td>C No memory</td>
+<td>10.1 (5.5,14.6)</td>
+<td>10.1 (4.9,15.3)</td>
+</tr>
+<tr class="even">
+<td>C No feed</td>
+<td>6.0 (1.3,10.6)</td>
+<td>0.9 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>2.4,4.3)</td>
+</tr>
+<tr class="odd">
+<td>C No leader</td>
+<td>21.1 (6.8,35.4)</td>
+<td>0.5 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>3.5,4.4)</td>
+</tr>
+<tr class="even">
+<td>C Story, DS</td>
+<td>25.0 (20.3,29.7)</td>
+<td>11.1 (4.9,17.3)</td>
+</tr>
+<tr class="odd">
+<td>D vs blank</td>
+<td>27.7 (23.7,31.7)</td>
+<td>9.1 (6.3,12.0)</td>
+</tr>
+<tr class="even">
+<td>D vs full</td>
+<td>13.2 (9.1,17.3)</td>
+<td>0.1 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>2.7,2.9)</td>
+</tr>
+<tr class="odd">
+<td>E Edited</td>
+<td>1.1 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>4.6,6.8)</td>
+<td>0.0 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>6.3,6.3)</td>
+</tr>
+<tr class="even">
+<td>E Unchanged</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>0.7 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>2.7,1.3)</td>
+<td>0.7 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>3.7,5.1)</td>
+</tr>
+</tbody>
+</table>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>*</mo></msup><annotation encoding="application/x-tex">^*</annotation></semantics></math>Single modified draw. DS denotes DeepSeek. Identity comparisons use different people against same-person repeats.</p>
+
+<h2 id="references">References</h2><ol><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf">Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents</a>. KZAI Report IV, December 2026.</p>
+
+</li><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf">When Six Agents Always Have an Opinion: an Honest Negative Result from an LLM-Based Behavioral Market Simulation</a>. KZAI Report I, Aug. 2026.</p>
+
+</li><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf">Thirty-Six Personas, Six If-Statements: a Second Negative Result from an LLM-Based Market Crowd</a>. KZAI Report II, Oct. 2026.</p>
+
+</li><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf">A Society Layer for LLM Market Agents: Life Histories, Memory and Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd</a>. KZAI Report III, Nov. 2026.</p>
+
+</li><li><p>M. Granovetter. Threshold models of collective behavior. <em>American Journal of Sociology</em>, 83(6), 1420–1443, 1978.</p>
+
+</li><li><p>A. Kirman. Ants, rationality, and recruitment. <em>Quarterly Journal of Economics</em>, 108(1), 137–156, 1993.</p>
+
+</li><li><p>J. S. Park et al. <a href="https://arxiv.org/abs/2304.03442">Generative agents: Interactive simulacra of human behavior</a>. <em>ACM UIST</em>, 2023.</p>
+
+</li><li><p>T. Odean. Are investors reluctant to realize their losses? <em>Journal of Finance</em>, 53, 1775–1798, 1998.</p>
+
+</li><li><p>B. M. Barber and T. Odean. All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors. <em>Review of Financial Studies</em>, 21, 785–818, 2008.</p>
+
+</li><li><p>G. V. Aher, R. I. Arriaga and A. T. Kalai. <a href="https://proceedings.mlr.press/v202/aher23a.html">Using large language models to simulate multiple humans and replicate human subject studies</a>. ICML, 2023.</p>
+
+</li><li><p>J. S. Park et al. <a href="https://arxiv.org/abs/2411.10109">Generative agent simulations of 1,000 people</a>. arXiv:2411.10109, 2024.</p>
+
+</li><li><p>S. Santurkar et al. <a href="https://proceedings.mlr.press/v202/santurkar23a.html">Whose opinions do language models reflect?</a> ICML, 2023.</p>
+
+</li><li><p>S. Kogan, I. Makarov, M. Niessner and A. Schoar. <a href="https://www.nber.org/papers/w31317">Are cryptos different? Evidence from retail trading</a>. NBER Working Paper 31317, 2023.</p>
+
+</li><li><p>H. Ferraz de Arruda et al. <a href="https://arxiv.org/abs/2606.30454">Collective cooperation without individual fidelity in LLM agents</a>. arXiv:2606.30454, 2026.</p>
+
+</li></ol>

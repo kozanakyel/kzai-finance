@@ -6,6 +6,7 @@ import { HeadContext, type Head } from './hooks/usePageMeta'
 import { ROUTES } from './routes'
 
 export { ROUTES }
+export { citationTags } from './data/publications'
 export { SITE } from './data/site'
 
 /**
