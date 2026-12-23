@@ -44,7 +44,7 @@ def content() -> dict:
         "reported_without_rule": ["share saying not_my_horizon in the optional run", "share of each answer per run", "action in every run",
                                      "chance_up_this_week", "today's cell against the stored live answer"],
         "status": "exploratory: no result changes the live crowd by itself",
-        "spending_stop_usd": 3.3,
+        "spending_stop_usd": 5.0,
         "request": prompts.REQUEST,
         "judges": {name: hashlib.sha256((data.ROOT / name).read_bytes()).hexdigest() for name in JUDGES},
         "prompts": {night: {name: {code: settings.digest(prompts_b.request(night, code, cell))

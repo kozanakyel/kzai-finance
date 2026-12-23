@@ -599,7 +599,7 @@
   "today's cell against the stored live answer"
  ],
  "status": "exploratory: no result changes the live crowd by itself",
- "spending_stop_usd": 3.3,
+ "spending_stop_usd": 5.0,
  "request": {
   "model": "claude-haiku-5-5",
   "max_tokens": 20000,
