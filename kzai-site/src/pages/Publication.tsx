@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Container } from '../components/layout/Container'
