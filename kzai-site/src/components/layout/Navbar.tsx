@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import './navigation.css'
 import { REPOSITORY } from '../../data/publications'
 import { NAV, SITE } from '../../data/site'
 import { Wordmark } from './Wordmark'
@@ -8,7 +8,7 @@ import { CoinMenu } from './CoinMenu'
 import { usePopulation } from '../../hooks/usePopulation'
 
 /* The canvas header: black, links either side of the centred lockup, and the arena
-   switch (Bitcoin, Ethereum, Starknet) outlined in KZAI's light sea. Below xl the links
+   switch (Bitcoin, Ethereum, Starknet). Below xl the links
    fold into a menu; on a phone the switch opens a sheet. Links keep the chosen coin. */
 
 const LEFT = NAV.slice(0, 3)
@@ -44,7 +44,29 @@ function Github() {
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
+  useEffect(() => {
+    if (!open) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close()
+        toggle.current?.focus()
+      }
+    }
+    const outside = (event: PointerEvent) => {
+      if (!(event.target as Element).closest('#mobile-nav, [aria-controls="mobile-nav"]')) close()
+    }
+    const wide = matchMedia('(min-width: 80rem)')
+    wide.addEventListener('change', close)
+    window.addEventListener('keydown', escape)
+    window.addEventListener('pointerdown', outside)
+    return () => {
+      wide.removeEventListener('change', close)
+      window.removeEventListener('keydown', escape)
+      window.removeEventListener('pointerdown', outside)
+    }
+  }, [open])
 
   return (
     <header className="sticky top-0 z-50 border-b border-paper/15 bg-black text-paper">
@@ -77,18 +99,19 @@ export function Navbar() {
           <div className="xl:hidden"><Github /></div>
           <button
             type="button"
-            className="inline-flex size-11 items-center justify-center border border-paper/40 text-paper xl:hidden"
+            ref={toggle}
+            className="nav-toggle inline-flex size-11 items-center justify-center rounded-full hover:bg-white/10 xl:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}
           >
-            {open ? <X size={18} /> : <Menu size={18} />}
+            <span aria-hidden="true" />
           </button>
         </nav>
 
         {open && (
-          <div id="mobile-nav" className="flex flex-col gap-2 border-t border-paper/20 py-5 xl:hidden">
+          <div id="mobile-nav" className="flex max-h-[calc(100dvh-84px)] flex-col gap-2 overflow-y-auto border-t border-paper/15 py-4 xl:hidden">
             {NAV.map((item) => (
               <NavItem key={item.to} to={item.to} label={item.label} onClick={close} />
             ))}
