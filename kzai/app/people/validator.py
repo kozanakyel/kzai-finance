@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.finance.models import OrderSide, StandingOrder
 from app.finance.rules import CONVICTIONS
-from app.people.outlook import clean_outlook, read_from_outlook
+from app.people.outlook import clean_outlook, clean_tomorrow, read_from_outlook
 from app.people.grounding import (
     leaf_numbers,
     number_in_input,
@@ -245,14 +245,14 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
     if action not in OrderSide.__members__:
         errors.append(f"unknown action {action!r}")
         action = "HOLD"
-    # What they expect next. ``read`` follows the tomorrow answer; an answer in the old shape
-    # (a ``read`` of the day and no ``outlook``) is still read as it was.
+    # What they expect next. ``read`` follows the tomorrow answer: no view at that horizon, or an
+    # empty answer, is no read. An answer in the old shape (a ``read`` of the day and no
+    # ``outlook``) is still read as it was.
     outlook = parsed.get("outlook") if isinstance(parsed.get("outlook"), dict) else {}
-    tomorrow = clean_outlook(outlook.get("tomorrow"))
+    tomorrow = clean_tomorrow(outlook.get("tomorrow"))
     week = clean_outlook(outlook.get("this_week"))
     if outlook and tomorrow is None:
-        notes.append(f"outlook.tomorrow {outlook.get('tomorrow')!r} read as unsure")
-        tomorrow = "unsure"
+        notes.append(f"outlook.tomorrow {outlook.get('tomorrow')!r} stored as no answer")
     chance_up_week = None
     raw_chance = outlook.get("chance_up_this_week")
     if raw_chance is not None:
@@ -260,8 +260,8 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
             chance_up_week = max(0.0, min(100.0, float(str(raw_chance).strip().rstrip("%"))))
         except ValueError:
             notes.append(f"outlook.chance_up_this_week {raw_chance!r} is not a number")
-    read = read_from_outlook(tomorrow) if tomorrow else str(parsed.get("read", "") or "").strip().lower()
-    if read not in READS:
+    read = read_from_outlook(tomorrow) if outlook else str(parsed.get("read", "") or "").strip().lower()
+    if not outlook and read not in READS:
         errors.append(f"read must be one of {READS}, got {read!r}")
         read = None
     conviction = str(parsed.get("conviction", "light") or "light").strip().lower()

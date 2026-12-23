@@ -262,7 +262,7 @@ class PersonaDayORM(Base):
     deposit_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default="0")  # pragma: allowlist secret
     # The judgement fields, NULL for a checklist or reflex row.
     read: Mapped[str | None] = mapped_column(String(10), nullable=True)
-    outlook_tomorrow: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    outlook_tomorrow: Mapped[str | None] = mapped_column(String(16), nullable=True)
     outlook_week: Mapped[str | None] = mapped_column(String(8), nullable=True)
     conviction: Mapped[str | None] = mapped_column(String(8), nullable=True)
     evidence = mapped_column(JSONB, nullable=True)

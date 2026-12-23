@@ -14,7 +14,7 @@ JSON INPUT SCHEMA (``build_decide_user_prompt``, the user message of the ``decid
   "seen_around": [{"from", "text", "followers", "why_you_see_it"}] | null   (people I do not read yet),
   "my_day_so_far": [{"time", "doing", "mood", "did", "note", "expected"}] | null   (my own wake-ups today),
   "my_last_outlook": {"date", "i_said_tomorrow", "i_said_this_week", "because", "would_change_my_mind",
-                      "my_plan", "close_then", "close_now", "move_since_pct", "came_true"} | null,
+                      "my_plan", "close_then", "close_now", "move_since_pct"} | null,
   "wallet":    {... as the checklist prompt ...},
   "my_standing_orders": {"stop": {...}, "target": {...}, "rebalance": {...}, "dca": {...}} | null,
   "my_experience": [text] | null                        ,

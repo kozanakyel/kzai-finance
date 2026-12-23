@@ -5,12 +5,15 @@ from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
-
 from app.finance.models import Order, OrderSide, WalletState
+from app.infra.db.mappers import crowd_mapper
+from app.infra.db.models import PersonaDayORM
 from app.people.experience import experience_facts
+from app.people.homes import TASKS, load_common, load_task
 from app.people.models import PersonaDayRecord, PersonaDecision
-from app.people.outlook import came_true, last_outlook_block, outlook_fact
+from app.people.outlook import NO_VIEW, came_true, last_outlook_block
 from app.people.validator import validate_decision
+
 from tests.unit_tests.people.test_decision_validator import PAYLOAD, _answer
 
 pytestmark = pytest.mark.free
@@ -38,9 +41,23 @@ def test_an_answer_about_tomorrow_sets_the_outlook_and_the_read_follows_it() -> 
     assert d.plan.startswith("If it bounces") and d.prompt_version == "019"
 
 
-def test_an_unknown_call_is_unsure_and_an_old_shape_answer_still_reads() -> None:
-    odd = validate_decision(_answer(outlook={"tomorrow": "moon"}), PAYLOAD, PAYLOAD["me"]["sizes"])
-    assert odd.decision.outlook_tomorrow == "unsure" and odd.decision.read == "unclear" and odd.notes
+def test_flat_unsure_no_view_and_no_answer_are_stored_apart() -> None:
+    def stored(**outlook) -> dict:
+        d = validate_decision(_answer(read=None, outlook={"this_week": "up", **outlook}), PAYLOAD, PAYLOAD["me"]["sizes"])
+        assert d.ok, d.errors
+        record = _day(0, 60_000.0, None).model_copy(update={"decision": d.decision})
+        return crowd_mapper.persona_day_domain_to_orm_dict(record)
+
+    rows = [stored(tomorrow="flat"), stored(tomorrow="unsure"), stored(tomorrow="not_my_horizon"), stored(), stored(tomorrow="moon")]
+    assert [r["outlook_tomorrow"] for r in rows] == ["flat", "unsure", NO_VIEW, None, None]
+    assert [r["read"] for r in rows] == ["unclear", "unclear", None, None, None]
+    assert all(r["outlook_week"] == "up" and r["conviction"] == "normal" for r in rows)
+    assert len(NO_VIEW) <= PersonaDayORM.__table__.c.outlook_tomorrow.type.length
+
+
+def test_no_view_is_an_answer_about_tomorrow_only_and_an_old_shape_answer_still_reads() -> None:
+    week = validate_decision(_answer(outlook={"tomorrow": "up", "this_week": NO_VIEW}), PAYLOAD, PAYLOAD["me"]["sizes"])
+    assert week.decision.outlook_week is None
     old = validate_decision(_answer(), PAYLOAD, PAYLOAD["me"]["sizes"]).decision
     assert old.read == "bearish" and old.outlook_tomorrow is None
 
@@ -49,23 +66,24 @@ def test_a_call_comes_true_by_the_next_close() -> None:
     assert came_true("up", 0.5) and not came_true("up", 0.49)
     assert came_true("down", -1.2) and not came_true("down", 0.1)
     assert came_true("flat", 0.3) and not came_true("flat", -0.8)
-    assert came_true("unsure", 3.0) is None and came_true(None, 3.0) is None
+    assert came_true("unsure", 3.0) is None and came_true(NO_VIEW, 3.0) is None and came_true(None, 3.0) is None
 
 
 def test_my_last_outlook_says_what_i_said_and_what_happened() -> None:
     days = [_day(0, 60_000.0, "down"), _day(1, 61_000.0, None), _day(2, 62_000.0, "up", plan="add on a dip")]
     block = last_outlook_block(days, 61_380.0)
     assert block["date"] == "2026-11-18" and block["i_said_tomorrow"] == "up" and block["my_plan"] == "add on a dip"
-    assert block["move_since_pct"] == -1.0 and block["came_true"] is False
+    assert block["move_since_pct"] == -1.0 and "came_true" not in block
     assert last_outlook_block([_day(0, 60_000.0, None)], 1.0) is None, "no call yet, no block"
 
 
-def test_the_experience_counts_my_next_day_calls() -> None:
-    days = [_day(0, 60_000.0, "up"), _day(1, 61_000.0, "down"), _day(2, 62_000.0, "flat"), _day(3, 62_100.0, "unsure"),
-            _day(4, 50_000.0, "down")]
-    today = D0 + timedelta(days=5)
-    assert outlook_fact(days, today) == "Of my last 3 calls for the next day, 2 came true."
-    assert "Of my last 3 calls for the next day, 2 came true." in experience_facts(days, today)
+def test_nobody_is_shown_a_score_of_their_calls() -> None:
+    days = [_day(0, 60_000.0, "up"), _day(1, 61_000.0, "down"), _day(2, 62_000.0, "flat")]
+    told = " ".join(experience_facts(days, D0 + timedelta(days=5))) + str(last_outlook_block(days, 61_000.0))
+    assert "true" not in told.lower() and "calls" not in told
+    texts = load_common() + "".join(load_task(name) for name in TASKS)
+    for gone in ("came true", "were right or wrong", "calls for the"):
+        assert gone not in texts, gone
 
 
 def test_the_decide_message_carries_my_last_outlook_before_the_wallet() -> None:

@@ -14,8 +14,8 @@ Return ONE JSON object:
 ```
 
 - Write it the way you would remember it a few months from now: what happened to you, what
-  it felt like, what still bothers you or pleased you, who mattered in it, and how often what
-  you expected came true. Your life outside the market can colour it, but the money is what
+  it felt like, what still bothers you or pleased you, and who mattered in it.
+  Your life outside the market can colour it, but the money is what
   you are remembering.
 - End with the month ahead: what you expect and what would change your mind.
 - These are memories, feelings and expectations, not rules. Do not write instructions to

@@ -85,7 +85,7 @@ class PersonaDecision(OrderIntent):
     ``order_source`` says whether a model decided ("decision"), a standing order
     ("reflex": stop, target, rebalance) or a schedule ("schedule": DCA) placed the day's
     order with no call at all. ``outlook_tomorrow`` / ``outlook_week`` are what the person
-    expects next (up, down, flat, unsure; ``app/people/outlook.py``), ``read_note`` why,
+    expects next (up, down, flat, unsure, for tomorrow also not_my_horizon; ``app/people/outlook.py``), ``read_note`` why,
     ``outlook_change`` what would change their mind and ``plan`` what they mean to do tomorrow;
     ``read`` is derived from the tomorrow answer (bullish, bearish, unclear), whatever their
     wallet allows. ``conviction`` picked ``size_pct`` from their own table; ``evidence``

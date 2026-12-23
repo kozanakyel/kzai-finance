@@ -228,7 +228,7 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
                 "prompt_version": d.decision.prompt_version,  # "018" checklist · "019" judgement
                 "read": d.decision.read,                      # bullish | bearish | unclear | None (from outlook_tomorrow)
                 "read_note": d.decision.read_note,            # why they expect it
-                "outlook_tomorrow": d.decision.outlook_tomorrow,   # up | down | flat | unsure | None
+                "outlook_tomorrow": d.decision.outlook_tomorrow,   # up | down | flat | unsure | not_my_horizon | None
                 "outlook_week": d.decision.outlook_week,
                 "outlook_change": d.decision.outlook_change or None,
                 "plan": d.decision.plan or None,
