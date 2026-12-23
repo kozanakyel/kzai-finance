@@ -12,7 +12,7 @@ after the results.
 | 1 | Offline measurement on the stored record | none | done, `results/step1.json` |
 | 2 | Pilot A: same wallet, with and without a life story | $2.60 | done, `results/pilot_a.json` |
 | 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
-| 4 | Pilot C: loss erased, no posts, no leader, second model | ~$5.2 to 6.9 | needs approval |
+| 4 | Pilot C: loss erased, no posts, no leader, second model | ~$2.5 Haiku, at most $2.50 DeepSeek | locked in `locks/pilot_c.json`, running |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
 The budget cap for all steps together is $26.
@@ -80,3 +80,8 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `score_b` | The numbers and the rule of Pilot B |
 | `lock_b` | `python -m exam.lock_b` writes the Pilot B lock once; `check()` fails when anything changed |
 | `pilot_b` | Reads the Pilot B answers and writes `results/pilot_b.json` |
+| `prompts_c` | The Pilot C texts: no posts, no leader, no diary, no loss |
+| `score_c` | The numbers and the rule of Pilot C |
+| `lock_c` | Writes the Pilot C lock once; `check()` fails when anything changed |
+| `deepseek` | Asks the second model, with a purse that stops below the owner's cap |
+| `pilot_c` | Reads the Pilot C answers and writes `results/pilot_c.json` |
