@@ -1,4 +1,4 @@
-"""Figures of the combined report on Pilots A, B and C: python -m exam.figures_abc <folder>. Reads only results/*.json."""
+"""Figures of the combined report on Pilots A to D: python -m exam.figures_abc <folder>. Reads only results/*.json."""
 from __future__ import annotations
 
 import json
@@ -97,22 +97,33 @@ def leader(folder: Path) -> None:
     plt.savefig(folder / "leader.png")
 
 
-def models(folder: Path) -> None:
-    two = read("pilot_c")["second_model"]
+def side_by_side(path: Path, tables: list[tuple[str, dict, dict]]) -> None:
+    """Two panels of actions per archetype; each table is (title, per archetype, no story)."""
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.7), sharey=True)
-    for ax, key, name in zip(axes, ("haiku", "deepseek"), ("Haiku", "DeepSeek")):
-        rows = [shares(two[key]["by_group"][g]) for g in GROUPS] + [shares(two[key]["no_story"])]
+    for ax, (name, groups, blank) in zip(axes, tables):
+        rows = [shares(groups[g]) for g in GROUPS] + [shares(blank)]
         stacked(ax, rows, [*GROUPS.values(), "No story"], COLORS, smallest=16)
         ax.axhline(.5, color="#999999", lw=.8)
         ax.set_title(name, color=SOFT)
     legend(fig, ["bought", "held", "sold"])
-    plt.savefig(folder / "models.png")
+    plt.savefig(path)
+
+
+def models(folder: Path) -> None:
+    two = read("pilot_c")["second_model"]
+    side_by_side(folder / "models.png", [(name, two[key]["by_group"], two[key]["no_story"])
+                                         for key, name in (("haiku", "Haiku"), ("deepseek", "DeepSeek"))])
+
+
+def role(folder: Path) -> None:
+    groups, blank = read("pilot_d")["by_group"], read("pilot_a_after")["action_by_group"]["no_story"]
+    side_by_side(folder / "role.png", [("Full life", groups["story"], blank), ("Habits and labels out", groups["life"], blank)])
 
 
 def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
-    for draw in (effects, story, shown, leader, models):
+    for draw in (effects, story, shown, leader, models, role):
         draw(folder)
         plt.close("all")
 
