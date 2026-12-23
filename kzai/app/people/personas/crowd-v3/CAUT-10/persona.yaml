@@ -2,7 +2,7 @@ code: CAUT-10
 archetype: cautious_investor
 subtype: skeptic
 model: anthropic:claude-haiku-5-5
-backstory: 50, logistics manager, treats geopolitical alarms as a sell signal.
+backstory: 50, logistics manager.
 traits:
   loss_tolerance_pct: 9.7
   patience_days: 5

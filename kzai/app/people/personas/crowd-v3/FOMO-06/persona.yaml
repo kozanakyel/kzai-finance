@@ -6,7 +6,7 @@ backstory: 25, gig driver, treats the app like a game.
 traits:
   loss_tolerance_pct: 10.5
   patience_days: 2
-  leverage: 2.0
+  leverage: 1.0
   wealth_rank_in_cohort: 6
   chase_sentiment: 0.34
   chase_min_move_pct: 1.5

@@ -16,7 +16,6 @@ from typing import Iterable
 
 from app.finance.models import OrderSide
 from app.people.models import PersonaDayRecord
-from app.people.outlook import outlook_fact
 
 EXPERIENCE_HORIZON_DAYS = 7
 
@@ -77,9 +76,6 @@ def experience_facts(
     slept = sum(1 for d in recent if d.decision.asleep)
     if slept:
         facts.append(f"I did not look at the market on {slept} of those days.")
-    calls = outlook_fact(history, today)
-    if calls:
-        facts.append(calls)
     return facts
 
 

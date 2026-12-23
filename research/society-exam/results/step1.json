@@ -1,0 +1,423 @@
+{
+ "scope": {
+  "symbol": "BTCUSDT",
+  "first": "2026-11-08",
+  "last": "2026-12-22",
+  "nights": 45
+ },
+ "orders": {
+  "own_standing_order": {
+   "orders": 17,
+   "bought": 0.0,
+   "sold": 435314.27,
+   "gross": 435314.27,
+   "share_pct": 13.6419
+  },
+  "persona_file_rule": {
+   "orders": 71,
+   "bought": 391096.3,
+   "sold": 928071.24,
+   "gross": 1319167.54,
+   "share_pct": 41.3401
+  },
+  "tonight": {
+   "orders": 164,
+   "bought": 1244709.91,
+   "sold": 191817.29,
+   "gross": 1436527.2,
+   "share_pct": 45.018
+  }
+ },
+ "reconciliation": {
+  "nights": 45,
+  "net_flow_gap_usd": 5.820766091346741e-11,
+  "bought_gap_usd": 1.4551915228366852e-11,
+  "sold_gap_usd": 2.9103830456733704e-11,
+  "wallet_cash_gap_usd": 0.010000000000218279,
+  "wallet_coin_gap": 0.0,
+  "overnight_cash_gap_usd": 2.9103830456733704e-11
+ },
+ "answers": {
+  "counts": {
+   "up": 1,
+   "down": 514,
+   "flat": 32,
+   "unsure": 501,
+   "missing": 1
+  },
+  "mean_entropy": 0.458844640956417,
+  "largest_camp": [
+   0.4594594594594595,
+   0.706178603716298,
+   0.967741935483871
+  ]
+ },
+ "hold_reasons": {
+  "own_holds": 1347,
+  "rules_all_notes": {
+   "no_loss_sale": 22,
+   "leader": 102,
+   "schedule": 312,
+   "news": 279,
+   "level": 341,
+   "restraint": 291,
+   "no_cash": 0
+  },
+  "reader": {
+   "no_loss_sale": 2,
+   "leader": 13,
+   "schedule": 41,
+   "news": 37,
+   "level": 41,
+   "restraint": 16,
+   "no_cash": 0
+  },
+  "rules_same_notes": {
+   "no_loss_sale": 2,
+   "leader": 15,
+   "schedule": 41,
+   "news": 35,
+   "level": 37,
+   "restraint": 20,
+   "no_cash": 0
+  },
+  "check_agreement": 0.82,
+  "check_kappa": 0.7662337662337663,
+  "build_kappa": 0.767741935483871,
+  "lowest_cash_share": 0.058109705421696994
+ },
+ "human": {
+  "slope": {
+   "value": 0.10733282989538022,
+   "interval": [
+    0.04155872400639099,
+    0.20792864216181334
+   ],
+   "nights": 45
+  },
+  "slope_without_whales": {
+   "value": 0.2122788215347609,
+   "interval": [
+    0.08251636554302089,
+    0.41386563904761947
+   ]
+  },
+  "slope_without_jumps": {
+   "value": 0.13078934210298854,
+   "interval": [
+    0.0575544829958605,
+    0.24516805243981002
+   ],
+   "nights": 41
+  },
+  "actions": {
+   "BUY": {
+    "share": 0.07412309728656519,
+    "interval": [
+     0.035346943492830386,
+     0.12008066300074724
+    ]
+   },
+   "HOLD": {
+    "share": 0.8914626075446724,
+    "interval": [
+     0.8327841422486123,
+     0.9421722082231638
+    ]
+   },
+   "SELL": {
+    "share": 0.03441429516876241,
+    "interval": [
+     0.004545380803492419,
+     0.07893469363544696
+    ]
+   }
+  },
+  "own_decisions": 1511,
+  "unsure": {
+   "share": 0.4775977121067683,
+   "interval": [
+    0.4009257914196329,
+    0.5495219097570956
+   ]
+  },
+  "chance_up_week": {
+   "answers": 879,
+   "min": 30.0,
+   "max": 55.0,
+   "sd": 4.136001007837066
+  },
+  "fomo_buys": {
+   "down": [
+    19,
+    144
+   ],
+   "flat": [
+    31,
+    115
+   ],
+   "up": [
+    47,
+    110
+   ]
+  },
+  "fomo_own_sells": 0,
+  "human": {
+   "slope_active_share": {
+    "value": -0.016,
+    "se": 0.03
+   },
+   "plans_of_owners": {
+    "buy_more": 0.41,
+    "keep": 0.3,
+    "sell": 0.04
+   },
+   "dont_know_share": 0.54
+  }
+ },
+ "stops": {
+  "decisions_with_prompt": 1015,
+  "holders_shown_a_stop": 455,
+  "of_these_silent": 373,
+  "silent_people": 16,
+  "silent_and_past_level": 373,
+  "silent_and_told_it_fired_before": 373,
+  "armed_but_past_level": 0,
+  "silent_with_rebalance_shown": 77,
+  "people_shown_leverage": 14,
+  "all_45_nights": {
+   "decisions": 558,
+   "people": 17
+  },
+  "own_sells": {
+   "silent": [
+    1,
+    373
+   ],
+   "armed": [
+    7,
+    82
+   ]
+  }
+ },
+ "repeat_noise": {
+  "rerun_dates": 13,
+  "repeat_disagreement": 0.328425975006837,
+  "repeat_disagreement_night_sd": 0.06065613762551319,
+  "designs": {
+   "plan_10": {
+    "0": {
+     "measured": 0.0002260019465152478,
+     "half_width": 0.09443120729774784,
+     "interval_above_zero": 0.0245
+    },
+    "5": {
+     "measured": 0.04936628737502418,
+     "half_width": 0.09033345348876924,
+     "interval_above_zero": 0.1985
+    },
+    "10": {
+     "measured": 0.09892077755655514,
+     "half_width": 0.08744071072523547,
+     "interval_above_zero": 0.58725
+    },
+    "15": {
+     "measured": 0.14847616943567393,
+     "half_width": 0.08560418101367573,
+     "interval_above_zero": 0.89975
+    },
+    "20": {
+     "measured": 0.19800740624655405,
+     "half_width": 0.08489237009775234,
+     "interval_above_zero": 0.9895
+    }
+   },
+   "plan_30": {
+    "0": {
+     "measured": 0.0003362390712997116,
+     "half_width": 0.050260138421708324,
+     "interval_above_zero": 0.02325
+    },
+    "5": {
+     "measured": 0.05022298117594827,
+     "half_width": 0.04801358379512473,
+     "interval_above_zero": 0.52725
+    },
+    "10": {
+     "measured": 0.09969743007459328,
+     "half_width": 0.0463339152155571,
+     "interval_above_zero": 0.959
+    },
+    "15": {
+     "measured": 0.1490088294690787,
+     "half_width": 0.04542144689663534,
+     "interval_above_zero": 0.9995
+    },
+    "20": {
+     "measured": 0.19862334698546405,
+     "half_width": 0.0450737424973631,
+     "interval_above_zero": 1.0
+    }
+   },
+   "paired_10": {
+    "0": {
+     "measured": -0.0002964256732117304,
+     "half_width": 0.03209776979532319,
+     "interval_above_zero": 0.01975
+    },
+    "5": {
+     "measured": 0.05081445840200321,
+     "half_width": 0.037969923238967994,
+     "interval_above_zero": 0.70125
+    },
+    "10": {
+     "measured": 0.10216541680852831,
+     "half_width": 0.0441244813391808,
+     "interval_above_zero": 0.98475
+    },
+    "15": {
+     "measured": 0.1537235949695156,
+     "half_width": 0.050505466671908306,
+     "interval_above_zero": 0.9995
+    },
+    "20": {
+     "measured": 0.20485697686302543,
+     "half_width": 0.0570868357636444,
+     "interval_above_zero": 1.0
+    }
+   },
+   "paired_20": {
+    "0": {
+     "measured": -0.0002109089912129927,
+     "half_width": 0.021467491778413807,
+     "interval_above_zero": 0.01875
+    },
+    "5": {
+     "measured": 0.05102105215651671,
+     "half_width": 0.02540338484483077,
+     "interval_above_zero": 0.92025
+    },
+    "10": {
+     "measured": 0.10207182541162844,
+     "half_width": 0.029567228738930352,
+     "interval_above_zero": 0.99975
+    },
+    "15": {
+     "measured": 0.15324342019941709,
+     "half_width": 0.03376047880628051,
+     "interval_above_zero": 1.0
+    },
+    "20": {
+     "measured": 0.20436930227832645,
+     "half_width": 0.03816898554164445,
+     "interval_above_zero": 1.0
+    }
+   },
+   "paired_30": {
+    "0": {
+     "measured": -1.8679531756555295e-05,
+     "half_width": 0.017229998232688302,
+     "interval_above_zero": 0.01825
+    },
+    "5": {
+     "measured": 0.051427570476627764,
+     "half_width": 0.020339257864649397,
+     "interval_above_zero": 0.96775
+    },
+    "10": {
+     "measured": 0.10241979075495347,
+     "half_width": 0.023548145936251416,
+     "interval_above_zero": 1.0
+    },
+    "15": {
+     "measured": 0.15341798144383087,
+     "half_width": 0.02700714426511626,
+     "interval_above_zero": 1.0
+    },
+    "20": {
+     "measured": 0.20462269090840454,
+     "half_width": 0.03049962434069034,
+     "interval_above_zero": 1.0
+    }
+   }
+  },
+  "checks_on_paired_10": {
+   "calmer_model": {
+    "0": {
+     "measured": -8.572884165206837e-05,
+     "half_width": 0.023870724391987997,
+     "interval_above_zero": 0.017
+    },
+    "5": {
+     "measured": 0.0913791553491653,
+     "half_width": 0.031892482812668,
+     "interval_above_zero": 0.99925
+    },
+    "10": {
+     "measured": 0.1832704986723328,
+     "half_width": 0.03818192600891343,
+     "interval_above_zero": 1.0
+    },
+    "15": {
+     "measured": 0.274855375657648,
+     "half_width": 0.043848761394286256,
+     "interval_above_zero": 1.0
+    },
+    "20": {
+     "measured": 0.36624325049432643,
+     "half_width": 0.04899680274065001,
+     "interval_above_zero": 1.0
+    }
+   },
+   "story_matters_on_half_the_nights": {
+    "0": {
+     "measured": -0.0002964256732117304,
+     "half_width": 0.03209776979532319,
+     "interval_above_zero": 0.01975
+    },
+    "5": {
+     "measured": 0.05109684469452268,
+     "half_width": 0.05320039713172083,
+     "interval_above_zero": 0.43225
+    },
+    "10": {
+     "measured": 0.10263116527156553,
+     "half_width": 0.08657099406725391,
+     "interval_above_zero": 0.63575
+    },
+    "15": {
+     "measured": 0.15365168383228434,
+     "half_width": 0.12253214235879659,
+     "interval_above_zero": 0.70475
+    },
+    "20": {
+     "measured": 0.19494702689718188,
+     "half_width": 0.15211500223031052,
+     "interval_above_zero": 0.72425
+    }
+   }
+  }
+ },
+ "costs": {
+  "per_call": {
+   "normal": 0.004105316256157636,
+   "batch": 0.0018875677832512316,
+   "people_per_live_night": 33.833333333333336
+  },
+  "budget": 26.0,
+  "normal": {
+   "pilot_a": 6.2400807093596065,
+   "pilot_b": 6.055861333333335,
+   "pilot_c": 6.877930666666668,
+   "confirm_a": 12.480161418719213,
+   "total": 31.654034128078823
+  },
+  "batch": {
+   "pilot_a": 2.869103030541872,
+   "pilot_b": 2.8045084,
+   "pilot_c": 5.1772542,
+   "confirm_a": 5.738206061083744,
+   "total": 16.589071691625616
+  }
+ }
+}

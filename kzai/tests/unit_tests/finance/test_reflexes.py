@@ -13,8 +13,10 @@ from app.finance.models import OrderSide, StandingOrder, TradingLimits, WalletSt
 from app.finance.reflexes import (
     apply_standing_orders,
     asset_weight,
+    disarm_reflex,
     effective_reflexes,
     evaluate_reflexes,
+    rearm_reflexes,
     standing_orders_block,
 )
 from app.finance.rules import DcaSchedule, IncomeSchedule, RebalanceBand, Reflexes
@@ -52,8 +54,6 @@ def test_target_needs_no_red_day_and_a_stop_outranks_it() -> None:
 
 
 def test_an_exit_fires_once_per_crossing_and_rearms_when_pnl_crosses_back() -> None:
-    from app.finance.reflexes import disarm_reflex, rearm_reflexes
-
     r = Reflexes(take_profit_pct=4.0, take_profit_sell_pct=40.0)
     up = _state(100, 1.0, 100_000, 105_000)                      # +5%: fires
     fill = evaluate_reflexes(r, up, 105_000, TUE)
@@ -137,6 +137,22 @@ def test_effective_reflexes_merge_the_persons_own_stop_and_the_prompt_block_says
     assert [o.kind for o in s3.standing_orders] == ["stop", "target"] and s3.standing_orders[0].pct == -4.0
 
 
+def test_an_exit_that_already_fired_is_shown_as_off_until_it_can_fire_again() -> None:
+    r = Reflexes(stop_loss_pct=8.0, take_profit_pct=20.0)
+    under = _state(100, 1, 100.0, 90.0)
+    fill = evaluate_reflexes(r, under, 90.0, TUE)
+    assert fill.name == "stop_loss"
+    fired = disarm_reflex(under, fill.name)
+    assert evaluate_reflexes(r, rearm_reflexes(fired, r), 90.0, TUE) is None, "it stays quiet under its level"
+    block = standing_orders_block(r, rearm_reflexes(fired, r).disarmed_reflexes)
+    assert block["stop"]["status"] == ("off: it already fired and sells nothing now; it switches on again once my "
+                                       "unrealized P&L is back above -8.0%")
+    assert "status" not in block["target"], "the target can still fire"
+    back = fired.model_copy(update={"unrealized_pnl_pct": -7.0})
+    assert "status" not in standing_orders_block(r, rearm_reflexes(back, r).disarmed_reflexes)["stop"]
+    assert standing_orders_block(r, ["take_profit"])["target"]["status"].endswith("P&L is back below 20.0%")
+
+
 # ── deposits: disclosed, not flow, not P&L ───────────────────────────────────
 
 def test_deposits_arrive_on_schedule_and_never_read_as_a_recovery() -> None:
@@ -216,7 +232,6 @@ def test_each_fill_conserves_money_at_the_fill_price() -> None:
 # ── 2026-11-21: no band rebuy while a stop is out, dip tranches ─────────────
 
 def test_a_band_does_not_buy_back_while_the_persons_own_stop_is_still_out() -> None:
-    from app.finance.reflexes import disarm_reflex, rearm_reflexes
 
     r = Reflexes(stop_loss_pct=8.0, stop_sell_pct=50.0, rebalance=RebalanceBand(target_asset_weight=0.35, band=0.08))
     s = _state(60_000, 0.2, 100_000, 90_000)                      # -10%, 23% in coins: under the 27% floor
@@ -238,7 +253,6 @@ def test_a_dip_tranche_buys_each_step_under_the_average_and_then_waits() -> None
     at = mark_to_market(s, 85_000, TUE)
     fill = evaluate_reflexes(r, at, 85_000, TUE)
     assert fill.name == "dip_buy" and fill.decision.action == OrderSide.BUY and fill.decision.size_pct == 10.0
-    from app.finance.reflexes import disarm_reflex, rearm_reflexes
 
     after, order = apply_order(disarm_reflex(at, "dip_buy", 85_000), fill.decision, 85_000, SPEC, TUE)
     assert order.usd == 10_000 and after.last_dip_price == 85_000

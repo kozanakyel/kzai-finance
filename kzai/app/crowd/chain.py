@@ -63,6 +63,7 @@ from app.people.homes import list_codes
 from app.people.memory import memory_layers, recent_journal, week_memory
 from app.people.outlook import last_outlook_block
 from app.people.models import (
+    JUDGEMENT_VERSION,
     Persona,
     PersonaBelief,
     PersonaDayRecord,
@@ -250,7 +251,7 @@ async def run_crowd_day(
         if not looks_today(population_id, code, day, attention_from_traits(p.traits), state, abs_move, p.traits):
             asleep[code] = PersonaCallResult(
                 PersonaDecision(trigger="none", action=OrderSide.HOLD, order_source="asleep", asleep=True,
-                                prompt_version="019", journal=""),
+                                prompt_version=JUDGEMENT_VERSION, journal=""),
                 "", 0.0, 0, 0, 0.0,
             )
     socials = {p.persona_code: social_from_traits(p.traits) for p in personas}
@@ -486,6 +487,9 @@ async def run_crowd_day(
                 call.cost_usd + drawn.cost_usd, call.n_turns,
             )
             results[p.persona_code] = call
+        if p.persona_code in judging and call.decision.prompt_version != JUDGEMENT_VERSION:
+            # A standing order or a failed call carries the version of the crowd it happened in too.
+            call.decision = call.decision.model_copy(update={"prompt_version": JUDGEMENT_VERSION})
         spec = personal_limits(ARCHETYPE_LIMITS[p.archetype], p.traits)
         after, order = apply_order(states_before[p.persona_code], call.decision, close, spec, day)
         # A stop or target the person asked for runs from tomorrow.

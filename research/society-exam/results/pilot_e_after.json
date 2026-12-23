@@ -1,0 +1,156 @@
+{
+ "moved_16_people": {
+  "chosen": {
+   "mean": 0.0109375,
+   "low": -0.04631171538976729,
+   "high": 0.06818671538976728,
+   "nights": 10,
+   "without_one_night": [
+    -0.008680555555555556,
+    0.022569444444444444
+   ]
+  },
+  "large": {
+   "mean": 0.1578125,
+   "low": 0.10396187285971487,
+   "high": 0.21166312714028512,
+   "nights": 10,
+   "without_one_night": [
+    0.140625,
+    0.1684027777777778
+   ]
+  }
+ },
+ "self_16_people": {
+  "full": 0.125,
+  "chosen": 0.175,
+  "large": 0.2375,
+  "no_story": 0.05
+ },
+ "self_rise_16_people": {
+  "chosen": {
+   "mean": 0.05,
+   "low": 0.008914523053983076,
+   "high": 0.09108547694601693,
+   "nights": 10,
+   "without_one_night": [
+    0.034722222222222224,
+    0.05555555555555555
+   ]
+  },
+  "large": {
+   "mean": 0.1125,
+   "low": 0.03141745116849809,
+   "high": 0.19358254883150192,
+   "nights": 10,
+   "without_one_night": [
+    0.09722222222222222,
+    0.13194444444444445
+   ]
+  }
+ },
+ "within_groups_change": {
+  "chosen": {
+   "mean": -0.042249999999999996,
+   "low": -0.09243113263653824,
+   "high": 0.00793113263653824,
+   "nights": 10,
+   "without_one_night": [
+    -0.0516111111111111,
+    -0.027866666666666668
+   ]
+  },
+  "large": {
+   "mean": 0.015989999999999997,
+   "low": -0.048561918098549074,
+   "high": 0.08054191809854908,
+   "nights": 10,
+   "without_one_night": [
+    0.0056999999999999985,
+    0.03682222222222223
+   ]
+  }
+ },
+ "self_by_person": {
+  "CAUT-10": {
+   "full": 0.0,
+   "chosen": 0.0,
+   "large": 0.0
+  },
+  "FOMO-01": {
+   "full": 0.0,
+   "chosen": 0.0,
+   "large": 0.4
+  },
+  "FOMO-02": {
+   "full": 0.3,
+   "chosen": 0.2,
+   "large": 0.3
+  },
+  "FOMO-03": {
+   "full": 0.0,
+   "chosen": 0.0,
+   "large": 0.0
+  },
+  "FOMO-04": {
+   "full": 0.1,
+   "chosen": 0.0,
+   "large": 0.5
+  },
+  "FOMO-05": {
+   "full": 0.2,
+   "chosen": 0.5,
+   "large": 0.0
+  },
+  "FOMO-06": {
+   "full": 0.0,
+   "chosen": 0.0,
+   "large": 0.1
+  },
+  "FOMO-07": {
+   "full": 0.3,
+   "chosen": 0.1,
+   "large": 0.1
+  },
+  "FOMO-08": {
+   "full": 0.1,
+   "chosen": 0.0,
+   "large": 0.3
+  },
+  "FOMO-09": {
+   "full": 0.2,
+   "chosen": 0.4,
+   "large": 0.3
+  },
+  "PANIC-01": {
+   "full": 0.0,
+   "chosen": 0.2,
+   "large": 0.7
+  },
+  "PANIC-02": {
+   "full": 0.0,
+   "chosen": 0.0,
+   "large": 0.0
+  },
+  "PANIC-03": {
+   "full": 0.2,
+   "chosen": 0.4,
+   "large": 0.5
+  },
+  "SPEC-01": {
+   "full": 0.2,
+   "chosen": 0.4,
+   "large": 0.2
+  },
+  "SPEC-02": {
+   "full": 0.3,
+   "chosen": 0.2,
+   "large": 0.1
+  },
+  "SPEC-04": {
+   "full": 0.1,
+   "chosen": 0.4,
+   "large": 0.3
+  }
+ }
+}

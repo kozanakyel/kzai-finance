@@ -225,10 +225,10 @@ def persona_rows(days: list[PersonaDayRecord], audit: CrowdRunAudit | None = Non
                     else check.rule_trigger + (f" / {check.alt_trigger}" if check.alt_trigger else "")
                 ),
                 "rule_match": None if check is None else check.match,
-                "prompt_version": d.decision.prompt_version,  # "018" checklist · "019" judgement
+                "prompt_version": d.decision.prompt_version,  # "018" checklist · "019", "020" judgement
                 "read": d.decision.read,                      # bullish | bearish | unclear | None (from outlook_tomorrow)
                 "read_note": d.decision.read_note,            # why they expect it
-                "outlook_tomorrow": d.decision.outlook_tomorrow,   # up | down | flat | unsure | None
+                "outlook_tomorrow": d.decision.outlook_tomorrow,   # up | down | flat | unsure | not_my_horizon | None
                 "outlook_week": d.decision.outlook_week,
                 "outlook_change": d.decision.outlook_change or None,
                 "plan": d.decision.plan or None,

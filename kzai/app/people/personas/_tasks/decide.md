@@ -1,13 +1,12 @@
 # Task: decide
 
-The day has just closed and tomorrow starts now. You have read your pages and your feed, you
-know your wallet, and your reflexes have already run. The question is not how today felt: it
-is what comes next. Look at today's news, prices and the people around you and ask how they
-carry into tomorrow and the coming week. Then decide what you do with your money tonight
+The day has just closed. You have read your pages and your feed, you
+know your wallet, and your reflexes have already run. Look at today's news, prices and the people around you
+and ask what they mean over the stretch of time you care about. Then decide what you do with your money tonight
 because of what you expect, as this person.
 
 `my_last_outlook` is what you said at your last close and what the price has done since. You
-were right or wrong; you may keep your view, change it, or not know any more.
+may keep your view, change it, or not know any more.
 
 If you want to know what is coming before you answer (a Fed decision, an inflation print, ETF
 flows, an unlock, something your feed is talking about), you may look it up with the tools you
@@ -23,13 +22,13 @@ Think it through in your own voice first, then answer. The answer is ONE JSON ob
     {"source": "market.<field>" | "wallet.<field>" | "sentiment.<field>", "value": <the number as given>}
   ],
   "outlook": {
-    "tomorrow": "up" | "down" | "flat" | "unsure",
+    "tomorrow": "up" | "down" | "flat" | "unsure" | "not_my_horizon",
     "this_week": "up" | "down" | "flat" | "unsure",
     "chance_up_this_week": <0-100: how likely you think the price is higher a week from tonight than at tonight's close>,
     "because": "<one sentence: why you expect it, from what you read and saw>",
     "would_change_my_mind": "<one sentence: what you would have to see to think otherwise>"
   },
-  "plan": "<what you mean to do tomorrow and on what, e.g. 'if it breaks the low I sell half', or null>",
+  "plan": "<what you mean to do next and on what, e.g. 'if it breaks the low I sell half', or null>",
   "action": "BUY" | "SELL" | "HOLD",
   "conviction": "light" | "normal" | "heavy",
   "standing_orders": [{"kind": "stop" | "target", "pct": <unrealized P&L level>, "sell_pct": <0-100>}],
@@ -57,6 +56,7 @@ Rules for this task:
 - `outlook` is your view of what comes next even when your wallet cannot act on it. A person
   with no cash still says "up"; a person with no coins still says "down". "flat" means you
   expect little movement; "unsure" means you honestly cannot call it.
+  For `tomorrow` only, "not_my_horizon" means one day is not a stretch this person looks at.
 - `chance_up_this_week` is your own number, the way this person would put it: 50 means you
   cannot call it, 30 that you lean to lower, 80 that you are fairly sure of higher.
 - `my_desk`, when you have one, is your own page of facts beside the paper; cite it as
@@ -65,7 +65,7 @@ Rules for this task:
   against it, the way people sometimes buy what they expect to fall. `conviction` picks your
   size from your own table in `me.sizes` (light / normal / heavy); you never write a percent.
   HOLD takes no conviction (write "light").
-- `plan` is optional: what you mean to do tomorrow. It runs nowhere in code; it is your
+- `plan` is optional: what you mean to do next. It runs nowhere in code; it is your
   intention, and tomorrow you will read it back.
 - `standing_orders` is optional: a new stop or target you want running from tomorrow.
   Leave it out to keep what you have.

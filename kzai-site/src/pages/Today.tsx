@@ -193,14 +193,24 @@ function PaperTeaser({ paper, day, date }: { paper: Newspaper; day: CrowdDay; da
 
 /* ---------- the people ---------- */
 
+const isJudgement = (p: PersonDay) => p.prompt_version === '019' || p.prompt_version === '020'
+
 function judgementCell(p: PersonDay, value: string | null): string {
   if (p.asleep) return 'asleep'
   if (p.order_source === 'reflex' || p.order_source === 'schedule') return ORDER_SOURCE_LABEL[p.order_source]
   return value ?? NO_JUDGEMENT
 }
 
+/** `unclear` covers flat and unsure on older days; since `020` each answer is named. */
+const TOMORROW_LABEL: Record<string, string> = { flat: 'flat', unsure: 'unsure', not_my_horizon: 'no view' }
+
+function readLabel(p: PersonDay): string | null {
+  if (p.prompt_version !== '020' || p.fallback || p.read === 'bullish' || p.read === 'bearish') return p.read
+  return TOMORROW_LABEL[p.outlook_tomorrow ?? ''] ?? 'no answer'
+}
+
 function ReadCell({ p }: { p: PersonDay }) {
-  const text = judgementCell(p, p.read)
+  const text = judgementCell(p, readLabel(p))
   const tone = p.read === 'bullish' ? 'text-bullish' : p.read === 'bearish' ? 'text-bearish' : 'text-ink-soft'
   return <span className={`num text-xs ${p.read ? tone : 'text-ink-faint'}`}>{text}</span>
 }
@@ -218,12 +228,12 @@ function PersonRows({
   onToggle: () => void
   cols: number
 }) {
-  const judgement = p.prompt_version === '019' && p.order_source === 'decision' && !p.asleep
+  const judgement = isJudgement(p) && p.order_source === 'decision' && !p.asleep
   const why = p.asleep
     ? 'Asleep: did not look today, stored as HOLD, no model call.'
     : p.order_source === 'reflex' || p.order_source === 'schedule'
       ? `A ${ORDER_SOURCE_LABEL[p.order_source]} order (${p.trigger}) placed by code before any model call.`
-      : p.prompt_version === '019'
+      : isJudgement(p)
         ? null
         : `Checklist decision (prompt ${p.prompt_version}): the rule named was ${p.trigger}. No judgement keys are stored for this population.`
   return (
@@ -244,7 +254,7 @@ function PersonRows({
           {p.subtype ? <span className="num block text-[10px] text-ink-faint">{titleCase(p.subtype)}</span> : null}
         </td>
         <td className="num px-3 py-2.5 text-xs text-ink-soft">
-          {p.order_source === 'decision' && p.prompt_version !== '019' ? 'checklist' : (ORDER_SOURCE_LABEL[p.order_source] ?? p.order_source)}
+          {p.order_source === 'decision' && !isJudgement(p) ? 'checklist' : (ORDER_SOURCE_LABEL[p.order_source] ?? p.order_source)}
           {p.order_source === 'reflex' || p.order_source === 'schedule' ? (
             <span className="block text-[10px] text-ink-faint">{p.trigger}</span>
           ) : null}
@@ -282,7 +292,7 @@ function PersonRows({
                   <div className="space-y-3">
                     <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-soft">
                       <span>
-                        read <strong className="text-ink">{p.read ?? NO_JUDGEMENT}</strong>
+                        read <strong className="text-ink">{readLabel(p) ?? NO_JUDGEMENT}</strong>
                       </span>
                       <span>
                         conviction <strong className="text-ink">{p.conviction ?? NO_JUDGEMENT}</strong>

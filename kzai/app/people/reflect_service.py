@@ -11,6 +11,7 @@ from app.infra.llm.persona_agent import persona_model, run_agent
 from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.decide_service import _UsageView, model_key_of
 from app.people.grounding import extract_json_object
+from app.people.models import JUDGEMENT_VERSION
 from app.shared.errors import ExternalAPIError
 
 
@@ -45,7 +46,7 @@ class PersonaReflectService:
         self.answered_model = ""
         self._usage: dict[str, int] = {}
 
-    @traceable(run_type="llm", name="persona_reflect_service", tags=["persona_reflect"], metadata={"version": "019"})
+    @traceable(run_type="llm", name="persona_reflect_service", tags=["persona_reflect"], metadata={"version": JUDGEMENT_VERSION})
     async def execute(self, prompt: str) -> ReflectReply:
         try:
             answer = await run_agent(

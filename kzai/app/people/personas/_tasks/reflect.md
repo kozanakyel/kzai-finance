@@ -1,8 +1,8 @@
 # Task: reflect
 
 It is Sunday. Look back at your week and then ahead at the next one, the way you actually
-would: read `my_experience` (facts computed from your own trades, and how your calls for the
-next day turned out), your journal lines and what you wrote to yourself last Sunday.
+would: read `my_experience` (facts computed from your own trades), your journal lines and
+what you wrote to yourself last Sunday.
 
 Return ONE JSON object:
 
@@ -15,7 +15,7 @@ Return ONE JSON object:
 ```
 
 - The lines are what stays with you from the facts: what stung, what pleased you, what you
-  keep turning over, where you were right or wrong about what came next. Each line comes from
+  keep turning over. Each line comes from
   a fact in `my_experience` named in `from_facts` (same order); a line with no fact behind it
   is dropped.
 - The note ends looking forward: up, down, flat or unsure for the coming week, and the one

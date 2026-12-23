@@ -169,10 +169,12 @@ export type PersonDay = {
   deposit_usd: number
   round: Round | null
   asleep: boolean
-  /** `018` checklist, `019` judgement. */
+  /** `018` checklist, `019` judgement, `020` judgement since 2026-12-23 . */
   prompt_version: string
   read: Read | null
   read_note: string | null
+  /** What they expect for tomorrow. Before `020` an empty answer was stored as `unsure`. */
+  outlook_tomorrow?: 'up' | 'down' | 'flat' | 'unsure' | 'not_my_horizon' | null
   conviction: Conviction | null
   evidence: Evidence[]
   grounding_ok: boolean | null
