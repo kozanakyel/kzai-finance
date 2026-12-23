@@ -4,8 +4,9 @@ Does the KZAI crowd behave like 38 different people, or like one model in 38 cos
 This folder holds the measurement and experiment code for that question. It never touches the
 live crowd: it lives outside `kzai/`, no deploy workflow reads it, and it only reads frozen exports.
 
-Persona, stop, leverage and prompt changes do **not** belong here. They are decided separately,
-after the results.
+What followed from the results is in `kzai/` as judgement version `020`. The pilots keep reading the
+texts they were run with, from `texts/personas-2026-12-22.zip`. `python -m exam.new_version` checks the
+new version on the stored nights without a model call.
 
 | Step | What | Paid calls | State |
 |---|---|---|---|
@@ -122,6 +123,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `hold_reasons` | Which reason does the person give for a HOLD? See `CODEBOOK.md` |
 | `human` | How far is the crowd from published numbers on spot crypto investors? |
 | `stops` | Was the stop shown to a person still armed? |
+| `new_version` | Would version `020` show the true stop state and no leverage on the stored nights? |
 | `noise` | How much do answers move when nothing changed? |
 | `costs` | What would each pilot cost? |
 | `prompts` | The Pilot A texts, built from the live code and person folders (needs `kzai/requirements.txt`) |
