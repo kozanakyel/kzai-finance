@@ -6,7 +6,7 @@ backstory: 29, barista, small account, big screenshots.
 traits:
   loss_tolerance_pct: 4.6
   patience_days: 1
-  leverage: 1.2
+  leverage: 1.0
   wealth_rank_in_cohort: 8
   chase_sentiment: 0.36
   chase_min_move_pct: 0.01

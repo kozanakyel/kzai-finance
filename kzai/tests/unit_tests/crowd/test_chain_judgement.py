@@ -60,8 +60,9 @@ async def test_folder_people_get_the_stack_and_the_ten_block_input(monkeypatch) 
     store = _Store(TUESDAY, last_change=0.1)
     record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
     _, days = store.runs[0]
-    judged = [d for d in days if d.decision.prompt_version == "019"]
-    assert len(judged) == len([d for d in days if d.decision.order_source == "decision"]), "every asked person was judged"
+    assert all(d.decision.prompt_version == "020" and d.model for d in days), "asked, asleep or a standing order"
+    asked = [d for d in days if d.decision.order_source == "decision"]
+    assert asked and all(d.decision.read for d in asked), "every asked person was judged"
     payload = _JudgeAgent.seen["CAUT-04"]
     assert list(payload) == list(DECIDE_INPUT_BLOCKS)
     assert payload["me"]["subtype"] == "regulatory_worrier" and payload["me"]["sizes"]["sell"]["light"] == 6.0

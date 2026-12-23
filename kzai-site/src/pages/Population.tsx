@@ -345,16 +345,18 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             fmt={(t) => `${t} d`}
             kinds={kinds}
           />
-          <DotStrip
-            title="How much they borrow"
-            note={`leverage · ${range(people.map((p) => p.leverage), (v) => `${v}×`)}`}
-            people={people}
-            value={(p) => p.leverage}
-            max={maxLev}
-            ticks={Array.from({ length: maxLev }, (_, i) => i + 1)}
-            fmt={(t) => `${t}×`}
-            kinds={kinds}
-          />
+          {borrowers.length > 0 && (
+            <DotStrip
+              title="How much they borrow"
+              note={`leverage · ${range(people.map((p) => p.leverage), (v) => `${v}×`)}`}
+              people={people}
+              value={(p) => p.leverage}
+              max={maxLev}
+              ticks={Array.from({ length: maxLev }, (_, i) => i + 1)}
+              fmt={(t) => `${t}×`}
+              kinds={kinds}
+            />
+          )}
         </div>
       </Reveal>
 

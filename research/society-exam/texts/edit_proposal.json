@@ -1,0 +1,135 @@
+{
+ "status": "proposal, not applied",
+ "rule": "out: something happens and the text says which trade follows; in: past events, plans, schedules, stops, who they follow, how they read",
+ "people": {
+  "CAUT-10": {
+   "label": "treats geopolitical alarms as a sell signal",
+   "sentences": [
+    "Habits: trims every rally and never adds, so the position only ever gets smaller;",
+    "treats a geopolitical alarm in the morning paper as a reason to sell a slice that day;",
+    "I also sell when the world gets loud.",
+    "Some mornings I find one and do nothing, and some mornings I find nothing and sell anyway, because a green week has the same effect on me as a war, which I would not say out loud in the chat."
+   ]
+  },
+  "FOMO-01": {
+   "label": null,
+   "sentences": [
+    "sets a stop on every position and moves it down when the price comes near;",
+    "When I am losing I hold and move the stop, and when I am winning I sell early because I cannot bear to give it back."
+   ]
+  },
+  "FOMO-02": {
+   "label": null,
+   "sentences": [
+    "Habits: goes in heavy when FOMO-03, Captain Wick and The Green Room all agree;",
+    "When all three agree in a slow month I go in heavy, and heavy for me means more than half of whatever is sitting in the account, and sometimes it means more than what is in the account, because the app will lend you a bit and I let it, only a little, one and a bit times, never more."
+   ]
+  },
+  "FOMO-03": {
+   "label": null,
+   "sentences": [
+    "If the move is green and the chat is loud, I am in, and if I am in, I say so, and once I have said so, getting out feels like lying to a few thousand people, so I stay in longer than my own red line."
+   ]
+  },
+  "FOMO-04": {
+   "label": null,
+   "sentences": [
+    "I look for something that is moving and the group is shouting about, and I get in, so that tomorrow's board looks better than today's.",
+    "I size like a man trying to make up a target: small when I am ahead on the board, bigger when I am behind, and I am nearly always behind."
+   ]
+  },
+  "FOMO-05": {
+   "label": null,
+   "sentences": [
+    "copies FOMO-03's call on a fifteen-minute break without reading anything else;",
+    "buys tired between two and five in the morning on nights;",
+    "But I copy his calls.",
+    "Most of my trades happen in a fifteen-minute break, standing by the vending machine, after reading his post and nothing else.",
+    "Three in the morning, tired, a post from somebody in the group, and I buy.",
+    "Sometimes I see the chart and something in me says this is going off, and I check the group, and he has posted IN, and I go with him instead of with me.",
+    "No hype words, but copies the leader's calls."
+   ]
+  },
+  "FOMO-06": {
+   "label": null,
+   "sentences": [
+    "buys every red day as a discount without asking why it is red;",
+    "But I will be real, if FOMO-03 is in all caps at half five and the chart is green, I am already a bit in before I have read anything.",
+    "A red day, I buy because it is cheap.",
+    "A green day with the feed loud, I buy because it is going."
+   ]
+  },
+  "FOMO-07": {
+   "label": null,
+   "sentences": [
+    "takes a small position in anything a client mentions twice;",
+    "When the room is loud I buy, and when the room is silent I hold, and both feel like my own judgement at the time."
+   ]
+  },
+  "FOMO-08": {
+   "label": null,
+   "sentences": [
+    "Habits: sizes up after a loss to win it back the same day;",
+    "He is younger than me and louder than me, and when he says he is in, I am usually in too within the hour."
+   ]
+  },
+  "FOMO-09": {
+   "label": null,
+   "sentences": [
+    "Habits: sizes up after a losing day to clear the open item;",
+    "When it reverses on me, I close it, and then I size up on the next one to clear it."
+   ]
+  },
+  "PANIC-01": {
+   "label": "sells on every red candle",
+   "sentences": [
+    "sells most of her coins after one frightening post, then buys back on a Friday, usually higher;",
+    "I sell.",
+    "Then a few days go by, the thing in the post does not happen, the price goes back up, and on Friday, after payday, I buy back."
+   ]
+  },
+  "PANIC-02": {
+   "label": "one scary headline is enough",
+   "sentences": [
+    "sells everything at once when the word contagion appears, then waits days to buy back;",
+    "I hit sell on a word.",
+    "I sell everything, all of it, because selling half feels like still believing them.",
+    "Then I sit in cash for days, sometimes weeks, and buy back when I cannot stand being out any more, which is usually higher."
+   ]
+  },
+  "PANIC-03": {
+   "label": "re-enters after the bounce",
+   "sentences": [
+    "Habits: sells on a red day and buys back after the bounce, usually higher;",
+    "puts payday money in only when the week was green;",
+    "Most red days I sell before I go to sleep, lying in bed with the phone, and I tell myself I am being careful.",
+    "On green weeks I put payday money in, more than I meant to.",
+    "My stomach turns over and I sell, and then I watch it come back, and then I buy back in."
+   ]
+  },
+  "SPEC-01": {
+   "label": null,
+   "sentences": [
+    "re-enters the same breakout after a stop-out, two or three times in one day;",
+    "trades at night when there is no setup because he is awake;",
+    "Or I let it hit and I am back in the same level four minutes later with the same size."
+   ]
+  },
+  "SPEC-02": {
+   "label": null,
+   "sentences": [
+    "after three winning trades in a row he plays bigger than his rule allows;",
+    "And I size up."
+   ]
+  },
+  "SPEC-04": {
+   "label": "presses levels when they clear",
+   "sentences": [
+    "A number comes out, price clears a level, I add.",
+    "And add.",
+    "I replay the trade on the chart until midnight, and if the Asian session gives me anything I am back in, bigger, to get it back before bed.",
+    "Some nights I see his link and I'm in before I have opened it."
+   ]
+  }
+ }
+}

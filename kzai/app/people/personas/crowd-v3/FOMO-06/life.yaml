@@ -21,7 +21,7 @@ crypto_history:
     outcome: feels a bit responsible, but thinks his cousin just picked the wrong week
   - year: 2025
     event: started using a small two-times margin boost
-    outcome: his cousin lectures him about it; his mum does not know what margin is
+    outcome: his cousin lectured him about it; his mum does not know what margin is; it is switched off now
 media_diet:
   - source: the market analysis page, read in full with notes on his phone
     kind: news
@@ -67,7 +67,6 @@ day_plan:
     checks_market: true
 habits:
   - puts the same slice of every weekly payout in and has never skipped a week
-  - buys every red day as a discount without asking why it is red
   - talks about money in game words, levels, quests, boosts
   - glances at the chart in the car, which cost him a ticket once
 memories:

@@ -6,7 +6,7 @@ backstory: 45, accountant by day, momentum chaser by night.
 traits:
   loss_tolerance_pct: 3.1
   patience_days: 2
-  leverage: 1.5
+  leverage: 1.0
   wealth_rank_in_cohort: 9
   chase_sentiment: 0.35
   chase_min_move_pct: 0.28

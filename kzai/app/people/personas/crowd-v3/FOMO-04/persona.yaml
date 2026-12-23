@@ -6,7 +6,7 @@ backstory: 41, sales manager, got in after a colleague doubled his money.
 traits:
   loss_tolerance_pct: 6.4
   patience_days: 2
-  leverage: 2.4
+  leverage: 1.0
   wealth_rank_in_cohort: 4
   chase_sentiment: 0.46
   chase_min_move_pct: 0.52

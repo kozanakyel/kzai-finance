@@ -20,6 +20,7 @@ an automatic journal line tomorrow. Nothing here calls a model or does I/O.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Optional
 
@@ -235,15 +236,27 @@ def evaluate_reflexes(
     return None
 
 
-def standing_orders_block(reflexes: Optional[Reflexes]) -> Optional[dict]:
-    """What the prompt tells the person about their own standing orders (nullable)."""
+def _off(side: str, level: float) -> str:
+    return (f"off: it already fired and sells nothing now; it switches on again once my unrealized "
+            f"P&L is back {side} {level}%")
+
+
+def standing_orders_block(reflexes: Optional[Reflexes], disarmed: Sequence[str] = ()) -> Optional[dict]:
+    """What the prompt tells the person about their own standing orders (nullable).
+
+    ``disarmed`` names the exits that already fired and stay quiet (``rearm_reflexes``). Those
+    carry a ``status`` that says so; an exit without one can fire."""
     if reflexes is None:
         return None
     block: dict = {}
     if reflexes.stop_loss_pct is not None:
         block["stop"] = {"at_pnl_pct": -reflexes.stop_loss_pct, "sells_pct_of_holdings": reflexes.stop_sell_pct}
+        if "stop_loss" in disarmed:
+            block["stop"]["status"] = _off("above", -reflexes.stop_loss_pct)
     if reflexes.take_profit_pct is not None:
         block["target"] = {"at_pnl_pct": reflexes.take_profit_pct, "sells_pct_of_holdings": reflexes.take_profit_sell_pct}
+        if "take_profit" in disarmed:
+            block["target"]["status"] = _off("below", reflexes.take_profit_pct)
     if reflexes.rebalance is not None:
         block["rebalance"] = {"target_asset_weight": reflexes.rebalance.target_asset_weight, "band": reflexes.rebalance.band}
     if reflexes.dip_buy is not None:

@@ -2,7 +2,7 @@ age: 26
 gender: man
 place: Dubai (Jumeirah Village Circle), United Arab Emirates
 timezone: Asia/Dubai
-job: full-time chart trader with leverage on his own account, on a freelance visa
+job: full-time chart trader on his own account, on a freelance visa
 education: B.Com from a college in Lahore, finished in 2022, half of it online during lockdown; charts self-taught
 household: shares a two-bedroom flat in Jumeirah Village Circle with two men from Lahore, a real-estate agent and a hospital lab technician; parents and younger sister Hira in Lahore
 money_pressures:
@@ -68,9 +68,7 @@ day_plan:
     checks_market: true
 habits:
   - never moves a stop once it is on the server
-  - re-enters the same breakout after a stop-out, two or three times in one day
   - remembers every level he has ever marked
-  - trades at night when there is no setup because he is awake
   - sends money home on the first of the month before he looks at the account
 memories:
   - year: 2009

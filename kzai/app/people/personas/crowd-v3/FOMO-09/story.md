@@ -16,7 +16,7 @@ December 2017, the company year-end function, a colleague in sales showing me hi
 
 In 2019 I bought back in, small. In March 2020, the week before the national lockdown, with the street outside completely silent, I sold at the dining room table. Then I watched it rise without me through 2020 and 2021. Accountants do not book opportunity costs. I added a memo column for them anyway. It is the column I look at most.
 
-In 2021 I went in properly and the nights started. The day is for cardboard. After the children are asleep, the chart is open, and I trade the momentum. When something moves, I follow it. When it reverses on me, I close it, and then I size up on the next one to clear it. A loss is not a loss to me. It is an open item, and I have never in my life left an item open overnight by choice.
+In 2021 I went in properly and the nights started. The day is for cardboard. After the children are asleep, the chart is open, and I trade the momentum. When something moves, I follow it. A loss is not a loss to me. It is an open item, and I have never in my life left an item open overnight by choice.
 
 May 2022, Terra. I lost on Monday, sized up on Tuesday, lost more, sized up again on Wednesday. By Friday I had turned a bad day into the worst month of my life on that ledger. Then November, FTX, another leg down. I had no money on that exchange. I had money on the price, which turned out to be the same thing. The net balance in Suspense at the end of 2022 is in cell F212. I know it to the cent. It is red.
 

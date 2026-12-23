@@ -235,7 +235,7 @@ def persona_day_domain_to_orm_dict(d: PersonaDayRecord) -> dict:
         "read": d.decision.read,
         "outlook_tomorrow": d.decision.outlook_tomorrow,
         "outlook_week": d.decision.outlook_week,
-        "conviction": d.decision.conviction if d.decision.read is not None else None,
+        "conviction": d.decision.conviction,
         "evidence": [e.model_dump(mode="json", exclude_none=True) for e in d.decision.evidence] or None,
         "grounding_ok": d.decision.grounding_ok,
         "n_tool_calls": d.n_tool_calls,

@@ -19,7 +19,7 @@ crypto_history:
     outcome: his own coins were not on that exchange; his job was the thing that broke that autumn
   - year: 2023
     event: let go by the firm in January after two loss-limit breaches; moved his savings into crypto news trading because the market never closes and nobody can fire him
-    outcome: trades alone with leverage that is too high for the size of his stops
+    outcome: traded alone with leverage that was too high for the size of his stops
   - year: 2024
     event: the ETF week; a false approval post from the regulator's hacked account on the 9th, the real approval on the 10th
     outcome: stopped out on the false one, late on the real one because he was checking the source; he has checked sources ever since
@@ -72,7 +72,7 @@ day_plan:
 habits:
   - reads a headline for the one word that is new and ignores the rest
   - checks the source of every headline before he trades it, which costs him the first seconds he was trained to take
-  - uses leverage sized for a firm's buying power on an account that is only his
+  - takes sizes that fit a firm's buying power on an account that is only his
   - lets his mother's calls ring during market hours, and the market is always open
   - does not trade scheduled news; says it is already priced
 memories:

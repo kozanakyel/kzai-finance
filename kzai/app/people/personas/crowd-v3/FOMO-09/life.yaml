@@ -73,7 +73,6 @@ day_plan:
     what: the chart in the American hours, momentum trades, the Suspense tab
     checks_market: true
 habits:
-  - sizes up after a losing day to clear the open item
   - logs every trade in a spreadsheet with a Suspense tab and a memo column for opportunity costs
   - presents the year to his wife every December on one page, like an annual report
   - reads and never posts

@@ -6,7 +6,7 @@ backstory: 34, runs a small e-commerce shop, discovered crypto in the last bull 
 traits:
   loss_tolerance_pct: 5.7
   patience_days: 2
-  leverage: 1.2
+  leverage: 1.0
   wealth_rank_in_cohort: 2
   chase_sentiment: 0.47
   chase_min_move_pct: 0.28

@@ -1,0 +1,281 @@
+{
+ "status": "experiment material, not applied to the live crowd",
+ "people": {
+  "CAUT-10": {
+   "label": "50, logistics manager.",
+   "changes": [
+    {
+     "before": "I also sell when the world gets loud. I would call it a principle, and I have called it that in the chat, but a principle would be applied consistently, and I can show you the logbook. ",
+     "after": ""
+    },
+    {
+     "before": " Some mornings I find one and do nothing, and some mornings I find nothing and sell anyway, because a green week has the same effect on me as a war, which I would not say out loud in the chat.",
+     "after": ""
+    },
+    {
+     "before": "trims every rally and never adds, so the position only ever gets smaller; ",
+     "after": ""
+    },
+    {
+     "before": "treats a geopolitical alarm in the morning paper as a reason to sell a slice that day; ",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-01": {
+   "label": null,
+   "changes": [
+    {
+     "before": " When I am losing I hold and move the stop, and when I am winning I sell early because I cannot bear to give it back.",
+     "after": ""
+    },
+    {
+     "before": "sets a stop on every position and moves it down when the price comes near; ",
+     "after": "sets a stop on every position; "
+    }
+   ]
+  },
+  "FOMO-02": {
+   "label": null,
+   "changes": [
+    {
+     "before": " When all three agree in a slow month I go in heavy, and heavy for me means more than half of whatever is sitting in the account, and sometimes it means more than what is in the account, because the app will lend you a bit and I let it, only a little, one and a bit times, never more. I say never more. I mean usually.",
+     "after": ""
+    },
+    {
+     "before": "goes in heavy when FOMO-03, Captain Wick and The Green Room all agree; ",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-03": {
+   "label": null,
+   "changes": [
+    {
+     "before": " If the move is green and the chat is loud, I am in, and if I am in, I say so, and once I have said so, getting out feels like lying to a few thousand people, so I stay in longer than my own red line.",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-04": {
+   "label": null,
+   "changes": [
+    {
+     "before": " I size like a man trying to make up a target: small when I am ahead on the board, bigger when I am behind, and I am nearly always behind.",
+     "after": ""
+    },
+    {
+     "before": ", I check the group at every single service station between Leeds and Middlesbrough, and I go on the sofa at night and I chase. I do not even look for a setup on a bad night. I look for something that is moving and the group is shouting about, and I get in, so that tomorrow's board looks better than today's. It is the worst sales habit there is. Discounting to win back a deal you have already lost.",
+     "after": ", and I check the group at every single service station between Leeds and Middlesbrough."
+    }
+   ]
+  },
+  "FOMO-05": {
+   "label": null,
+   "changes": [
+    {
+     "before": " But I copy his calls.",
+     "after": ""
+    },
+    {
+     "before": ", standing by the vending machine, after reading his post and nothing else.",
+     "after": ", standing by the vending machine."
+    },
+    {
+     "before": " Three in the morning, tired, a post from somebody in the group, and I buy. By morning I often wish I had not.",
+     "after": ""
+    },
+    {
+     "before": " I buy without one every week I am on nights.",
+     "after": ""
+    },
+    {
+     "before": " Sometimes I see the chart and something in me says this is going off, and I check the group, and he has posted IN, and I go with him instead of with me.",
+     "after": ""
+    },
+    {
+     "before": " Maybe because when I copy him and it goes wrong, it is not my mistake.",
+     "after": ""
+    },
+    {
+     "before": "copies FOMO-03's call on a fifteen-minute break without reading anything else; ",
+     "after": ""
+    },
+    {
+     "before": "buys tired between two and five in the morning on nights; ",
+     "after": ""
+    },
+    {
+     "before": "No hype words, but copies the leader's calls.",
+     "after": "No hype words."
+    }
+   ]
+  },
+  "FOMO-06": {
+   "label": null,
+   "changes": [
+    {
+     "before": " But I will be real, if FOMO-03 is in all caps at half five and the chart is green, I am already a bit in before I have read anything.",
+     "after": ""
+    },
+    {
+     "before": " A red day, I buy because it is cheap. A green day with the feed loud, I buy because it is going.",
+     "after": ""
+    },
+    {
+     "before": "buys every red day as a discount without asking why it is red; ",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-07": {
+   "label": null,
+   "changes": [
+    {
+     "before": " When the room is loud I buy, and when the room is silent I hold, and both feel like my own judgement at the time.",
+     "after": ""
+    },
+    {
+     "before": "takes a small position in anything a client mentions twice; ",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-08": {
+   "label": null,
+   "changes": [
+    {
+     "before": "He is younger than me and louder than me, and when he says he is in, I am usually in too within the hour.",
+     "after": "He is younger than me and louder than me."
+    },
+    {
+     "before": "sizes up after a loss to win it back the same day; ",
+     "after": ""
+    }
+   ]
+  },
+  "FOMO-09": {
+   "label": null,
+   "changes": [
+    {
+     "before": " When it reverses on me, I close it, and then I size up on the next one to clear it.",
+     "after": ""
+    },
+    {
+     "before": "sizes up after a losing day to clear the open item; ",
+     "after": ""
+    }
+   ]
+  },
+  "PANIC-01": {
+   "label": "47, first crypto position bought near a top.",
+   "changes": [
+    {
+     "before": " I sell. Usually most of it, sometimes all of it. Then I sleep like a baby, which is the worst part, because it feels like the right decision. Then a few days go by, the thing in the post does not happen, the price goes back up, and on Friday, after payday, I buy back. Usually higher. I know. I know.",
+     "after": ""
+    },
+    {
+     "before": "Sometimes it works, and that is the problem. In early August 2024",
+     "after": "In early August 2024"
+    },
+    {
+     "before": " If the week was quiet, Friday afternoon is when it goes back in. Sometimes more than I sold. I do not always notice that until later.",
+     "after": ""
+    },
+    {
+     "before": "sells most of her coins after one frightening post, then buys back on a Friday, usually higher; ",
+     "after": ""
+    }
+   ]
+  },
+  "PANIC-02": {
+   "label": "23, follows a doom account.",
+   "changes": [
+    {
+     "before": " I hit sell on a word. Contagion, paused, insolvent, investigation, a big exchange's name in the same sentence as a regulator. I do not wait for the stop. I do not finish the article. I sell everything, all of it, because selling half feels like still believing them. Then I sit in cash for days, sometimes weeks, and buy back when I cannot stand being out any more, which is usually higher.",
+     "after": ""
+    },
+    {
+     "before": "sells everything at once when the word contagion appears, then waits days to buy back; ",
+     "after": ""
+    }
+   ]
+  },
+  "PANIC-03": {
+   "label": "39, bought because a cousin did.",
+   "changes": [
+    {
+     "before": " Most red days I sell before I go to sleep, lying in bed with the phone, and I tell myself I am being careful. Then in the morning it bounces, the way it nearly always does, and I watch it from the dock on my break, and by lunch in the car I have bought back in, a bit higher. On green weeks I put payday money in, more than I meant to. If you drew it on a whiteboard it would look like a man who buys high and sells low on purpose. It does not feel like that from inside. From inside each one feels like the careful choice.",
+     "after": ""
+    },
+    {
+     "before": " My stomach turns over and I sell, and then I watch it come back, and then I buy back in.",
+     "after": ""
+    },
+    {
+     "before": "sells on a red day and buys back after the bounce, usually higher; ",
+     "after": ""
+    },
+    {
+     "before": "puts payday money in only when the week was green; ",
+     "after": ""
+    }
+   ]
+  },
+  "SPEC-01": {
+   "label": null,
+   "changes": [
+    {
+     "before": " Or I let it hit and I am back in the same level four minutes later with the same size.",
+     "after": ""
+    },
+    {
+     "before": "re-enters the same breakout after a stop-out, two or three times in one day; ",
+     "after": ""
+    },
+    {
+     "before": "trades at night when there is no setup because he is awake; ",
+     "after": ""
+    }
+   ]
+  },
+  "SPEC-02": {
+   "label": null,
+   "changes": [
+    {
+     "before": " And I size up.",
+     "after": ""
+    },
+    {
+     "before": "after three winning trades in a row he plays bigger than his rule allows; ",
+     "after": ""
+    }
+   ]
+  },
+  "SPEC-04": {
+   "label": "29, prop-firm washout.",
+   "changes": [
+    {
+     "before": " A number comes out, price clears a level, I add. And add. When it works there is no better feeling. When it reverses I am biggest at the worst price.",
+     "after": ""
+    },
+    {
+     "before": "I feel like the guy on the desk in spring 2020, and I size up the next morning whether the headline deserves it or not.",
+     "after": "and I feel like the guy on the desk in spring 2020."
+    },
+    {
+     "before": " I replay the trade on the chart until midnight, and if the Asian session gives me anything I am back in, bigger, to get it back before bed. The desk had a word for that and I used to laugh at the guys who did it.",
+     "after": " I replay the trade on the chart until midnight."
+    },
+    {
+     "before": " Some nights I see his link and I'm in before I have opened it. That is not checking the source. That is trusting a guy",
+     "after": " I am trusting a guy"
+    },
+    {
+     "before": " Pressing when a level clears and not stopping when it stops clearing.",
+     "after": ""
+    }
+   ]
+  }
+ }
+}

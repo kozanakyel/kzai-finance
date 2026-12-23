@@ -21,6 +21,7 @@ from app.crowd.config import JUDGEMENT_ARCHETYPES
 from app.crowd.spec import PersonaHome, PersonaSpec
 from app.people.homes import (
     PERSONAS_ROOT,
+    TASKS,
     card_hash,
     list_codes,
     load_common,
@@ -212,13 +213,12 @@ class JudgementStack:
     """The texts of one population's home folders, loaded once per run, and the
     six-layer system prompt they assemble for each person."""
 
-    def __init__(self, population_id: str) -> None:
+    def __init__(self, population_id: str, root: Path = PERSONAS_ROOT) -> None:
         self.population_id = population_id
-        self.homes = {h.spec.code: h for h in load_population_homes(population_id)}
-        self.common = load_common()
-        self.task = load_task("decide")
-        self.tasks = {"decide": self.task, "talk": load_task("talk"), "reflect": load_task("reflect"),
-                      "month": load_task("month"), "wake": load_task("wake")}
+        self.homes = {h.spec.code: h for h in load_population_homes(population_id, root)}
+        self.common = load_common(root)
+        self.tasks = {name: load_task(name, root) for name in TASKS}
+        self.task = self.tasks["decide"]
         self.card_overrides: dict[str, str] = {}      # agency gate: card swaps
 
     def uses_judgement(self, persona: Persona) -> bool:

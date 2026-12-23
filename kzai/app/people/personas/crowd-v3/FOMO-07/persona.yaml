@@ -6,7 +6,7 @@ backstory: 38, marketing lead, hates missing what everyone is talking about.
 traits:
   loss_tolerance_pct: 9.0
   patience_days: 2
-  leverage: 2.3
+  leverage: 1.0
   wealth_rank_in_cohort: 7
   chase_sentiment: 0.53
   chase_min_move_pct: 0.07
