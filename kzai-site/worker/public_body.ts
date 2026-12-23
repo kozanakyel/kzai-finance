@@ -19,7 +19,7 @@ export const PERSON: Shape = {
 export const PERSON_DAY: Shape = {
   code: true, archetype: true, subtype: true, action: true, trigger: true, order_source: true,
   deposit_usd: true, round: true, asleep: true,
-  prompt_version: true, read: true, read_note: true, conviction: true,
+  prompt_version: true, read: true, read_note: true, outlook_tomorrow: true, conviction: true,
   evidence: { source: true, quote: true, value: true }, grounding_ok: true, n_tool_calls: true,
   standing_orders: { kind: true, pct: true, sell_pct: true }, order_usd: true,
   requested_pct: true, executed_pct: true, capped: true, confidence: true, equity_usd: true,

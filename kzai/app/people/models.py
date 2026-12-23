@@ -69,6 +69,11 @@ class DirectMessage(BaseModel):
 
 READS: tuple[str, ...] = ("bullish", "bearish", "unclear")
 JUDGEMENT_TRIGGER = "judgement"      # persona_days.trigger for a judgement decision
+# What the stored ``prompt_version`` of a person's day says about the texts behind it: "018" the checklist,
+# "019" the judgement stack until 2026-12-23, "020" since then (spot only, true stop status, no score of
+# one's calls, a softer question about tomorrow, 49 ready-made trade orders out of the lives).
+JUDGEMENT_VERSION = "020"
+JUDGEMENT_VERSIONS: tuple[str, ...] = ("019", JUDGEMENT_VERSION)
 
 
 class FollowChange(BaseModel):
@@ -107,7 +112,7 @@ class PersonaDecision(OrderIntent):
     standing_orders: list[StandingOrder] = Field(default_factory=list)
     post: Optional[str] = None
     dms: list[DirectMessage] = Field(default_factory=list)
-    prompt_version: str = "018"       # "018" checklist · "019" judgement stack
+    prompt_version: str = "018"       # "018" checklist · JUDGEMENT_VERSIONS judgement stack
     asleep: bool = False              # did not look today: HOLD, no call, empty input_hash
     answered_by: str = ""             # "provider:model" when the backup answered, not their own model
     follow: Optional[FollowChange] = None     # someone I start reading from tomorrow

@@ -29,6 +29,7 @@ from app.people.grounding import (
 )
 from app.people.models import (
     JUDGEMENT_TRIGGER,
+    JUDGEMENT_VERSION,
     READS,
     DirectMessage,
     Evidence,
@@ -344,7 +345,7 @@ def validate_decision(parsed: dict, payload: dict, sizes: dict | None) -> Valida
         dms=dms,
         follow=change("follow"),
         unfollow=change("unfollow"),
-        prompt_version="019",           # the site and the agency check read "019" as a judgement; the outlook fields mark the 2026-11-22 question
+        prompt_version=JUDGEMENT_VERSION,
     )
     return ValidationResult(decision=decision, errors=errors, notes=notes)
 
@@ -354,7 +355,7 @@ def ungrounded_hold(reason: str) -> PersonaDecision:
     return PersonaDecision(
         trigger=JUDGEMENT_TRIGGER, action=OrderSide.HOLD, size_pct=0.0, confidence=0.0, journal="",
         is_fallback=True, fallback_reason=("ungrounded: " + reason)[:200], grounding_ok=False,
-        prompt_version="019",
+        prompt_version=JUDGEMENT_VERSION,
     )
 
 

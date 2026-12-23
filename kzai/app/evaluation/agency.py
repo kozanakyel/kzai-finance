@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 from app.crowd.models import CrowdRunAudit
 from app.finance.models import OrderSide
 from app.market.models import DailyPrice
-from app.people.models import JUDGEMENT_TRIGGER, PersonaDayRecord
+from app.people.models import JUDGEMENT_TRIGGER, JUDGEMENT_VERSIONS, PersonaDayRecord
 
 GATES = {
     "rule_reproducibility_max": 0.70,
@@ -185,7 +185,7 @@ def card_swap_follow_share(
 def grounding_share(days: Iterable[PersonaDayRecord], cohort: Optional[str] = None) -> tuple[Optional[float], int]:
     rows = [
         d for d in days
-        if d.decision.prompt_version == "019" and d.decision.order_source == "decision"
+        if d.decision.prompt_version in JUDGEMENT_VERSIONS and d.decision.order_source == "decision"
         and (cohort is None or d.archetype == cohort)
     ]
     if not rows:

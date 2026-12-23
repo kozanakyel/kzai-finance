@@ -38,7 +38,7 @@ def test_an_answer_about_tomorrow_sets_the_outlook_and_the_read_follows_it() -> 
     d = validate_decision(answer, PAYLOAD, PAYLOAD["me"]["sizes"]).decision
     assert (d.outlook_tomorrow, d.outlook_week, d.read) == ("up", "down", "bullish")
     assert d.read_note == "The filing is priced in." and d.outlook_change == "A second suit."
-    assert d.plan.startswith("If it bounces") and d.prompt_version == "019"
+    assert d.plan.startswith("If it bounces") and d.prompt_version == "020"
 
 
 def test_flat_unsure_no_view_and_no_answer_are_stored_apart() -> None:

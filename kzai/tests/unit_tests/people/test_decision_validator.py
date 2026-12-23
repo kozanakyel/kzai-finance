@@ -44,7 +44,7 @@ def test_a_grounded_answer_becomes_a_sized_decision() -> None:
     assert r.ok and r.notes == []
     d = r.decision
     assert d.action == OrderSide.SELL and d.size_pct == 12.0 and d.conviction == "normal"
-    assert d.read == "bearish" and d.trigger == "judgement" and d.prompt_version == "019"
+    assert d.read == "bearish" and d.trigger == "judgement" and d.prompt_version == "020"
     assert [e.source for e in d.evidence] == ["my_pages.regulatory_political", "market.price_change_24h_pct"]
     assert d.evidence[1].value == -2.4 and d.post.startswith("Trimmed") and d.dms[0].to == "FOMO-03"
 

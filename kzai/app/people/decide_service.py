@@ -16,6 +16,7 @@ from app.config.ai_settings import LLMModelServiceConfig
 from app.infra.llm.persona_agent import persona_model, run_agent
 from app.infra.services.tracing import report_llm_usage, traceable
 from app.people.grounding import extract_json_object
+from app.people.models import JUDGEMENT_VERSION
 from app.people.tools import ToolRunner
 from app.people.validator import ValidationResult, validate_decision
 from app.shared.errors import ExternalAPIError
@@ -120,7 +121,7 @@ class PersonaDecideService:
                                     takes_ctx=False))
         return offered
 
-    @traceable(run_type="llm", name="persona_decide_service", tags=["persona_decide"], metadata={"version": "019"})
+    @traceable(run_type="llm", name="persona_decide_service", tags=["persona_decide"], metadata={"version": JUDGEMENT_VERSION})
     async def execute(self, prompt: str):
         self._usage = {}
         try:
