@@ -13,10 +13,11 @@ after the results.
 | 2 | Pilot A: same wallet, with and without a life story | $2.60 | done, `results/pilot_a.json` |
 | 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
 | 4 | Pilot C: loss erased, no diary, no posts, no leader, second model | $2.23 Haiku, $2.69 DeepSeek | done, `results/pilot_c.json` |
+| 5 | Pilot D: the life without the ready-made trading role | $1.37, plus $0.37 to mark the sentences | done, `results/pilot_d.json` |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
-The budget cap for all steps together is $26; $10.19 was spent. The combined report in Turkish is
-`report/pilots-a-b-c-tr.pdf`, its figures come from `exam/figures_abc.py`.
+The budget cap for all steps together is $26; $11.92 was spent. The combined report in Turkish is
+`report/pilots-a-to-d-tr.pdf`, its figures come from `exam/figures_abc.py`.
 
 ## Pilot A: the stories work
 
@@ -29,8 +30,7 @@ each asked twice (1,520 answers).
 | People differ from each other | 13.8 | 6.0 to 21.5 |
 
 Both intervals are entirely above zero. What people did with their money differs even more
-(`results/pilot_a_after.json`), but the persona cards spell out trading habits, so that part may be a
-role that is followed.
+(`results/pilot_a_after.json`). The life texts also spell out trading habits; Pilot D separates the two.
 
 ## Pilot B: what we show matters little for one night
 
@@ -65,6 +65,21 @@ different people 42%, one person asked twice in Haiku 87%. The person carries ov
 The answer for tomorrow depends more on the model: without a story "up" is 1% in Haiku and 20% in DeepSeek.
 
 Limits: one-night changes, ten nights in a falling market, Bitcoin only, and no comparison with real people.
+
+## Pilot D: most of the behaviour follows from the life, part of it is a role
+
+Pilot A again with 1,903 ready-made trading sentences (`texts/habits.json`), the one-line label and the telling
+code names taken out; 78% of the life text stays (760 answers, rule in `locks/pilot_d.json`).
+
+| Buy, hold or sell | Points above repeat noise | 95% interval |
+|---|---|---|
+| Full life against no life (Pilot A) | 36.3 | 31.6 to 41.1 |
+| Life without habits against no life | 27.7 | 23.7 to 31.7 |
+| Full life against life without habits | 13.2 | 9.1 to 17.3 |
+
+Panic sellers still sell (70%, 93% with the full text) and FOMO traders still buy (55%, 72%). The answer for
+tomorrow does not change (0.1, -2.7 to 2.9). Limit: single past trades stay in the text, so the model may read the
+habit from them.
 
 ## Data
 
@@ -108,3 +123,5 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `pilot_c` | Reads the Pilot C answers and writes `results/pilot_c.json` |
 | `pilot_c_after` | Leader nights and archetypes in Pilot C, looked at after the result |
 | `figures_abc` | Figures of the combined report |
+| `habits` | Marks the ready-made trading sentences, three readings, two needed |
+| `prompts_d`, `lock_d`, `pilot_d` | Texts, lock and result of Pilot D |

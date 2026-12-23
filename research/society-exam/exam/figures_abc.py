@@ -27,9 +27,9 @@ def shares(table: dict) -> list[float]:
 
 def effects(folder: Path) -> None:
     """What each change does to buy, hold or sell, on one scale."""
-    a, b, c = read("pilot_a_after"), read("pilot_b"), read("pilot_c")
+    a, b, c, d = (read(name) for name in ("pilot_a_after", "pilot_b", "pilot_c", "pilot_d"))
     rows = [("Life story taken away", a["action_story_effect"]), ("Leader's posts taken away*", c["leader"]),
-            ("Diary taken away", c["diary"]), ("Everyone's posts taken away", c["posts"]), ("True stop status shown", b["true_stop"]),
+            ("Ready-made habits taken out", d["action"]["role"]), ("Diary taken away", c["diary"]), ("Everyone's posts taken away", c["posts"]), ("True stop status shown", b["true_stop"]),
             ("Scorecard taken away", b["without_rule"]["scorecard_on_action"]), ("Loss erased", c["loss"]),
             ("Softer question on tomorrow", b["without_rule"]["optional_on_action"])]
     _, ax = plt.subplots(figsize=(WIDTH, 2.6))
