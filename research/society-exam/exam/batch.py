@@ -3,7 +3,7 @@
     python -m exam.batch send <pilot> <folder> <n nights>     the next n unsent nights, one batch each
     python -m exam.batch read <pilot> <folder>                store finished batches, print the cost so far
 
-<pilot> is a, b or c. Needs EXAM_DATA and EXAM_ANTHROPIC_KEY. Refuses to send when the prompts no longer
+<pilot> is a, b, c or d. Needs EXAM_DATA and EXAM_ANTHROPIC_KEY. Refuses to send when the prompts no longer
 match the pilot's file, or when the cost so far plus the estimate for the next nights would pass its
 spending stop.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 from exam import data, noise, prompts
 
 RUNS = ("story1", "story2", "blank1", "blank2")
-PILOTS = {"a": "exam.settings", "b": "exam.lock_b", "c": "exam.lock_c"}
+PILOTS = {"a": "exam.settings", "b": "exam.lock_b", "c": "exam.lock_c", "d": "exam.lock_d"}
 PRICE = {"input_tokens": 0.05e-6, "cache_creation_input_tokens": 0.0625e-6,
          "cache_read_input_tokens": 0.005e-6, "output_tokens": 0.25e-6}
 
