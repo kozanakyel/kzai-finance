@@ -126,6 +126,7 @@ function page(route, html, head) {
   const chunk = manifest[route.src]
   if (!chunk) throw new Error(`prerender: no chunk for ${route.src} in the Vite manifest`)
   const entry = manifest['index.html'].file
+  const styles = (chunk.css ?? []).map(f => `<link rel="stylesheet" crossorigin href="/${f}" />`).join('\n    ')
   const preload = [chunk.file, ...(chunk.imports ?? []).map((k) => manifest[k].file)]
     .filter((f) => f !== entry)
     .map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`)
@@ -140,7 +141,7 @@ function page(route, html, head) {
   out = setTag(
     out,
     '</head>',
-    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${jsonLdTag}\n    ${citations}\n    ${preload}\n  </head>`,
+    `  <meta property="og:url" content="${esc(head.url)}" />\n    <link rel="canonical" href="${esc(head.url)}" />\n    ${jsonLdTag}\n    ${citations}\n    ${styles}\n    ${preload}\n  </head>`,
   )
   out = setTag(out, '<div id="root"></div>', `<div id="root" data-route="${route.path}">${html}</div>`)
   return out

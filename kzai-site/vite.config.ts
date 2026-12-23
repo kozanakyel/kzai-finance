@@ -3,6 +3,8 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+import { typeset } from './scripts/typeset.ts'
+
 // https://vite.dev/config/
 // In production `/api/*` is served by the Cloudflare Worker (worker/index.ts),
 // which holds the API key as a secret. In `npm run dev` the Vite dev server
@@ -17,7 +19,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
   const headers: Record<string, string> = {}
   if (env.KZAI_API_KEY) headers.Authorization = `Bearer ${env.KZAI_API_KEY}`
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [typeset(), react(), tailwindcss()],
     // The client build writes a manifest so scripts/prerender.mjs can
     // preload each page's chunk; the prerender step deletes it from dist.
     build: { manifest: !isSsrBuild },
