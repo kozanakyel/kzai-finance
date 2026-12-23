@@ -208,7 +208,7 @@ def build_judgement_payload(
         "my_day_so_far": day_so_far,
         "my_last_outlook": last_outlook,
         "wallet": wallet_block(state),
-        "my_standing_orders": standing_orders_block(effective_reflexes(traits, state)),
+        "my_standing_orders": standing_orders_block(effective_reflexes(traits, state), state.disarmed_reflexes),
         "my_experience": experience,
         # Every line I ever wrote, from my own days; the wallet keeps only the last few.
         "my_journal": list(journal) if journal is not None else list(state.journal),
