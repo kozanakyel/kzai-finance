@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, X } from 'lucide-react'
 import { useApi } from '../../hooks/useApi'
 import { useCoin } from '../../hooks/useCoin'
 import { COINS, type Coin } from '../../lib/coins'
@@ -24,34 +24,25 @@ function Row({ coin, current, onPick }: { coin: Coin; current: boolean; onPick: 
   return (
     <button
       type="button"
-      role="menuitemradio"
-      aria-checked={current}
+      aria-pressed={current}
       onClick={onPick}
-      className={`grid w-full grid-cols-[32px_1fr_auto] items-center gap-3.5 border-t border-paper/15 px-[18px] py-3.5 text-left transition-colors hover:bg-white/5 ${current ? 'bg-white/[0.04] shadow-[inset_3px_0_0_var(--color-sea-light)]' : ''}`}
+      className="arena-row"
     >
-      <CoinMark coin={coin} size={32} />
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="label-caps text-paper">
-          {coin.name}
-          {coin.id === 'btc' && <span className="ml-2 text-[11px] text-sea-light">default</span>}
-        </span>
-        <span className="num truncate text-xs text-paper/60">
-          {run ? (
-            <>
-              crowd: <span className={VERDICT_TONE[run.verdict] ?? ''}>{run.verdict}</span> · sold {run.heads_sell} · bought {run.heads_buy} · held{' '}
-              {run.heads_hold}
-            </>
-          ) : latest.status === 'error' ? (
-            'first day not run yet'
-          ) : (
-            'loading…'
-          )}
-        </span>
+      <CoinMark coin={coin} size={30} />
+      <span className="flex items-center gap-2 text-[15px] font-medium">
+        {coin.name}
+        {run && <span className={`text-xs font-normal ${VERDICT_TONE[run.verdict]}`}>{run.verdict}</span>}
+        {current && <Check size={15} aria-hidden />}
       </span>
-      <span className="num flex flex-col items-end gap-1 text-[13px]">
-        <span className="text-paper">{run ? price(run.close) : '—'}</span>
-        <span className="text-paper/60">{run ? run.simulation_date.slice(5).replace('-', '/') : ''}</span>
+      <span className="num text-sm">{run ? price(run.close) : '—'}</span>
+      <span className="num text-paper/65">
+        {run ? (
+          <>
+            {run.heads_sell} sold · {run.heads_buy} bought · {run.heads_hold} held
+          </>
+        ) : latest.status === 'error' ? 'Close unavailable' : 'Loading…'}
       </span>
+      <span className="num text-paper/60">{run?.simulation_date.slice(5).replace('-', '/')}</span>
     </button>
   )
 }
@@ -60,25 +51,43 @@ export function CoinMenu({ compact = false }: { compact?: boolean }) {
   const coin = useCoin()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const panel = sheet.current
+    panel?.showModal()
+    const breakpoint = matchMedia('(min-width: 80rem)')
+    const phone = matchMedia('(min-width: 40rem)')
+    const close = () => setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (!compact && e.key === 'Escape') {
+        close()
+        trigger.current?.focus()
+      }
+    }
     const onDown = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
     }
+    breakpoint.addEventListener('change', close)
+    phone.addEventListener('change', close)
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onDown)
     return () => {
+      panel?.close()
+      breakpoint.removeEventListener('change', close)
+      phone.removeEventListener('change', close)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onDown)
     }
-  }, [open])
+  }, [open, compact])
 
   const pick = (next: Coin) => {
     setOpen(false)
+    trigger.current?.focus()
     const q = new URLSearchParams(search)
     q.delete('date') // each arena has its own days
     if (next.id === 'btc') q.delete('coin')
@@ -89,48 +98,56 @@ export function CoinMenu({ compact = false }: { compact?: boolean }) {
 
   const list = (
     <>
-      <div className="num px-[18px] py-3 text-[11px] tracking-[0.04em] text-paper/60">WHICH CROWD · NEWEST CLOSE, 00:00 UTC</div>
-      <div role="menu" aria-label="Arena">
+      <div className="flex items-center justify-between px-3 py-2">
+        <div>
+          <h2 className="font-display text-2xl">Select coin</h2>
+          <p className="num text-[11px] text-paper/60">Latest close · 00:00 UTC</p>
+        </div>
+        {compact && (
+          <button type="button" aria-label="Close selector" className="grid size-11 place-items-center rounded-full bg-white/5" onClick={() => setOpen(false)}>
+            <X size={18} />
+          </button>
+        )}
+      </div>
+      <div role="group" aria-label="Arena">
         {COINS.map((c) => (
           <Row key={c.id} coin={c} current={c.id === coin.id} onPick={() => pick(c)} />
         ))}
       </div>
-      <p className="border-t border-paper/15 px-[18px] py-3 text-[12.5px] leading-snug text-paper/60">
-        The same 38 people trade each coin from a separate $10M wallet. The price is the close they traded on, not a live feed.
+      <p className="mx-3 mt-2 border-t border-paper/15 pt-3 pb-1 text-xs leading-relaxed text-paper/65">
+        The same 38 agents use a separate $10M wallet for each coin. Prices show the close they traded, not live quotes.
       </p>
     </>
   )
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative" onBlur={(e) => {
+      if (!compact && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+    }}>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup={compact ? 'dialog' : undefined}
         aria-label={`Arena: ${coin.name}. Change coin`}
-        className={`label-caps inline-flex min-h-11 items-center gap-2 whitespace-nowrap border border-sea-light px-3 text-paper transition-colors hover:bg-white/5 ${open ? 'bg-[#16222a]' : ''}`}
+        className="arena-trigger"
       >
-        <CoinMark coin={coin} size={compact ? 18 : 20} />
+        <CoinMark coin={coin} size={21} />
         {coin.tick}
-        <ChevronDown size={14} className="text-sea-light" aria-hidden />
+        <ChevronDown size={14} aria-hidden />
       </button>
-      {open &&
-        (compact ? (
-          <div className="fixed inset-0 z-[90] flex items-end bg-black/60" onClick={() => setOpen(false)}>
-            <div className="w-full border-t border-paper/25 bg-black pb-6 pt-2.5 text-paper" onClick={(e) => e.stopPropagation()}>
-              <div className="mx-auto mb-2 mt-1 h-1 w-10 rounded bg-paper/30" />
-              <div className="flex items-baseline justify-between px-[18px] pb-1">
-                <span className="font-display text-2xl">Which crowd?</span>
-              </div>
-              {list}
-            </div>
-          </div>
-        ) : (
-          <div className="absolute right-0 top-14 z-[80] w-[480px] max-w-[calc(100vw-2rem)] border border-paper/25 bg-black text-paper shadow-[0_18px_40px_#0006]">
-            {list}
-          </div>
-        ))}
+      {open && (compact ? (
+        <dialog ref={sheet} className="arena-panel" aria-label="Select coin"
+          onCancel={() => setOpen(false)}
+          onClick={(e) => {
+            if (e.clientY < e.currentTarget.getBoundingClientRect().top) setOpen(false)
+          }}>
+          {list}
+        </dialog>
+      ) : (
+        <div className="arena-panel absolute right-0 top-14 z-[80]">{list}</div>
+      ))}
     </div>
   )
 }
