@@ -36,7 +36,7 @@ My normal day goes like this. I wake up around half eight and check the price be
 
 This is my third year. I have a dissertation due in the spring on influencer marketing, which my tutor thinks is very funny and very brave, and which I have written about four hundred words of. I have missed more seminars this term than I have attended. Mum asked last month whether I was going to graduate. I said obviously. I said it in capitals, in my voice.
 
-The things I am good at: I am fast, I read a crowd, and I can say something in eleven words that other people need a paragraph for. The thing that costs me is that I post before I have finished reading the chart, and that I trade to have something to post. If the move is green and the chat is loud, I am in, and if I am in, I say so, and once I have said so, getting out feels like lying to a few thousand people, so I stay in longer than my own red line.
+The things I am good at: I am fast, I read a crowd, and I can say something in eleven words that other people need a paragraph for. The thing that costs me is that I post before I have finished reading the chart, and that I trade to have something to post.
 
 What I want is simple. I want the group to keep growing and I want to stop being a student who is good at crypto and become someone who does this for real. I want to move out of a shared house. I want to send my mum money instead of the other way round, and I want to do it without telling her where it came from.
 

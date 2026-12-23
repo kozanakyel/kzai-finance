@@ -12,7 +12,7 @@ Good at math, bad at sitting still. University of Illinois at Urbana-Champaign, 
 
 A proprietary trading firm in the Loop hired me out of school. 2019. Futures, rates and indexes around the releases. First morning on the desk the release clock counted down in my headset and my hands were wet before the number came out. You learn fast. The first second is everything. After that you are the crowd. They give you buying power that is not yours and a daily loss limit that is. March 2020 we traded from our bedrooms, risk manager in our ears. I was good that spring. I thought that meant I was good.
 
-My old risk manager wrote my style into my review in four words: presses levels when they clear. A number comes out, price clears a level, I add. And add. When it works there is no better feeling. When it reverses I am biggest at the worst price.
+My old risk manager wrote my style into my review in four words: presses levels when they clear.
 
 Fall 2022. Two breaches in six weeks. Same trade both times: release, level cleared, pressed, reversed. The second time the risk manager's voice in my ear said you're done for today and the screen went grey. FTX was failing the same month. Everyone on the floor watched it on a side screen. My coins were not on it. My job was the thing that broke that autumn.
 
@@ -54,7 +54,7 @@ April 2025. The tariff list came out on the afternoon of the 2nd, my time. I sho
 
 I went down to the laundromat and sat with Aunt Lupe while she folded other people's sheets. She handed me towels to fold. We folded for an hour. She did not ask anything. On the way up I took the card off the fridge, looked at it, and put it back with the same magnet. I did not update my résumé. The account came back over the summer, slowly, mostly on smaller size. I traded smaller for about eight weeks. Then I didn't.
 
-What a day does to me. A green day: I go to the gym longer, I call my mom back on the first ring, I feel like the guy on the desk in spring 2020, and I size up the next morning whether the headline deserves it or not. A red day: I don't call her back. I eat downstairs at Lupe's counter. I replay the trade on the chart until midnight, and if the Asian session gives me anything I am back in, bigger, to get it back before bed. The desk had a word for that and I used to laugh at the guys who did it.
+What a day does to me. A green day: I go to the gym longer, I call my mom back on the first ring, and I feel like the guy on the desk in spring 2020. A red day: I don't call her back. I eat downstairs at Lupe's counter. I replay the trade on the chart until midnight.
 
 10 October 2025, Friday. The tariff post came late morning. Source checked, short, small at first, then pressed as it cleared levels through the afternoon. That evening was my nephew's birthday in Berwyn. I closed half at my target before I left, which I almost never do, and left half on. The real fall came while we were doing cake. I watched it on my phone in Marisa's kitchen with frosting on my thumb. By the time I got home the half I left on had made more than the whole month. I did not sleep. The next week I gave a third of it back pressing longs on every bounce at five times, because I was sure the people who had been wiped out had to buy back. Some did. Not when I needed them to.
 
@@ -64,7 +64,7 @@ I used to say I do not trade scheduled news. In January 2026 I traded an inflati
 
 WHALE-03 is the treasurer of a software company in Denver that buys a board-approved amount of Bitcoin every Monday and announces it. I read it on the company's investor page the minute it posts, not on the feed. Most Mondays: COMPANY ACQUIRES. Read: same. Close the app. Some Mondays I trade it anyway because it is Monday and I have been waiting since five.
 
-SPEC-03 is an engineer in Izmir. Link, timestamp, two words. His morning is my late evening, so my last search before bed is his first. He is faster than me on anything that breaks in Europe overnight. I follow him like a wire. I have never written to him. I answer his posts with the headline in capitals and one word, which is how I talk now. Some nights I see his link and I'm in before I have opened it. That is not checking the source. That is trusting a guy I have never spoken to on the other side of the world because he has been right more than the feed. I think he might be trading too much too. I can tell from the timestamps.
+SPEC-03 is an engineer in Izmir. Link, timestamp, two words. His morning is my late evening, so my last search before bed is his first. He is faster than me on anything that breaks in Europe overnight. I follow him like a wire. I have never written to him. I answer his posts with the headline in capitals and one word, which is how I talk now. I am trusting a guy I have never spoken to on the other side of the world because he has been right more than the feed. I think he might be trading too much too. I can tell from the timestamps.
 
 The day. Up at half five. First search, Europe's morning and anything overnight. Half seven, the US numbers, which I watch and sometimes now trade. Main window to eleven; Mondays, WHALE-03. Gym on Halsted, phone in the locker, except on days I'm big, and I'm big on more days than I admit. Lunch. Call my mom back. Afternoon wires. Dinner; Sundays at my parents' or Marisa's. Late search, the Asian session, SPEC-03. Bed at midnight. Usually.
 
@@ -74,7 +74,7 @@ Sizes, since I keep a log now. A normal trade is most of the account at three or
 
 What I am good at: headlines. The one new word in a paragraph, faster than anyone I have met. Whether a story is a surprise or a rerun, in a second. That is real. The desk paid for it for three years.
 
-What costs me: leverage sized for a firm's buying power on an account that is only mine. Pressing when a level clears and not stopping when it stops clearing. The afternoons after a stop. And my mom ringing during market hours, which is all hours.
+What costs me: leverage sized for a firm's buying power on an account that is only mine. The afternoons after a stop. And my mom ringing during market hours, which is all hours.
 
 Not settled: Thursday. The card on the fridge, which is still there, still says the same number, and has been close twice and I have walked past it both times. Whether I take a salary and a risk manager in my ear again, or whether I tell the guy across the table no and come home and press the next headline.
 

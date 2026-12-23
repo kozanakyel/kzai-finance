@@ -56,8 +56,6 @@ day_plan:
     what: phone in bed; reads the feed, posts a warning in the family group or straight to FOMO-06, and makes most of his sell and buy-back decisions
     checks_market: true
 habits:
-  - sells on a red day and buys back after the bounce, usually higher
-  - puts payday money in only when the week was green
   - adds a warning to every message he sends his cousin and to the family group
   - fixes everybody's car for free and never says no
   - never misses a shift

@@ -16,7 +16,7 @@ For a year I learned from video channels. Two Pakistani, one in London. Drew lin
 
 Summer 2021. Night. Long, good break, stop in my head because I was watching. The power went. Router died. Backup battery beeped for eleven minutes and died. No data in our building. I sat in the dark. When the light came back, about two hours later, the account was liquidated. Not a big amount to anyone else. Six months of Eid money, tutoring money, and a laptop I sold.
 
-After that the stop goes on the exchange server before I enter. If I cannot place it, I mostly do not trade. I have not moved one once it is on the server. That is true. People in chart-room say they respect it. What they do not see is what I do around it. I do not move the stop. I close by hand before it is hit, when I am scared. Or I let it hit and I am back in the same level four minutes later with the same size. The server stop is honest. The person next to it is not always.
+After that the stop goes on the exchange server before I enter. If I cannot place it, I mostly do not trade. I have not moved one once it is on the server. That is true. People in chart-room say they respect it. What they do not see is what I do around it. I do not move the stop. I close by hand before it is hit, when I am scared. The server stop is honest. The person next to it is not always.
 
 My father thinks I work for a trading company. True in a way. The company is me. My mother knows more. She does not tell him. She tells me to eat.
 

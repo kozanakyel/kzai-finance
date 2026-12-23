@@ -24,7 +24,7 @@ I told Kemi at the kitchen table that night. She asked one question: how much. I
 
 You would think I would have stopped. In the autumn of 2024 I went back in. Small. No leverage, and I deleted the app that had the slider and opened an account on a different one that, as far as I can tell, does not have one, or hides it well enough that I have never found it, and I have not looked hard. I put in a few hundred dollars from my own overtime, not from the fund. That was the deal I made with myself and with Kemi. Overtime money only. The fund is hers to count.
 
-What I actually do with it is not what I meant to do. A red day turns my stomach over. I feel the car in the dark again. Most red days I sell before I go to sleep, lying in bed with the phone, and I tell myself I am being careful. Then in the morning it bounces, the way it nearly always does, and I watch it from the dock on my break, and by lunch in the car I have bought back in, a bit higher. On green weeks I put payday money in, more than I meant to. If you drew it on a whiteboard it would look like a man who buys high and sells low on purpose. It does not feel like that from inside. From inside each one feels like the careful choice.
+What I actually do with it is not what I meant to do. A red day turns my stomach over. I feel the car in the dark again.
 
 November 2024, the election, it went up for weeks and my cousin was sending screenshots to the family group every day. I sold three times that month on single red days and bought back three times, each one higher. By December I had the same amount of money in and less coin than in October. Kemi asked me how it was going and I said I was up. I was, a little. I did not say I would have been up a lot more if I had just left it alone. She works with numbers all day. I think she knew.
 
@@ -46,6 +46,6 @@ The fund. We have been rebuilding it since that April. Kemi's sheet, overtime, h
 
 What I am good at: cars, part numbers, showing up. I can tell you what is wrong with an engine by listening to it idle. Nobody has to check my work at the warehouse.
 
-What costs me: I cannot sit through a red day when I can see it. My stomach turns over and I sell, and then I watch it come back, and then I buy back in. I am more careful than anybody I know and I still lose money, just politely.
+What costs me: I cannot sit through a red day when I can see it. I am more careful than anybody I know and I still lose money, just politely.
 
 It is November now. There is a few hundred in the account, overtime money. Tuesday was red and I sold before I slept. Wednesday morning it bounced and I have not bought back yet, and it is Thursday, and I keep opening the app on the dock and closing it. What I want: a house with a driveway that is ours. For Daniel and Ife to learn the envelope before they learn the slider. For my cousin to turn off the boost before it turns him off. What I am scared of is the phone call going the other way. Him in a car in the dark, me answering cheerful. And that when it happens I will want to say I told you so, and I will hate myself for it, because I would have done the same thing at twenty-five, and some weeks, at thirty-nine, I still nearly do.
