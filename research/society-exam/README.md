@@ -126,6 +126,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `habits` | Marks the ready-made trading sentences, three readings, two needed |
 | `prompts_d`, `lock_d`, `pilot_d` | Texts, lock and result of Pilot D |
 | `within_groups` | Do people of the same group differ from each other? Read from the Pilot A and D answers |
+| `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 
-`texts/edit_proposal.json` lists the sentences proposed for removal in the next version. It is a
+`texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the sentences proposed for removal in the next version. It is a
 proposal: nothing in `kzai/` was changed.
