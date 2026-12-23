@@ -12,10 +12,11 @@ after the results.
 | 1 | Offline measurement on the stored record | none | done, `results/step1.json` |
 | 2 | Pilot A: same wallet, with and without a life story | $2.60 | done, `results/pilot_a.json` |
 | 3 | Pilot B: scorecard, optional question, true stop status | $2.67 | done, `results/pilot_b.json` |
-| 4 | Pilot C: loss erased, no posts, no leader, second model | ~$2.5 Haiku, at most $5 DeepSeek | locked in `locks/pilot_c.json`, running |
+| 4 | Pilot C: loss erased, no diary, no posts, no leader, second model | $2.23 Haiku, $2.69 DeepSeek | done, `results/pilot_c.json` |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
-The budget cap for all steps together is $26.
+The budget cap for all steps together is $26; $10.19 was spent. The combined report in Turkish is
+`report/pilots-a-b-c-tr.pdf`, its figures come from `exam/figures_abc.py`.
 
 ## Pilot A: the stories work
 
@@ -44,6 +45,26 @@ The same 10 nights asked again with the person's own wallet and diary, one thing
 Given the choice, 3 of 347 answers said "not my horizon". The softer question moved "unsure" from 49% to
 59% and "down" from 46% to 39%; what people did with their money stayed the same. Those shares are
 outside the locked rule. Diaries and memories still came from the old setup, so a longer run may differ.
+
+## Pilot C: other people and the person's own past matter, the size of the loss does not
+
+The same 10 nights again (1,878 Haiku answers, 860 DeepSeek Flash answers), rule in `locks/pilot_c.json`.
+
+| Changed: buy, hold or sell | Points above repeat noise | 95% interval | Seen |
+|---|---|---|---|
+| FOMO-03's posts taken away, among people who saw one | 21.1 | 6.8 to 35.4 | yes |
+| Diary and memories taken away, people with a loss | 10.1 | 5.5 to 14.6 | yes |
+| Everyone's posts taken away | 6.0 | 1.3 to 10.6 | yes |
+| Loss erased, without a diary | 0.1 | -2.9 to 3.2 | no |
+
+On the 5 nights FOMO-03 bought, 45% of the people who saw the posts bought too, and 0% without them; on the
+other 5 nights it was 6% and 9% (a split made after the result, `results/pilot_c_after.json`).
+
+Second model, Pilot A texts: the same person takes the same action in Haiku and DeepSeek 79% of the time, two
+different people 42%, one person asked twice in Haiku 87%. The person carries over by 37.6 points (33.2 to 42.1).
+The answer for tomorrow depends more on the model: without a story "up" is 1% in Haiku and 20% in DeepSeek.
+
+Limits: one-night changes, ten nights in a falling market, Bitcoin only, and no comparison with real people.
 
 ## Data
 
@@ -85,3 +106,5 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `lock_c` | Writes the Pilot C lock once; `check()` fails when anything changed |
 | `deepseek` | Asks the second model, with a purse that stops below the owner's cap |
 | `pilot_c` | Reads the Pilot C answers and writes `results/pilot_c.json` |
+| `pilot_c_after` | Leader nights and archetypes in Pilot C, looked at after the result |
+| `figures_abc` | Figures of the combined report |

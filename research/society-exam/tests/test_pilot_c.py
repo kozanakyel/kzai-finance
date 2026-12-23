@@ -95,3 +95,13 @@ def test_the_summary_reads_every_cell():
     assert result["shifts"]["loss"]["action"]["SELL"]["change"]["mean"] == 1
     assert result["second_model"]["carries"]["mean"] == pytest.approx(1 - 18 / 37)
     assert result["second_model"]["deepseek"]["action"]["story_effect"]["mean"] == pytest.approx(1)
+
+
+def test_the_leader_split_counts_only_people_asked_without_the_post():
+    after = pytest.importorskip("exam.pilot_c_after")
+    cube = np.ones((2, 3, len(score_c.RUNS)), dtype=int)
+    cube[0][:, [score_c.RUNS.index("today1"), score_c.RUNS.index("today2")]] = pilot_c.ACTIONS["BUY"]
+    cube[:, 2, [score_c.RUNS.index("noleader1"), score_c.RUNS.index("noleader2")]] = -1
+    found = after.split(cube, np.array([True, False]))
+    assert found["leader_bought"] == {"nights": 1, "person_nights": 2, "buy_with_post": 1, "buy_without_post": 0}
+    assert found["leader_did_not"]["buy_with_post"] == 0
