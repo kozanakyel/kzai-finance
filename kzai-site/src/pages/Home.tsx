@@ -1,3 +1,4 @@
+import { LatestResearch } from '../components/ResearchShelf'
 import { DaySteps, HeroDaylight, PopulationDial, StatStrip, TwoWays } from '../components/home/Daylight'
 import { SealedBox } from '../components/record/Sealed'
 import { Container } from '../components/layout/Container'
@@ -25,6 +26,7 @@ export function Home() {
   return (
     <>
       <HeroDaylight />
+      <LatestResearch />
       <StatStrip day={day} record={record} />
       <PopulationDial latest={latest} people={people} day={day} />
       <DaySteps />

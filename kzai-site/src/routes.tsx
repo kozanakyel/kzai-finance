@@ -1,3 +1,4 @@
+import { publications } from './data/publications'
 import { lazy, useState, type ComponentType } from 'react'
 
 /**
@@ -27,7 +28,17 @@ function page(load: () => Promise<{ default: ComponentType }>) {
  * gets its own share card at /og/<slug>.png. `src` finds the page's chunk
  * in Vite's manifest so the prerendered HTML can preload it.
  */
+const articles = import.meta.glob<string>('./research/*.html', { query: '?raw', import: 'default' })
 export const ROUTES = [
+  ...publications.map(paper => ({
+    path: paper.path, slug: paper.slug, src: 'src/pages/Publication.tsx', paper,
+    ...page(async () => {
+      const [{ Reader }, html] = await Promise.all([
+        import('./pages/Publication'), articles['./research/' + paper.id + '.html'](),
+      ])
+      return { default: () => <Reader paper={paper} html={html} /> }
+    }),
+  })),
   { path: '/', slug: 'home', src: 'src/pages/Home.tsx', ...page(() => import('./pages/Home').then((m) => ({ default: m.Home }))) },
   { path: '/how-it-works', slug: 'how-it-works', src: 'src/pages/HowItWorks.tsx', ...page(() => import('./pages/HowItWorks').then((m) => ({ default: m.HowItWorks }))) },
   { path: '/today', slug: 'today', src: 'src/pages/Today.tsx', ...page(() => import('./pages/Today').then((m) => ({ default: m.Today }))) },

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, FileText } from 'lucide-react'
-import { PageHeader } from '../components/layout/PageHeader'
+import { ResearchShelf } from '../components/ResearchShelf'
 import { Section } from '../components/layout/Section'
-import { Badge } from '../components/ui/Badge'
-import { LinkButton, RouteButton } from '../components/ui/Button'
+import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
 import { TIMELINE } from '../data/history'
 import { PAPERS, PAPER_NUMBERS } from '../data/paper'
@@ -205,17 +204,13 @@ function LogEntry({ e }: { e: (typeof TIMELINE)[number] }) {
 export function Research() {
   usePageMeta(
     'Research',
-    'Read the KZAI reports, including the live Bitcoin audit of stop losses, directional calls and time in cash.',
+    'Explore KZAI experiments on agent biographies, social influence and memory, alongside four Bitcoin market audits.',
   )
   const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
   const crowds = score.status === 'ok' ? score.data.crowds : undefined
   return (
     <>
-      <PageHeader
-        eyebrow="Research and method · BTC arena"
-        title="We publish the versions that lost too."
-        lede={`${VERSIONS.length === 4 ? 'Four' : VERSIONS.length} versions of the crowd so far, each audited against real closes and written up whatever the result. ${PAPERS.length === 4 ? 'Four' : PAPERS.length} papers, numbers first, denominators attached. Each version was designed from the audit of the one before.`}
-      />
+      <ResearchShelf />
 
       <Section
         id="versions"
@@ -237,39 +232,6 @@ export function Research() {
           Each square is one day the crowd picked a side, oldest first. Versions 2 to 4 come from the record as it stands today; version 1 ran before wallets
           and the day-by-day record existed, so its numbers are from its paper.
         </p>
-      </Section>
-
-      <Section id="papers" eyebrow="The papers" title="Read the post-mortems." className="border-t border-hair">
-        <div className="grid gap-4 md:grid-cols-2">
-          {PAPERS.map((paper, i) => (
-            <Reveal key={paper.id} delay={i * 0.06} className="h-full">
-              <article className="panel flex h-full flex-col gap-3.5 p-6">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Badge tone="accent">{paper.system}</Badge>
-                  <span className="num text-[11.5px] text-ink-faint">
-                    {paper.publishedOn} · window {paper.window}
-                  </span>
-                </div>
-                <h3 className="text-[20px] leading-snug text-ink">{paper.title}</h3>
-                <p className="text-[14.5px] leading-relaxed text-ink-soft">{paper.brief}</p>
-                <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                  {paper.headline.map((h) => (
-                    <div key={h.stat} className="border-t-2 border-ink pt-2">
-                      <dt className="font-display text-[22px] text-ink">{h.stat}</dt>
-                      <dd className="mt-0.5 text-xs leading-relaxed text-ink-faint">{h.label}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-auto pt-2">
-                  <LinkButton href={paper.pdfUrl} target="_blank" rel="noopener noreferrer" className="!min-h-11 text-[15px]">
-                    <FileText size={16} />
-                    Read the paper · PDF
-                  </LinkButton>
-                </div>
-              </article>
-            </Reveal>
-          ))}
-        </div>
       </Section>
 
       <Section tone="ink" eyebrow="What actually worked" title="The scoreboard came before the product." lede={APPARATUS.lede}>

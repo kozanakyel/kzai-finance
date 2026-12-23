@@ -61,23 +61,27 @@ KZAI is not a price-prediction system, and its record should not be read as one.
 
 ## Papers
 
-Each major version of the crowd closes with a paper that reports what worked and what did not.
+Each major version of the crowd closes with a paper that reports what worked and what did not. [Browse the research archive](https://kzai.org/research).
+
+**Research Note I (V4.1) · 38 Voices, How Many Minds?** Five replay pilots examine how biographies, memory and social cues affect simulated investors. Selective editing raised repeat disagreement from 12.5% to 17.5% among 16 edited agents.
+
+[Read online](https://kzai.org/research/38-voices-how-many-minds) · [PDF](https://papers.kzai.org/kzai-v4.1-research-note-1.pdf) · [LaTeX and figures](kzai/docs/paper/v4.1/) · [Experiment archive](research/society-exam/)
 
 **v4 · Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents** · December 2026<br>
 Across 43 live Bitcoin decisions, removing stop-loss fills while holding the rest of the ledger fixed turns all five bearish calls neutral.<br>
-[Read on papers.kzai.org](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v4/kzai-v4-postmortem-v1.0.pdf) · [Reproduce the analysis](kzai/docs/paper/v4/README.txt)
+[Read online](https://kzai.org/research/who-called-the-sell-off) · [PDF](https://papers.kzai.org/kzai-v4-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v4/kzai-v4-postmortem-v1.0.pdf) · [Reproduce the analysis](kzai/docs/paper/v4/README.txt)
 
 **v3 · A Society Layer for LLM Market Agents** · November 2026<br>
 Life histories, memory and changing social ties replace the type card.<br>
-[Read on papers.kzai.org](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
+[Read online](https://kzai.org/research/a-society-layer) · [PDF](https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v3/kzai-v3-postmortem-v1.0.pdf)
 
 **v2 · Thirty-Six Personas, Six If-Statements** · October 2026<br>
 A negative result: a plain Python table reproduced 611 of 611 decisions.<br>
-[Read on papers.kzai.org](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
+[Read online](https://kzai.org/research/thirty-six-personas-six-if-statements) · [PDF](https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/v2/kzai-v2-postmortem-v1.0.pdf)
 
 **v1 · When Six Agents Always Have an Opinion** · August 2026<br>
 A negative result: six voting archetypes did worse than always answering "neutral".<br>
-[Read on papers.kzai.org](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/kzai-v1-postmortem-v1.0.pdf)
+[Read online](https://kzai.org/research/when-six-agents-always-have-an-opinion) · [PDF](https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf) · [PDF in this repository](kzai/docs/paper/kzai-v1-postmortem-v1.0.pdf)
 
 ## Results so far
 

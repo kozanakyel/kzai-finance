@@ -1,0 +1,269 @@
+\documentclass[a4paper,10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\usepackage[left=17mm,right=17mm,top=19mm,bottom=21mm,columnsep=6mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,caption,titlesec}
+\definecolor{ocean}{HTML}{005D62}
+\usepackage[colorlinks=true,allcolors=ocean]{hyperref}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period}
+\titleformat{\section}{\large\bfseries}{\thesection}{.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.55em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{12pt}
+\setlength{\dbltextfloatsep}{12pt}
+\setlength{\intextsep}{9pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\renewcommand{\dbltopfraction}{.85}
+\renewcommand{\topfraction}{.85}
+\renewcommand{\textfraction}{.12}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\btc}{\textsc{btc}}
+\newcommand{\paper}[2]{\href{https://papers.kzai.org/kzai-v#1-postmortem-v1.0.pdf}{#2}}
+\newcommand{\src}[2]{\href{https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/#1.py}{\texttt{#2}}}
+\emergencystretch=1.4em
+\hypersetup{pdftitle={38 Voices, How Many Minds? Biography and Repeatability in a Simulated Bitcoin Market},pdfauthor={U\u{g}ur Akyel}}
+\newcommand{\wide}[3]{\twocolumn[{\centering{\large\bfseries\color{ocean}#1\par}\vspace{7pt}\includegraphics[width=.96\textwidth]{#2}\par\vspace{3pt}\begin{minipage}{.96\textwidth}\captionof{figure}{#3}\end{minipage}\par\vspace{12pt}}]}
+\newcommand{\repo}{https://github.com/kozanakyel/kzai-finance/tree/e3835cd3abde0c3970707e0e6a8c79a7d424e331/research/society-exam}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\raggedbottom
+\begin{document}
+\twocolumn[{\centering
+{\small\bfseries\color{ocean} KZAI FINANCE \quad / \quad RESEARCH NOTE I \quad / \quad V4.1\par}
+\vspace{10pt}
+{\LARGE\bfseries 38 Voices, How Many Minds?\par}
+\vspace{5pt}{\Large Biography, Social Influence and Repeatability\\[3pt]in a Society of Language-Model Investors\par}
+\vspace{10pt}{\large U\u{g}ur Akyel}\quad KZAI Finance --- Independent Research\\[6pt]
+{\small\color{ocean}23 December 2026 \quad $\cdot$ \quad Bitcoin replays, 28 November--20 December 2026}\par\vspace{12pt}
+\begin{minipage}{.94\textwidth}\small
+\textbf{Abstract.}
+When a simulated investor sells into a decline, how much of the decision was already written into the biography? We replay ten Bitcoin nights for 38 language-model investors, using five pilots and 7,773 response slots. We estimate how often a change in context alters a categorical action beyond disagreement between repeated draws. With wallets and news held common, biographies produce 36.3 percentage points of excess disagreement relative to a shared baseline. Removing 1,903 trading sentences and identifying cues leaves a 27.7-point contrast. Even within the same assigned type, agents disagree more often than repeated draws for one agent. A narrower edit to 16 biographies produces a small, imprecise contrast of 1.1 points (95\% interval $-4.6$ to $6.8$), while repeat disagreement rises from 12.5\% to 17.5\%. Removing a prominent trader's posts also moves exposed readers' actions. These results separate three properties of simulated investors: sensitivity to text, differences between individuals, and stability across draws. Human fidelity and the joint effect of the deployed changes remain open questions.\par\vspace{5pt}
+\textbf{Keywords.} Agent-based finance, generative agents, persona conditioning, repeated measures, social influence.
+\end{minipage}\par\vspace{12pt}
+\includegraphics[width=.93\textwidth]{trade}\par
+\begin{minipage}{.94\textwidth}\captionof{figure}{\textbf{Two consequences of editing the same 16 biographies.} A compares each edit with the full text after adjusting for repeat noise. Bars show nominal 95\% intervals over ten nights. B counts pairs of identical prompts yielding different actions, out of 160 pairs per condition. The panels measure different quantities on different scales.}\end{minipage}\par\vspace{10pt}}]
+\section{Whose decision was it?}
+In KZAI Report IV, removing automatic stop fills from a fixed ledger erased all five bearish Bitcoin verdicts \cite{iv}. That finding raised an earlier question in the chain of decisions. Even when the agent chooses its own action, did the author of its biography already choose the trade?
+
+Consider a person who sold during a previous crash. Describing that sale supplies a memory. Instructing the person to sell on every red candle supplies a policy. Both can produce a sale tonight. Editing the policy while keeping the memory lets us ask whether a particular instruction is necessary for the observed behavior.
+
+\newpage
+We study the distribution of \emph{buy}, \emph{hold} and \emph{sell} choices. Tomorrow's outlook is a second outcome. Neither is a score for profitability. A long-horizon saver can rationally buy while expecting a one-day decline. The central empirical question is whether people with similar roles still differ once we account for the model's tendency to disagree with itself.
+
+\subsection{Three competing explanations}
+A common model may respond chiefly to a few labels. A richer biography may instead carry enough information to distinguish individuals even after those labels disappear. Finally, apparent variety may arise from sampling alone. The experiments address these possibilities by holding the financial setting fixed, editing the text and repeating identical requests.
+
+The distinction matters for release design. A system that always repeats a prescribed trade is perfectly stable. A system that draws trades at random can look highly diverse. Neither property in isolation establishes a useful simulation.
+\clearpage
+\section{Design and research setting}
+KZAI's earlier studies progressively introduced personal histories, wallets, journals and social ties \cite{v1,v2,v3}. The present study draws on generative-agent research \cite{park,aher,thousand} but asks a narrower question than human replication. Each identity here is fictional. The observable reference for a second response is a first draw from the same prompt.
+
+\subsection{Population and calendar}
+The roster comprises 11 cautious investors, seven methodical investors, nine fear-of-missing-out (FOMO) traders, five speculators, three large holders (whales) and three panic sellers. The groups describe authored roles. There is no sampling frame of human traders.
+
+All five pilots reuse the same dates in 2026: November 28 and 29, and December 6, 8, 10, 11, 12, 14, 19 and 20. Bitcoin fell from roughly \$59,000 to \$46,000 over the window. The replays use archived news and market inputs, with external tools disabled. Each intervention begins from a saved state. Its choices do not enter tomorrow's journal or determine the external Bitcoin price.
+
+\subsection{Two experimental settings}
+\textbf{Common wallet.} In A, D, E and the second-model arm of C, every person has \$50,000 cash and \$50,000 in Bitcoin acquired at that night's close. Order sizes are standardized. Journals and the social feed are empty. Differences can still arise from text and sampling.
+
+\textbf{Own history.} B and the contextual arms of C restore the individual's recorded wallet, diary and visible social information. Each comparison changes a specified input. Eligible samples differ. For instance, only people shown a leader's post can lose that exposure.
+
+\begin{center}\small
+\captionof{table}{Replay inventory. Counts include one invalid response. Sentence annotation is costed separately.}\vspace{3pt}
+\begin{tabular}{@{}llrr@{}}\toprule
+Arm & Intervention & Slots & USD\\\midrule
+A & Biography &1,520&2.60\\
+B & Display and wording &1,995&2.67\\
+C & Context &1,878&2.23\\
+C & Second model &860&2.69\\
+D & Broad removal &760&1.37\\
+D & Sentence marking &---&0.37\\
+E & Selective removal &760&1.40\\\midrule
+& Total reported &7,773&13.32\\\bottomrule
+\end{tabular}\end{center}
+\noindent Costs are rounded by arm. The study ledger uses unrounded charges for its total. The slots include reused designs, not independent investors.
+\newpage
+\section{Estimating change above noise}
+Write $Y_{itcr}$ for the answer of person $i$ on night $t$ under condition $c$ and draw $r$. For actions the alphabet is $\{B,H,S\}$. For outlooks it is up, down, flat or unsure, with an additional opt-out in the softer wording arm. Define $d(x,y)=\ind\{x\ne y\}$. For a fixed person and night, suppress $i,t$ and write
+\begin{align}
+ R_c &=d(Y_{c1},Y_{c2}),\\
+ M_{ab}&=\tfrac14\sum_{r=1}^2\sum_{s=1}^2 d(Y_{ar},Y_{bs}),\\
+ \widehat\delta_{ab}&=M_{ab}-\tfrac12(R_a+R_b).
+\end{align}
+The first term in (3) counts disagreement across prompts. The subtraction removes average disagreement within each prompt. Thus a 10-point estimate does not mean that ten identifiable people in a hundred switched in a particular direction.
+
+\subsection{What the contrast measures}
+If draws are conditionally independent with categorical probabilities $p_a,p_b$, then
+\begin{align}
+ \mathbb E M_{ab}&=1-p_a^\top p_b,\\
+ \mathbb E R_c&=1-\|p_c\|_2^2,\\
+ \mathbb E\widehat\delta_{ab}&=\tfrac12\|p_a-p_b\|_2^2.
+\end{align}
+This identity explains why a prompt can change repeatability while producing little estimated distributional displacement. A finite estimate can be negative even though (6) cannot. We retain negative estimates and interval endpoints.
+
+\subsection{Night-level uncertainty}
+Average the eligible contrasts within each night to get $z_t$ in percentage points. With $T=10$,
+\begin{equation}
+ \bar z=\frac1T\sum_t z_t,\qquad
+ I=\bar z\pm t_{.975,9}\frac{s_z}{\sqrt T}.
+\end{equation}
+Here $s_z$ is the sample standard deviation of nightly scores. Everyone reads common news, so a night is the unit of inference. Ten dates do not guarantee independent shocks. These are descriptive, nominal intervals, with no adjustment for the many comparisons. A zero-crossing interval leaves the magnitude unresolved.
+
+The optional wording arm has one modified draw. Its estimate subtracts baseline repeat noise alone from the mean of the two cross comparisons. Equation (6) does not generally apply there.
+\wide{Which inputs move an action?}{forest}{\textbf{Selected action contrasts across five pilots.} Points and nominal 95\% intervals use ten nightly estimates. Teal marks intervals above zero. Each row has its own baseline and eligibility set. The leader row concerns exposed readers, whereas removing all posts concerns the full eligible crowd. The difference between these rows is not a leader's share of total influence.}
+\section{Biography and context}
+\subsection{A: a common starting point}
+The biography-free baseline holds on about 97\% of trials. With biographies, panic sellers sell on 93\% and FOMO traders buy on 72\% of their respective trials. Against the shared baseline the action contrast is 36.3 points, compared with 9.5 for the stated outlook. The two endpoints have different category sets and base rates.
+
+In A, the initially specified outcomes concerned tomorrow's answer. The action results are a subsequent analysis. The contrast between two different identities, net of repeat noise, is 46.3 points for actions and 13.8 for outlooks. Many pairs cross role boundaries. Section 5 asks whether the gap survives within a role.
+
+\subsection{B: showing the agent its record}
+Across 347 eligible person-nights, removing the prediction scorecard gives an action contrast of 0.2 points and an outlook contrast of $-0.9$. The optional wording raises the unsure share from about 49\% to 59\% and reduces down from 46\% to 39\%. Only three of 347 explicitly opt out. The share shifts are exploratory.
+
+Correcting the displayed status of a previously triggered stop yields 0.4 points on actions among eligible cases. The estimate concerns one replay. Accuracy of the displayed state is an engineering requirement even if the next trade stays the same.
+\newpage
+\subsection{C: the reach of a single post}
+The social intervention removes visible posts while holding the archived state fixed. Removing all posts yields 6.0 points. FOMO purchases fall from 34\% to 9\%. Removing only FOMO-03's posts yields 21.1 points among 100 exposed person-nights.
+
+\begin{center}\small
+\captionof{table}{Purchases among exposed readers. This split by leader action was made after inspecting results.}\vspace{3pt}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Leader & Cases & Visible & Hidden\\\midrule
+Bought (5 nights)&51&45\%&0\%\\
+Did not buy (5)&49&6\%&9\%\\\bottomrule
+\end{tabular}\end{center}
+The contrast is consistent with a response to a visible buy cue. Some biographies explicitly encourage imitation. Other posts still mention the leader in 14 texts. Removing a message leaves those cues intact. The pilot cannot establish that followers independently discovered a leader or that these ties resemble human networks \cite{gran,kirman}.
+
+\subsection{C: memory and accounting loss}
+For 246 underwater person-nights, removing journals and memories changes actions by 10.1 points. The buy share rises from 11\% to 23\%, and from 37\% to 67\% among underwater FOMO traders. Resetting cost basis to the current price after memory removal gives 0.1 points, with an interval from $-2.9$ to 3.2. The buy share reaches 27\%.
+
+The share change is directional. Equation (3) targets a different quantity. Personal histories still describe former losses. This intervention cannot identify the emotional cost of a loss or test the full disposition effect \cite{odean}.
+\wide{Do individuals differ within the same assigned role?}{group}{\textbf{Within-role variation.} A shows group-specific excess disagreement with the full and broadly edited biographies. B follows the pooled score through the same ten dates, including the selective edit. These are paired replays of historical inputs, not a live learning trajectory. Each line uses all 38 identities.}
+\section{Separating people from roles}
+Let $g_i$ be the assigned role and $\mathcal P$ the set of ordered pairs $(i,j)$ with $g_i=g_j$ and $i\ne j$. Given a condition and night, write $d_{ij}=d(Y_{i1},Y_{j2})$. The archived pooled statistic is
+\begin{equation}
+ G=\frac{\sum_{\mathcal P}d_{ij}}{|\mathcal P|}
+   -\frac1N\sum_{i=1}^{N}d_{ii}.
+\end{equation}
+With 38 people, there are 256 ordered same-role pairs. For the full text, cross-person disagreement is 36.0\% and repeat disagreement is 13.4\%. The resulting gap is 22.6 points $\ci{16.8}{28.3}$. Without biographies it is approximately $-0.4$ points.
+
+\subsection{A weighting sensitivity check}
+The first average in (8) weights groups by $n_g(n_g-1)$, the second by $n_g$. For example, the 11 cautious investors contribute 110 of 256 pairs but only 11 of 38 repeat comparisons. If repeat noise differs by group, the two averages can differ even with identical behavior inside each group.
+
+As an additional analysis, define $G_g$ by restricting both terms of (8) to group $g$. We average group gaps with the same weights in both terms:
+\begin{equation}
+ G_{\rm person}=\sum_g (n_g/N)G_g.
+\end{equation}
+Using the stored nightly group summaries, we obtain 24.3 points $\ci{18.9}{29.8}$ with full biographies and 27.7 $\ci{22.2}{33.3}$ after broad removal. The positive pooled result survives the weighting change.
+\newpage
+\subsection{Where individuality is unresolved}
+The panic group has three members. Its full-text gap is 7 points $\ci{-8}{22}$. Most choices are sales, which leaves little scope for separation on a three-category scale. The whale group also has three members. Its full-text estimate is zero $\ci{-25}{25}$. A larger gap after broad editing does not establish a change between conditions. Direct paired differences would be needed.
+
+Thus the evidence supports heterogeneity within the roster. It cannot count how many distinct decision policies exist or certify each individual. A held position, for example, can express patience, lack of cash, or avoidance of a realized loss.
+
+\section{Does identity survive a model change?}
+On the common-wallet task, paired actions agree 87\% of the time across Haiku repeats and 79\% for the same identity across Haiku and DeepSeek. Across different identities and models agreement falls to 42\%. The matched-minus-unmatched contrast is 37.6 points $\ci{33.2}{42.1}$ using unrounded rates. Some agreement can come from shared role instructions.
+
+The story contrast is 25.0 points for DeepSeek and 36.3 for Haiku. DeepSeek whales buy on 78\% of trials versus 48\% for Haiku. The models also differ in verbal optimism. Without biographies, the up share is 20\% for DeepSeek and 1\% for Haiku. With biographies the corresponding shares are 17\% and 5\%.
+
+These differences caution against treating a model's forecast vocabulary as an unfiltered reading of group sentiment \cite{santurkar}. The comparison uses two models in a standardized setting, without live history.
+\clearpage
+\section{Editing the decision rules}
+\subsection{D: broad removal}
+A biography can carry explicit rules, examples of previous trades and constraints on future choices. Pilot D removes 1,903 trading-related sentences, short labels and revealing identifiers. Haiku marked each text three times. A sentence was flagged if at least two passes selected it. Roughly 78\% of the life text remained.
+
+Sales among panic sellers fall from 93\% to 70\%, while FOMO purchases fall from 72\% to 55\%. The direct comparison of full and broadly edited text yields 13.2 points $\ci{9.1}{17.3}$ across all 38 agents. Against the blank baseline, the edited text still yields 27.7 points. The ratio
+\begin{equation}
+ \rho=\frac{\bar z_{D,0}}{\bar z_{A,0}}
+       =\frac{27.7}{36.3}\simeq0.76
+\end{equation}
+summarizes retained contrast. It is not a fraction of behavior attributable to character. The terms are distances from a common reference and do not add linearly. Past trades and indirect policy cues remain. The intervention also changes prompt length.
+
+\subsection{E: a narrower editorial decision}
+A single editorial pass selected 49 direct instructions and five partial labels affecting 16 people. Cleaning up dependent passages produced 75 deleted sentences and seven shortened ones. The other 22 biographies were unchanged. For example, a rule to sell on every red candle was removed while a record of two sales and a purchase in November 2025 remained. Savings plans and social relationships were retained.
+
+\begin{center}\small
+\captionof{table}{Same 16 identities across conditions. Repeat counts are disagreeing pairs out of 160. The last column compares each text with the full biography.}\vspace{4pt}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Text & Pairs & Rate & Excess (pp)\\\midrule
+Full &20&12.50\%&---\\
+Selective E &28&17.50\%&1.1\\
+Broad D &38&23.75\%&15.8\\
+Blank &8&5.00\%&68.4\\\bottomrule
+\end{tabular}\end{center}
+The 16 affected agents are selected for explicit instructions. Their 68.4-point full-versus-blank contrast is much larger than the all-agent estimate. The untouched 22 serve as a rerun check, not a randomized control for the edited subgroup.
+\newpage
+\subsection{A change in repeatability}
+The narrow edit yields 1.1 points $\ci{-4.6}{6.8}$ on actions and 0.0 $\ci{-6.3}{6.3}$ on outlooks. The 22 unchanged texts yield $-0.7$ points on actions. Across the same 16 people, the edited biography still differs from the blank by 67.8 points $\ci{60.1}{75.5}$.
+
+The rise in repeat disagreement, however, is 5.0 points $\ci{0.9}{9.1}$. Reversing equation (3) clarifies the distinction. With complete pairs and balanced nights, the implied cross-prompt disagreement is
+\begin{equation}
+ 1.09+\tfrac12(12.50+17.50)=16.09\%.
+\end{equation}
+A reader counting every mismatched answer would see about 16\% disagreement. Repeats alone account for a 15-point reference level. A small excess therefore coexists with a measurable loss of stability. No equivalence margin was specified.
+
+For all 38 agents, the within-role gap after editing is 18.4 points $\ci{13.7}{23.0}$. Its paired change relative to full text is $-4.2$ points $\ci{-9.2}{0.8}$. Dropping one date at a time places the narrow edit's action contrast between $-0.9$ and 2.3 points and the repeat increase between 3.5 and 5.6. These checks reuse the same sample.
+
+\section{From pilot to release 020}
+The pre-specified review rule returned the edit list for owner review when repeat disagreement increased. The owner accepted the selective edit. The 23 December release retained biographies, journals, social ties, wallets and the primary model. It also corrected stop and target status, removed leverage displays and forecast scorecards, and softened the next-day question. A flat expectation, uncertainty, a horizon opt-out and a missing response now remain separate.
+
+The release audit reports 685 stop checks, including 558 inactive cases, and 454 target checks. The legacy reader reproduced 5,470 records across 145 days. These checks concern state and compatibility. The pilots never tested the complete package together. The leverage edits were outside the behavioral experiments. No post-release outcomes enter this note.
+\clearpage
+\section{Discussion and limits}
+A role label alone is a poor summary of this population. The full-text gap remains positive within several roles and after person weighting. But the selective edit exposes a trade-off. Removing a literal trigger can make a person's next action harder to reproduce even when their typical choice appears similar. The same observation is compatible with contextual flexibility and sampling noise.
+
+An external benchmark would need individual spot holdings, purchases, sales and periods of nonparticipation. Retail-trading research offers a comparison framework \cite{kogan,barber}. No such matched panel was used here. Aggregate resemblance can coexist with poor individual fidelity \cite{arruda}. The next validation question is whether agents reproduce conditional behavior across gains, losses and liquidity constraints in unseen periods.
+
+Only ten dates from one declining market were replayed. Twenty further dates were reserved. The present analysis does not use them. Legacy memories can carry earlier instructions. Long-run adaptation, other assets, rising markets and independent annotation of the selective edits remain untested.
+
+\section{Reproducibility}
+The \href{\repo}{study archive} at commit \texttt{e3835cd3} contains scoring code, condition definitions, text edits and aggregate results. The frozen exports are identified by a manifest and are not included in the public checkout. This note uses the stored summaries. It adds the person-weighted sensitivity analysis in (9) and the reconstruction in (11). No new agent responses were generated.
+
+The primary model was \texttt{claude-haiku-5-5} at medium effort, in batches. The comparison model was \texttt{deepseek-flash} with thinking enabled. Both used a 20,000-token cap. One second-model response was invalid. Paired analyses use available complete comparisons. The second model's ten blank draws per night form a shared baseline. Its within-blank noise averages all distinct pairs.
+
+B--E have archived design locks. A's action analysis, A/D within-role comparisons, subgroup rates and the split by leader purchases are exploratory. The checks in this note should be interpreted alongside the original analysis plan.
+
+\subsection{Conclusion}
+Biographies carry measurable behavioral information beyond explicit instructions. Individual differences, consistency and social influence can move separately. A credible account of an artificial society should report all three before drawing conclusions about its resemblance to people.
+\newpage
+\section*{Appendix: paired outcomes}
+\captionof{table}{Excess disagreement in percentage points. Parentheses are nominal 95\% intervals over nights. A dash denotes an unreported contrast.}\vspace{5pt}
+{\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}\toprule
+Contrast & Action & Outlook\\\midrule
+A Story &36.3 (31.6,41.1)&9.5 (4.1,14.9)\\
+A Identities &46.3 (40.6,52.0)&13.8 (6.0,21.5)\\
+B No score &0.2 ($-$0.8,1.2)&$-$0.9 ($-$2.8,1.0)\\
+B Optional$^*$ &$-$0.2 ($-$1.6,1.3)&---\\
+B True stop &0.4 ($-$1.7,2.4)&3.8 ($-$1.7,9.3)\\
+C Reset basis &0.1 ($-$2.9,3.2)&$-$0.1 ($-$4.7,4.6)\\
+C No memory &10.1 (5.5,14.6)&10.1 (4.9,15.3)\\
+C No feed &6.0 (1.3,10.6)&0.9 ($-$2.4,4.3)\\
+C No leader &21.1 (6.8,35.4)&0.5 ($-$3.5,4.4)\\
+C Story, DS &25.0 (20.3,29.7)&11.1 (4.9,17.3)\\
+D vs blank &27.7 (23.7,31.7)&9.1 (6.3,12.0)\\
+D vs full &13.2 (9.1,17.3)&0.1 ($-$2.7,2.9)\\
+E Edited &1.1 ($-$4.6,6.8)&0.0 ($-$6.3,6.3)\\
+E Unchanged &$-$0.7 ($-$2.7,1.3)&0.7 ($-$3.7,5.1)\\\bottomrule
+\end{tabular*}\par\vspace{4pt}
+\noindent $^*$Single modified draw. DS denotes DeepSeek. Identity comparisons use different people against same-person repeats.}\par
+\begingroup\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2.5pt}
+\bibitem{iv} U. Akyel. \paper{4}{Who Called the Sell-Off? Order Attribution and Selective Exposure in a Society of LLM Market Agents}. KZAI Report IV, December 2026.
+\bibitem{v1} U. Akyel. \paper{1}{When Six Agents Always Have an Opinion: an Honest Negative Result from an LLM-Based Behavioral Market Simulation}. KZAI Report I, Aug. 2026.
+\bibitem{v2} U. Akyel. \paper{2}{Thirty-Six Personas, Six If-Statements: a Second Negative Result from an LLM-Based Market Crowd}. KZAI Report II, Oct. 2026.
+\bibitem{v3} U. Akyel. \paper{3}{A Society Layer for LLM Market Agents: Life Histories, Memory and Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd}. KZAI Report III, Nov. 2026.
+\bibitem{gran} M. Granovetter. Threshold models of collective behavior. \emph{American Journal of Sociology}, 83(6), 1420--1443, 1978.
+\bibitem{kirman} A. Kirman. Ants, rationality, and recruitment. \emph{Quarterly Journal of Economics}, 108(1), 137--156, 1993.
+\bibitem{park} J. S. Park et al. \href{https://arxiv.org/abs/2304.03442}{Generative agents: Interactive simulacra of human behavior}. \emph{ACM UIST}, 2023.
+\bibitem{odean} T. Odean. Are investors reluctant to realize their losses? \emph{Journal of Finance}, 53, 1775--1798, 1998.
+\bibitem{barber} B. M. Barber and T. Odean. All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors. \emph{Review of Financial Studies}, 21, 785--818, 2008.
+\bibitem{aher} G. V. Aher, R. I. Arriaga and A. T. Kalai. \href{https://proceedings.mlr.press/v202/aher23a.html}{Using large language models to simulate multiple humans and replicate human subject studies}. ICML, 2023.
+\bibitem{thousand} J. S. Park et al. \href{https://arxiv.org/abs/2411.10109}{Generative agent simulations of 1,000 people}. arXiv:2411.10109, 2024.
+\bibitem{santurkar} S. Santurkar et al. \href{https://proceedings.mlr.press/v202/santurkar23a.html}{Whose opinions do language models reflect?} ICML, 2023.
+\bibitem{kogan} S. Kogan, I. Makarov, M. Niessner and A. Schoar. \href{https://www.nber.org/papers/w31317}{Are cryptos different? Evidence from retail trading}. NBER Working Paper 31317, 2023.
+\bibitem{arruda} H. Ferraz de Arruda et al. \href{https://arxiv.org/abs/2606.30454}{Collective cooperation without individual fidelity in LLM agents}. arXiv:2606.30454, 2026.
+\end{thebibliography}\endgroup
+\end{document}

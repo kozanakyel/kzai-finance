@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+import { REPOSITORY } from '../../data/publications'
 import { NAV, SITE } from '../../data/site'
 import { Wordmark } from './Wordmark'
 import { CoinMenu } from './CoinMenu'
@@ -35,6 +36,12 @@ function NavItem({ to: path, label, onClick }: { to: string; label: string; onCl
   )
 }
 
+function Github() {
+  return <a href={REPOSITORY} aria-label="GitHub repository" className="shrink-0 p-1 hover:opacity-80">
+    <img src="/brand/github.svg" width="22" height="22" className="invert" alt="" />
+  </a>
+}
+
 export function Navbar() {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
@@ -42,7 +49,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-paper/15 bg-black text-paper">
       <div className="mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <nav aria-label="Main" className="flex h-[82px] items-center gap-7 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+        <nav aria-label="Main" className="flex h-[82px] items-center gap-2 sm:gap-5 xl:grid xl:grid-cols-[1fr_auto_1fr]">
           <div className="hidden items-center justify-between gap-7 pr-8 xl:flex">
             {LEFT.map((item) => (
               <NavItem key={item.to} to={item.to} label={item.label} />
@@ -53,11 +60,12 @@ export function Navbar() {
             <Wordmark />
           </Link>
 
-          <div className="hidden items-center justify-between gap-6 pl-8 xl:flex">
+          <div className="hidden items-center justify-between gap-3 pl-2 xl:flex">
             {RIGHT.map((item) => (
               <NavItem key={item.to} to={item.to} label={item.label} />
             ))}
             <CoinMenu />
+            <Github />
           </div>
 
           <div className="ml-auto hidden sm:block xl:hidden">
@@ -66,6 +74,7 @@ export function Navbar() {
           <div className="ml-auto sm:hidden">
             <CoinMenu compact />
           </div>
+          <div className="xl:hidden"><Github /></div>
           <button
             type="button"
             className="inline-flex size-11 items-center justify-center border border-paper/40 text-paper xl:hidden"

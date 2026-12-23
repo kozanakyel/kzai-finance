@@ -27,13 +27,13 @@ const MONO = 'IBM Plex Mono, monospace'
 export function HeroDaylight() {
   return (
     <section aria-labelledby="hero-h">
-      <Container className="grid items-center gap-12 pb-16 pt-14 sm:pb-[72px] sm:pt-24 lg:grid-cols-2">
+      <Container className="grid items-center gap-10 py-6 sm:py-10 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <p className="eyebrow">{SITE.eyebrow}</p>
-          <h1 id="hero-h" className="display m-0 text-[56px] leading-[0.95] tracking-[-2px] text-ink sm:text-[clamp(64px,7.4vw,112px)] sm:tracking-[-3px]">
+          <h1 id="hero-h" className="display m-0 text-[50px] leading-[1] tracking-[-2px] text-ink sm:text-[clamp(64px,6.2vw,90px)] sm:tracking-[-3px]">
             {SITE.slogan}
           </h1>
-          <p className="max-w-[560px] text-lg leading-7 text-ink-soft">{SITE.thesis}</p>
+          <p className="max-w-[560px] text-[15px] leading-6 sm:text-lg sm:leading-7 text-ink-soft">{SITE.thesis}</p>
           <div className="flex flex-wrap gap-3">
             <RouteButton to="/today">
               See today’s run
@@ -44,13 +44,13 @@ export function HeroDaylight() {
             </RouteButton>
           </div>
         </div>
-        <figure className="m-0 flex flex-col gap-2">
+        <figure className="m-0 hidden flex-col gap-2 lg:flex">
           <img
             src="/brand/kzai-ship-halftone-ink.svg"
             alt="The KZAI ship and its crew, drawn as a halftone"
             width={560}
             height={560}
-            className="mb-[-60px] w-full max-w-[560px] self-center"
+            className="-mt-14 mb-[-60px] w-full max-w-[560px] self-center"
           />
           {[
             [0, 20],

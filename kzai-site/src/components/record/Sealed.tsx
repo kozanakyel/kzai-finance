@@ -199,7 +199,7 @@ export function SealedSection() {
             and the block.
           </p>
           <a
-            href="https://github.com/kozanakyel/kzai-finance/blob/dev/kzai/scripts/verify_record.py" // pragma: allowlist secret
+            href="https://github.com/kozanakyel/kzai-finance/blob/main/kzai/scripts/verify_record.py" // pragma: allowlist secret
             target="_blank"
             rel="noreferrer"
             className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea no-underline hover:underline"

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useCoin } from '../../hooks/useCoin'
-import { ArrowRight, FileText, Minus, Plus } from 'lucide-react'
+import { ArrowRight, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
@@ -9,7 +9,7 @@ import { FollowChart, FollowHeadline, FollowKey, FollowNote } from '../record/Fo
 import { followLines } from '../../lib/follow'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
-import { PAPERS } from '../../data/paper'
+import { REPOSITORY } from '../../data/publications'
 import { SITE } from '../../data/site'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdDay, CrowdRecord, Newspaper, People, Scorecard } from '../../lib/api'
@@ -597,34 +597,14 @@ export function ResearchRow() {
   return (
     <Band className="border-t border-hair">
       <Reveal>
-        <Eyebrow>Research and method</Eyebrow>
-        <h2 className="mt-3 font-display text-[44px] leading-[1] tracking-[-2px] text-ink sm:text-[72px]">We publish the versions that lost too.</h2>
+        <Eyebrow>Open research</Eyebrow>
+        <h2 className="pub-heading mt-3 text-5xl">We publish the versions that lost too.</h2>
+        <p className="my-5 max-w-2xl text-lg">Read the studies, inspect the simulation code and explore the archived experiment results.</p>
+        <div className="flex flex-wrap items-center gap-6">
+          <Link to="/research" className="pub-button">All research →</Link>
+          <a href={REPOSITORY} className="pub-meta">View on GitHub ↗</a>
+        </div>
       </Reveal>
-      <div className="mt-7 grid gap-3.5 md:grid-cols-2">
-        {PAPERS.map((p, i) => (
-          <Reveal key={p.id} delay={i * 0.05}>
-            <Card className="h-full">
-              <span className="num text-[11.5px] uppercase tracking-[0.06em] text-ink-faint">
-                {p.system} · {p.publishedOn}
-              </span>
-              <span className="font-display text-[20px] font-light leading-snug text-ink">{p.title}</span>
-              <div className="mt-auto flex flex-col gap-0.5 border-t border-hair pt-3">
-                <span className="font-display text-[28px] font-light text-ink">{p.headline[0].stat}</span>
-                <span className="text-[12.5px] text-ink-faint">{p.headline[0].label}</span>
-              </div>
-              <a href={p.pdfUrl} target="_blank" rel="noopener noreferrer" className="num inline-flex items-center gap-1.5 text-[13px] font-semibold text-signature hover:underline">
-                <FileText size={14} aria-hidden /> Read the paper (PDF)
-              </a>
-            </Card>
-          </Reveal>
-        ))}
-      </div>
-      <p className="num mt-6 text-[13px] leading-relaxed text-ink-soft">
-        Append-only · no backfill · a missing input is n/a, never zero · every rate with its n ·{' '}
-        <Link to="/research" className="font-semibold text-signature hover:underline">
-          all research
-        </Link>
-      </p>
     </Band>
   )
 }

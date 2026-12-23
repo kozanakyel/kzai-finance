@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SITE } from '../data/site'
+import { citationTags, publications } from '../data/publications'
 import { ogImagePath } from '../routes'
 
 /** What the prerender step writes into a page's <head>; `name` (null on
@@ -37,6 +38,12 @@ export function usePageMeta(title: string | null, description: string = SITE.des
   if (server) server.head = { name: title, title: full, description, url, image }
 
   useEffect(() => {
+    // Keep citation tools in sync on client navigation as well as direct visits.
+    document.head.querySelectorAll('meta[name^="citation_"]').forEach(tag => tag.remove())
+    const paper = publications.find(p => p.path === pathname)
+    if (paper) {
+      for (const [key, value] of Object.entries(citationTags(paper, url))) setMeta('name', key, value)
+    }
     document.title = full
     setMeta('name', 'description', description)
     setMeta('property', 'og:title', full)
@@ -50,5 +57,5 @@ export function usePageMeta(title: string | null, description: string = SITE.des
       document.head.appendChild(link)
     }
     link.href = url
-  }, [full, description, url, image])
+  }, [full, description, url, image, pathname])
 }

@@ -1,0 +1,568 @@
+<p><strong>Abstract.</strong> When a population of language-model agents issues a bearish market call, which decisions produce it? We reconstruct 43 live verdicts from 1,634 investor-days in KZAI’s 38-person Bitcoin simulation. Across 242 nonzero orders, 35 stop losses account for 83.9% of dollars sold. Subtracting those fills, while holding all other orders and equity fixed, turns every bearish verdict into a neutral one. The corresponding residual is positive on all five dates. Four of five down calls precede losses, yet only two of eleven declines of at least 3% receive a warning. Six of nine directional calls are correct, a count matched by always predicting a decline on those same dates. Under the three-class test the crowd scores 15/43 versus 13/43 for always neutral. A hypothetical long-only rule loses 1.57% against a 39.77% passive loss. Of all 123,410 placements of four invested days, 44,444 do at least as well. The clearest result is an asymmetry in order generation. Stops determine the observed sell signals, while discretionary purchases sustain most buy signals. The short, declining sample leaves the value of timing unresolved.</p>
+
+<p><strong>Keywords.</strong> Agent-based finance, language models, stop losses, order flow, selective prediction, exact enumeration.</p>
+
+<h2 id="introduction">1 Introduction</h2>
+<p>On 3 December, five simulated investors bought Bitcoin and six sold. The next close was 13.89% lower. Describing the preceding bearish verdict as a successful forecast leaves out two facts. Bitcoin had already lost 10.37% on the day of the decision. Four stop orders supplied nearly all the dollars sold. An account of what the crowd anticipated must first explain what the ledger recorded.</p>
+
+<p>This question follows three changes in KZAI. Report I aggregated opinions from six archetypes. On a largely flat market the agents kept taking sides, and their verdicts scored 7/30 against 17/30 for a constant neutral answer <a href="#references">[1]</a>. Report II gave investors wallets. It found that a transcription of their instructions could reproduce all 611 valid decisions <a href="#references">[2]</a>. The apparent diversity of voices concealed a small set of common rules.</p>
+
+<p>Report III separated explicit trading rules from judgement. It also introduced personal histories, layered memory, an evolving social graph and a newspaper shared across the population <a href="#references">[3]</a>. In that design an investor can act without consulting a language model at the instant an order fires. The distinction matters even if every investor has a different history. A common price shock can activate several individually reasonable stops together.</p>
+
+<h3 id="what-is-being-tested">What is being tested?</h3>
+<p>We ask three questions. First, which executed orders were necessary for the reported daily verdict, conditional on the rest of the ledger? Second, how often did a call precede a move, and how many large moves received no warning? Third, does the performance of a rule that holds Bitcoin on only four days look unusual among schedules with the same exposure?</p>
+
+<p>The unit of forecast evaluation is a date. The 38 agents share a price path and information sources. Treating them as 38 independent forecasts per day would turn one market outcome into 38 apparent observations. We use investor rows to explain aggregation and daily rows to assess outcomes.</p>
+
+<h3 id="report-and-population-identifiers">Report and population identifiers</h3>
+<p>IV denotes this report. The live population remains <code>crowd-v3</code>, the written lives of Report III. KZAI simulates investors. Kirke studies that record alongside market data. The present audit uses archived outputs and deterministic calculations. It neither solicits new language-model responses nor changes the historical agents.</p>
+
+<figure><a data-chart="" href="/research/v4-path.png" title="Enlarge chart"><img width="1700" height="579" alt="Live Bitcoin window. The upper panel indexes the 8 November close to 100. Dots mark decision dates, with purchases in teal and sales in rust" loading="lazy" src="/research/v4-path.png"/></a><p><strong>Live Bitcoin window. The upper panel indexes the 8 November close to 100. Dots mark decision dates, with purchases in teal and sales in rust. The lower panel shows net dollars divided by post-trade equity. Dashed lines mark the actual <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>1</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm1\%</annotation></semantics></math> verdict threshold. The shaded sequence is examined in Section 6. The last close settles a forecast and contributes no new verdict.</strong></p>
+</figure>
+
+
+<h2 id="related-work">2 Related work</h2>
+<h3 id="from-individual-heterogeneity-to-common-action">From individual heterogeneity to common action</h3>
+<p>Threshold models explain how aggregate outcomes depend on the distribution of individual activation points <a href="#references">[4]</a>. Recruitment models provide a second route to collective movement through interaction <a href="#references">[5]</a>. In heterogeneous financial markets, strategy composition itself can change price dynamics <a href="#references">[6]</a>. KZAI has a narrower feedback loop. Agents trade against a simulated counterparty and observe an external price series. The agents can influence their own wealth and one another’s information, but their trades cannot move Bitcoin.</p>
+
+<p>This distinction changes how we read a cluster of stops. Osler documents the role of stop orders in currency price cascades <a href="#references">[7]</a>. Here the relevant mechanism runs from the price to the wallet, then to the aggregate verdict. A subsequent loss cannot have been caused by our simulated sales. Identifying stop orders on the sell side does not show that real investors fired stops at the same time.</p>
+
+<h3 id="memory-personas-and-the-source-of-an-order">Memory, personas and the source of an order</h3>
+<p>Generative agents can use retrieved experiences to plan and interact <a href="#references">[8]</a>. FinMem develops layered memory for trading agents <a href="#references">[9]</a>, while persona research asks what changes when a model is given a particular role <a href="#references">[10]</a>. Financial evidence that personal experience shapes risk taking <a href="#references">[11,12]</a> motivates testing path dependence in simulated wallets. It does not establish that these agents learn the same way.</p>
+
+<p>Our design distinguishes an investor’s history from the immediate trigger of an order. A past judgement can establish a position, select a stop or affect the cash available for a later purchase. The final fill can still be mechanical. An analysis of order source therefore answers a narrower question than a study of the total contribution of the language model.</p>
+
+<p>The distinction also matters for behavioural interpretations. A stop can realise a loss that a discretionary investor might otherwise defer. The disposition effect concerns which positions investors choose to realise <a href="#references">[13,14]</a>. Estimating it would require the opportunity set of realised and unrealised gains and losses. We do not infer it from counts of stop orders.</p>
+
+<h3 id="forecasting-with-selective-participation">Forecasting with selective participation</h3>
+<p>A direction score depends on the marginal frequencies of predicted and observed signs <a href="#references">[15]</a>. A system free to abstain also selects the dates on which that score is measured. We therefore report coverage, a same-date benchmark and a full-calendar score. We use a different benchmark for investment results because the quantity of market exposure directly changes terminal wealth.</p>
+
+<h2 id="sample-and-measurement">3 Sample and measurement</h2>
+<h3 id="a-live-window-with-one-terminal-close">A live window with one terminal close</h3>
+<p>We align 44 daily Bitcoin closes from 8 November to 21 December 2026 and 43 consecutive decisions through 20 December. The first live row is dated 8 November and was generated the following day, consistent with the 9 November transition in Report III. Rows marked replay are excluded from the primary analysis. Figure 1 shows why the period is a difficult setting for distinguishing defensive timing from low exposure.</p>
+
+<p>For every date we match the simulation day, the population identifier and the symbol. We compare the daily verdict with the scorecard, sum signed fills across 38 rows and verify the result against net flow. All 43 sums match to the cent. Each day receives the same weight, regardless of how many investors traded.</p>
+
+<h3 id="two-price-anchors">Two price anchors</h3>
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>t</mi></msub><annotation encoding="application/x-tex">P_t</annotation></semantics></math> denote the daily close in the equity series and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>t</mi></msub><annotation encoding="application/x-tex">C_t</annotation></semantics></math> the price stored with the run. The daily and run-based returns are <span class="equation" data-number="(1)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>/</mi><msub><mi>P</mi><mi>t</mi></msub><mo>−</mo><mn>1</mn><mo>,</mo><mspace width="1.0em"></mspace><msub><mover><mi>r</mi><mo accent="true">̃</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>/</mi><msub><mi>C</mi><mi>t</mi></msub><mo>−</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">r_{t+1}=P_{t+1}/P_t-1,\quad
+ \tilde r_{t+1}=P_{t+1}/C_t-1.</annotation></semantics></math></span> The code in <a href="https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/api/queries.py"><code>queries.py</code></a> prefers the daily price for the equity series. The public <a href="https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/evaluation/scorecard.py"><code>scorecard.py</code></a> uses the run price as its starting point. The returns differ beyond rounding on 8–20 November. Only two flat-band assignments change, both on neutral days. On 14 November the run-based move is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.424</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-0.424\%</annotation></semantics></math> versus <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1.880</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+1.880\%</annotation></semantics></math> close to close. On 18 November the corresponding moves are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.522</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-0.522\%</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.699</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-1.699\%</annotation></semantics></math>. The nine directional hit indicators agree.</p>
+
+<p>A date label is not a fill timestamp. For example, the 21 November record was generated at 07:41 UTC on 22 November. A hypothetical purchase at the earlier close may therefore precede publication of the signal. We use close-to-close marks as a reproducible diagnostic, and separately examine a one-day delay.</p>
+
+<h2 id="how-the-ledger-forms-a-verdict">4 How the ledger forms a verdict</h2>
+<h3 id="implemented-quantities">Implemented quantities</h3>
+<p>Following <a href="https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/finance/flows.py"><code>finance/flows.py</code></a>, let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">q_{it}</annotation></semantics></math> be signed order dollars and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>e</mi><mrow><mi>i</mi><mi>t</mi></mrow><mo>+</mo></msubsup><annotation encoding="application/x-tex">e^+_{it}</annotation></semantics></math> post-trade equity. A buy is positive, a sale negative and an inactive row zero. For <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>38</mn></mrow><annotation encoding="application/x-tex">N=38</annotation></semantics></math>, write <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mo form="prefix" stretchy="true">[</mo><mi>a</mi><mo form="postfix" stretchy="true">]</mo></mrow><mo>+</mo></msub><mo>=</mo><mo>max</mo><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mo>,</mo><mn>0</mn><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">[a]_+=\max(a,0)</annotation></semantics></math> and define <span class="equation" data-number="(2–4)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>B</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mrow><mo form="prefix" stretchy="true">[</mo><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo form="postfix" stretchy="true">]</mo></mrow><mo>+</mo></msub><mo>,</mo></mtd><mtd columnalign="right"><msub><mi>S</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mrow><mo form="prefix" stretchy="true">[</mo><mi>−</mi><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo form="postfix" stretchy="true">]</mo></mrow><mo>+</mo></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>F</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>B</mi><mi>t</mi></msub><mo>−</mo><msub><mi>S</mi><mi>t</mi></msub><mo>,</mo></mtd><mtd columnalign="right"><msub><mi>G</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>B</mi><mi>t</mi></msub><mo>+</mo><msub><mi>S</mi><mi>t</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>E</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>e</mi><mrow><mi>i</mi><mi>t</mi></mrow><mo>+</mo></msubsup><mo>,</mo></mtd><mtd columnalign="right"><msub><mi>A</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>G</mi><mi>t</mi></msub><mi>/</mi><msub><mi>E</mi><mi>t</mi></msub><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ B_t&amp;=\sum_i[q_{it}]_+, &amp; S_t&amp;=\sum_i[-q_{it}]_+,\\
+ F_t&amp;=B_t-S_t, &amp; G_t&amp;=B_t+S_t,\\
+ E_t&amp;=\sum_i e^+_{it}, &amp; A_t&amp;=G_t/E_t.
+\end{aligned}</annotation></semantics></math></span> The implementation rounds net flow as a share of equity to six decimals before applying a strict margin. For positive equity, <span class="equation" data-number="(5–6)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>s</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mo>round</mo><mn>6</mn></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>F</mi><mi>t</mi></msub><mi>/</mi><msub><mi>E</mi><mi>t</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>V</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>d</mi><mi>θ</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mrow><mo form="prefix" stretchy="true">{</mo><mtable><mtr><mtd columnalign="left"><mi>+</mi><mn>1</mn></mtd><mtd columnalign="left"><msub><mi>s</mi><mi>t</mi></msub><mo>&gt;</mo><mi>θ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left"><mi>−</mi><mn>1</mn></mtd><mtd columnalign="left"><msub><mi>s</mi><mi>t</mi></msub><mo>&lt;</mo><mi>−</mi><mi>θ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left"><mn>0</mn></mtd><mtd columnalign="left"><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>s</mi><mi>t</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>≤</mo><mi>θ</mi><mi>.</mi></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ s_t&amp;=\operatorname{round}_6(F_t/E_t),\\
+ V_t&amp;=d_\theta(s_t)=
+ \begin{cases}
+ +1 &amp; s_t&gt;\theta,\\
+ -1 &amp; s_t&lt;-\theta,\\
+ 0 &amp; |s_t|\leq\theta.
+ \end{cases}
+\end{aligned}</annotation></semantics></math></span> All runs use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0.01</mn></mrow><annotation encoding="application/x-tex">\theta=0.01</annotation></semantics></math>. This is a threshold on the share of equity traded net. The later <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">1\%</annotation></semantics></math> price band has a different unit and purpose. No language model votes on the final sign.</p>
+
+<p>Two imbalances measure participation and dollars separately. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>n</mi><mi>t</mi><mo>+</mo></msubsup><annotation encoding="application/x-tex">n_t^+</annotation></semantics></math> buyers and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>n</mi><mi>t</mi><mo>−</mo></msubsup><annotation encoding="application/x-tex">n_t^-</annotation></semantics></math> sellers, <span class="equation" data-number="(7)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>H</mi><mi>t</mi><mi>n</mi></msubsup><mo>=</mo><mfrac><mrow><msubsup><mi>n</mi><mi>t</mi><mo>+</mo></msubsup><mo>−</mo><msubsup><mi>n</mi><mi>t</mi><mo>−</mo></msubsup></mrow><mi>N</mi></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>H</mi><mi>t</mi><mi>$</mi></msubsup><mo>=</mo><mfrac><msub><mi>F</mi><mi>t</mi></msub><msub><mi>G</mi><mi>t</mi></msub></mfrac><mspace width="1.0em"></mspace><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>G</mi><mi>t</mi></msub><mo>&gt;</mo><mn>0</mn><mo form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">H_t^{n}=\frac{n_t^+-n_t^-}{N},\qquad
+ H_t^{\$}=\frac{F_t}{G_t}\quad(G_t&gt;0).</annotation></semantics></math></span> Before rounding, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>t</mi></msub><mi>/</mi><msub><mi>E</mi><mi>t</mi></msub><mo>=</mo><msub><mi>A</mi><mi>t</mi></msub><msubsup><mi>H</mi><mi>t</mi><mi>$</mi></msubsup></mrow><annotation encoding="application/x-tex">F_t/E_t=A_tH_t^{\$}</annotation></semantics></math>. Nearly unanimous trading on a small base can leave the verdict neutral. The code also reports an implied percentage move <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi>λ</mi><msub><mi>s</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">100\lambda s_t</annotation></semantics></math> with default <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\lambda=0.5</annotation></semantics></math>. This scaling does not supply an additional independent forecast.</p>
+
+<h3 id="standing-instructions">Standing instructions</h3>
+<p>The stop branch in <a href="https://github.com/kozanakyel/kzai-finance/blob/main/kzai/app/finance/reflexes.py"><code>reflexes.py</code></a> requires a held position, an available unrealised percentage P&amp;L <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">p_{it}</annotation></semantics></math>, a configured loss threshold <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mo>ℓ</mo><mrow><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">\ell_{it}</annotation></semantics></math> and a stop that is armed. Its eligibility condition can be written <span class="equation" data-number="(8)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>I</mi><mrow><mi>i</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi></mrow></msubsup><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><mtext mathvariant="normal">eligible and armed</mtext><mo form="postfix" stretchy="false">}</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>≤</mo><mi>−</mi><msub><mo>ℓ</mo><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo form="postfix" stretchy="false">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">I^{\mathrm{stop}}_{it}=\mathbf{1}\{\text{eligible and armed}\}
+                    \mathbf{1}\{p_{it}\leq-\ell_{it}\}.</annotation></semantics></math></span> A stop sells the configured fraction of the holding. Its trigger depends on the investor’s cost basis, not simply on yesterday’s market return. The audit uses final signed fills, so it need not infer a requested order size from prose or reconstruct a private cost basis.</p>
+
+<h3 id="which-dollars-reached-the-ledger">Which dollars reached the ledger?</h3>
+<p>Of 1,634 entries, 242 have nonzero orders. Only 64 are tagged as reflex fills. They supply slightly more than half of gross trading dollars (Table 1). The category includes 35 stops, 15 dip buys, 11 rebalancing buys and three take-profit orders. The 35 stops alone account for $1,251,420 of the $1,492,028 sold. Scheduled trades are kept separate from reflexes throughout.</p>
+
+<p><strong>Live order sources. Volume sums absolute signed fills. The denominator for each share is $3,037,148.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Fills</th>
+<th>Gross USD</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Decision</td>
+<td>160</td>
+<td>1,360,404</td>
+<td>44.8%</td>
+</tr>
+<tr class="even">
+<td>Reflex</td>
+<td>64</td>
+<td>1,580,539</td>
+<td>52.0%</td>
+</tr>
+<tr class="odd">
+<td>Schedule</td>
+<td>18</td>
+<td>96,206</td>
+<td>3.2%</td>
+</tr>
+<tr class="even">
+<td>Total</td>
+<td>242</td>
+<td>3,037,148</td>
+<td>100.0%</td>
+</tr>
+</tbody>
+</table>
+<figure><a data-chart="" href="/research/v4-nine.png" title="Enlarge chart"><img width="1700" height="630" alt="All nine directional dates (month–day). Left, signed automatic flow and combined decision plus scheduled flow. Dashed lines mark the margin." loading="lazy" src="/research/v4-nine.png"/></a><p><strong>All nine directional dates (month–day). Left, signed automatic flow and combined decision plus scheduled flow. Dashed lines mark the margin. Right, next close-to-close return. A gold bar means that the direction was wrong. The 3 December sale and 4 December purchase occurred on consecutive days.</strong></p>
+</figure>
+
+
+<h2 id="attributing-a-threshold-crossing">5 Attributing a threshold crossing</h2>
+<h3 id="a-fixed-ledger-audit">A fixed-ledger audit</h3>
+<p>Report II asked whether a rule table could reproduce an order. We ask whether a recorded class of orders was necessary for the aggregate call. These questions are distinct. A reproducible order worth a few dollars can have no effect on the final threshold. A single large stop can change the verdict even when most agents hold.</p>
+
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>t</mi></msub><annotation encoding="application/x-tex">R_t</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>t</mi></msub><annotation encoding="application/x-tex">D_t</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>t</mi></msub><annotation encoding="application/x-tex">L_t</annotation></semantics></math> be the signed dollar sums for the <code>reflex</code>, <code>decision</code> and <code>schedule</code> labels. Sleeping rows contribute zero. We use the following accounting identity and deletion operator, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>t</mi></msub><annotation encoding="application/x-tex">X_t</annotation></semantics></math> is any subset’s signed flow: <span class="equation" data-number="(9–10)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>F</mi><mi>t</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>R</mi><mi>t</mi></msub><mo>+</mo><msub><mi>D</mi><mi>t</mi></msub><mo>+</mo><msub><mi>L</mi><mi>t</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msubsup><mi>V</mi><mi>t</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>−</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></msubsup></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>d</mi><mi>θ</mi></msub><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="true">(</mo><msub><mo>round</mo><mn>6</mn></msub><mfrac><mrow><msub><mi>F</mi><mi>t</mi></msub><mo>−</mo><msub><mi>X</mi><mi>t</mi></msub></mrow><msub><mi>E</mi><mi>t</mi></msub></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ F_t&amp;=R_t+D_t+L_t,\\
+ V_t^{(-X)}&amp;=d_\theta\!\left(\operatorname{round}_6
+ \frac{F_t-X_t}{E_t}\right).
+\end{aligned}</annotation></semantics></math></span> For <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>∈</mo><mo form="prefix" stretchy="false">{</mo><mi>−</mi><mn>1</mn><mo>,</mo><mi>+</mi><mn>1</mn><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">v\in\{-1,+1\}</annotation></semantics></math> define a dependence rate over observed calls of that sign, <span class="equation" data-number="(11)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>X</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>v</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>t</mi></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><mi>v</mi><mo>,</mo><mspace width="0.222em"></mspace><msubsup><mi>V</mi><mi>t</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>−</mi><mi>X</mi><mo form="postfix" stretchy="true">)</mo></mrow></msubsup><mo>≠</mo><mi>v</mi><mo form="postfix" stretchy="false">}</mo></mrow><mrow><munder><mo>∑</mo><mi>t</mi></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><mi>v</mi><mo form="postfix" stretchy="false">}</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">a_X(v)=\frac{\sum_t\mathbf{1}\{V_t=v,\ V_t^{(-X)}\ne v\}}
+ {\sum_t\mathbf{1}\{V_t=v\}}.</annotation></semantics></math></span> Equation (10) is a diagnostic introduced here. It leaves the equity denominator, every other order and all future states unchanged. A full intervention would have to recompute the portfolio, future memories and later orders. In particular, calling a fill automatic says nothing about who chose the standing instruction.</p>
+
+<h3 id="stops-explain-the-sign-of-all-five-sales">Stops explain the sign of all five sales</h3>
+<p>For the full reflex category, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>R</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>−</mi><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>5</mn><mi>/</mi><mn>5</mn></mrow><annotation encoding="application/x-tex">a_R(-1)=5/5</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>R</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>+</mi><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>1</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">a_R(+1)=1/4</annotation></semantics></math>. Six of the nine directional verdicts disappear. If we remove only stop losses, the five original negative flows become small positive flows, all below the buy threshold. No neutral day becomes directional. Removing scheduled trades alone changes no verdict.</p>
+
+<p><strong>Daily flow as a percentage of equity. The final column removes only stop-loss sales. Residuals are computed before rounding the displayed entries.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Date</th>
+<th>Observed</th>
+<th>Stops</th>
+<th>Residual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9 Nov</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.685</mn></mrow><annotation encoding="application/x-tex">-1.685</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.818</mn></mrow><annotation encoding="application/x-tex">-1.818</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0.134</mn></mrow><annotation encoding="application/x-tex">+0.134</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>10 Nov</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>3.144</mn></mrow><annotation encoding="application/x-tex">-3.144</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>3.382</mn></mrow><annotation encoding="application/x-tex">-3.382</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0.239</mn></mrow><annotation encoding="application/x-tex">+0.239</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>12 Nov</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2.148</mn></mrow><annotation encoding="application/x-tex">-2.148</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2.401</mn></mrow><annotation encoding="application/x-tex">-2.401</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0.253</mn></mrow><annotation encoding="application/x-tex">+0.253</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>3 Dec</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.771</mn></mrow><annotation encoding="application/x-tex">-1.771</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2.539</mn></mrow><annotation encoding="application/x-tex">-2.539</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0.768</mn></mrow><annotation encoding="application/x-tex">+0.768</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>15 Dec</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.617</mn></mrow><annotation encoding="application/x-tex">-1.617</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.654</mn></mrow><annotation encoding="application/x-tex">-1.654</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>0.037</mn></mrow><annotation encoding="application/x-tex">+0.037</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Combining discretionary and scheduled trades produces a positive residual on each bearish date. On 9 November the distinction matters. Decisions alone sold about 0.05% of equity, while scheduled purchases contributed 0.184%. We cannot describe discretionary orders alone as net purchases on every bearish day.</p>
+
+<p>The buy side is different. On 21 November decisions contributed 1.081% of equity and automatic purchases added 0.638%. On 6 and 12 December the buy verdicts came entirely from decisions. Only on 4 December did the positive decision flow need automatic buying to cross the threshold (Figure 2).</p>
+
+<h3 id="does-a-single-order-decide-the-day">Does a single order decide the day?</h3>
+<p>For each investor, substitute <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">X_t=q_{it}</annotation></semantics></math> into Eq. (10). The number of individually pivotal orders is <span class="equation" data-number="(12)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msubsup><mi>V</mi><mi>t</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>−</mi><msub><mi>q</mi><mi>i</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></msubsup><mo>≠</mo><msub><mi>V</mi><mi>t</mi></msub><mo form="postfix" stretchy="false">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">K_t=\sum_{i=1}^{N}\mathbf{1}\{V_t^{(-q_i)}\ne V_t\}.</annotation></semantics></math></span> Across the nine calls in chronological order, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow><annotation encoding="application/x-tex">(1,0,0,0,1,1,2,1,1)</annotation></semantics></math>. Six dates have at least one pivotal order. The two sales on 10 and 12 November survive the removal of any single fill, although neither survives removal of the stop category. A class of orders can be decisive without any single investor being decisive.</p>
+
+<h2 id="the-december-sequence">6 The December sequence</h2>
+<h3 id="one-sell-off-four-different-readings">One sell-off, four different readings</h3>
+<p>On 2 December a single stop sold $63,557. Net flow was <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.746</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-0.746\%</annotation></semantics></math> of equity, still inside the neutral band. The next close was 10.37% lower. The crowd therefore missed the first leg of the sell-off.</p>
+
+<p>On 3 December buyers spent $65,414.65 and sellers received $209,730.34. The four stops sold $50,817.63, $9,663.20, $33,857.88 and $112,552.58. Their sum, $206,891.29, was 98.65% of sales. Net sales of $144,315.69 against equity of $8,148,420.04 gave the bearish verdict. The headcount imbalance was just <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>38</mn></mrow><annotation encoding="application/x-tex">-1/38</annotation></semantics></math>, while the dollar imbalance was <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>52.45</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-52.45\%</annotation></semantics></math>. Removing the largest stop alone would leave net sales of $31,763.11, below the threshold.</p>
+
+<p><strong>The reversal. All moves are percentages. Prior ends at the date’s close, next at the following close.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Dec</th>
+<th>Prior</th>
+<th>Flow</th>
+<th>Verdict</th>
+<th>Next</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.29</mn></mrow><annotation encoding="application/x-tex">-1.29</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.75</mn></mrow><annotation encoding="application/x-tex">-0.75</annotation></semantics></math></td>
+<td>Neutral</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>10.37</mn></mrow><annotation encoding="application/x-tex">-10.37</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>10.37</mn></mrow><annotation encoding="application/x-tex">-10.37</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.77</mn></mrow><annotation encoding="application/x-tex">-1.77</annotation></semantics></math></td>
+<td>Down</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>13.89</mn></mrow><annotation encoding="application/x-tex">-13.89</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>13.89</mn></mrow><annotation encoding="application/x-tex">-13.89</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1.30</mn></mrow><annotation encoding="application/x-tex">+1.30</annotation></semantics></math></td>
+<td>Up</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5.29</mn></mrow><annotation encoding="application/x-tex">-5.29</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5.29</mn></mrow><annotation encoding="application/x-tex">-5.29</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.05</mn></mrow><annotation encoding="application/x-tex">-0.05</annotation></semantics></math></td>
+<td>Neutral</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>7.82</mn></mrow><annotation encoding="application/x-tex">+7.82</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>On 4 December six dip purchases and one rebalancing purchase contributed 1.142% of equity. Together with decision flow they produced an up verdict before another loss. The following day the system was neutral before a 7.82% recovery. A narrative built around the 3 December success alone would omit a missed fall, a premature reversal and a missed rebound.</p>
+
+<h3 id="dependence-on-the-largest-loss">Dependence on the largest loss</h3>
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℬ</mi><mo>=</mo><mo form="prefix" stretchy="false">{</mo><mi>t</mi><mo>:</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><mi>−</mi><mn>1</mn><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\mathcal B=\{t:V_t=-1\}</annotation></semantics></math>. Compare mean next-day returns on bearish and remaining days: <span class="equation" data-number="(13)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>=</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>ℬ</mi></msub><mo>−</mo><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><msup><mi>ℬ</mi><mi>c</mi></msup></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\Delta=\bar r_{\mathcal B}-\bar r_{\mathcal B^c}.</annotation></semantics></math></span> The respective means are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>4.13</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-4.13\%</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.70</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-0.70\%</annotation></semantics></math>, giving <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mo>=</mo><mi>−</mi><mn>3.43</mn></mrow><annotation encoding="application/x-tex">\Delta=-3.43</annotation></semantics></math> percentage points. Dropping the single largest fall reduces the first mean to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1.69</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-1.69\%</annotation></semantics></math> and the gap to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.99</mn></mrow><annotation encoding="application/x-tex">-0.99</annotation></semantics></math> points. The Pearson correlation of signed flow with the next return falls from 0.269 to 0.141 under the same deletion. Both summaries depend materially on one event.</p>
+
+<h3 id="reaction-versus-warning">Reaction versus warning</h3>
+<p>On ten dates the market had just fallen at least 3%. Three of those dates carried a bearish call, against two of the other 33. Both successful warnings of another decline of at least 3% came within this group of ten. A simple persistence rule that warns after every such fall catches five of the eleven large declines but issues ten warnings. Our crowd catches two in five warnings. At this cutoff, the persistence rule has both higher precision (50% versus 40%) and higher recall (45.5% versus 18.2%). The threshold was examined after observing the sample and requires prospective evaluation.</p>
+
+<figure><a data-chart="" href="/research/v4-loss.png" title="Enlarge chart"><img width="1700" height="553" alt="Coverage and leverage. Left, each bar counts declines at a nested cutoff. Rust marks prior bearish calls. Right, flow against the next close" loading="lazy" src="/research/v4-loss.png"/></a><p><strong>Coverage and leverage. Left, each bar counts declines at a nested cutoff. Rust marks prior bearish calls. Right, flow against the next close-to-close return, with neutral decisions in grey. The extreme 3 December observation affects the fitted association. The shared shock also makes adjacent days dependent.</strong></p>
+</figure>
+
+
+<h2 id="forecast-evaluation">7 Forecast evaluation</h2>
+<h3 id="two-scores-and-their-denominators">Two scores and their denominators</h3>
+<p>For a loss threshold <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">a&gt;0</annotation></semantics></math>, set <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>t</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>≤</mo><mi>−</mi><mi>a</mi><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">Y_t(a)=\mathbf{1}\{r_{t+1}\leq-a\}</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><mi>−</mi><mn>1</mn><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">W_t=\mathbf{1}\{V_t=-1\}</annotation></semantics></math>. For any decline use <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">r_{t+1}&lt;0</annotation></semantics></math>. The number of true warnings is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>a</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>t</mi></msub><msub><mi>W</mi><mi>t</mi></msub><msub><mi>Y</mi><mi>t</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">M_a=\sum_tW_tY_t(a)</annotation></semantics></math>. Then <span class="equation" data-number="(14–15)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mo>Precision</mo><mi>a</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>M</mi><mi>a</mi></msub><mi>/</mi><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>W</mi><mi>t</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mo>Recall</mo><mi>a</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msub><mi>M</mi><mi>a</mi></msub><mi>/</mi><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>Y</mi><mi>t</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><mi>a</mi><mo form="postfix" stretchy="true">)</mo></mrow><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ \operatorname{Precision}_a&amp;=M_a/\sum_tW_t,\\
+ \operatorname{Recall}_a&amp;=M_a/\sum_tY_t(a).
+\end{aligned}</annotation></semantics></math></span> Four of five bearish calls precede negative returns, yet four of 24 negative returns have a warning. At 2%, 3% and 5% the corresponding recalls are 3/14, 2/11 and 1/6 (Figure 3). Eight of the eleven declines of at least 3% follow neutral calls, one follows a buy signal.</p>
+
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>J</mi><mi>t</mi></msub><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>≠</mo><mn>0</mn><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">J_t=\mathbf{1}\{V_t\ne0\}</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>43</mn></mrow><annotation encoding="application/x-tex">T=43</annotation></semantics></math>. Directional coverage and sign accuracy are <span class="equation" data-number="(16–17)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>c</mi></mtd><mtd columnalign="left"><mo>=</mo><msup><mi>T</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>J</mi><mi>t</mi></msub><mo>=</mo><mn>9</mn><mi>/</mi><mn>43</mn><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>h</mi></mtd><mtd columnalign="left"><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>t</mi></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&gt;</mo><mn>0</mn><mo form="postfix" stretchy="false">}</mo></mrow><mrow><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>J</mi><mi>t</mi></msub></mrow></mfrac><mo>=</mo><mn>6</mn><mi>/</mi><mn>9</mn><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ c&amp;=T^{-1}\sum_tJ_t=9/43,\\
+ h&amp;=\frac{\sum_t\mathbf{1}\{V_tr_{t+1}&gt;0\}}{\sum_tJ_t}=6/9.
+\end{aligned}</annotation></semantics></math></span> The up calls are right twice in four. Among all nine active dates, six returns are negative. Predicting down on the same dates would score 6/9 as well. That comparator knows the selected dates and is useful only for isolating the choice of sign.</p>
+
+<p>For a proportion <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mo>=</mo><mi>m</mi><mi>/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\hat p=m/n</annotation></semantics></math>, we display Wilson intervals <a href="#references">[16]</a> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mn>1.96</mn></mrow><annotation encoding="application/x-tex">z=1.96</annotation></semantics></math>: <span class="equation" data-number="(18)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mo>+</mo><mfrac><msup><mi>z</mi><mn>2</mn></msup><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mspace width="0.222em"></mspace><mo>±</mo><mi>z</mi><msqrt><mrow><mfrac><mrow><mover><mi>p</mi><mo accent="true">̂</mo></mover><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mover><mi>p</mi><mo accent="true">̂</mo></mover><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mi>n</mi></mfrac><mo>+</mo><mfrac><msup><mi>z</mi><mn>2</mn></msup><mrow><mn>4</mn><msup><mi>n</mi><mn>2</mn></msup></mrow></mfrac></mrow></msqrt></mrow><mrow><mn>1</mn><mo>+</mo><msup><mi>z</mi><mn>2</mn></msup><mi>/</mi><mi>n</mi></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{\hat p+\frac{z^2}{2n}\ \pm z\sqrt{\frac{\hat p(1-\hat p)}n+\frac{z^2}{4n^2}}}
+ {1+z^2/n}.</annotation></semantics></math></span> The resulting ranges are 35.4–87.9% for 6/9, 37.6–96.4% for 4/5 and 5.1–47.7% for 2/11. These intervals describe binomial sampling uncertainty. Persistence and clustered sell-offs can violate the independent-trials assumption.</p>
+
+<h3 id="the-full-calendar-test">The full-calendar test</h3>
+<p>Use the same threshold operator as Eq. (6), now on a price return, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0.01</mn></mrow><annotation encoding="application/x-tex">\delta=0.01</annotation></semantics></math>. The all-day score and constant-neutral baseline are <span class="equation" data-number="(19–20)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>H</mi><mi>δ</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><msup><mi>T</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><munder><mo>∑</mo><mi>t</mi></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><msub><mi>d</mi><mi>δ</mi></msub><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="false">}</mo><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><msubsup><mi>H</mi><mn>0</mn><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi></mrow></msubsup></mtd><mtd columnalign="left"><mo>=</mo><msup><mi>T</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><munder><mo>∑</mo><mi>t</mi></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo form="postfix" stretchy="true">|</mo></mrow><mo>≤</mo><mi>δ</mi><mo form="postfix" stretchy="false">}</mo><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ H_\delta&amp;=T^{-1}\sum_t\mathbf{1}\{V_t=d_\delta(r_{t+1})\},\\
+ H_0^{\mathrm{flat}}&amp;=T^{-1}\sum_t\mathbf{1}\{|r_{t+1}|\leq\delta\}.
+\end{aligned}</annotation></semantics></math></span> A bearish call before a loss of 0.58% is correct by sign but wrong on this measure. This is why comparing 80% bearish precision with the neutral baseline is invalid.</p>
+
+<p><strong>Daily-close classification. Columns are realised moves under the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>1</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm1\%</annotation></semantics></math> rule. The diagonal totals 15.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Call</th>
+<th>Down</th>
+<th>Flat</th>
+<th>Up</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Down</td>
+<td><strong>3</strong></td>
+<td>2</td>
+<td>0</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>Neutral</td>
+<td>14</td>
+<td><strong>10</strong></td>
+<td>10</td>
+<td>34</td>
+</tr>
+<tr class="odd">
+<td>Up</td>
+<td>1</td>
+<td>1</td>
+<td><strong>2</strong></td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Total</td>
+<td>18</td>
+<td>13</td>
+<td>12</td>
+<td>43</td>
+</tr>
+</tbody>
+</table>
+<p>On the 34 neutral dates the two rules agree by construction. On the remaining nine, the crowd alone is right five times, the constant alone three times, and both miss once. Conditional on the eight disagreements in correctness, a two-sided exact McNemar comparison <a href="#references">[17]</a> gives <span class="equation" data-number="(21)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>2</mn><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mn>3</mn></munderover><mrow><mo form="prefix" stretchy="true">(</mo><mfrac linethickness="0"><mn>8</mn><mi>j</mi></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><msup><mn>2</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><mo>=</mo><mn>0.7266</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">p=2\sum_{j=0}^{3}\binom{8}{j}2^{-8}=0.7266.</annotation></semantics></math></span> The improvement is two correct dates, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>15</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">15/43</annotation></semantics></math> versus <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>13</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">13/43</annotation></semantics></math>. Using the run price gives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>17</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">17/43</annotation></semantics></math> versus <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>15</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">15/43</annotation></semantics></math>. The paired result survives the anchor change, but offers little evidence against equal performance.</p>
+
+<h3 id="a-margin-sensitivity-check">A margin sensitivity check</h3>
+<p>We rescore recorded net flows at four equity margins, leaving the price band fixed. Relaxing the margin to 0.5% more than doubles the number of calls without adding a correct day to the band score. Raising it to 1.5% leaves a higher conditional hit rate on just six observations. Selecting that margin after observing the results would introduce a search bias <a href="#references">[18]</a>.</p>
+
+<p><strong>Alternative decision margins on frozen orders. Only the 1% row was used by the live system.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Margin</th>
+<th>Down</th>
+<th>Up</th>
+<th>Sign hits</th>
+<th>Band hits</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.5%</td>
+<td>7</td>
+<td>13</td>
+<td>11/20</td>
+<td>15/43</td>
+</tr>
+<tr class="even">
+<td>1.0%</td>
+<td>5</td>
+<td>4</td>
+<td>6/9</td>
+<td>15/43</td>
+</tr>
+<tr class="odd">
+<td>1.5%</td>
+<td>5</td>
+<td>1</td>
+<td>5/6</td>
+<td>15/43</td>
+</tr>
+<tr class="even">
+<td>2.0%</td>
+<td>2</td>
+<td>0</td>
+<td>1/2</td>
+<td>13/43</td>
+</tr>
+</tbody>
+</table>
+<figure><a data-chart="" href="/research/v4-timing.png" title="Enlarge chart"><img width="1700" height="588" alt="Equal exposure and terminal wealth. Left, the exact distribution of four-day returns in one-point bins. Rust marks the four dates selected b" loading="lazy" src="/research/v4-timing.png"/></a><p><strong>Equal exposure and terminal wealth. Left, the exact distribution of four-day returns in one-point bins. Rust marks the four dates selected by the up calls. Right, wealth begins at 100. The fixed-weight portfolio rebalances daily to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">4/43</annotation></semantics></math> in Bitcoin. All curves omit costs and interest.</strong></p>
+</figure>
+
+
+<h2 id="time-in-cash-and-the-timing-of-purchases">8 Time in cash and the timing of purchases</h2>
+<h3 id="an-investor-following-the-verdict">An investor following the verdict</h3>
+<p>The public <em>Up Only</em> rule buys for one interval after each up call. This hypothetical follower is distinct from the investors’ wallets, which can retain positions on neutral days, trade different fractions and receive deposits. With <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>t</mi></msub><mo>=</mo><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo><mi>+</mi><mn>1</mn><mo form="postfix" stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">w_t=\mathbf{1}\{V_t=+1\}</annotation></semantics></math> and zero cash interest, its terminal return is <span class="equation" data-number="(22)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>w</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><msub><mi>w</mi><mi>t</mi></msub><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo>−</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">R(w)=\prod_{t=1}^T(1+w_t r_{t+1})-1.</annotation></semantics></math></span> The four selected dates are 21 November and 4, 6 and 12 December. The next returns are <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1.79</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+1.79\%</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5.29</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-5.29\%</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>2.17</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+2.17\%</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.07</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-0.07\%</annotation></semantics></math>. Unrounded closes give <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>w</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mi>−</mi><mn>1.57</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">R(w)=-1.57\%</annotation></semantics></math>. Continuous investment yields <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>39.77</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-39.77\%</annotation></semantics></math>. The 38.20 percentage point gap compares portfolios carrying different amounts of risk.</p>
+
+<p>A constant fraction <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>t</mi></msub><mo>=</mo><mn>4</mn><mi>/</mi><mn>43</mn></mrow><annotation encoding="application/x-tex">w_t=4/43</annotation></semantics></math> has the same sum of daily weights. It loses 4.32%. Matching average weight shrinks the difference to 2.75 points. The fixed fraction entails daily rebalancing and less concentrated exposure. We therefore also match the number and size of invested days exactly.</p>
+
+<h3 id="exact-exposure-matched-distribution">Exact exposure-matched distribution</h3>
+<p>Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mo>*</mo></msub><annotation encoding="application/x-tex">S_*</annotation></semantics></math> denote the selected dates, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">k=4</annotation></semantics></math>, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>t</mi></msub><mo>=</mo><mo>log</mo><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mi>/</mi><msub><mi>P</mi><mi>t</mi></msub><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell_t=\log(P_{t+1}/P_t)</annotation></semantics></math>. For each subset <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math> of the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>43</mn></mrow><annotation encoding="application/x-tex">T=43</annotation></semantics></math> intervals define <span class="equation" data-number="(23–25)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><msub><mi>Ω</mi><mi>k</mi></msub></mtd><mtd columnalign="left"><mo>=</mo><mo form="prefix" stretchy="false">{</mo><mi>S</mi><mo>⊆</mo><mo form="prefix" stretchy="false">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>T</mi><mo form="postfix" stretchy="false">}</mo><mo>:</mo><mrow><mo form="prefix" stretchy="true">|</mo><mi>S</mi><mo form="postfix" stretchy="true">|</mo></mrow><mo>=</mo><mi>k</mi><mo form="postfix" stretchy="false">}</mo><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><mi>S</mi></mrow></munder><msub><mo>ℓ</mo><mi>t</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><msup><mi>e</mi><mrow><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow></msup><mo>−</mo><mn>1</mn><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>Ω</mi><mi>k</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mfrac linethickness="0"><mn>43</mn><mn>4</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>123</mn><mo>,</mo><mn>410</mn><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ \Omega_k&amp;=\{S\subseteq\{1,\ldots,T\}:|S|=k\},\\
+ L(S)&amp;=\sum_{t\in S}\ell_t,\quad R(S)=e^{L(S)}-1,\\
+ |\Omega_k|&amp;=\binom{43}{4}=123{,}410.
+\end{aligned}</annotation></semantics></math></span> We enumerate every combination without replacement. All four-date calendars have equal weight. We retain the observed return path, change only the dates of exposure and include ties in the upper tail: <span class="equation" data-number="(26)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>S</mi><mo>∈</mo><msub><mi>Ω</mi><mi>k</mi></msub></mrow></munder><mn>𝟏</mn><mo form="prefix" stretchy="false">{</mo><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>S</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo>≥</mo><mi>L</mi><mrow><mo form="prefix" stretchy="true">(</mo><msub><mi>S</mi><mo>*</mo></msub><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="false">}</mo></mrow><mrow><mo form="prefix" stretchy="true">|</mo><msub><mi>Ω</mi><mi>k</mi></msub><mo form="postfix" stretchy="true">|</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>44</mn><mo>,</mo><mn>444</mn></mrow><mrow><mn>123</mn><mo>,</mo><mn>410</mn></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">p_{\mathrm{cal}}=\frac{\sum_{S\in\Omega_k}\mathbf{1}\{L(S)\geq L(S_*)\}}
+ {|\Omega_k|}=\frac{44{,}444}{123{,}410}.</annotation></semantics></math></span> The tail share is 36.01%. This calculation has no Monte Carlo sampling error. The distinction between exhaustive enumeration and randomly sampled permutations matters for tail counts <a href="#references">[19]</a>. The historical choices were not randomly assigned. The result describes this price path under a uniform calendar benchmark.</p>
+
+<p>The median schedule loses 3.90%. The central 95% range from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>19.29</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-19.29\%</annotation></semantics></math> to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>9.10</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+9.10\%</annotation></semantics></math> (Figure 4). These quantiles describe alternative calendars on the same prices. They do not bound future returns.</p>
+
+<h3 id="a-finite-population-check">A finite-population check</h3>
+<p>Define <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mo>ℓ</mo><mo accent="true">‾</mo></mover><mo>=</mo><msup><mi>T</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><msub><mo>∑</mo><mi>t</mi></msub><msub><mo>ℓ</mo><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\bar\ell=T^{-1}\sum_t\ell_t</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><msup><mi>T</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><msub><mo>∑</mo><mi>t</mi></msub><msup><mrow><mo form="prefix" stretchy="true">(</mo><msub><mo>ℓ</mo><mi>t</mi></msub><mo>−</mo><mover><mo>ℓ</mo><mo accent="true">‾</mo></mover><mo form="postfix" stretchy="true">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2=T^{-1}\sum_t(\ell_t-\bar\ell)^2</annotation></semantics></math>. Each date is included with probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>/</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">k/T</annotation></semantics></math>, and each distinct pair with probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow><mi>/</mi><mrow><mo form="prefix" stretchy="true">[</mo><mi>T</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">k(k-1)/[T(T-1)]</annotation></semantics></math>. Expanding the variance of the sum gives <span class="equation" data-number="(27–28)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right"><mi>𝔼</mi><mrow><mo form="prefix" stretchy="true">[</mo><mi>L</mi><mo form="postfix" stretchy="true">]</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mi>k</mi><mover><mo>ℓ</mo><mo accent="true">‾</mo></mover><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right"><mo>Var</mo><mrow><mo form="prefix" stretchy="true">(</mo><mi>L</mi><mo form="postfix" stretchy="true">)</mo></mrow></mtd><mtd columnalign="left"><mo>=</mo><mfrac><mrow><mi>k</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>T</mi><mo>−</mo><mi>k</mi><mo form="postfix" stretchy="true">)</mo></mrow></mrow><mrow><mi>T</mi><mo>−</mo><mn>1</mn></mrow></mfrac><msup><mi>σ</mi><mn>2</mn></msup><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+ \mathbb E[L]&amp;=k\bar\ell,\\
+ \operatorname{Var}(L)&amp;=\frac{k(T-k)}{T-1}\sigma^2.
+\end{aligned}</annotation></semantics></math></span> The mean log return is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.04716</mn></mrow><annotation encoding="application/x-tex">-0.04716</annotation></semantics></math> and its standard deviation is 0.07574. The observed log return, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.01582</mn></mrow><annotation encoding="application/x-tex">-0.01582</annotation></semantics></math>, lies only 0.414 standard deviations above the mean. We use the exact tail rather than a normal approximation.</p>
+
+<h3 id="alternative-calendar-restrictions">Alternative calendar restrictions</h3>
+<p>The four dates were isolated, one fell in November and three followed a rising close. We condition on each feature in turn. Choosing four non-adjacent dates permits <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">(</mo><mfrac linethickness="0"><mrow><mn>43</mn><mo>−</mo><mn>4</mn><mo>+</mo><mn>1</mn></mrow><mn>4</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>91</mn><mo>,</mo><mn>390</mn></mrow><annotation encoding="application/x-tex">\binom{43-4+1}{4}=91{,}390</annotation></semantics></math> schedules. Matching one date after a negative return permits <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">(</mo><mfrac linethickness="0"><mn>24</mn><mn>1</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mrow><mo form="prefix" stretchy="true">(</mo><mfrac linethickness="0"><mn>19</mn><mn>3</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>=</mo><mn>23</mn><mo>,</mo><mn>256</mn></mrow><annotation encoding="application/x-tex">\binom{24}{1}\binom{19}{3}=23{,}256</annotation></semantics></math>. The 7 November close enters only as a lagged covariate for the first decision in this check.</p>
+
+<p><strong>Alternative reference sets. Each row imposes a separate restriction. The original calendar is included.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Restriction</th>
+<th>At least as good</th>
+<th>Total</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>None</td>
+<td>44,444</td>
+<td>123,410</td>
+<td>36.01%</td>
+</tr>
+<tr class="even">
+<td>No adjacency</td>
+<td>32,357</td>
+<td>91,390</td>
+<td>35.41%</td>
+</tr>
+<tr class="odd">
+<td>Prior sign</td>
+<td>9,109</td>
+<td>23,256</td>
+<td>39.17%</td>
+</tr>
+<tr class="even">
+<td>Month counts</td>
+<td>9,693</td>
+<td>26,220</td>
+<td>36.97%</td>
+</tr>
+<tr class="odd">
+<td>Circular shift</td>
+<td>17</td>
+<td>43</td>
+<td>39.53%</td>
+</tr>
+</tbody>
+</table>
+<p>The circular shift preserves the gaps between chosen dates modulo wraparound. It imposes an artificial link between the last and first interval. Matching prior sign preserves a coarse market state without retaining the size of the move. None of these restrictions places the observed rule in an extreme tail.</p>
+
+<h3 id="trading-costs-and-signal-availability">Trading costs and signal availability</h3>
+<p>There are four separate round trips. For a proportional cost <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math> at each entry and exit, <span class="equation" data-number="(29)"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>c</mi></msub><mo>=</mo><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>+</mo><mi>R</mi><mrow><mo form="prefix" stretchy="true">(</mo><mi>w</mi><mo form="postfix" stretchy="true">)</mo></mrow><mo form="postfix" stretchy="true">)</mo></mrow><msup><mrow><mo form="prefix" stretchy="true">(</mo><mn>1</mn><mo>−</mo><mi>c</mi><mo form="postfix" stretchy="true">)</mo></mrow><mn>8</mn></msup><mo>−</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">R_c=(1+R(w))(1-c)^8-1.</annotation></semantics></math></span> Ten and 25 basis points per side give <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2.35</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-2.35\%</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>3.52</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">-3.52\%</annotation></semantics></math>. Delaying all four positions by one full day changes the gross result to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>3.39</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+3.39\%</annotation></semantics></math>. The delayed rule uses the same signals and changes the intervals held. We did not select it as a replacement. Its change of sign shows how four observations can be dominated by the execution convention.</p>
+
+<h2 id="comparison-with-earlier-reports">9 Comparison with earlier reports</h2>
+<p><strong>The published three-class tests and the current live window. The dates identify each report’s observation window. The number of scored decisions can be smaller than the number of stored closes. Report III’s primary test used the persona crowd. Its separate written-lives backfill does not enter that row.</strong></p>
+
+<table>
+<thead>
+<tr class="header">
+<th>Report</th>
+<th>Window, 2026</th>
+<th>Mechanism</th>
+<th>Crowd</th>
+<th>Always neutral</th>
+<th>Gap (points)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>I <a href="#references">[1]</a></td>
+<td>13 Jul–13 Aug</td>
+<td>Six voters</td>
+<td>7/30 (23.3%)</td>
+<td>17/30 (56.7%)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>33.3</mn></mrow><annotation encoding="application/x-tex">-33.3</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>II <a href="#references">[2]</a></td>
+<td>17 Sep–3 Oct</td>
+<td>Checklist and wallets</td>
+<td>6/17 (35.3%)</td>
+<td>11/17 (64.7%)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>29.4</mn></mrow><annotation encoding="application/x-tex">-29.4</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>III <a href="#references">[3]</a></td>
+<td>4 Oct–8 Nov</td>
+<td>Persona crowd</td>
+<td>9/35 (25.7%)</td>
+<td>21/35 (60.0%)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>34.3</mn></mrow><annotation encoding="application/x-tex">-34.3</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>IV</td>
+<td>8 Nov–21 Dec</td>
+<td>Written lives, live</td>
+<td>15/43 (34.9%)</td>
+<td>13/43 (30.2%)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>4.7</mn></mrow><annotation encoding="application/x-tex">+4.7</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-improved">What improved?</h3>
+<p>For the first time in the four primary windows, the three-class score exceeds the constant-neutral benchmark (Table 7). The raw hit rate is still slightly below Report II’s 35.3%. More importantly, the frequency of flat days fell from 60.0% in Report III to 30.2% in this window.</p>
+
+<p>Relative to Report III, the margin over neutral increased by 38.9 percentage points using unrounded counts. Of that change, 9.2 points came from the increase in the crowd score and 29.8 points from the drop in the baseline. Components are rounded independently. A causal estimate of an architecture change would require both systems to face the same unseen dates.</p>
+
+<p>Report III’s persona crowd called a side on 23 of 35 days and was right on 13. The present population called a side on nine of 43 days and was right on six. Coverage fell from 65.7% to 20.9%. The conditional hit rate rose from 56.5% to 66.7%, while correctly signed calls per observed day fell from 37.1% to 14.0%. Deciding which outcome matters requires specifying the cost of silence.</p>
+
+<h3 id="why-a-pooled-score-differs">Why a pooled score differs</h3>
+<p>Across the current archive’s 35 replay and 43 live decisions the crowd is right on 14 of 22 directional calls. Using adjacent closes, the combined three-class score is 32/78 against 33/78 for always neutral. The apparent live lead disappears. The run-price figures are 34/78 and 35/78.</p>
+
+<p>The older written-lives backfill in Report III reported 18/35 against 21/35. In the current daily-close reconstruction the first 35 positions give 17/35 against 20/35. The score difference is the same. We do not assign the one-day discrepancy to a specific implementation change without the original input snapshot.</p>
+
+<h3 id="two-additional-markets">Two additional markets</h3>
+<p>On the two settled dates, 19 and 20 December, the Starknet crowd correctly signed a rise of 21.335% and a fall of 9.667% on the run-price scorecard. Over the three stored closes the wallets gained 5.78% versus 9.61% for holding. Ethereum had one missed up call and one neutral decision. Its wallets lost 2.77% against a 4.95% passive loss. Correct signs need not imply superior wallet returns. Two dates per market cannot test cross-market generalisation.</p>
+
+<h2 id="limitations-and-next-experiments">10 Limitations and next experiments</h2>
+<h3 id="what-the-records-identify">What the records identify</h3>
+<p>Removing executed fills cannot recover the actions an investor would have taken after a different sequence of fills. The same person may place an instruction days before it fires. Assigning the trade to the reflex category therefore measures the immediate mechanism and leaves earlier judgement unresolved.</p>
+
+<p>News, memory and social links share the same shocks. Two investors selling after the same article could be reacting independently. Research on financial attention <a href="#references">[20]</a> motivates matching exposure to the article before estimating a social effect.</p>
+
+<h3 id="prospective-protocol-for-report-v">Prospective protocol for Report V</h3>
+<p>We propose a fixed 90-outcome monitoring block, followed by the longer one-to-two-year assessment envisaged in Report III. At the observed rate of nine calls per 43 dates, another 90 dates would supply only about 19 directional calls. We would publish the counts even if there were too few events for a precise estimate.</p>
+
+<h5 id="freeze-the-evaluation.">Freeze the evaluation.</h5>
+<p>Keep the 1% flow margin, 1% price band and 3% loss event fixed. Report abstentions, compare warnings with the lagged-loss rule and include passive, constant-weight and exposure-matched calendars. Log publication time, first executable quote, spread and turnover. Evaluate each asset separately and disclose missing dates.</p>
+
+<h5 id="separate-changes-to-the-agents.">Separate changes to the agents.</h5>
+<p>Record the prompt, model, wallet policy, trigger configuration and memory revision for each run. Mark deployment boundaries before evaluating outcomes. Compare a frozen baseline with a challenger on the same dated information. A new branch must maintain its own wallets and memory after the first divergent trade.</p>
+
+<h5 id="test-mechanisms-independently.">Test mechanisms independently.</h5>
+<p>A paired replay could disable stops, social messages or memory retrieval one component at a time. Compare changes in threshold crossings, pivotal orders and losses. Analyse imitation only where a recipient could observe a message before acting. These interventions have not been run here.</p>
+
+<h2 id="conclusion">11 Conclusion</h2>
+<p>Removing only stop losses leaves positive residual demand below the buy threshold on all five bearish dates. Three of four buy signals survive removal of automatic orders. This asymmetry is visible in the ledger even though the record is short.</p>
+
+<p>The crowd wins two dates over always neutral, misses nine of eleven large declines and matches an always-down guess on the dates it chooses to speak. The next study should ask whether the stop-driven response remains useful after conditioning on the fall that activated it.</p>
+
+<h2 id="data-and-computational-record">12 Data and computational record</h2>
+<p>The <a href="https://kzai.org/record">KZAI record</a> was read on 22 December 2026. Under <a class="uri" href="https://kzai.org/api/">https://kzai.org/api/</a>, the inputs are <code>crowd/record/BTCUSDT</code>, <code>crowd/scorecard/BTCUSDT</code> and <code>crowd/days/BTCUSDT/YYYY-MM-DD</code>. Substitute ETH or STRK for the additional markets. Select <code>crowd-v3</code> and live mode. Join by simulation date and settle with the following close.</p>
+
+<p>We use signed dollars, full-precision price ratios and a six-decimal flow ratio. Enumerate increasing quadruples of indices and count returns at least as large as the observed subset with a <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>10</mn></mrow></msup><annotation encoding="application/x-tex">10^{-10}</annotation></semantics></math> tolerance in log units. No new model inference or agent reruns were used in the analysis. All portfolios are simulated.</p>
+
+<h2 id="references">References</h2><ol><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf">When Six Agents Always Have an Opinion: an Honest Negative Result from an LLM-Based Behavioral Market Simulation</a>. KZAI Report I, Aug. 2026.</p>
+
+</li><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf">Thirty-Six Personas, Six If-Statements: a Second Negative Result from an LLM-Based Market Crowd</a>. KZAI Report II, Oct. 2026.</p>
+
+</li><li><p>U. Akyel. <a href="https://papers.kzai.org/kzai-v3-postmortem-v1.0.pdf">A Society Layer for LLM Market Agents: Life Histories, Memory and Changing Social Ties in an Agent-Based Simulation of a Crypto Crowd</a>. KZAI Report III, Nov. 2026.</p>
+
+</li><li><p>M. Granovetter. Threshold models of collective behavior. <em>American Journal of Sociology</em>, 83(6), 1420–1443, 1978.</p>
+
+</li><li><p>A. Kirman. Ants, rationality, and recruitment. <em>Quarterly Journal of Economics</em>, 108(1), 137–156, 1993.</p>
+
+</li><li><p>W. A. Brock and C. H. Hommes. Heterogeneous beliefs and routes to chaos in a simple asset pricing model. <em>Journal of Economic Dynamics and Control</em>, 22, 1235–1274, 1998.</p>
+
+</li><li><p>C. L. Osler. Stop-loss orders and price cascades in currency markets. <em>Journal of International Money and Finance</em>, 24(2), 219–241, 2005.</p>
+
+</li><li><p>J. S. Park et al. <a href="https://arxiv.org/abs/2304.03442">Generative agents: Interactive simulacra of human behavior</a>. <em>ACM UIST</em>, 2023.</p>
+
+</li><li><p>Y. Yu et al. <a href="https://arxiv.org/abs/2311.13743">FinMem: A performance-enhanced LLM trading agent with layered memory and character design</a>. arXiv:2311.13743, 2023.</p>
+
+</li><li><p>T. Hu and N. Collier. Quantifying the persona effect in LLM simulations. <em>Proceedings of ACL</em>, 2024.</p>
+
+</li><li><p>U. Malmendier and S. Nagel. Depression babies: Do macroeconomic experiences affect risk taking? <em>Quarterly Journal of Economics</em>, 126, 373–416, 2011.</p>
+
+</li><li><p>M. Kaustia and S. Knüpfer. Do investors overweight personal experience? Evidence from IPO subscriptions. <em>Journal of Finance</em>, 63, 2679–2702, 2008.</p>
+
+</li><li><p>H. Shefrin and M. Statman. The disposition to sell winners too early and ride losers too long: Theory and evidence. <em>Journal of Finance</em>, 40, 777–790, 1985.</p>
+
+</li><li><p>T. Odean. Are investors reluctant to realize their losses? <em>Journal of Finance</em>, 53, 1775–1798, 1998.</p>
+
+</li><li><p>M. H. Pesaran and A. Timmermann. A simple nonparametric test of predictive performance. <em>Journal of Business &amp; Economic Statistics</em>, 10, 561–565, 1992.</p>
+
+</li><li><p>E. B. Wilson. <a href="https://doi.org/10.1080/01621459.1927.10502953">Probable inference, the law of succession, and statistical inference</a>. <em>Journal of the American Statistical Association</em>, 22, 209–212, 1927.</p>
+
+</li><li><p>Q. McNemar. <a href="https://doi.org/10.1007/BF02295996">Note on the sampling error of the difference between correlated proportions or percentages</a>. <em>Psychometrika</em>, 12, 153–157, 1947.</p>
+
+</li><li><p>A. W. Lo and A. C. MacKinlay. <a href="https://doi.org/10.1093/rfs/3.3.431">Data-snooping biases in tests of financial asset pricing models</a>. <em>Review of Financial Studies</em>, 3, 431–467, 1990.</p>
+
+</li><li><p>B. Phipson and G. K. Smyth. <a href="https://pubmed.ncbi.nlm.nih.gov/21044043/">Permutation P-values should never be zero: Calculating exact P-values when permutations are randomly drawn</a>. <em>Statistical Applications in Genetics and Molecular Biology</em>, 9, Art. 39, 2010.</p>
+
+</li><li><p>B. M. Barber and T. Odean. All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors. <em>Review of Financial Studies</em>, 21, 785–818, 2008.</p>
+
+</li></ol>
