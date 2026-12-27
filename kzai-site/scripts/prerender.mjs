@@ -165,6 +165,13 @@ for (const route of ROUTES) {
   const file = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`
   await mkdir(dirname(join(dist, file)), { recursive: true })
   await writeFile(join(dist, file), page(route, html, head))
+  if (route.path === '/') {
+    // Plain text assets avoid redirects and can't execute as alternate HTML pages.
+    for (const coin of ['btc', 'eth', 'strk']) {
+      const variant = coin === 'btc' ? html : (await render('/?coin=' + coin)).html
+      await writeFile(join(dist, 'home-' + coin + '.txt'), page(route, variant, head))
+    }
+  }
   await writeFile(join(dist, 'og', `${route.slug}.png`), await card(head, route.path, route.paper))
   console.log(`prerendered ${route.path} → dist/${file}, dist/og/${route.slug}.png`)
 }

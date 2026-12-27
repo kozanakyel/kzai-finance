@@ -94,6 +94,7 @@ export function CoinMenu({ compact = false }: { compact?: boolean }) {
     else q.set('coin', next.id)
     const s = q.toString()
     navigate(s ? `${pathname}?${s}` : pathname)
+    if (pathname === '/') window.dispatchEvent(new Event('arena-change'))
   }
 
   const list = (

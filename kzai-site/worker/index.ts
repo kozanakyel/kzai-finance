@@ -1,10 +1,8 @@
 /**
  * Cloudflare Worker for kzai.org.
  *
- * Static assets (the Vite build in ./dist) are served by Cloudflare directly
- * and cost nothing; this script only runs for `/api/*` (see `run_worker_first`
- * in wrangler.jsonc). Everything else, including SPA routes, falls through to
- * the asset binding with single-page-application fallback.
+ * Only the homepage and /api/* run through this Worker. Other pages stay static.
+ * The scheduled handler refreshes the small public homepage projection.
  *
  * `/api/*` is a read-only proxy to the record API: the browser calls
  * same-origin `/api/...`, this script adds the bearer key server-side, so the
@@ -21,12 +19,11 @@
  * dashboard); KZAI_API_BASE is a plain var in wrangler.jsonc.
  */
 
+import { homepage, refresh, type HomeEnv } from './home'
 import { publicBody } from './public_body'
 
-type Env = {
+type Env = HomeEnv & {
   ASSETS: { fetch(request: Request): Promise<Response> }
-  KZAI_API_KEY?: string
-  KZAI_API_BASE?: string
   API_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
 
@@ -205,11 +202,15 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
 }
 
 export default {
+  scheduled(_event: unknown, env: Env, ctx: Ctx) {
+    ctx.waitUntil(refresh(env))
+  },
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     const { pathname } = new URL(req.url)
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       return proxy(req, env, ctx)
     }
+    if (pathname === '/' && ['GET', 'HEAD'].includes(req.method)) return homepage(req, env)
     return env.ASSETS.fetch(req)
   },
 }
