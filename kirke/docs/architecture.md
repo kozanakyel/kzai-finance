@@ -69,7 +69,7 @@ flowchart TB
 | `app/charts` | the chart catalogue: each kind's loader and drawing, the brand theme |
 | `app/documents` | the page, the PDF, the mails, storing drafts and publishing issues |
 | `app/evidence` | every datum a run used, as a row cited `[E12]` in the text |
-| `app/kzai`, `app/crowd` | KZAI's read-only API (temperaments only, never one person) and the crowd arithmetic |
+| `app/kzai`, `app/crowd` | KZAI's read-only API (temperaments only, never one person) and the crowd arithmetic. Fetching uses `KZAI_API_BASE`; a citation a reader can open is `kzai_public_url` on `KZAI_PUBLIC_SITE` (`https://kzai.org`) |
 | `app/infra` | database, models and prices, Langfuse tracing, HTTP, Treg, mail, R2 |
 | `evals/` | pydantic-evals datasets (YAML) and their scorers: `python -m evals.tier_sizing` |
 

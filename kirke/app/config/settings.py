@@ -109,9 +109,11 @@ class Settings(BaseSettings):
     # Kirke's own database
     kirke_database_url: str = "postgresql://kirke:kirke@127.0.0.1:5443/kirke"
 
-    # KZAI, read-only, through its API only
+    # KZAI, read-only, through its API only. Fetching uses kzai_api_base (the Docker
+    # network on the server); citations a reader can open use kzai_public_site.
     kzai_api_base: str = "https://api.kzai.org"
     kzai_api_key: str = ""
+    kzai_public_site: str = "https://kzai.org"
 
     # Search and page fetch
     treg_api_key: str = ""

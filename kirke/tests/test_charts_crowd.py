@@ -30,6 +30,8 @@ async def test_crowd_chart_draws(run_state, kind, variant):
     start = END - timedelta(days=spec.default_days)
     datum = await spec.load(run_state, start, END, variant)
     assert datum.kind == f"crowd.{kind}" and datum.url and isinstance(datum.data.get("summary"), dict)
+    assert datum.url.startswith("https://kzai.org/"), datum.url
+    assert "kzai-api" not in datum.url and "api.kzai.org" not in datum.url
     assert not has_persona_code(json.dumps(datum.data, ensure_ascii=False))
     _check(spec.draw(datum.data, start, END, variant), kind)
     print(kind, variant, json.dumps(datum.data["summary"])[:160])

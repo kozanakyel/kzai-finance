@@ -15,7 +15,7 @@ from pydantic_ai.toolsets import FunctionToolset
 
 from app.crowd import compute
 from app.evidence.log import Datum
-from app.kzai.client import kzai_url
+from app.kzai.public import kzai_public_url
 from app.kzai.coins import ALTCOINS, COINS, coin_days, coin_id, side_by_side
 from app.kzai.days import calendar, days_of
 from app.kzai.sources import kzai_anchor_proof, kzai_day_route, kzai_route
@@ -54,7 +54,7 @@ async def _computed(ctx: Ctx, what: str, kind: str, work: Callable[[list[dict[st
         data = work(days)
     except Exception as exc:  # noqa: BLE001 - a tool never raises
         return failure(source, f"{type(exc).__name__}: {exc}")
-    return await file_computed(ctx, Datum(source, kzai_url("record"), data, kind=f"crowd.{kind}"))
+    return await file_computed(ctx, Datum(source, kzai_public_url("record"), data, kind=f"crowd.{kind}"))
 
 
 # --- reading the record and a day ---
@@ -177,7 +177,7 @@ async def _messages(ctx: Ctx, day: str, kind: str | None, limit: int) -> Datum:
     stored = next((d for d in await days_of(ctx.deps) if d["run"]["simulation_date"] == day), None)
     if stored is not None:
         rows = compute.messages_with_actions(stored, kind)
-        url = kzai_url("messages", day)
+        url = kzai_public_url("messages", day)
     else:
         datum = await kzai_day_route("messages", day)
         rows = [m for m in datum.data.get("messages") or [] if not kind or m.get("kind") == kind]
@@ -234,7 +234,7 @@ async def crowd_voices(ctx: Ctx, day: str, limit: int = 12, coin: str | None = N
         data = voices_view(stored, [d["run"].get("close") for d in days], max(1, min(int(limit), 20)))
     except Exception as exc:  # noqa: BLE001
         return failure(source, f"{type(exc).__name__}: {exc}")
-    return await file_computed(ctx, Datum(f"{source}, {day}", kzai_url("day", day, *extra), data, kind="crowd.voices"))
+    return await file_computed(ctx, Datum(f"{source}, {day}", kzai_public_url("day", day, *extra), data, kind="crowd.voices"))
 
 
 async def crowd_people(ctx: Ctx, coin: str | None = None) -> dict[str, Any]:
@@ -327,7 +327,7 @@ async def altcoin_crowds(ctx: Ctx, start: str | None = None, end: str | None = N
         data = side_by_side({"bitcoin": btc, **dict(zip(ALTCOINS, alts))}, lo, hi)
     except Exception as exc:  # noqa: BLE001
         return failure(source, f"{type(exc).__name__}: {exc}")
-    return await file_computed(ctx, Datum(source, kzai_url("record"), data, kind="crowd.altcoins"))
+    return await file_computed(ctx, Datum(source, kzai_public_url("record"), data, kind="crowd.altcoins"))
 
 
 # --- the arithmetic ---
