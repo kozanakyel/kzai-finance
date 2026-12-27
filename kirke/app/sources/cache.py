@@ -25,6 +25,7 @@ from app.shared.text import no_nul
 
 from app.config.settings import settings
 from app.evidence.log import Datum
+from app.kzai.public import public_citation
 from app.infra.db.models import SourceCache
 from app.infra.db.session import session
 from app.infra.tracing import trace
@@ -49,7 +50,11 @@ async def _cache_get(key: str) -> Datum | None:
     try:
         async with session() as db:
             row = (await db.execute(select(SourceCache).where(SourceCache.key == key, SourceCache.expires_at > utcnow()))).scalar_one_or_none()
-            return Datum.from_json(row.payload) if row is not None else None
+            if row is None:
+                return None
+            datum = Datum.from_json(row.payload)
+            cited = public_citation(datum.url)
+            return datum if cited == datum.url else replace(datum, url=cited)
     except Exception as exc:  # noqa: BLE001 - a cache that fails is a cache miss
         logger.warning("source cache read failed: %s", exc)
         return None
@@ -77,6 +82,9 @@ async def _fetch(name: str, key: str, ttl: timedelta | None, fn: Callable[..., A
                 span.set(outputs={"cached": True, "source": hit.source, "url": hit.url})
                 return hit
         datum = await fn(*args, **kwargs)
+        cited = public_citation(datum.url)
+        if cited != datum.url:
+            datum = replace(datum, url=cited)
         if not datum.kind:
             datum = replace(datum, kind=name)
         if ttl and settings.source_cache_enabled:

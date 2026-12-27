@@ -58,6 +58,7 @@ services:
     env_file: .env
     environment:
       KZAI_API_BASE: http://kzai-api:8000
+      KZAI_PUBLIC_SITE: https://kzai.org
     command: ["python", "main.py", "worker"]
     restart: unless-stopped
     depends_on:
@@ -76,6 +77,7 @@ services:
     env_file: .env
     environment:
       KZAI_API_BASE: http://kzai-api:8000
+      KZAI_PUBLIC_SITE: https://kzai.org
       STUDIO_DEV_NO_AUTH: "false"
     command: ["python", "main.py", "studio", "--host", "0.0.0.0", "--port", "8200"]
     restart: unless-stopped

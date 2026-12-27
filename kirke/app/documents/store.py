@@ -15,6 +15,7 @@ import json
 import re
 from typing import TYPE_CHECKING, Any
 
+from app.documents.citations import refuse_unpublished
 from app.documents.render import plain
 from app.documents.types import PRINTED_TIERS, Publication
 from app.infra.storage.base import (WEEKLY_INDEX, FileStore, answer_prefix, public_link, weekly_draft_prefix,
@@ -67,6 +68,7 @@ async def store_draft(state: "RunState", publication: Publication, html: str, pd
     the asker's folder code (answers only). Returns every key written and the links to the page
     and its PDF."""
     prefix = draft_prefix(state, secret, code)
+    refuse_unpublished(html, pdf, where=f"draft {prefix}")
     printed = state.kind == "weekly" or publication.tier in PRINTED_TIERS
     keys: dict[str, str | None] = {
         "prefix": prefix, "page": f"{prefix}/index.html", "pdf": f"{prefix}/report.pdf" if pdf and printed else None,
@@ -131,12 +133,15 @@ async def publish_issue(store: FileStore, draft_prefix: str, number: int, entry:
     printed_as = _ISSUE_META.search(page)
     if printed_as and int(printed_as.group(1)) != number:
         raise ValueError(f"the draft is printed as issue {printed_as.group(1)}, not {number}")
+    pdf = await store.get(f"{draft_prefix}/report.pdf") if await store.exists(f"{draft_prefix}/report.pdf") else None
+    refuse_unpublished(page, pdf, where=f"weekly draft {draft_prefix}")
 
     target = weekly_issue_prefix(number)
-    await store.put(f"{target}/index.html", page.replace(draft_prefix, target).encode("utf-8"), HTML)
-    has_pdf = await store.exists(f"{draft_prefix}/report.pdf")
+    published = page.replace(draft_prefix, target)
+    refuse_unpublished(published, pdf, where=f"weekly issue {number}")
+    await store.put(f"{target}/index.html", published.encode("utf-8"), HTML)
+    has_pdf = pdf is not None
     if has_pdf:
-        pdf = await store.get(f"{draft_prefix}/report.pdf")
         await store.put(f"{target}/report.pdf", pdf, PDF)
         from app.documents.pages import store_page_images
 

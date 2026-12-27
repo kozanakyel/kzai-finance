@@ -28,7 +28,7 @@ from app.charts.spec import ChartSpec
 from app.charts.theme import FAINT, INK, MONO, SEA, SMALL, TERRACOTTA, ChartImage, finish, legend_below, new_figure
 from app.crowd import compute
 from app.evidence.log import Datum
-from app.kzai.client import kzai_url
+from app.kzai.public import kzai_public_url
 from app.kzai.coins import ALTCOINS, COINS, coin_days, side_by_side
 from app.kzai.days import calendar, days_of
 from app.kzai.sources import kzai_route
@@ -70,7 +70,7 @@ async def load_price_verdicts(state: "RunState", start: date, end: date, variant
     days = [{k: r[k] for k in ("date", "mode", "close", "verdict")} for r in rows]
     counts = {v: sum(1 for r in rows if r["verdict"] == v) for v in ("bullish", "bearish", "neutral")}
     first_live = next((r["date"] for r in rows if r["mode"] == "live"), None)
-    return Datum(f"{RECORD}: the close and the crowd's verdict each day", kzai_url("record"),
+    return Datum(f"{RECORD}: the close and the crowd's verdict each day", kzai_public_url("record"),
                  {"days": days, "first_live_day": first_live, "summary": {
                      "from": rows[0]["date"], "to": rows[-1]["date"], "first_close": rows[0]["close"],
                      "last_close": rows[-1]["close"], "n_bullish": counts["bullish"], "n_bearish": counts["bearish"],
@@ -126,7 +126,7 @@ async def load_said_vs_did(state: "RunState", start: date, end: date, variant: s
         "bearish" if sum(r["read_bearish"] or 0 for r in rows) >= sum(r["read_bullish"] or 0 for r in rows) else "bullish")
     said, did = ("read_bearish", "sellers") if side == "bearish" else ("read_bullish", "buyers")
     return Datum(f"{RECORD}: how many read the day {side} and how many {'sold' if side == 'bearish' else 'bought'}",
-                 kzai_url("record"), {"side": side, "start": str(start), "end": str(end), "days": rows, "summary": {
+                 kzai_public_url("record"), {"side": side, "start": str(start), "end": str(end), "days": rows, "summary": {
                      "side": side, "n_days": len(rows), f"person_days_read_{side}": sum(r[said] or 0 for r in rows),
                      f"person_days_{'sold' if side == 'bearish' else 'bought'}": sum(r[did] or 0 for r in rows)}},
                  kind="crowd.said_vs_did")
@@ -167,7 +167,7 @@ async def load_net_flow(state: "RunState", start: date, end: date, variant: str 
     flow = compute.net_flow_by_day(await days_of(state), start, end)
     _need(flow["days"])
     summary = {k: flow[k] for k in ("n_days", "n_days_net_out", "n_days_net_in", "total_net_flow_usd")}
-    return Datum(f"{RECORD}: net flow by day", kzai_url("record"), {**flow, "summary": summary}, kind="crowd.net_flow")
+    return Datum(f"{RECORD}: net flow by day", kzai_public_url("record"), {**flow, "summary": summary}, kind="crowd.net_flow")
 
 
 def draw_net_flow(data: dict[str, Any], start: date, end: date, variant: str | None) -> ChartImage:
@@ -208,7 +208,7 @@ async def load_flow_by_temperament(state: "RunState", start: date, end: date, va
     flow = compute.flow_by_temperament(await days_of(state), start, end)
     _need(flow["n_days"] and flow["temperaments"])
     summary = {"n_days": flow["n_days"], "net_usd_by_temperament": {r["temperament"]: r["net_usd"] for r in flow["temperaments"]}}
-    return Datum(f"{RECORD}: flows by temperament", kzai_url("record"), {**flow, "summary": summary},
+    return Datum(f"{RECORD}: flows by temperament", kzai_public_url("record"), {**flow, "summary": summary},
                  kind="crowd.flow_by_temperament")
 
 
@@ -244,7 +244,7 @@ async def load_sell_source(state: "RunState", start: date, end: date, variant: s
     _need(data["days"])
     summary = {k: data[k] for k in ("sell_usd", "sell_usd_by_source", "sell_orders_by_source", "standing_order_share_pct",
                                     "stop_loss_share_pct")}
-    return Datum(f"{RECORD}: selling by source", kzai_url("record"), {**data, "summary": summary}, kind="crowd.sell_source")
+    return Datum(f"{RECORD}: selling by source", kzai_public_url("record"), {**data, "summary": summary}, kind="crowd.sell_source")
 
 
 def draw_sell_source(data: dict[str, Any], start: date, end: date, variant: str | None) -> ChartImage:
@@ -343,7 +343,7 @@ async def load_similar_days(state: "RunState", start: date, end: date, variant: 
     stored = [d["run"]["simulation_date"] for d in days if d["run"]["simulation_date"] <= str(end)]
     _need(stored)
     data = compute.similar_days(days, focus=stored[-1])
-    return Datum(f"{RECORD}: days like the focus day and what followed", kzai_url("record"),
+    return Datum(f"{RECORD}: days like the focus day and what followed", kzai_public_url("record"),
                  {**data, "summary": _similar_summary(data)}, kind="crowd.similar_days")
 
 
@@ -416,7 +416,7 @@ async def load_crowd_vs_market(state: "RunState", start: date, end: date, varian
         candles = await standard_candles("BTC", "1d")
         series = [{"date": d, "value": v} for d, v in daily_closes(candles) if str(start - timedelta(days=1)) <= d <= str(end)]
         data = compute.crowd_vs_market(days, start, end, series, "btc_close_usd", change=True)
-        name, url = f"{RECORD} beside {candles.source} daily closes", kzai_url("record")
+        name, url = f"{RECORD} beside {candles.source} daily closes", kzai_public_url("record")
     _need(data["days"])
     data["variant"] = variant or "price"
     data["summary"] = {k: data[k] for k in ("market", "n_days", "n_days_both_known", "n_days_same_direction", "n_days_opposite")}
@@ -476,7 +476,7 @@ async def load_altcoin_crowds(state: "RunState", start: date, end: date, variant
     data = side_by_side({"bitcoin": await days_of(state), **dict(zip(ALTCOINS, alts))}, start, end)
     if not any(c.get("n_days") for c in data["coins"] if c["coin"] != "bitcoin"):
         raise ValueError("no altcoin day stored in this window")
-    return Datum(f"{RECORD}: the three crowds' verdicts side by side", kzai_url("record"), data, kind="crowd.altcoins")
+    return Datum(f"{RECORD}: the three crowds' verdicts side by side", kzai_public_url("record"), data, kind="crowd.altcoins")
 
 
 def draw_altcoin_crowds(data: dict[str, Any], start: date, end: date, variant: str | None) -> ChartImage:

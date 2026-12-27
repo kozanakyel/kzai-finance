@@ -19,12 +19,12 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable
-from urllib.parse import urlsplit
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
 from app.charts.kinds import CHART_KINDS
+from app.documents.citations import cited_url_problems, reader_link
 from app.documents.types import Publication, Section
 from app.evidence.log import Filed
 
@@ -113,13 +113,8 @@ def reading_minutes(publication: Publication) -> int:
 
 
 def _link(url: str | None) -> str | None:
-    """A source address a reader can open: http(s) only, and not an API host (those want a key)."""
-    if not url:
-        return None
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.netloc or parts.netloc.lower().startswith("api."):
-        return None
-    return url
+    """A source address a reader can open: public http(s) only, never an API or internal host."""
+    return reader_link(url)
 
 
 def _css_string(text: str) -> str:
@@ -307,7 +302,8 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
 
     Citations not in this run's evidence, charts not drawn in this run, key numbers without
     evidence, empty sections or paragraphs, sections that cite nothing, titles over their length,
-    and a short answer over 150 words."""
+    a short answer over 150 words, and a cited source whose address a reader cannot open
+    (an internal Docker host, a private IP, the key-gated KZAI API, the MCP endpoint)."""
     log = state.log
     problems: list[str] = []
 
@@ -360,6 +356,17 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
                 problems.append(f"{where} places chart {chart_id}, which was not drawn in this run")
             elif not state.chart_svgs.get(chart_id):
                 problems.append(f"{where} places chart {chart_id}, but its drawing is missing")
+
+    cited_keys = set(cited(publication.dek) + cited(publication.answer) + cited(publication.reframed_note))
+    cited_keys.update(key for item in publication.watch for key in cited(item))
+    cited_keys.update(e for k in publication.key_numbers for e in k.evidence)
+    for s in publication.sections:
+        cited_keys.update(key for text in [*s.paragraphs, s.pull_quote] for key in cited(text))
+        cited_keys.update(state.charts[cid].evidence for cid in s.charts if cid in state.charts)
+    for key in cited_keys:
+        row = log.get(key)
+        if row is not None:
+            problems.extend(cited_url_problems(row.url, where=f"source {row.key} ({row.source})"))
 
     if publication.tier == "short_answer":
         if not plain(publication.answer):

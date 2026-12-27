@@ -4,6 +4,9 @@ Kirke never imports KZAI code and never connects to its database. The base URL c
 settings (``https://api.kzai.org`` locally, ``http://kzai-api:8000`` on the server) and every
 call carries the bearer key. Every path names the coin; the API picks the live crowd when no
 population is given (the scorecard lists every crowd at once).
+
+``kzai_url`` is the fetch address. A citation a reader can open is ``kzai_public_url`` in
+``app.kzai.public``: the two must not be mixed, or a Weekly issue leaks the internal host.
 """
 from __future__ import annotations
 
