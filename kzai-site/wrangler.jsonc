@@ -15,9 +15,9 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/", "/api/*"]
   },
-  // Provision and seed before rollout. Use distinct preview and production namespaces.
-  // "kv_namespaces": [{ "binding": "HOME_STATS", "id": "<approved namespace>" }],
-  // "triggers": { "crons": ["*/15 * * * *"] },
+  // Production only. Preview uses its own namespace and no schedule.
+  "kv_namespaces": [{ "binding": "HOME_STATS", "id": "1dc6529e2dac43c08ef8982400e329b5" }],
+  "triggers": { "crons": ["*/15 * * * *"] },
   // Cache misses per visitor, per minute. Cache hits never count.
   "ratelimits": [
     { "name": "API_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
