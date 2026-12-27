@@ -50,11 +50,10 @@ The plan 019 keys (`asleep`, `round`, `order_source`, `read`, `conviction`,
 null or empty on the checklist population `btc-v1`; the pages render that as
 "no judgement" / `n/a`, never as zero or neutral.
 
-## Hosting, the proxy and the two variables
+## Hosting and the record proxy
 
-`wrangler.jsonc` serves `./dist` as static assets with single-page-app
-fallback; static files never run any code. `worker/index.ts` runs only for
-`/api/*` (`run_worker_first`). The browser never holds the API key: the Worker
+`wrangler.jsonc` serves `./dist` as static assets with a 404 fallback.
+`worker/index.ts` handles the homepage `/` and `/api/*` (`run_worker_first`). The browser never holds the API key: the Worker
 allowlists the endpoints the site reads, the anchor chain and each day's proof file included (the proof passes through byte for byte as a `.ots` download) (and the `symbol`, `population`,
 `start`, `end` query parameters), adds `Authorization: Bearer ${KZAI_API_KEY}`
 server-side, forwards the upstream status and (for person-list paths) a body
@@ -120,3 +119,79 @@ For each new publication:
    scripts/covers/<id>.jpg. Keep the 540 × 401 ratio. Each archive link opens the article.
 4. Run npm run build, check dist/research and dist/og, and check the mobile layout.
    The build generates sitemap entries and metadata and checks for missing local figures.
+
+## Dated homepage counters
+
+Build first, then run `npm run test:worker && npm run test:home`. The latter
+checks the actual prerendered HTML slots. For each arena the scheduled Worker
+reads latest and record together and accepts matching dates, symbols and
+populations only. A failed arena keeps its previous date. The single KV value
+contains three public summaries. The Worker selects the coin template, fills
+the four text slots and seeds React with the same values. HTML is private and
+not cached. The usual page requests revalidate in the background. The daily
+detail still powers the population diagram.
+
+Rollout requires separate approval. Bind a dedicated HOME_STATS KV namespace
+and enable the commented Cron trigger in wrangler.jsonc. Use a separate namespace
+for staging. Run the scheduled handler against the official read-only API and
+verify all three dates before switching homepage traffic. A 15-minute cadence
+means six origin reads per tick plus KV propagation delay. Every home navigation
+costs a Worker invocation and one KV read. Monitor failed ticks and stale dates.
+Absent KV or a read failure leaves reserved cells until the browser reads the
+record. No origin request blocks HTML. A single early summary fetch would avoid
+the HTML Worker but still require client JS and a network round trip.
+
+Mobile smoke check on a seeded preview: disable JS, load /, /?coin=eth and
+/?coin=strk, check the closing date, awake holds, buys, sells and scored days.
+Enable JS and compare after hydration, then block /api/*, change coins quickly,
+and navigate back and forward. Check for hydration errors and card resizing at
+320 and 390 CSS pixels. Repeat with empty KV and verify “Close pending”.
+
+### Local measurement, Shortcut 88
+
+Chromium mobile emulation, 390 × 844 CSS pixels, DPR 2. Alternate fresh
+contexts on the base and candidate production builds (three visits each).
+Replay the same public 2026-12-26 API responses with 300 ms delay per request,
+and allow 20 ms on the candidate for the simulated KV lookup. Measure FCP
+from the Paint Timing API. Observe the first DOM mutation with both the
+expected trades and scored days. Report the later of that and FCP as a
+readiness proxy. This does not prove the numbers were visible in the viewport.
+
+| Median from navigation | Base | Candidate |
+| --- | ---: | ---: |
+| FCP | 704 ms | 740 ms |
+| Correct values in DOM | 2831 ms | 394 ms |
+| Ready no earlier than FCP | 2831 ms | 760 ms |
+| Whole-page layout shift sum during observation | 0 | 0.0496 |
+
+The strip starts around y=824 px, below the hero and research shelf. Its
+height stayed 375 px at width 390 and 438 px at width 320 on the candidate
+during switching, errors and empty state. Existing content higher on the
+page can still shift. The numbers above use precomputed local Worker output,
+not production KV latency. Separately tested the scheduled handler with local
+Wrangler KV and replayed origin responses, then checked HTML, CSP and hydration
+via the homepage. Re-measure cold and warm edge requests before rollout.
+
+### Release checklist for the homepage Worker
+
+- The site workflow deploys on matching pushes to main and manual dispatch.
+  A dev merge alone does not publish a preview. The manual job also uses the
+  production configuration. Run lint, worker, research and built-home tests
+  before promotion, since the workflow currently only builds before deploy.
+- Without a binding, or with an empty namespace, the homepage starts with
+  “Close pending”. A successful client read fills the counters. If one endpoint
+  fails, show only the other endpoint's validated figures and date. Never
+  persist partial data. Mismatched dates cannot form a complete snapshot.
+- After approval, use an isolated staging Worker and KV, with its own read-only
+  credentials. Check empty, populated and failing API cases. For production,
+  seed home-stats-v1 using the scheduled code with the production namespace
+  before routing traffic, e.g. via an isolated writer without a public route.
+  Verify each arena against the official latest and record dates. Allow for
+  propagation. Hand off to a single active writer and confirm the first tick.
+  The repository currently contains commented examples only, with no active
+  namespace ID or trigger. The deploy workflow uploads secrets after deploy.
+- Before release, record the previous Worker version, assets, bindings and
+  triggers. To roll back, restore that version with its matching assets and
+  routing, disable the new schedule and verify the prior API-driven homepage.
+  Check triggers separately. Retain the namespace for investigation. Revert
+  the release changes in Git before the next production deployment.

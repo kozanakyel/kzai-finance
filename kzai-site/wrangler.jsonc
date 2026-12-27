@@ -13,10 +13,11 @@
     // Every page is prerendered to its own file, so an unknown path is a real
     // 404: dist/404.html with that status, not the home page with a 200.
     "not_found_handling": "404-page",
-    // The script runs only for the API proxy; every other request is a
-    // free static-asset hit.
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/", "/api/*"]
   },
+  // Provision and seed before rollout. Use distinct preview and production namespaces.
+  // "kv_namespaces": [{ "binding": "HOME_STATS", "id": "<approved namespace>" }],
+  // "triggers": { "crons": ["*/15 * * * *"] },
   // Cache misses per visitor, per minute. Cache hits never count.
   "ratelimits": [
     { "name": "API_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }

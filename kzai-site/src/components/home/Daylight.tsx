@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useCoin } from '../../hooks/useCoin'
+import { useEffect, useState } from 'react'
+import type { Coin } from '../../lib/coins'
 import { ArrowRight } from 'lucide-react'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
@@ -8,7 +8,7 @@ import { Reveal } from '../ui/Reveal'
 import { CrowdDial, GlyphIcon } from '../diagrams/CrowdDial'
 import { ARCHETYPES } from '../../data/personalities'
 import { SITE } from '../../data/site'
-import { readersSummary } from '../../lib/newspaper'
+import { checked, partialText, stripText, summarize, type Snapshots } from '../../lib/homeStats'
 import { pctSigned } from '../../lib/format'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdDay, CrowdLatest, CrowdRecord, People, Scorecard } from '../../lib/api'
@@ -69,25 +69,40 @@ export function HeroDaylight() {
   )
 }
 
-function StatCell({ label, value, last = false, small = false }: { label: string; value: string; last?: boolean; small?: boolean }) {
+function StatCell({ label, slot, value, last = false, small = false }: { label: React.ReactNode; slot: string; value: string; last?: boolean; small?: boolean }) {
   return (
     <div className={`flex flex-col gap-2 border-hair px-5 py-7 sm:px-8 sm:py-8 lg:px-12 ${last ? '' : 'border-b md:border-b-0 md:border-r'}`}>
-      <span className="label-caps text-ink-soft">{label}</span>
-      <span className={`display ${small ? 'text-[28px] leading-9 lg:text-[32px] lg:leading-10' : 'text-[32px] leading-10 sm:text-[40px] sm:leading-[44px]'}`}>{value}</span>
+      <span className="label-caps text-ink-soft min-h-[42px] min-[375px]:min-h-[21px] md:min-h-[42px] xl:min-h-[21px]">{label}</span>
+      <span data-stat={slot} className={`display ${small ? 'text-[clamp(19px,6vw,28px)] leading-9 md:text-[20px] lg:text-[25px] xl:text-[32px] lg:leading-10' : 'text-[clamp(24px,7vw,32px)] leading-10 sm:text-[40px] sm:leading-[44px] md:text-[24px] lg:text-[32px] xl:text-[40px]'}`}>{value}</span>
     </div>
   )
 }
 
-export function StatStrip({ day, record }: { day: ApiState<CrowdDay>; record: ApiState<CrowdRecord> }) {
-  const coinName = useCoin().name
-  const r = day.status === 'ok' ? readersSummary(day.data) : null
-  const rec = record.status === 'ok' ? record.data.record : null
+// Home is keyed by symbol. Keep a dated copy across route changes and failed refreshes.
+const saved: Snapshots = {}
+function seed(symbol: string) {
+  if (typeof document === 'undefined') return
+  const raw = document.getElementById('root')?.dataset.stats
+  return raw ? checked(JSON.parse(decodeURIComponent(raw))[symbol]) : undefined
+}
+
+export function StatStrip({ coin, latest, record }: { coin: Coin; latest: ApiState<CrowdLatest>; record: ApiState<CrowdRecord> }) {
+  const { symbol, name } = coin
+  const run = latest.status === 'ok' ? latest.data : undefined
+  const history = record.status === 'ok' ? record.data : undefined
+  const fresh = summarize(symbol, run, history)
+  const previous = saved[symbol] ?? seed(symbol)
+  const current = fresh && (!previous || fresh.date >= previous.date) ? fresh : previous
+  useEffect(() => {
+    if (current) saved[symbol] = current
+  }, [symbol, current])
+  const text = current ? stripText(current) : partialText(symbol, run, history)
   return (
     <section aria-label="The record in three numbers" className="border-y border-hair">
       <div className="mx-auto grid max-w-[1280px] md:grid-cols-3">
-        <StatCell label={`Yesterday in the ${coinName} arena`} value={r ? `sold ${r.sold} · bought ${r.bought} · held ${r.held}` : '—'} small />
-        <StatCell label="On the record" value={rec ? `${rec.n_days_scored} days` : '—'} />
-        <StatCell label={`The crowd vs holding ${coinName}`} value={rec ? `${pctSigned(rec.crowd_pnl_pct)} · ${pctSigned(rec.buy_and_hold_pct)}` : '—'} last />
+        <StatCell label={<>{name} · <span data-stat="date">{text.date}</span></>} slot="trades" value={text.trades} small />
+        <StatCell label="On the record" slot="days" value={text.days} />
+        <StatCell label={`The crowd vs holding ${name}`} slot="returns" value={text.returns} last />
       </div>
     </section>
   )
