@@ -9,7 +9,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const SITE = join(HERE, '..', '..')
+const SITE = join(HERE, '..')
 const DEAD = 'gumcnueyyxpmruwymehz.supabase.co'
 const V1 = 'https://papers.kzai.org/kzai-v1-postmortem-v1.0.pdf'
 const V2 = 'https://papers.kzai.org/kzai-v2-postmortem-v1.0.pdf'
