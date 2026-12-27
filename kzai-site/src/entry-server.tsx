@@ -12,7 +12,7 @@ export { SITE } from './data/site'
 /**
  * Build-time render of one route (scripts/prerender.mjs). No effect runs
  * here and useApi starts every request as loading, so the HTML holds the
- * skeletons, never a number; the browser fetches the live data.
+ * placeholders. The home Worker fills dated slots before hydration.
  *
  * renderToString rather than react-dom/static's prerender: prerender
  * outlines large Suspense boundaries into a fallback plus a swap script,
@@ -22,7 +22,7 @@ export { SITE } from './data/site'
 export async function render(url: string): Promise<{ html: string; head: Head | undefined }> {
   const sink: { head?: Head } = {}
   // Render the page itself, as the hydrating client will, not a suspended lazy.
-  await ROUTES.find((r) => r.path === url)?.preload()
+  await ROUTES.find((r) => r.path === url.split('?')[0])?.preload()
   const html = renderToString(
     <StrictMode>
       <HeadContext value={sink}>

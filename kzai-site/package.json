@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "oxlint src",
+    "test:home": "node --experimental-strip-types --test scripts/home.test.ts",
     "test:worker": "node --experimental-strip-types --test worker/*.test.ts",
     "test:research": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
