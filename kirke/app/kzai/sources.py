@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.evidence.log import Datum
 from app.kzai.client import kzai_get, kzai_proof
+from app.kzai.public import kzai_public_url
 from app.kzai.views import proof_view, view_of
 from app.sources.cache import DAILY, HOURLY, source
 
@@ -23,22 +24,25 @@ LABELS = {
 async def kzai_route(endpoint: str, symbol: str | None = None) -> Datum:
     """One route about the whole record (latest, record, scorecard, people, beliefs, anchors), as its view.
     ``symbol`` picks an altcoin arena (ETHUSDT, STRKUSDT); left out, Bitcoin."""
-    url, raw = await kzai_get(endpoint, symbol=symbol)  # type: ignore[arg-type]
+    _, raw = await kzai_get(endpoint, symbol=symbol)  # type: ignore[arg-type]
     label = LABELS.get(endpoint, f"KZAI {endpoint}") + (f" ({symbol})" if symbol else "")
-    return Datum(label, url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
+    return Datum(label, kzai_public_url(endpoint, symbol=symbol), view_of(endpoint, raw),  # type: ignore[arg-type]
+                 kind=f"kzai.{endpoint}")
 
 
 @source(ttl=DAILY)
 async def kzai_day_route(endpoint: str, day: str, symbol: str | None = None) -> Datum:
     """One route about one stored day (day, story, messages, tool-calls, newspaper), as its view.
     ``symbol`` picks an altcoin arena (ETHUSDT, STRKUSDT); left out, Bitcoin."""
-    url, raw = await kzai_get(endpoint, day, symbol=symbol)  # type: ignore[arg-type]
+    _, raw = await kzai_get(endpoint, day, symbol=symbol)  # type: ignore[arg-type]
     label = f"{LABELS.get(endpoint, f'KZAI {endpoint}')}{f' ({symbol})' if symbol else ''}, {day}"
-    return Datum(label, url, view_of(endpoint, raw), kind=f"kzai.{endpoint}")
+    return Datum(label, kzai_public_url(endpoint, day, symbol), view_of(endpoint, raw),  # type: ignore[arg-type]
+                 kind=f"kzai.{endpoint}")
 
 
 @source(ttl=DAILY)
 async def kzai_anchor_proof(day: str) -> Datum:
     """The OpenTimestamps proof of an anchored day: its size and hash, not the bytes."""
-    url, content = await kzai_proof(day)
-    return Datum(f"KZAI anchor proof, {day}", url, proof_view(day, url, content), kind="kzai.anchor_proof")
+    _, content = await kzai_proof(day)
+    cite = kzai_public_url("anchor-proof", day)
+    return Datum(f"KZAI anchor proof, {day}", cite, proof_view(day, cite, content), kind="kzai.anchor_proof")
