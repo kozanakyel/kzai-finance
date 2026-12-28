@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useCoin } from '../../hooks/useCoin'
+import { usePopulation } from '../../hooks/usePopulation'
 import { ArrowRight, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
 import { CallLegend, CallStrip } from '../ui/CallStrip'
 import { FollowChart, FollowHeadline, FollowKey, FollowNote } from '../record/FollowCompare'
+import { callCounts } from '../../lib/baselines'
 import { followLines } from '../../lib/follow'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
@@ -448,8 +450,11 @@ export function DayTour({ day, paper, record, score }: { day: ApiState<CrowdDay>
 
 /* ---------- the honest number ---------- */
 
+/** The crowd's count never stands alone: always “down” on the same call days is beside it,
+ *  and the whole comparison is on Record. */
 export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
   const coinName = useCoin().name
+  const rulesHref = `${usePopulation().href('/record')}#simple-rules`
   if (record.status !== 'ok' || score.status !== 'ok') return null
   const r = record.data.record
   const c = score.data.crowds.find((x) => x.population_id === r.population_id)
@@ -457,9 +462,17 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
   const d = c.directional
   const crowd = r.crowd_pnl_pct
   const hold = r.buy_and_hold_pct
+  const down = callCounts(c)[0].alwaysDown
+  const same = down === d.hits
   const times = `${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}`
   const title = `Right ${times}, and still ${crowd < 0 ? 'down' : 'up'}.`
   const verb = (v: number) => (v < 0 ? 'lost' : 'made')
+  const tiles = [
+    ['its calls', `${d.hits}/${d.n}`, `always “down”: ${down}/${d.n}`],
+    ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'],
+    ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
+    ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
+  ]
   return (
     <section className="bg-ink py-16 text-paper sm:py-24">
       <Container>
@@ -468,9 +481,12 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
             <Eyebrow tone="text-sea-light">The honest number</Eyebrow>
             <h2 className="display text-[40px] leading-[1] tracking-[-2px] text-paper sm:text-[72px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
-              When the crowd picks a side, the next close has gone its way {times}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
-              {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
-              print all of it.
+              When the crowd picks a side, the next close has gone its way {times}.{' '}
+              <Link to={rulesHref} className="text-paper underline decoration-sea-light underline-offset-4">
+                Always saying “down” on the same days {same ? 'got' : 'would have got'} {down} {same ? 'too' : `of ${d.n}`}
+              </Link>
+              . Over its {r.n_days_scored} days on the record it {verb(crowd)} {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)}{' '}
+              {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We print all of it.
             </p>
             <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">
               Every day on the record <ArrowRight size={14} aria-hidden />
@@ -483,12 +499,7 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
               <CallLegend dark />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {[
-                ['its calls', `${d.hits}/${d.n}`, 'right at the next close'],
-                ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'],
-                ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
-                ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
-              ].map(([k, v, s]) => (
+              {tiles.map(([k, v, s]) => (
                 <div key={k} className="flex flex-col gap-1 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
                   <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">{k}</span>
                   <span className="font-display text-[30px] font-light leading-none text-paper sm:text-[36px]">{v}</span>
