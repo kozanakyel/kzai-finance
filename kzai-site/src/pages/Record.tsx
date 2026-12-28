@@ -11,6 +11,7 @@ import { Section } from '../components/layout/Section'
 import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
 import { FollowHeadline, FollowKey, FollowNote } from '../components/record/FollowCompare'
 import { SealedSection } from '../components/record/Sealed'
+import { SimpleRules, rulesTitle } from '../components/record/SimpleRules'
 import { CredibilityBanner } from '../components/ui/CredibilityBanner'
 import { ApiBoundary, Caption } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -312,8 +313,6 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
   const title = d.n === 0 ? 'It has not picked a side yet.' : `When it picked a side, it was right ${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}.`
   const sizes = d.avg_move_when_right_pct !== null && d.avg_move_when_wrong_pct !== null
   const smallRight = sizes && d.avg_move_when_right_pct! < d.avg_move_when_wrong_pct!
-  const hits = r.verdict_hit_rate === null ? null : Math.round(r.verdict_hit_rate * r.verdict_n)
-  const base = r.neutral_baseline === null ? null : Math.round(r.neutral_baseline * r.verdict_n)
   return (
     <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-none bg-ink p-5 text-paper sm:gap-6 sm:p-8">
       <div className="flex flex-col gap-3">
@@ -368,18 +367,6 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
           <Tile quiet k="said nothing" v={`${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`} sub={`not counted · ${c.neutral.flat} of them the price stayed within ${band}%`} />
         </div>
       </div>
-      {hits !== null && base !== null && (
-        <details className="group rounded-xl border border-paper/15 bg-transparent px-4 py-3">
-          <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold">
-            The ±1% scoring, for the record
-            <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-          </summary>
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-paper-dim">
-            Scored as three boxes (up more than 1%, down more than 1%, within 1%), every day counted: {ofN(hits, r.verdict_n)} right, against {base} for saying
-            “neutral” every day. Kept for continuity with the papers.
-          </p>
-        </details>
-      )}
     </section>
   )
 }
@@ -452,6 +439,16 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           )}
         </section>
       </Reveal>
+
+      {/* the same days, by rules that need no crowd */}
+      {card && card.days_scored > 0 && (
+        <Reveal>
+          <Head eyebrow="Next to simple rules" title={rulesTitle(card)} />
+          <div className="mt-6">
+            <SimpleRules card={card} record={r} coinName={coin} />
+          </div>
+        </Reveal>
+      )}
 
       {r.symbol === 'BTCUSDT' && r.population_id === 'crowd-v3' && (
         <a href={PAPER_V4.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-signature underline">

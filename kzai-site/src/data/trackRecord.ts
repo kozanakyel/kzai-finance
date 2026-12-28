@@ -46,7 +46,9 @@ export const SCORING_RULES = [
   'Cohort P&L marked to real closes comes first, net of deposits: which of the six cohorts made money, against buy-and-hold over the same days. New cash is never a gain.',
   'Then the market-maker book: whether taking the other side of the crowd earned money, fees included.',
   'Then activity against the realized move: does the crowd trade harder on the days the market moves.',
-  'Direction is secondary and scored by sign: a bullish or bearish call is right when the next real close moves that way, by any amount. Days the crowd says “neutral” are not calls and are not counted; the older ±1% scoring is kept in a fold for continuity with the papers.',
+  'Direction is secondary and scored by sign: a bullish or bearish call is right when the next real close moves that way, by any amount. Days the crowd says “neutral” are not calls and are not counted.',
+  'Every hit count stands next to a rule that needs no crowd: always “down” on the same call days, and always “neutral” on all days under the ±1% scoring the papers use. Live and replayed days are also counted apart.',
+  'The money is also set beside a passive wallet with the same start, the same deposits and the crowd’s own average share of the coin, without fees. That average is only known afterwards, so it is a hindsight comparison, not a strategy.',
   'One run per day counts — the latest per day. Reruns stay visible as extra rows; nothing is rewritten or deleted, and missed days stay missed.',
   'Below 30 scored days every surface says the sample is not credible. A rate never appears without its denominator.',
 ] as const

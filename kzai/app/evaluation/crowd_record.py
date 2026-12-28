@@ -17,6 +17,7 @@ from datetime import date, timedelta
 from pydantic import BaseModel, Field
 
 from app.crowd.models import CrowdRunRecord
+from app.evaluation.exposure import ExposureMatch, exposure_matches
 from app.evaluation.track_record import (
     BIAS_TO_DIRECTION,
     DIRECTION_THRESHOLD_PCT,
@@ -72,6 +73,8 @@ class CrowdTrackRecord(BaseModel):
     crowd_deposits_usd: float = 0.0          # P&L below is net of it
     buy_and_hold_pct: float | None = None
     crowd_pnl_pct: float | None = None
+    # Against a passive wallet with the crowd's average share of the coin; hindsight, see exposure.py.
+    exposure: list[ExposureMatch] = Field(default_factory=list)
 
     mm_start_equity_usd: float = 0.0
     mm_end_equity_usd: float = 0.0
@@ -261,6 +264,7 @@ def evaluate_crowd(
         crowd_pnl_pct=(
             round((crowd_end - crowd_start - crowd_deposits) / crowd_start * 100, 3) if crowd_start else None
         ),
+        exposure=exposure_matches(scored, days),
         mm_start_equity_usd=mm_start, mm_end_equity_usd=round(mm_end, 2),
         mm_pnl_usd=round(mm_end - mm_start, 2), mm_fee_income_usd=round(mm_fees, 2),
         corr_activity_absret=_corr(activity, absret),

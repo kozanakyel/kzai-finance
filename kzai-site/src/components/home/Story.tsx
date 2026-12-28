@@ -6,6 +6,8 @@ import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
 import { CallLegend, CallStrip } from '../ui/CallStrip'
 import { FollowChart, FollowHeadline, FollowKey, FollowNote } from '../record/FollowCompare'
+import { SimpleRules } from '../record/SimpleRules'
+import { callCounts, exposureOf } from '../../lib/baselines'
 import { followLines } from '../../lib/follow'
 import { Reveal } from '../ui/Reveal'
 import { ARCHETYPES, archetypeHex, archetypeInk } from '../../data/personalities'
@@ -457,6 +459,8 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
   const d = c.directional
   const crowd = r.crowd_pnl_pct
   const hold = r.buy_and_hold_pct
+  const down = callCounts(c)[0].alwaysDown
+  const same = exposureOf(r, 'all')
   const times = `${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}`
   const title = `Right ${times}, and still ${crowd < 0 ? 'down' : 'up'}.`
   const verb = (v: number) => (v < 0 ? 'lost' : 'made')
@@ -468,34 +472,22 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
             <Eyebrow tone="text-sea-light">The honest number</Eyebrow>
             <h2 className="display text-[40px] leading-[1] tracking-[-2px] text-paper sm:text-[72px]">{title}</h2>
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
-              When the crowd picks a side, the next close has gone its way {times}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
-              {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)} {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We
-              print all of it.
+              When the crowd picks a side, the next close has gone its way {times}. Always saying “down” on the same days
+              would have been right {down} time{down === 1 ? '' : 's'}. Over its {r.n_days_scored} days on the record it {verb(crowd)}{' '}
+              {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)} {Math.abs(hold).toFixed(1)}%
+              {same && `, and a wallet that only kept the crowd’s average share in ${coinName} ${verb(same.matched_pnl_pct)} ${Math.abs(same.matched_pnl_pct).toFixed(1)}%`}. We print all of it.
             </p>
             <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">
               Every day on the record <ArrowRight size={14} aria-hidden />
             </Link>
-          </div>
-          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3">
             <div className="flex flex-col gap-2.5 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
               <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">every call, oldest first</span>
               <CallStrip days={c.days} size={22} />
               <CallLegend dark />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['its calls', `${d.hits}/${d.n}`, 'right at the next close'],
-                ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'],
-                ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
-                ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
-              ].map(([k, v, s]) => (
-                <div key={k} className="flex flex-col gap-1 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
-                  <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">{k}</span>
-                  <span className="font-display text-[30px] font-light leading-none text-paper sm:text-[36px]">{v}</span>
-                  <span className="text-[12.5px] text-paper-dim">{s}</span>
-                </div>
-              ))}
-            </div>
+          </div>
+          <div className="min-w-0 flex-[1_1_360px]">
+            <SimpleRules card={c} record={r} coinName={coinName} dark />
           </div>
         </Reveal>
       </Container>
