@@ -5,9 +5,10 @@ machine: system prompt, messages, tool definitions, max_tokens, effort, cache ma
 tool loop, an SDK retry, and the same call sent to the backup model. Nothing is rebuilt from code.
 
 Headers are never read, except the provider's request id on the answer. The API key travels in a
-header, so it is out of reach by construction; ``guard`` checks the bodies as well.
+header, so it is out of reach by construction; ``app/infra/model_inputs/guard.py`` checks the bodies too.
 
-A hook never raises: whatever goes wrong here, the person's call goes on.
+A hook does nothing outside a ``recording`` block, and it never raises: whatever goes wrong here, the
+person's call goes on.
 """
 from __future__ import annotations
 
@@ -18,6 +19,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+
+from app.shared.logger import get_logger
+
+logger = get_logger("app.infra.llm.recorder")
 
 REQUEST_ID_HEADERS = ("request-id", "x-request-id")
 _CURRENT: contextvars.ContextVar[Call | None] = contextvars.ContextVar("kzai_model_call", default=None)
@@ -100,7 +105,25 @@ async def _on_response(response: Any) -> None:
 
 
 def attach(client: Any) -> Any:
-    """Add the two hooks to an httpx client and return it."""
+    """Add the two hooks to an httpx2 client and return it."""
     hooks = client.event_hooks
     client.event_hooks = {"request": [*hooks["request"], _on_request], "response": [*hooks["response"], _on_response]}
     return client
+
+
+def record_provider(provider: Any) -> Any:
+    """Add the hooks to the client a PydanticAI provider made for itself, and to every later one.
+
+    The provider replaces its client between runs and event loops, and only does so for a client of its
+    own, so passing ours in would change how live calls connect. Hence the two private names: if a release
+    renames them, calls go on as before and each run says that its inputs were not kept."""
+    client, make = getattr(provider, "_own_http_client", None), getattr(provider, "_http_client_factory", None)
+    if client is None or make is None:
+        logger.warning({"message": "model_inputs_no_hook", "provider": type(provider).__name__})
+        return provider
+    attach(client)
+    provider._http_client_factory = lambda: attach(make())
+    return provider
+
+
+__all__ = ["Call", "Exchange", "attach", "record_provider", "recording"]

@@ -6,6 +6,8 @@ import re
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
+from app.config.settings import settings
+
 _NAMES = re.compile(r"KEY|SECRET|TOKEN|PASSWORD|PASSWD|_PW$", re.IGNORECASE)
 _SHAPES = {
     "an Anthropic key": re.compile(rb"sk-ant-[A-Za-z0-9_\-]{20,}"),
@@ -17,17 +19,25 @@ _SHAPES = {
 }
 
 
+def _password(address: str) -> str:
+    try:
+        return urlsplit(address).password or ""
+    except ValueError:
+        return ""
+
+
 def secret_values(env: Mapping[str, str] | None = None) -> dict[str, bytes]:
-    """The secrets this process holds, by variable name: the surest thing to look for."""
+    """The secrets this process holds, by name: the surest thing to look for. They come from the
+    environment and from the settings, which may have read them from a .env file."""
+    if env is None:
+        env = {**{k: v for k, v in settings.model_dump().items() if isinstance(v, str)}, **os.environ}
     out: dict[str, bytes] = {}
-    for name, value in (os.environ if env is None else env).items():
+    for name, value in env.items():
         value = value.strip()
         if _NAMES.search(name) and len(value) >= 12:
             out[name] = value.encode()
-        elif name.endswith("DATABASE_URL"):
-            password = urlsplit(value).password or ""
-            if len(password) >= 8:
-                out[name] = password.encode()
+        elif "://" in value and len(password := _password(value)) >= 8:
+            out[name] = password.encode()
     return out
 
 

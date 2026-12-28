@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.simulation_record import SimulationRunRecord
+from app.infra.llm.recorder import Call
 from app.market.ports import IMarketStore
 from app.people.models import (
     Persona,
@@ -155,6 +156,12 @@ class IDataStore(IMarketStore):
     async def fetch_crowd_run_audits(
         self, population_id: str, symbol: str, start_date: date, end_date: date
     ) -> list[CrowdRunAudit]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_model_inputs(self, calls: Iterable[Call]) -> list[str]:
+        """Keep what the model received for these decisions, in the private inputs database.
+        Never raises; returns the warnings the run should carry."""
         raise NotImplementedError
 
     @abstractmethod

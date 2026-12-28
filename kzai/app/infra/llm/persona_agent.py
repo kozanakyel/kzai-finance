@@ -27,6 +27,7 @@ from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
 from pydantic_ai.usage import UsageLimits  # noqa: E402
 
 from app.config.settings import settings  # noqa: E402
+from app.infra.llm.recorder import record_provider  # noqa: E402
 
 DEEPSEEK_MODEL = "deepseek-flash"
 LOOP_REQUESTS = 51          # stops only a loop that never answers (50 tool turns and the answer)
@@ -40,14 +41,14 @@ def persona_model(model_key: str) -> Model:
         return _MODELS[model_key]
     provider, name = model_key.split(":", 1)
     if provider == "anthropic":
-        model: Model = AnthropicModel(name, provider=AnthropicProvider(api_key=settings.anthropic_api_key or None))
+        model: Model = AnthropicModel(name, provider=record_provider(AnthropicProvider(api_key=settings.anthropic_api_key or None)))
         if settings.deepseek_api_key:
-            backup = OpenAIChatModel(DEEPSEEK_MODEL, provider=DeepSeekProvider(api_key=settings.deepseek_api_key))
+            backup = OpenAIChatModel(DEEPSEEK_MODEL, provider=record_provider(DeepSeekProvider(api_key=settings.deepseek_api_key)))
             model = FallbackModel(model, backup)
     elif provider == "openai":
-        model = OpenAIChatModel(name, provider=OpenAIProvider(api_key=settings.openai_api_key or None))
+        model = OpenAIChatModel(name, provider=record_provider(OpenAIProvider(api_key=settings.openai_api_key or None)))
     elif provider == "deepseek":
-        model = OpenAIChatModel(name, provider=DeepSeekProvider(api_key=settings.deepseek_api_key or None))
+        model = OpenAIChatModel(name, provider=record_provider(DeepSeekProvider(api_key=settings.deepseek_api_key or None)))
     else:
         raise ValueError(f"unknown persona model provider in {model_key!r}")
     _MODELS[model_key] = model

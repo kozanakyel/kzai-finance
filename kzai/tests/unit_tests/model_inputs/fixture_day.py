@@ -7,21 +7,20 @@ from __future__ import annotations
 import json
 from datetime import date
 
-import httpx2
-from app.config.ai_settings import AI_SETTINGS
-from app.crowd.population import home_to_persona, load_home, load_judgement_stack
-from app.people.agent import PersonaAgent
-from app.people.decide_service import PersonaDecideService, UngroundedAnswer
-from app.people.models import JUDGEMENT_VERSION
-from app.people.tools import ToolRunner, ToolSnapshot, tool_schemas
-from app.people.validator import ValidationResult
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.deepseek import DeepSeekProvider
 
-from modelinputs.capture import Call, attach, recording
+from app.config.ai_settings import AI_SETTINGS
+from app.crowd.population import home_to_persona, load_home, load_judgement_stack
+from app.infra.llm.recorder import Call, record_provider, recording
+from app.people.agent import PersonaAgent
+from app.people.decide_service import PersonaDecideService, UngroundedAnswer
+from app.people.models import JUDGEMENT_VERSION
+from app.people.tools import ToolRunner, ToolSnapshot, tool_schemas
+from app.people.validator import ValidationResult
 
 POPULATION, DAY = "crowd-v3", date(2026, 12, 1)
 FAKE_KEY = "fixture-key-that-only-travels-in-a-header"
@@ -58,12 +57,12 @@ class CheckingService(PersonaDecideService):
         return decision
 
 
-def models(url: str, timeout: float = 5.0):
-    """The live pair, Claude then DeepSeek, on one recording client and pointed at the fake provider."""
-    client = attach(httpx2.AsyncClient(timeout=timeout))
+def models(url: str) -> FallbackModel:
+    """The live pair, Claude then DeepSeek, with the live hook and pointed at the fake provider."""
     return FallbackModel(
-        AnthropicModel("claude-haiku-5-5", provider=AnthropicProvider(api_key=FAKE_KEY, base_url=url, http_client=client)),
-        OpenAIChatModel("deepseek-flash", provider=DeepSeekProvider(api_key=FAKE_KEY, base_url=url.replace("127.0.0.1", "localhost"), http_client=client)),
+        AnthropicModel("claude-haiku-5-5", provider=record_provider(AnthropicProvider(api_key=FAKE_KEY, base_url=url))),
+        OpenAIChatModel("deepseek-flash", provider=record_provider(
+            DeepSeekProvider(api_key=FAKE_KEY, base_url=url.replace("127.0.0.1", "localhost")))),
     )
 
 

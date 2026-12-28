@@ -1,17 +1,14 @@
--- A database of its own, not a table in `kzai`: there the role behind the API gets SELECT on every new
--- table by default, and a role that may read all data reads every schema. Neither can connect here.
--- Run once, as the owner:
---   CREATE DATABASE kzai_inputs;
---   REVOKE CONNECT, TEMPORARY ON DATABASE kzai_inputs FROM PUBLIC;
+-- What the model really received (docs/model-inputs.md). Applied by `python main.py inputs-db --create` to a
+-- database of its own, never to `kzai`: there the API's role may read every new table. Safe to run again.
 
-CREATE TABLE text_part (
+CREATE TABLE IF NOT EXISTS text_part (
     sha256   text PRIMARY KEY,                 -- of the raw bytes, before compression
     n_bytes  integer NOT NULL,
     data     bytea   NOT NULL                  -- zlib
 );
 ALTER TABLE text_part ALTER COLUMN data SET STORAGE EXTERNAL;   -- already compressed
 
-CREATE TABLE model_request (
+CREATE TABLE IF NOT EXISTS model_request (
     call_id             uuid    NOT NULL,      -- one person's decision
     seq                 integer NOT NULL,      -- 1, 2, 3 ... in the order sent
     -- whose request it is
@@ -51,6 +48,6 @@ CREATE TABLE model_request (
     PRIMARY KEY (call_id, seq),
     CHECK ((content = 'stored') = (body_parts IS NOT NULL))
 );
-CREATE INDEX ix_model_request_run ON model_request (run_id);
-CREATE INDEX ix_model_request_person ON model_request (population_id, persona_code, simulation_date);
-CREATE INDEX ix_model_request_experiment ON model_request (experiment_id, arm) WHERE experiment_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_model_request_run ON model_request (run_id);
+CREATE INDEX IF NOT EXISTS ix_model_request_person ON model_request (population_id, persona_code, simulation_date);
+CREATE INDEX IF NOT EXISTS ix_model_request_experiment ON model_request (experiment_id, arm) WHERE experiment_id IS NOT NULL;

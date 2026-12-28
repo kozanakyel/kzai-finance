@@ -41,6 +41,7 @@ python -m alembic upgrade head
 python scripts/daily_run.py --skip-if-exists              # the scheduled day
 python scripts/daily_run.py --symbols STRKUSDT --no-mail  # another coin
 python main.py assets-register --symbol ARBUSDT           # add a coin
+python main.py inputs-show --date 2026-12-28              # check the kept model inputs of a day (docs/model-inputs.md)
 uvicorn app.api.main:app --port 8000                      # the API
 python -m pytest                                          # free tests
 ```

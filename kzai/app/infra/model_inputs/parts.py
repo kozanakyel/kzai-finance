@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterator
+from itertools import pairwise
 
 MIN_PART = 1024                       # a shorter string stays in the frame around it
 LAYER = "\n\n---\n\n"                 # between the layers of a system prompt (app/people/stack.py)
@@ -69,7 +70,7 @@ def _cuts(body: bytes) -> list[int]:
 
 def split(body: bytes) -> list[bytes]:
     edges = [0, *_cuts(body), len(body)]
-    parts = [body[a:b] for a, b in zip(edges, edges[1:]) if b > a]
+    parts = [body[a:b] for a, b in pairwise(edges) if b > a]
     if b"".join(parts) != body:       # cannot happen; storing the body whole is always right
         return [body]
     return parts

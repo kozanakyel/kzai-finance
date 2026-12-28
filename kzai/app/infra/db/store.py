@@ -9,12 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.anchors.models import Anchor, AnchorStarknet
 from app.anchors.ports import IAnchorStarknetStore, IAnchorStore
+from app.config.settings import settings
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord
 from app.crowd.ports import IDataStore
 from app.crowd.simulation_record import SimulationRunRecord
 from app.infra.db.base import Base
 from app.infra.db.session import engine
 from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.infra.llm.recorder import Call
+from app.infra.model_inputs import store as model_inputs
 from app.market.models import DailyNewspaper, DailyPrice, DailySentiment, NewspaperHeadline
 from app.people.models import (
     Persona,
@@ -274,6 +277,11 @@ class DataStore(IDataStore, IAnchorStore, IAnchorStarknetStore):
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_audits(population_id, symbol, start_date, end_date)
         return rows
+
+    # ── model inputs (a database of their own) ────────────
+
+    async def append_model_inputs(self, calls: Iterable[Call]) -> list[str]:
+        return await model_inputs.save(settings.inputs_database_url, calls)
 
     # ── tool calls ────────────────────────────────────────
 
