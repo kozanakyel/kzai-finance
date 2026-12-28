@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from pydantic import BaseModel, Field
 
+from app.crowd.config import POPULATIONS_WITHOUT_ORDER_SOURCE
 from app.crowd.models import CrowdRunRecord
 from app.evaluation.exposure import ExposureMatch, exposure_matches
 from app.evaluation.track_record import (
@@ -23,6 +24,8 @@ from app.evaluation.track_record import (
     DIRECTION_THRESHOLD_PCT,
     band_direction,
 )
+from app.finance.flows import split_flows
+from app.finance.models import FlowSplit
 from app.market.models import DailyPrice
 from app.people.models import Persona, PersonaDayRecord
 
@@ -91,6 +94,10 @@ class CrowdTrackRecord(BaseModel):
     verdict_spread: dict[str, int] = Field(default_factory=dict)
     neutral_baseline: float | None = None
 
+    # What each day's own decisions alone would read by the same rule, beside the stored
+    # verdict and never instead of it. Empty where the rows do not say who placed an order.
+    own_verdicts: dict[date, str] = Field(default_factory=dict)
+
     models: list[ModelBehaviour] = Field(default_factory=list)
     total_cost_usd: float = 0.0
 
@@ -113,6 +120,27 @@ def latest_run_per_day(runs: list[CrowdRunRecord]) -> list[CrowdRunRecord]:
         if cur is None or r.generated_at > cur.generated_at:
             by_day[r.simulation_date] = r
     return sorted(by_day.values(), key=lambda r: r.simulation_date)
+
+
+def run_flow_split(run: CrowdRunRecord, days: list[PersonaDayRecord]) -> FlowSplit | None:
+    """The run's flow split into own decisions and automatic orders, from its stored rows.
+
+    Recomputed on every read and stored nowhere: the run, its verdict and its seal stay as
+    they are. None when there are no rows or they do not carry the order's origin."""
+    if not days or run.population_id in POPULATIONS_WITHOUT_ORDER_SOURCE:
+        return None
+    return split_flows(
+        ((d.decision.order_source, d.decision.trigger, d.order) for d in days),
+        run.crowd_equity_usd, run.verdict_margin,
+    )
+
+
+def _own_verdicts(scored: list[CrowdRunRecord], days: list[PersonaDayRecord]) -> dict[date, str]:
+    by_run: dict[object, list[PersonaDayRecord]] = defaultdict(list)
+    for d in days:
+        by_run[d.run_id].append(d)
+    splits = ((r.simulation_date, run_flow_split(r, by_run[r.run_id])) for r in scored)
+    return {day: split.own_verdict for day, split in splits if split is not None}
 
 
 def _cohort_pnl(by_persona: dict[str, list[PersonaDayRecord]], key_of, subtype_of=None) -> list[CohortPnL]:
@@ -274,6 +302,7 @@ def evaluate_crowd(
         verdict_hit_rate=round(hits / n_v, 4) if n_v else None,
         verdict_n=n_v, verdict_spread=dict(spread),
         neutral_baseline=round(neutral_days / n_v, 4) if n_v else None,
+        own_verdicts=_own_verdicts(scored, days),
         models=models,
         total_cost_usd=round(sum(r.cost_usd for r in runs), 4),
     )

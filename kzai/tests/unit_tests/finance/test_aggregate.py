@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.finance.flows import aggregate_flows, crowd_implied_move_pct, verdict_from_flow
+from app.finance.flows import aggregate_flows, crowd_implied_move_pct, split_flows, verdict_from_flow
 from app.finance.market_maker import update_market_maker
 from app.finance.models import (
     MarketMakerBook,
@@ -78,3 +78,44 @@ def test_market_maker_takes_the_other_side_and_keeps_fees() -> None:
     assert later.equity_usd > book.equity_usd
 
 
+
+
+def _sell(usd: float) -> Order:
+    return Order(side=OrderSide.SELL, usd=-usd, units=-1, price=100)
+
+
+def _buy(usd: float) -> Order:
+    return Order(side=OrderSide.BUY, usd=usd, units=1, price=100)
+
+
+def test_the_split_separates_what_people_decided_from_what_a_rule_sold() -> None:
+    rows = [
+        ("decision", "judgement", _buy(500)),
+        ("decision", "judgement", _sell(200)),
+        ("reflex", "stop_loss", _sell(4_000)),
+        ("reflex", "stop_loss", _sell(1_000)),
+        ("reflex", "take_profit", _sell(300)),
+        ("schedule", "dca", _buy(100)),
+        ("asleep", "asleep", Order(side=OrderSide.HOLD, price=100)),
+    ]
+    split = split_flows(rows, equity_usd=100_000, margin=0.01)
+    assert (split.own.n_buys, split.own.n_sells, split.own.net_usd) == (1, 1, 300)
+    assert (split.automatic.n_buys, split.automatic.n_sells, split.automatic.net_usd) == (1, 3, -5_200)
+    assert [(r.rule, r.n_sells, r.net_usd) for r in split.rules] == [
+        ("stop_loss", 2, -5_000), ("take_profit", 1, -300), ("dca", 0, 100)]
+    # The two parts share one divisor, so they add up to the ratio the verdict was read from.
+    whole = aggregate_flows([o for _, _, o in rows], [_state(100_000, 0)])
+    assert split.own.flow_ratio + split.automatic.flow_ratio == pytest.approx(whole["flow_ratio"])
+    assert split.verdict == verdict_from_flow(whole["flow_ratio"], 0.01) == "bearish"
+    assert split.own_verdict == "neutral" and split.automatic_changed_verdict
+
+
+def test_the_split_of_a_day_without_automatic_orders_reads_the_same() -> None:
+    split = split_flows([("decision", "judgement", _buy(2_000))], equity_usd=100_000, margin=0.01)
+    assert split.verdict == split.own_verdict == "bullish"
+    assert not split.automatic_changed_verdict and split.rules == [] and split.automatic.flow_ratio == 0
+
+
+def test_the_split_of_an_empty_crowd_is_neutral_and_never_divides_by_zero() -> None:
+    split = split_flows([], equity_usd=0)
+    assert split.verdict == split.own_verdict == "neutral"

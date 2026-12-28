@@ -8,7 +8,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { BookSpark, CROWD_LINE, EquityChart, shortDate } from '../components/diagrams/EquityChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
-import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
+import { RIGHT, ShareBar, WRONG, cardFor } from '../components/ui/CallStrip'
 import { FollowHeadline, FollowKey, FollowNote } from '../components/record/FollowCompare'
 import { SealedSection } from '../components/record/Sealed'
 import { SimpleRules, rulesTitle } from '../components/record/SimpleRules'
@@ -19,10 +19,11 @@ import { Reveal } from '../components/ui/Reveal'
 import { archetypeHex, archetypeLabel } from '../data/personalities'
 import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
 import { LINE, followLines } from '../lib/follow'
+import { tippedCount } from '../lib/flowSplit'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CohortPnL, CrowdDay, CrowdRecord, CrowdScorecard, ScoredDay, Scorecard } from '../lib/api'
+import type { CohortPnL, CrowdDay, CrowdRecord, CrowdScorecard, Scorecard } from '../lib/api'
 import { num, ofN, pctSigned, ratioPct, titleCase, usd, usdSigned } from '../lib/format'
 
 function Th({ children, right = false }: { children: string; right?: boolean }) {
@@ -257,116 +258,52 @@ function CorrRow({ label, plain, v }: { label: string; plain: string; v: number 
   )
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-function DayCell({ d, band }: { d: ScoredDay; band: number }) {
-  const label = <span className="num text-[9px] text-[#a89d8f]">{dayOfMonth(d.date)}</span>
-  if (d.verdict === 'neutral') {
-    const flat = Math.abs(d.next_move_pct) <= band
-    return (
-      <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}`}>
-        <span className={`size-5 rounded-full border-[1.5px] bg-[#2a2a2a] ${flat ? 'border-solid border-[#8a8a8a]' : 'border-dashed border-terracotta'}`} />
-        {label}
-      </span>
-    )
-  }
+/** One count and its bar. */
+function Share({ n, total, text, colors }: { n: number; total: number; text: string; colors: [string, string] }) {
   return (
-    <span
-      className="flex w-[26px] flex-col items-center gap-[3px]"
-      title={`${d.date}: said ${d.verdict === 'bullish' ? 'up' : 'down'}, next close ${signedPct(d.next_move_pct)}, ${d.hit ? 'right' : 'wrong'}`}
-    >
-      <span className="inline-flex size-6 items-center justify-center rounded-md text-[13px] text-white" style={{ backgroundColor: d.hit ? RIGHT : WRONG }}>
-        {d.verdict === 'bullish' ? '▲' : '▼'}
+    <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 border-t border-paper/15 pt-4">
+      <span className="font-display text-[34px] font-light leading-none sm:text-[44px]">
+        {n} of {total}
       </span>
-      {label}
-    </span>
-  )
-}
-
-function Tile({ k, v, sub, lead = false, quiet = false }: { k: string; v: string; sub: string; lead?: boolean; quiet?: boolean }) {
-  return (
-    <div
-      className={`flex min-w-0 flex-col gap-0.5 rounded-none px-4 py-3.5 sm:px-[18px] sm:py-4 ${
-        lead ? 'bg-paper text-ink' : `border bg-transparent ${quiet ? 'border-dashed border-paper/15 text-paper-dim' : 'border-paper/15 text-paper'}`
-      }`}
-    >
-      <span className={`num text-[10.5px] uppercase tracking-[0.06em] ${lead ? 'text-ink-soft' : 'text-paper-dim'}`}>{k}</span>
-      <span className={`font-display font-light leading-[1.05] ${lead ? 'text-[34px] sm:text-[40px]' : quiet ? 'text-[22px]' : 'text-[24px] sm:text-[26px]'}`}>{v}</span>
-      <span className={`text-[12.5px] leading-snug ${lead ? 'text-ink-soft' : 'text-paper-dim'}`}>{sub}</span>
+      <span className="text-[14.5px] text-paper-dim">{text}</span>
+      <ShareBar label={`${n} of ${total} ${text}`} parts={[{ n, color: colors[0] }, { n: total - n, color: colors[1] }]} />
     </div>
   )
 }
 
-/** Did the crowd see it coming: its calls scored by sign at the next close,
- *  neutral days shown but not counted. Dark band, so it reads as the turn
- *  from money to foresight. */
-function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: CrowdRecord['record'] }) {
+/** Did the crowd see it coming: its calls scored by sign at the next close, and
+ *  how many verdicts the automatic orders made. Counts only, so the section
+ *  keeps its size as the record grows; a single day is read on Today. */
+function Foresight({ c }: { c: CrowdScorecard }) {
+  const { href } = usePopulation()
   const d = c.directional
-  const band = c.neutral.band_pct
-  const months = c.days.reduce<{ key: string; name: string; days: ScoredDay[] }[]>((acc, day) => {
-    const key = day.date.slice(0, 7)
-    const last = acc[acc.length - 1]
-    if (last && last.key === key) last.days.push(day)
-    else acc.push({ key, name: MONTHS[Number(day.date.slice(5, 7)) - 1], days: [day] })
-    return acc
-  }, [])
-  const title = d.n === 0 ? 'It has not picked a side yet.' : `When it picked a side, it was right ${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}.`
-  const sizes = d.avg_move_when_right_pct !== null && d.avg_move_when_wrong_pct !== null
-  const smallRight = sizes && d.avg_move_when_right_pct! < d.avg_move_when_wrong_pct!
+  const { tipped, noted } = tippedCount(c.days)
+  const [right, wrong] = [d.avg_move_when_right_pct, d.avg_move_when_wrong_pct]
   return (
-    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-5 rounded-none bg-ink p-5 text-paper sm:gap-6 sm:p-8">
+    <section aria-label="Did the crowd see it coming?" className="flex flex-col gap-6 rounded-none bg-ink p-5 text-paper sm:p-8">
       <div className="flex flex-col gap-3">
         <p className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">Did the crowd see it coming?</p>
-        <h2 className="max-w-4xl font-display text-[28px] font-light leading-[1.08] sm:text-[42px]">{title}</h2>
-        <p className="max-w-3xl text-[15.5px] leading-relaxed text-paper-dim">
-          A call is right when the next close moved its way, by any amount. Days the crowd said “neutral” are not calls and are not counted.
-          {smallRight && ' It was right on smaller moves and wrong on bigger ones, so read the count with that in mind.'}
-        </p>
+        <h2 className="font-display text-[28px] font-light leading-[1.08] sm:text-[42px]">
+          {c.days_scored} day{c.days_scored === 1 ? '' : 's'} on the record.
+        </h2>
       </div>
-      <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4 rounded-none border border-paper/15 bg-transparent p-4 sm:p-[22px]">
-          <span className="num text-[11.5px] uppercase tracking-[0.08em] text-sea-light">
-            Every day of {label} · {c.days_scored}
-          </span>
-          {months.map((m) => (
-            <div key={m.key} className="flex flex-col gap-2">
-              <span className="num text-[11px] uppercase tracking-[0.06em] text-[#a89d8f]">{m.name}</span>
-              <div className="flex flex-wrap gap-x-1 gap-y-1.5">
-                {m.days.map((day) => (
-                  <DayCell key={day.date} d={day} band={band} />
-                ))}
-              </div>
-            </div>
-          ))}
-          <span className="flex flex-col gap-1.5">
-            <CallLegend dark />
-            <span className="num flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-paper-dim">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-[#8a8a8a] bg-[#2a2a2a]" />
-                said nothing, price within {band}%
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#2a2a2a]" />
-                said nothing, price moved more
-              </span>
-            </span>
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-3">
-          <Tile lead k="calls right" v={d.n === 0 ? 'none yet' : `${d.hits} of ${d.n}`} sub={`up ${d.bullish.hits} of ${d.bullish.n} · down ${d.bearish.hits} of ${d.bearish.n}`} />
-          {sizes && (
-            <Tile
-              k="size of the move"
-              v={`${d.avg_move_when_right_pct!.toFixed(2)}% · ${d.avg_move_when_wrong_pct!.toFixed(2)}%`}
-              sub="average next-day move when right · when wrong"
-            />
-          )}
-          {c.money.crowd_pnl_pct !== null && c.money.hold_pct !== null && (
-            <Tile k="money, same days" v={`${signedPct(c.money.crowd_pnl_pct)} · ${signedPct(c.money.hold_pct)}`} sub={`the crowd · holding ${COIN[r.symbol] ?? r.symbol}`} />
-          )}
-          <Tile quiet k="said nothing" v={`${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`} sub={`not counted · ${c.neutral.flat} of them the price stayed within ${band}%`} />
-        </div>
+      <div className="flex flex-wrap gap-x-10 gap-y-6">
+        {d.n === 0 ? (
+          <p className="flex-[1_1_300px] border-t border-paper/15 pt-4 text-[14.5px] text-paper-dim">It has not picked a side yet.</p>
+        ) : (
+          <Share n={d.hits} total={d.n} text="calls were right" colors={[RIGHT, WRONG]} />
+        )}
+        {noted > 0 && (
+          <Share n={tipped} total={noted} text="verdicts were changed by automatic orders" colors={['var(--color-saffron)', 'rgb(242 233 216 / 0.25)']} />
+        )}
       </div>
+      <p className="max-w-3xl text-[14.5px] leading-relaxed text-paper-dim">
+        A call is right when the next close moved its way. The {c.neutral.n} neutral day{c.neutral.n === 1 ? ' is' : 's are'} not counted.
+        {right !== null && wrong !== null && ` The average move was ${right.toFixed(2)}% when it was right and ${wrong.toFixed(2)}% when it was wrong.`}
+      </p>
+      <Link to={href('/today')} className="num inline-flex min-h-11 items-center self-start text-[13px] text-sea-light underline underline-offset-4">
+        Look up a day →
+      </Link>
     </section>
   )
 }
@@ -393,7 +330,6 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
   const corrs = [r.corr_activity_absret, r.corr_flow_nextret].filter((v): v is number => v !== null)
   const weak = corrs.length > 0 && corrs.every((v) => Math.abs(v) < 0.2)
   const follow = followLines(equity.dates, equity.buy_and_hold_equity, card)
-  const popLabel = POPULATIONS.find((p) => p.id === r.population_id)?.label ?? r.population_id
 
   return (
     <div className="space-y-16 sm:space-y-20">
@@ -556,7 +492,7 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
       {/* did they see it coming */}
       {card && (
         <Reveal>
-          <Foresight c={card} label={popLabel} r={r} />
+          <Foresight c={card} />
         </Reveal>
       )}
 

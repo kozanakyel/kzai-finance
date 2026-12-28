@@ -5,7 +5,7 @@ import { ArrowRight, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
-import { CallLegend, CallStrip } from '../ui/CallStrip'
+import { RIGHT, ShareBar, WRONG } from '../ui/CallStrip'
 import { FollowChart, FollowHeadline, FollowKey, FollowNote } from '../record/FollowCompare'
 import { callCounts } from '../../lib/baselines'
 import { followLines } from '../../lib/follow'
@@ -489,14 +489,20 @@ export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>;
               {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We print all of it.
             </p>
             <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">
-              Every day on the record <ArrowRight size={14} aria-hidden />
+              The full record <ArrowRight size={14} aria-hidden />
             </Link>
           </div>
           <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3">
             <div className="flex flex-col gap-2.5 rounded-none border border-paper/15 bg-transparent p-4 sm:p-5">
-              <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">every call, oldest first</span>
-              <CallStrip days={c.days} size={22} />
-              <CallLegend dark />
+              <span className="num text-[11px] uppercase tracking-[0.08em] text-sea-light">all {d.n} calls</span>
+              <ShareBar
+                label={`${d.hits} calls right, ${d.n - d.hits} wrong`}
+                parts={[{ n: d.hits, color: RIGHT }, { n: d.n - d.hits, color: WRONG }]}
+              />
+              <span className="num flex justify-between gap-3 text-[12.5px] text-paper-dim">
+                <span>{d.hits} right</span>
+                <span>{d.n - d.hits} wrong</span>
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {tiles.map(([k, v, s]) => (

@@ -152,6 +152,33 @@ class PersonaDayRecord(BaseModel):
     round: Optional[str] = None         # "A" (early movers) | "B" | None (reflex, asleep, checklist)
 
 
+class PersonaStopView(BaseModel):
+    """What a person thought on a night their stop sold for them, asked after the day was
+    stored. Append-only in ``persona_stop_views``. ``decision`` has the shape of any other
+    night's answer and is an opinion only: it never becomes an order, a journal line, a
+    message or a standing order (``app/crowd/stop_views.py``)."""
+
+    id: UUID = Field(default_factory=uuid4)
+    run_id: UUID
+    population_id: str
+    persona_code: str
+    symbol: str
+    simulation_date: date
+    archetype: str
+    model: str
+    rule: str                            # the rule that sold for them
+    would_have_looked: bool              # the attention draw they would have had without the stop
+    wallet: WalletState                  # before the sale, as they were shown it
+    decision: PersonaDecision
+    tool_calls: list[dict] = Field(default_factory=list)
+    input_hash: str = ""
+    latency_s: float = 0.0
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0                # not part of the run's own cost
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class PersonMemory(BaseModel):
     """What a person remembers of a stretch of their own life, in their own words: a week
     (written on the Sunday) or a month (written on its last day). Append-only in
@@ -238,6 +265,6 @@ class PersonaToolCall(BaseModel):
 
 __all__ = [
     "DirectMessage", "Evidence", "FollowChange", "JUDGEMENT_TRIGGER", "Person", "Persona", "PersonMemory", "PersonaBelief",
-    "PersonaDayRecord", "PersonaDecision", "PersonaToolCall", "READS", "ReadDepth",
+    "PersonaDayRecord", "PersonaDecision", "PersonaStopView", "PersonaToolCall", "READS", "ReadDepth",
     "SEARCH_FALLBACK", "SEARCH_PROVIDERS", "SearchProvider", "Tools", "WebSearchBudget",
 ]

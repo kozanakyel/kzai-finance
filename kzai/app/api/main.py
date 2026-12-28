@@ -89,6 +89,7 @@ from app.api.schemas import (
     ToolCallsOut,
 )
 from app.config.settings import settings
+from app.evaluation.crowd_record import run_flow_split
 from app.evaluation.models import MIN_CREDIBLE_SAMPLE
 from app.market.assets import is_registered
 from app.shared.logger import get_logger
@@ -217,6 +218,7 @@ def create_app(store_factory: Callable[[], Awaitable[Any]] | None = None) -> Fas
             people=persona_rows(view.persona_days, view.audit),
             rule_check=rule_check_view(view.audit), belief_line=belief_line(view.run),
             messages=messages_view(view.messages),
+            flow_split=run_flow_split(view.run, view.persona_days),
         )
 
     @app.get("/crowd/record/{symbol}", response_model=CrowdRecordOut, dependencies=[Depends(require_key)], tags=["crowd"])

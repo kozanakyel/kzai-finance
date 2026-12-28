@@ -49,15 +49,19 @@ export function CallLegend({ dark = false }: { dark?: boolean }) {
   )
 }
 
+/** One bar cut into shares. It keeps its size however many days it counts. */
+export function ShareBar({ label, parts }: { label: string; parts: { n: number; color: string }[] }) {
+  return (
+    <span className="flex h-2.5 gap-0.5" role="img" aria-label={label}>
+      {parts.filter((p) => p.n > 0).map((p) => (
+        <span key={p.color} style={{ flex: p.n, backgroundColor: p.color }} />
+      ))}
+    </span>
+  )
+}
+
 /** Pick one crowd's card out of the scorecard, or null. */
 export function cardFor(crowds: CrowdScorecard[] | undefined, population: string | null | undefined): CrowdScorecard | null {
   if (!crowds || !population) return null
   return crowds.find((c) => c.population_id === population) ?? null
 }
-
-/** Shorten "2026-10-05" to "05" (day of month), for calendar labels. */
-export function dayOfMonth(date: string): string {
-  return date.slice(8, 10)
-}
-
-export { signed as signedPct }

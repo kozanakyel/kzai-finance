@@ -312,7 +312,7 @@ export function TwoWays({ record, score }: { record: ApiState<CrowdRecord>; scor
         </div>
         {lines && <FollowNote days={n} live={null} holdPct={r.buy_and_hold_pct} shaded={false} />}
         <RouteButton to="/record" variant="ghost" className="self-start">
-          Every day on the record
+          The full record
         </RouteButton>
       </Container>
     </section>

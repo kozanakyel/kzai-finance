@@ -750,6 +750,8 @@ def _wrap(text: str, width: int = 88, indent: str = "    ") -> str:
 
 async def handle_crowd_day_command(args: argparse.Namespace) -> int:
     """One stored crowd day, printed in full. Reads the DB only - zero cost."""
+    from app.evaluation.crowd_record import run_flow_split
+
     store = DataStore()
     await store.initialize()
     runs = await store.fetch_crowd_runs(args.population, args.symbol, args.date, args.date)
@@ -758,6 +760,8 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
         return 0
     run = runs[-1]  # newest run of the day
     days = await store.fetch_persona_days(run.run_id)
+    views = [v for v in await store.fetch_persona_stop_views(args.population, args.symbol, args.date, args.date)
+             if v.run_id == run.run_id]
     market = run.payload.get("market", {})
     sentiment = run.payload.get("sentiment", {})
 
@@ -789,6 +793,22 @@ async def handle_crowd_day_command(args: argparse.Namespace) -> int:
               f"{'  [fallback]' if d.decision.is_fallback else ''}")
         if args.journals and d.decision.journal:
             print(_wrap(d.decision.journal, indent="      > "))
+    split = run_flow_split(run, days)
+    if split is not None:
+        _sep("-")
+        print(f"  Own decisions {split.own.flow_ratio * 100:+.2f}% of equity ({split.own_verdict})   "
+              f"automatic orders {split.automatic.flow_ratio * 100:+.2f}%"
+              + "".join(f"   {r.rule} ${r.net_usd:,.0f}" for r in split.rules))
+    if views:
+        _sep("-")
+        print("  Asked although their stop sold for them (opinions, not orders; docs/stop-views.md)")
+        for v in views:
+            d = v.decision
+            print(f"  {v.persona_code:10}would {d.action.value:5}{d.size_pct:>5.0f}%   tomorrow {d.outlook_tomorrow or 'n/a':15}"
+                  f"{'' if v.would_have_looked else 'would have slept   '}${v.cost_usd:.4f}"
+                  f"{'  [fallback]' if d.is_fallback else ''}")
+            if args.journals and d.plan:
+                print(_wrap(d.plan, indent="      > "))
     _sep()
     return 0
 

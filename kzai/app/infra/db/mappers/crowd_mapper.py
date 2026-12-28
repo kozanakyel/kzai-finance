@@ -11,6 +11,7 @@ from app.infra.db.models import (
     PersonaMessageORM,
     PersonaORM,
     PersonaRelationORM,
+    PersonaStopViewORM,
     PersonaToolCallORM,
     PersonaWakeORM,
     PersonMemoryORM,
@@ -20,6 +21,7 @@ from app.people.models import (
     PersonaBelief,
     PersonaDayRecord,
     PersonaDecision,
+    PersonaStopView,
     PersonaToolCall,
     PersonMemory,
 )
@@ -359,6 +361,27 @@ def relation_domain_to_orm_dict(r: PersonaRelation) -> dict:
         "id": r.id, "run_id": r.run_id, "population_id": r.population_id, "symbol": r.symbol,
         "simulation_date": r.simulation_date, "persona_code": r.persona_code, "other_code": r.other_code,
         "kind": r.kind, "reason": r.reason, "created_at": r.created_at,
+    }
+
+
+# ── persona_stop_views ───────────────────────────────────
+
+_STOP_VIEW_FIELDS = ("id", "run_id", "population_id", "persona_code", "symbol", "simulation_date", "archetype", "model",
+                     "rule", "would_have_looked", "tool_calls", "input_hash", "latency_s", "tokens_in", "tokens_out",
+                     "cost_usd", "created_at")
+
+
+def stop_view_orm_to_domain(row: PersonaStopViewORM) -> PersonaStopView:
+    return PersonaStopView(
+        **{f: getattr(row, f) for f in _STOP_VIEW_FIELDS},
+        wallet=WalletState.model_validate(row.wallet), decision=PersonaDecision.model_validate(row.decision),
+    )
+
+
+def stop_view_domain_to_orm_dict(v: PersonaStopView) -> dict:
+    return {
+        **{f: getattr(v, f) for f in _STOP_VIEW_FIELDS},
+        "wallet": v.wallet.model_dump(mode="json"), "decision": v.decision.model_dump(mode="json"),
     }
 
 
