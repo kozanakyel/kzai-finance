@@ -450,11 +450,9 @@ export function DayTour({ day, paper, record, score }: { day: ApiState<CrowdDay>
 
 /* ---------- the honest number ---------- */
 
-/** Three small ways to put always “down” beside the crowd's count; the whole comparison is
- *  on Record. One stays once it is picked (#67). */
-export type RulesVersion = 'sentence' | 'notice' | 'card'
-
-export function HonestNumber({ record, score, version = 'card' }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard>; version?: RulesVersion }) {
+/** The crowd's count never stands alone: always “down” on the same call days is beside it,
+ *  and the whole comparison is on Record. */
+export function HonestNumber({ record, score }: { record: ApiState<CrowdRecord>; score: ApiState<Scorecard> }) {
   const coinName = useCoin().name
   const rulesHref = `${usePopulation().href('/record')}#simple-rules`
   if (record.status !== 'ok' || score.status !== 'ok') return null
@@ -469,62 +467,25 @@ export function HonestNumber({ record, score, version = 'card' }: { record: ApiS
   const times = `${d.hits} time${d.hits === 1 ? '' : 's'} in ${d.n}`
   const title = `Right ${times}, and still ${crowd < 0 ? 'down' : 'up'}.`
   const verb = (v: number) => (v < 0 ? 'lost' : 'made')
-  const tiles: [string, string, string][] = [
+  const tiles = [
+    ['its calls', `${d.hits}/${d.n}`, `always “down”: ${down}/${d.n}`],
+    ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'],
     ['the crowd', pctSigned(crowd, 1), 'net of deposits'],
     ['holding', pctSigned(hold, 1), `the same ${r.n_days_scored} days`],
   ]
-  if (version !== 'card') {
-    tiles.unshift(['its calls', `${d.hits}/${d.n}`, `always “down”: ${down}/${d.n}`], ['said nothing', `${c.neutral.n} day${c.neutral.n === 1 ? '' : 's'}`, 'not counted'])
-  }
   return (
     <section className="bg-ink py-16 text-paper sm:py-24">
       <Container>
-        {version === 'notice' && (
-          <Link to={rulesHref} className="mb-8 flex min-h-11 items-center justify-between gap-3 border border-paper/25 px-4 py-2.5 text-[14px] leading-snug text-paper hover:border-paper/60 sm:mb-12">
-            <span>
-              Right {d.hits} of {d.n}. Always saying “down” on the same days: {down} of {d.n}.
-            </span>
-            <span className="num inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-sea-light">
-              <span className="hidden sm:inline">Compare</span> <ArrowRight size={14} aria-hidden />
-            </span>
-          </Link>
-        )}
         <Reveal className="flex flex-wrap items-center gap-x-14 gap-y-8">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
             <Eyebrow tone="text-sea-light">The honest number</Eyebrow>
             <h2 className="display text-[40px] leading-[1] tracking-[-2px] text-paper sm:text-[72px]">{title}</h2>
-            {version === 'card' && (
-              <Link to={rulesHref} className="my-1 flex max-w-xl flex-col gap-3 border border-paper/25 p-4 hover:border-paper/60">
-                <span className="grid grid-cols-2 gap-4">
-                  {[
-                    ['the crowd', d.hits],
-                    ['always “down”', down],
-                  ].map(([k, n]) => (
-                    <span key={k} className="flex flex-col gap-1">
-                      <span className="num text-[11px] uppercase tracking-[0.06em] text-sea-light">{k}</span>
-                      <span className="font-display text-[28px] font-light leading-none text-paper">
-                        {n} of {d.n}
-                      </span>
-                    </span>
-                  ))}
-                </span>
-                <span className="flex items-center justify-between gap-3 text-[13px] leading-snug text-paper-dim">
-                  Right at the next close, on the {d.n} of {c.days_scored} days it picked a side.
-                  <ArrowRight size={16} className="shrink-0 text-sea-light" aria-hidden />
-                </span>
-              </Link>
-            )}
             <p className="max-w-xl text-[17px] leading-relaxed text-paper-dim">
-              {version !== 'card' && <>When the crowd picks a side, the next close has gone its way {times}. </>}
-              {version === 'sentence' && (
-                <>
-                  <Link to={rulesHref} className="text-paper underline decoration-sea-light underline-offset-4">
-                    Always saying “down” on the same days {same ? 'got' : 'would have got'} {down} {same ? 'too' : `of ${d.n}`}
-                  </Link>
-                  .{' '}
-                </>
-              )}
-              Over its {r.n_days_scored} days on the record it {verb(crowd)} {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)}{' '}
+              When the crowd picks a side, the next close has gone its way {times}.{' '}
+              <Link to={rulesHref} className="text-paper underline decoration-sea-light underline-offset-4">
+                Always saying “down” on the same days {same ? 'got' : 'would have got'} {down} {same ? 'too' : `of ${d.n}`}
+              </Link>
+              . Over its {r.n_days_scored} days on the record it {verb(crowd)} {Math.abs(crowd).toFixed(1)}% while simply holding {coinName} {verb(hold)}{' '}
               {Math.abs(hold).toFixed(1)}%. Days it says “neutral” are not counted. We print all of it.
             </p>
             <Link to="/record" className="num inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-sea-light hover:underline">

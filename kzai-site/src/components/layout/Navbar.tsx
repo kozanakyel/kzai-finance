@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import './navigation.css'
 import { REPOSITORY } from '../../data/publications'
 import { NAV, SITE } from '../../data/site'
@@ -46,6 +46,8 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
+  // The Kirke page opens on black, so the header runs into it without a line.
+  const seamless = useLocation().pathname.replace(/\/$/, '') === '/kirke'
   useEffect(() => {
     if (!open) return
     const escape = (event: KeyboardEvent) => {
@@ -69,7 +71,7 @@ export function Navbar() {
   }, [open])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-paper/15 bg-black text-paper">
+    <header className={`sticky top-0 z-50 border-b bg-black text-paper ${seamless ? 'border-transparent' : 'border-paper/15'}`}>
       <div className="mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
         <nav aria-label="Main" className="flex h-[82px] items-center gap-2 sm:gap-5 xl:grid xl:grid-cols-[1fr_auto_1fr]">
           <div className="hidden items-center justify-between gap-7 pr-8 xl:flex">
