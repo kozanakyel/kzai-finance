@@ -3,7 +3,7 @@ import type { Coin } from '../../lib/coins'
 import { ArrowRight } from 'lucide-react'
 import { Container } from '../layout/Container'
 import { RouteButton } from '../ui/Button'
-import { ErrorNote } from '../ui/DataState'
+import { empty } from '../../lib/homeRead'
 import { Reveal } from '../ui/Reveal'
 import { CrowdDial, GlyphIcon } from '../diagrams/CrowdDial'
 import { ARCHETYPES } from '../../data/personalities'
@@ -86,6 +86,12 @@ function seed(symbol: string) {
   return raw ? checked(JSON.parse(decodeURIComponent(raw))[symbol]) : undefined
 }
 
+function problem(state: ApiState<unknown>) {
+  if (empty(state)) return 'No records yet'
+  if (state.status === 'error' || (state.status === 'ok' && state.refreshFailed)) return 'Refresh failed'
+  if (state.status === 'loading' || (state.status === 'ok' && state.stale)) return 'Loading…'
+}
+
 export function StatStrip({ coin, latest, record }: { coin: Coin; latest: ApiState<CrowdLatest>; record: ApiState<CrowdRecord> }) {
   const { symbol, name } = coin
   const run = latest.status === 'ok' ? latest.data : undefined
@@ -96,7 +102,15 @@ export function StatStrip({ coin, latest, record }: { coin: Coin; latest: ApiSta
   useEffect(() => {
     if (current) saved[symbol] = current
   }, [symbol, current])
+  const issue = [problem(latest), problem(record)].find(v => v && v !== 'Loading…')
+  const mismatch = run && history && !fresh
   const text = current ? stripText(current) : partialText(symbol, run, history)
+  if (!current) {
+    if (text.date === 'Close pending' && (issue || mismatch)) text.date = issue === 'No records yet' ? 'No close yet' : 'Close unavailable'
+    const waiting = mismatch ? 'Unavailable' : 'Loading…'
+    if (text.trades === 'Loading…') text.trades = problem(latest) ?? waiting
+    if (text.days === 'Loading…') text.days = text.returns = problem(record) ?? waiting
+  }
   return (
     <section aria-label="The record in three numbers" className="border-y border-hair">
       <div className="mx-auto grid max-w-[1280px] md:grid-cols-3">
@@ -104,6 +118,13 @@ export function StatStrip({ coin, latest, record }: { coin: Coin; latest: ApiSta
         <StatCell label="On the record" slot="days" value={text.days} />
         <StatCell label={`The crowd vs holding ${name}`} slot="returns" value={text.returns} last />
       </div>
+      {(issue || mismatch) && (
+        <p role="status" className="mx-auto max-w-[1280px] px-5 pb-4 text-sm">
+          {issue ?? 'Close and record could not be verified.'}
+          {current && ` · Last successful close: ${current.date}`}
+          {issue === 'Refresh failed' && ' · Please try again later.'}
+        </p>
+      )}
     </section>
   )
 }
@@ -113,11 +134,19 @@ export function PopulationDial({ latest, people, day }: { latest: ApiState<Crowd
   const rows = people.status === 'ok' ? people.data.people : undefined
   const dayData = day.status === 'ok' ? day.data : undefined
   const counts = ARCHETYPES.map((a) => ({ a, n: rows ? rows.filter((p) => p.archetype === a.id).length : null })).filter((c) => c.n !== 0)
-  const total = rows?.length ?? 38
+  const total = rows?.length
+  const peopleNotice = people.status !== 'ok' ? problem(people)
+    : !total ? 'No people stored yet.' : people.refreshFailed ? `Refresh failed · Last roster: ${people.data.as_of ?? 'date unavailable'}` : null
+  const dayNotice = dayData && !dayData.people.length ? 'No activity stored for this close.'
+    : day.status === 'ok' && day.refreshFailed ? `Refresh failed · Last activity: ${day.data.run.simulation_date}`
+    : day.status !== 'ok' ? problem(day) ?? problem(latest) : null
   return (
     <section aria-labelledby="pop-h">
       <Container className="grid items-center gap-16 py-16 sm:py-24 lg:grid-cols-2">
         <div className="flex flex-col items-center gap-4">
+          {peopleNotice && <p role="status">Population · {peopleNotice}</p>}
+          {dayNotice && <p role="status">Daily activity · {dayNotice}</p>}
+          {!!total && <>
           <div className="w-full max-w-[560px]">
             <CrowdDial people={rows} day={dayData} focus={focus} />
           </div>
@@ -130,15 +159,14 @@ export function PopulationDial({ latest, people, day }: { latest: ApiState<Crowd
             <span>dotted = group</span>
             <span className="text-sea">10 s loop · replays the stored day</span>
           </div>
-          {people.status === 'error' && <ErrorNote what="the people" detail={people.detail} httpStatus={people.httpStatus} />}
-          {day.status === 'error' && <ErrorNote what="the day's words" detail={day.detail} httpStatus={day.httpStatus} />}
-          {latest.status === 'error' && <ErrorNote what="the newest run" detail={latest.detail} httpStatus={latest.httpStatus} />}
+          </>}
         </div>
         <div className="flex flex-col gap-4">
           <p className="eyebrow">The population</p>
           <h2 id="pop-h" className="display m-0 text-[48px] leading-[1] tracking-[-2px] sm:text-[72px] sm:leading-[72px]">
-            One market. {total === 38 ? 'Thirty-eight' : total} minds.
+            {total ? `One market. ${total === 38 ? 'Thirty-eight' : total} minds.` : 'The people in this market'}
           </h2>
+          {!!total && <>
           <ul role="list" aria-label="Bring one temperament forward" className="m-0 list-none p-0">
             {counts.map(({ a, n }) => {
               const on = focus === a.id
@@ -161,6 +189,7 @@ export function PopulationDial({ latest, people, day }: { latest: ApiState<Crowd
             })}
           </ul>
           <p className="num text-[11.5px] text-ink-soft">Tap a temperament to bring it forward in the dial.</p>
+          </>}
         </div>
       </Container>
     </section>
