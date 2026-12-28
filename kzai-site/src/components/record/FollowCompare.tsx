@@ -13,7 +13,7 @@ function dayLabel(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
 }
 
-/** The green headline: following only the "up" calls against simply holding. */
+/** The headline: following only the "up" calls against simply holding. */
 export function FollowHeadline({ lines, holdPct, className = '' }: { lines: FollowLines; holdPct: number; className?: string }) {
   const coinName = useCoin().name
   const up = pctOf(lines.upOnly.values)
@@ -38,8 +38,8 @@ export function FollowHeadline({ lines, holdPct, className = '' }: { lines: Foll
 
 type Row = { key: string; color: string; name: string; value: number; text: string; days: string }
 
-/** The chart's key: four tidy rows, best first, each with its rule. */
-export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowLines; crowdPct: number; holdPct: number; people: number | null }) {
+/** The chart's key: four tidy rows, best first, each with its rule. `crowdColor` is the crowd's line on the chart beside it. */
+export function FollowKey({ lines, crowdPct, holdPct, people, crowdColor = LINE.crowd }: { lines: FollowLines; crowdPct: number; holdPct: number; people: number | null; crowdColor?: string }) {
   const coinName = useCoin().name
   const d = lines.days
   const rows: Row[] = [
@@ -61,7 +61,7 @@ export function FollowKey({ lines, crowdPct, holdPct, people }: { lines: FollowL
     },
     {
       key: 'crowd',
-      color: LINE.crowd,
+      color: crowdColor,
       name: 'The crowd’s own wallets',
       value: crowdPct,
       text: `${people ? `All ${people} people’s` : 'All the people’s'} money, net of deposits. Each person decides; most keep some coins.`,

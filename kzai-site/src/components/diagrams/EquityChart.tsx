@@ -13,6 +13,9 @@ const H = 330
 const PAD = { l: 64, r: 78, t: 30, b: 40 }
 const MONO = 'IBM Plex Mono, monospace'
 
+/** The crowd's line on this chart; every label that names the line uses it too. */
+export const CROWD_LINE = '#c2552b'
+
 export function shortDate(iso: string, weekday = true): string {
   const d = new Date(`${iso}T00:00:00Z`)
   return d.toLocaleDateString('en-GB', {
@@ -94,7 +97,7 @@ export function EquityChart({
   const split = replayUntil !== null ? (x(replayUntil - 1) + x(replayUntil)) / 2 : null
 
   const endLabels = [
-    { key: 'crowd', text: 'crowd', color: '#a8441f', y: y(crowd[n - 1]) },
+    { key: 'crowd', text: 'crowd', color: CROWD_LINE, y: y(crowd[n - 1]) },
     { key: 'hold', text: 'hold', color: '#111111', y: y(hold[n - 1]) },
     ...followers.map((f) => ({ key: f.key, text: f.key === 'up' ? 'up only' : 'every call', color: f.color, y: y(f.values[n - 1]) })),
   ].sort((a, b) => a.y - b.y)
@@ -124,7 +127,7 @@ export function EquityChart({
           <b className="text-sm">{shortDate(dates[at])}</b>
           {mode(at) && <span className="text-ink-faint">{mode(at)}</span>}
           <span>
-            <span className="font-semibold text-signature">crowd</span> {millions(crowd[at])}
+            <b style={{ color: CROWD_LINE }}>crowd</b> {millions(crowd[at])}
           </span>
           <span>
             <b>hold</b> {millions(hold[at])} ({change(hold[at])})
@@ -185,7 +188,7 @@ export function EquityChart({
                 {shortDate(dates[i], false)}
               </text>
             ))}
-            <polygon points={gap} fill="#c2552b" opacity={0.13} />
+            <polygon points={gap} fill={CROWD_LINE} opacity={0.13} />
             <polyline points={hp.join(' ')} fill="none" stroke="#111111" strokeWidth={2} strokeLinejoin="round" />
             {followers.map((f) => (
               <polyline
@@ -197,9 +200,9 @@ export function EquityChart({
                 strokeLinejoin="round"
               />
             ))}
-            <polyline points={cp.join(' ')} fill="none" stroke="#c2552b" strokeWidth={2.75} strokeLinejoin="round" />
+            <polyline points={cp.join(' ')} fill="none" stroke={CROWD_LINE} strokeWidth={2.75} strokeLinejoin="round" />
             <line x1={x(at)} x2={x(at)} y1={PAD.t} y2={PAD.t + plotH} stroke="#111111" strokeOpacity={0.45} />
-            <circle cx={x(at)} cy={y(crowd[at])} r={4.5} fill="#c2552b" stroke="#faf8f3" strokeWidth={1.5} />
+            <circle cx={x(at)} cy={y(crowd[at])} r={4.5} fill={CROWD_LINE} stroke="#faf8f3" strokeWidth={1.5} />
             <circle cx={x(at)} cy={y(hold[at])} r={4.5} fill="#111111" stroke="#faf8f3" strokeWidth={1.5} />
             {followers.map((f) => (
               <circle key={f.key} cx={x(at)} cy={y(f.values[at])} r={4.5} fill={f.color} stroke="#faf8f3" strokeWidth={1.5} />
@@ -248,7 +251,7 @@ export function EquityChart({
       <p className="text-[13px] leading-relaxed text-ink-faint">
         Both lines start at {usd(start)}. The hold line is the close, scaled to the crowd’s starting money, so it is also
         the price chart. Shaded between them: the gap.
-        {followers.length > 0 && ' The green and blue lines start from the same money and only act on the crowd’s daily call; they are explained below the chart.'}
+        {followers.length > 0 && ' The saffron and light-blue lines start from the same money and only act on the crowd’s daily call; they are explained below the chart.'}
         {deposits > 0 && ` The crowd line includes ${usd(deposits)} of new cash; the P&L above is net of it.`}
       </p>
     </figure>

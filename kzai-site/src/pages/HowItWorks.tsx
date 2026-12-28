@@ -4,6 +4,7 @@ import { Container } from '../components/layout/Container'
 import { Section } from '../components/layout/Section'
 import { RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
+import { StudyLink } from '../components/ui/StudyLink'
 import { DayRing, FeedNetwork, PersonLayers, WorldsVenn } from '../components/diagrams/HowItWorksArt'
 import {
   DAY_STEPS,
@@ -175,6 +176,7 @@ export function HowItWorks() {
                 ))}
               </div>
               <p className="text-sm leading-relaxed">Both enter the person’s prompt every day, in full. Nothing in them moves money.</p>
+              <StudyLink id="v41" at="#biography-and-context">How much of a choice comes from the written life</StudyLink>
             </div>
           </Pair>
         </Reveal>
@@ -188,6 +190,9 @@ export function HowItWorks() {
                 </Rule>
               ) : null
             })}
+          </div>
+          <div className="mt-6">
+            <StudyLink id="v4" at="#stops-explain-the-sign-of-all-five-sales">What standing stops did in the sell-off</StudyLink>
           </div>
         </Reveal>
       </Section>
@@ -212,6 +217,10 @@ export function HowItWorks() {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="flex flex-col items-start gap-1.5">
+              <StudyLink id="v41" at="#finding">What changed for readers when one trader’s posts were hidden</StudyLink>
+              <StudyLink id="v3" at="#sec-follows">How people came to follow each other</StudyLink>
             </div>
           </Pair>
         </Reveal>
@@ -297,6 +306,9 @@ export function HowItWorks() {
                 <ArrowRight size={16} />
               </RouteButton>
             </div>
+            <div className="mt-6">
+              <StudyLink id="v3" at="#sec-newspaper">Why the paper is no longer written around one coin</StudyLink>
+            </div>
           </Reveal>
         </div>
       </Section>
@@ -313,6 +325,10 @@ export function HowItWorks() {
               const r = ruleText('no-vote')
               return r ? <Rule term={r.term}>{r.plain}</Rule> : null
             })()}
+            <div className="flex flex-col items-start gap-1.5">
+              <StudyLink id="v4" at="#how-the-ledger-forms-a-verdict">How the ledger forms a verdict</StudyLink>
+              <StudyLink id="v1" at="#section-6">Why six voting models failed</StudyLink>
+            </div>
           </Pair>
         </Reveal>
       </Section>
@@ -344,6 +360,9 @@ export function HowItWorks() {
               </Reveal>
             ))}
           </div>
+        </div>
+        <div className="mt-6">
+          <StudyLink id="v2" at="#sec-agency-audit">The audit that matched 611 of 611 decisions to the old rules</StudyLink>
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <RouteButton to="/today" variant="ghost">

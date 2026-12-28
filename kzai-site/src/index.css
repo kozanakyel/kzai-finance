@@ -250,7 +250,7 @@ a.pub-meta:hover, .pub-meta a:hover { text-decoration: underline; }
 .paper-body figure { margin: 2em 0; }
 .paper-body figure img { width: 100%; height: auto; background: white; cursor: zoom-in; }
 .paper-body figcaption, .paper-body figure p, .paper-body table { font: 15px/1.55 var(--font-sans); margin: .75em 0; }
-.paper-body table { display: block; width: 100%; overflow-x: auto; }
+.paper-body table { display: block; width: 100%; overflow-x: auto; overflow-wrap: break-word; } /* whole words; a wide table scrolls */
 .paper-body :is(td, th) { padding: 7px; border-bottom: 1px solid var(--color-line); min-width: 5em; }
 .paper-body table :is(td, th):first-child { min-width: 9em; }
 .paper-body h2#abstract { margin-top: 0; }

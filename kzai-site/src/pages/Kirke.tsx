@@ -238,7 +238,7 @@ export function Kirke() {
               <div className="flex flex-col">
                 <span className="num pb-1 text-[10.5px] uppercase tracking-[0.08em] text-[#8f8578]">tools</span>
                 {TOOLS.map(([n, d]) => (
-                  <div key={n} className="flex flex-col gap-0.5 border-b border-paper/15 py-2.5 sm:grid sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-3.5">
+                  <div key={n} className="flex flex-col gap-0.5 border-b border-paper/15 py-2.5 sm:grid sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-3.5">
                     <span className="num text-[13px] text-sea-light">{n}</span>
                     <span className="text-sm text-paper-dim">{d}</span>
                   </div>
