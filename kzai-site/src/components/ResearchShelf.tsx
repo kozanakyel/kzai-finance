@@ -23,6 +23,11 @@ export function LatestResearch() {
           <Link className="pub-button" to={latest.path}>Read the study →</Link>
           <Link className="pub-meta hover:underline" to="/research">All research →</Link>
         </div>
+        {latest.finding && (
+          <Link to={latest.path + '#finding'} className="group border-t border-hair pt-4 text-[15px] leading-relaxed text-ink-dim md:col-span-2">
+            {latest.finding.short} <span className="pub-meta whitespace-nowrap group-hover:underline">Finding &amp; data →</span>
+          </Link>
+        )}
       </Container>
     </section>
   )
