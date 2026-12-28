@@ -16,7 +16,8 @@ export RCLONE_S3_NO_CHECK_BUCKET=true
 name=${1:-kzai}
 live=""
 for target in $BACKUP_TARGETS; do
-    [ "${target%%=*}" = "$name" ] && live=${target#*=}
+    listed=${target%%=*}
+    [ "${listed#\?}" = "$name" ] && live=${target#*=}
 done
 [ -n "$live" ] || { echo "no target named $name in BACKUP_TARGETS"; exit 1; }
 
@@ -29,7 +30,8 @@ echo "downloaded daily/${day}${name}.dump: $(wc -c < "$work/$name.dump") bytes"
 
 scratch="${name}_restore_drill"
 base=${live%/*}
-psql "$live" -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${scratch}" -c "CREATE DATABASE ${scratch}"
+psql "$live" -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${scratch}" -c "CREATE DATABASE ${scratch}" \
+    -c "REVOKE CONNECT, TEMPORARY ON DATABASE ${scratch} FROM PUBLIC"   # a copy is no more open than the original
 # only the databases that use pgvector have it installed
 psql "$base/$scratch" -X -q -c "CREATE EXTENSION IF NOT EXISTS vector SCHEMA public" >/dev/null 2>&1 || true
 pg_restore -d "$base/$scratch" --no-owner --no-privileges "$work/$name.dump" 2>&1 \

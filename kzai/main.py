@@ -57,6 +57,22 @@ assets-register
 
     python main.py assets-register --symbol ARBUSDT --decimals 4 --vol 6
 
+inputs-db
+    The private database that keeps what the model really received (docs/model-inputs.md): how much
+    is in it and which roles could open it (exit 1 if any could). --create makes it, closes it to
+    everyone but its owner and applies its tables; safe to run again. Zero cost.
+
+    python main.py inputs-db
+    python main.py inputs-db --create
+
+inputs-show
+    Check a day's kept inputs against the stored run: every decision there, every byte matching
+    its hash (exit 1 if not). With --code, list one person's requests; with --seq too, print that
+    request's body exactly as it was sent. Private text: do not paste it anywhere public. Zero cost.
+
+    python main.py inputs-show --date 2026-12-28
+    python main.py inputs-show --date 2026-12-28 --symbol BTCUSDT --code CAUT-04 --seq 1
+
 newspaper
     Fetch or create the day's multi-source paper (~$0.09; reading is $0).
 
@@ -277,6 +293,20 @@ def build_parser() -> argparse.ArgumentParser:
     show_parser.add_argument("--symbol", default=settings.default_symbol)
     show_parser.add_argument("--code", required=True, help="persona code, e.g. CAUT-04")
     show_parser.add_argument("--days", type=int, default=7, help="newest stored days to print")
+
+    inputs_parser = subparsers.add_parser(
+        "inputs-db", help="The private database of full model inputs: size and access; --create makes it.",
+    )
+    inputs_parser.add_argument("--create", action="store_true", help="make the database and its tables if missing")
+
+    inputs_show_parser = subparsers.add_parser(
+        "inputs-show", help="Check a day's kept model inputs, or print one request. Zero cost.",
+    )
+    inputs_show_parser.add_argument("--date", type=date.fromisoformat, required=True)
+    inputs_show_parser.add_argument("--symbol", default=None, help="default: every coin")
+    inputs_show_parser.add_argument("--code", default=None, help="persona code, e.g. CAUT-04")
+    inputs_show_parser.add_argument("--seq", type=int, default=None, help="print this request's body; needs --code and --symbol")
+    inputs_show_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
 
     assets_parser = subparsers.add_parser(
         "assets-register",
@@ -938,6 +968,70 @@ async def handle_personas_show_command(args: argparse.Namespace) -> int:
     return 0
 
 
+async def handle_inputs_db_command(args: argparse.Namespace) -> int:
+    from app.infra.model_inputs import store as inputs
+
+    if not settings.inputs_database_url:
+        print("KZAI_INPUTS_DATABASE_URL is not set: model inputs are not kept here.")
+        return 1
+    if args.create:
+        await inputs.create_database(settings.inputs_database_url)
+    status = await inputs.database_status(settings.inputs_database_url)
+    print(f"Inputs database: {status['decisions']} decisions, {status['requests']} requests, "
+          f"{status['first_day']} to {status['last_day']}, {status['bytes'] / 1e6:.1f} MB")
+    others = status["others_who_can_open_it"]
+    print("Other roles that can open it:", ", ".join(others) or "none")
+    return 1 if others else 0
+
+
+async def handle_inputs_show_command(args: argparse.Namespace) -> int:
+    from app.infra.model_inputs import store as inputs
+
+    address = settings.inputs_database_url
+    if not address:
+        print("KZAI_INPUTS_DATABASE_URL is not set: model inputs are not kept here.")
+        return 1
+    if args.seq is not None and not (args.code and args.symbol):
+        print("--seq needs --code and --symbol")
+        return 2
+    found = await inputs.find(address, args.date, args.symbol, args.code)
+    if args.code:
+        for call in found:
+            for r in await inputs.load(address, call["call_id"]):
+                if args.seq is None:
+                    print(f"{call['symbol']} {call['persona_code']} run={call['run_id']} seq={r['seq']} {r['kind']} "
+                          f"model={r['model_answered'] or r['model_asked']} status={r['status']} "
+                          f"bytes={r['body_bytes']} {r['content']} settings={r['settings']}")
+                elif r["seq"] == args.seq:
+                    print(r["body"].decode("utf-8") if r["body"] is not None else f"({r['content']}: {r['content_note']})")
+        return 0 if found else 1
+
+    kept = {(c["run_id"], c["persona_code"], c["input_hash"]): c["call_id"] for c in found if c["run_id"]}
+    store = DataStore()
+    problems = 0
+    for symbol in [args.symbol] if args.symbol else settings.crowd_symbols:
+        for run in await store.fetch_crowd_runs(args.population, symbol, args.date, args.date):
+            asked = [d for d in await store.fetch_persona_days(run.run_id) if d.input_hash]
+            missing, damaged = [], []
+            for d in asked:
+                call_id = kept.get((run.run_id, d.persona_code, d.input_hash))
+                if call_id is None:
+                    missing.append(d.persona_code)
+                    continue
+                try:
+                    rows = await inputs.load(address, call_id)
+                    if rows[0]["body"] is None or rows[0]["first_user_sha256"] != d.input_hash:
+                        damaged.append(d.persona_code)
+                except inputs.DamagedRecord:
+                    damaged.append(d.persona_code)
+            problems += len(missing) + len(damaged)
+            print(f"{symbol} {args.date} run={run.run_id}: {len(asked)} decisions, "
+                  f"{len(asked) - len(missing) - len(damaged)} kept and matching"
+                  + (f", missing: {', '.join(missing)}" if missing else "")
+                  + (f", withheld or damaged: {', '.join(damaged)}" if damaged else ""))
+    return 1 if problems else 0
+
+
 async def handle_assets_register_command(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -1011,6 +1105,11 @@ async def main_async(argv: Sequence[str] | None = None):
         return code
     if args.command == "personas-show":
         return await handle_personas_show_command(args)
+    if args.command in ("inputs-db", "inputs-show"):
+        code = await (handle_inputs_db_command if args.command == "inputs-db" else handle_inputs_show_command)(args)
+        if code:
+            raise SystemExit(code)
+        return code
     if args.command == "assets-register":
         return await handle_assets_register_command(args)
     raise SystemExit(f"unknown command: {args.command}")

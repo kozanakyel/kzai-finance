@@ -76,6 +76,9 @@ services:
       CROWD_SYMBOLS: '["BTCUSDT","ETHUSDT","STRKUSDT"]'
       # Langfuse environment of the server's traces (app/infra/services/tracing.py); laptops are "local".
       KZAI_ENV: server
+      # What the model really received, in a second database only its owner can open
+      # (docs/model-inputs.md). Until `main.py inputs-db --create` has made it, nothing is kept.
+      KZAI_INPUTS_DATABASE_URL: postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai_inputs
     command: ["supercronic", "/etc/kzai/crontab"]
     restart: unless-stopped
     volumes:
@@ -124,8 +127,10 @@ services:
     restart: unless-stopped
     environment:
       # kirke-pg belongs to the kirke project (/srv/kirke) and joins the kzai network.
+      # A name that starts with ? is skipped while its database does not exist yet.
       BACKUP_TARGETS: >-
         kzai=postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai
+        ?kzai_inputs=postgresql://kzai:${KZAI_PG_PASSWORD}@kzai-pg:5432/kzai_inputs
         kirke=postgresql://kirke:${KIRKE_PG_PASSWORD:?set KIRKE_PG_PASSWORD in .env}@kirke-pg:5432/kirke
       R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
       R2_BACKUP_BUCKET: ${R2_BACKUP_BUCKET:-kzai-backups}
