@@ -13,7 +13,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// /privacy: we keep the question and the email, only to reply. The sentences are in copy.ts.
+// /privacy: what we keep from the question form and from the Studio waitlist, and why. The sentences are in copy.ts.
 export function Privacy({ t }: { t: Copy }) {
   const mail = <a href={`mailto:${t.privacyContact}`} style={{ fontWeight: 600 }}>{t.privacyContact}</a>;
   return (
@@ -25,6 +25,9 @@ export function Privacy({ t }: { t: Copy }) {
         <p style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.08em', color: 'rgba(242,233,216,.62)', margin: '16px 0 36px' }}>{t.privacyUpdated}</p>
         <Part title={t.privacyKeepTitle}>{t.privacyKeep}</Part>
         <Part title={t.privacyWhyTitle}>{t.privacyWhy}</Part>
+        <Part title={t.privacyStudioTitle}>
+          {t.privacyStudio.map((text, i) => <span key={text} style={{ display: 'block', marginTop: i ? 12 : 0 }}>{text}</span>)}
+        </Part>
         <Part title={t.privacyCookiesTitle}>{t.privacyCookies}</Part>
         <Part title={t.privacyDeleteTitle}>{t.privacyDelete}{mail}{t.privacyDeleteAfter}</Part>
         <Part title={t.privacyWhoTitle}>{t.privacyWho}{mail}.</Part>
