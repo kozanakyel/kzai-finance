@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom'
 import { archetypeHex, archetypeInk, archetypeLabel } from '../../data/personalities'
+import { usePopulation } from '../../hooks/usePopulation'
 import type { PersonDay } from '../../lib/api'
 import { usd } from '../../lib/format'
 
@@ -21,7 +23,8 @@ const initials = (code: string) => {
 }
 
 /** The people who traded today, grouped by why, each with their own stored reason. */
-export function WhoTraded({ people }: { people: PersonDay[] }) {
+export function WhoTraded({ people, date }: { people: PersonDay[]; date: string }) {
+  const { href } = usePopulation()
   const traded = people.filter((p) => p.action !== 'HOLD')
   if (traded.length === 0) return <p className="text-[15px] text-ink-soft">Nobody traded today. Every order was a hold.</p>
   return (
@@ -46,7 +49,13 @@ export function WhoTraded({ people }: { people: PersonDay[] }) {
                       {initials(p.code)}
                     </span>
                     <div className="min-w-0">
-                      <p className="num text-[13.5px] font-semibold">{p.code}</p>
+                      <Link
+                        to={href('/today', { date, person: p.code })}
+                        aria-label={`${p.code}, day by day`}
+                        className="num inline-block py-1 text-[13.5px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink"
+                      >
+                        {p.code}
+                      </Link>
                       <p className="text-[12.5px] text-ink-faint">{archetypeLabel(p.archetype)}</p>
                     </div>
                     <div className="ml-auto flex flex-col items-end gap-0.5 text-right">

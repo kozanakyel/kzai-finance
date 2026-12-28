@@ -8,10 +8,15 @@ const RULE: Record<string, string> = {
   rebalance_buy: 'rebalancing order',
   dip_buy: 'dip buy',
   dca: 'scheduled buy',
+  holder_rally: 'rally sale',
+  holder_give_up: 'give-up sale',
 }
 
-/** "6 stops", "1 rebalancing order". A rule the page does not know keeps its stored name. */
-export const ruleCount = (rule: string, n: number): string => `${n} ${RULE[rule] ?? rule.replace(/_/g, ' ')}${n === 1 ? '' : 's'}`
+/** "profit target". A rule the page does not know keeps its stored name. */
+export const ruleName = (rule: string): string => RULE[rule] ?? rule.replace(/_/g, ' ')
+
+/** "6 stops", "1 rebalancing order". */
+export const ruleCount = (rule: string, n: number): string => `${n} ${ruleName(rule)}${n === 1 ? '' : 's'}`
 
 /** Where the day's verdict came from, in one or two sentences. */
 export function verdictSource(s: FlowSplit): string {

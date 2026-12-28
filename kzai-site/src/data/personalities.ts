@@ -111,6 +111,11 @@ export function archetypeLabel(id: string): string {
   return ARCHETYPE_BY_ID[id]?.label ?? id
 }
 
+/** The archetype a person's code names (`FOMO-09` → `fomo_trader`), null for a code of another crowd. */
+export function archetypeOfCode(code: string): string | null {
+  return ARCHETYPES.find((a) => code.startsWith(`${a.prefix}-`))?.id ?? null
+}
+
 /** One data colour per temperament (brand v2, the light tones of brand/tokens/tokens.json):
     cautious sea, FOMO saffron, methodical olive, speculator orange, panic clay, whale black.
     Always shown with a label or glyph, never as buy/sell. */
