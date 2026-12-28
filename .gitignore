@@ -20,6 +20,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Log files, in any folder
+*.log
+
 # Claude Code workspace: local settings and worktrees stay out; the shared hook ships
 .claude/*
 !.claude/settings.json
