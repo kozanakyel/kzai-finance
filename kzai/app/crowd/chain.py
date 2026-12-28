@@ -24,7 +24,7 @@ from app.crowd.inputs import (
 )
 from app.crowd.models import CrowdRunRecord
 from app.crowd.paper import PaperDraw, draw_papers, paper_state
-from app.crowd.population import load_judgement_stack, sync_population
+from app.crowd.population import load_judgement_stack, stale_rows_warning, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
 from app.crowd.wallets import belief_balance, initial_state
@@ -193,6 +193,10 @@ async def run_crowd_day(
     personas_by_code = {p.persona_code: p for p in personas}
     stack = load_judgement_stack(population_id)
     judging = {p.persona_code for p in personas if stack is not None and stack.uses_judgement(p)}
+    # The rows are what this run reads. Said on the record, never a reason to lose the night.
+    if stack is not None and (stale := stale_rows_warning(personas, stack.homes.values())):
+        logger.warning("persona_rows_stale population=%s %s", population_id, stale)
+        warnings.append(stale)
 
     market_day = await load_market_day(store, symbol, day)
     if market_day is None:

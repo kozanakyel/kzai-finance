@@ -9,6 +9,14 @@ name: deploy-kzai
 # stops the deploy with the old containers still running. Runs only when kzai/ changes on main,
 # and by hand.
 #
+# The runs read people from the `personas` table, not from their folders, and a deploy does not
+# refresh rows that exist. So before the migrations, the new image compares its folders with
+# the table (`main.py personas-sync`, under the API's SELECT-only role). A difference stops the
+# deploy: the old version keeps running with the texts it was released with, and the log and the
+# summary show each field and a confirm code. To approve it, run this workflow by hand with that
+# code: it writes exactly that difference and releases. If the check itself breaks, the deploy
+# goes on and says so; the nightly run still notes stale rows in its own warnings.
+#
 # Secret: PROD_ENV (the repo's .env.prod). The server's /srv/kzai/.env is everything above its
 # DEPLOY-ONLY line; the ssh host and key come from below that line and never reach the server.
 
@@ -28,6 +36,11 @@ on:
       - ".github/workflows/deploy-kzai.yml"
       - ".github/scripts/prod_env.py"
   workflow_dispatch:
+    inputs:
+      approve_personas:
+        description: "Confirm code of a stopped deploy: writes that persona difference to the live table. Empty = write nothing."
+        required: false
+        default: ""
 
 concurrency:
   group: deploy-kzai
@@ -83,8 +96,12 @@ jobs:
           PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
           SHA: ${{ github.sha }}
+          APPROVED: ${{ github.event.inputs.approve_personas }}
         run: |
           set -euo pipefail
+          if [ -n "$APPROVED" ] && ! [[ "$APPROVED" =~ ^[0-9a-f]{8}$ ]]; then
+            echo "::error::approve_personas must be the 8-character confirm code"; exit 1
+          fi
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes root@$HOST"
           scp -r -i ~/.ssh/deploy -o StrictHostKeyChecking=yes kzai/deploy/docker-compose.yml kzai/deploy/Caddyfile kzai/deploy/crontab kzai/deploy/backup "root@$HOST:/srv/kzai/"
@@ -95,8 +112,28 @@ jobs:
             ls -1t .env.bak-* 2>/dev/null | tail -n +4 | xargs -r rm -f
             mv .env.new .env
             echo '$PULL_TOKEN' | docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null
-            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable
-            KZAI_IMAGE='$IMAGE:$SHA' docker compose run --rm -T --no-deps kzai-jobs alembic upgrade head
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose pull -q --ignore-buildable"
+
+          # Folders against the table: 0 = same or approved, 3 = stale, anything else = the check broke.
+          personas_sync() {  # service, then personas-sync arguments
+            $SSH "cd /srv/kzai; KZAI_IMAGE='$IMAGE:$SHA' docker compose run --rm -T --no-deps $1 python main.py personas-sync ${*:2}"
+          }
+          rc=0
+          personas_sync kzai-api ${APPROVED:+--confirm "$APPROVED"} | tee "$RUNNER_TEMP/personas.txt" || rc=$?
+          if [ "$rc" = 3 ]; then
+            { echo "### Deploy stopped: persona rows are stale"
+              echo "To approve: Actions > deploy-kzai > Run workflow, with the confirm code below."
+              echo '```'; grep '^  ' "$RUNNER_TEMP/personas.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Persona rows differ from the files of this release, so the old version keeps running. Run this workflow by hand with the confirm code to approve."
+            exit 1
+          elif [ "$rc" != 0 ]; then
+            echo "::warning::The persona check could not run (exit $rc); the deploy goes on without it."
+          fi
+
+          $SSH "set -e; cd /srv/kzai
+            KZAI_IMAGE='$IMAGE:$SHA' docker compose run --rm -T --no-deps kzai-jobs alembic upgrade head"
+          if [ -n "$APPROVED" ]; then personas_sync kzai-jobs --apply --confirm "$APPROVED"; fi
+          $SSH "set -e; cd /srv/kzai
             KZAI_IMAGE='$IMAGE:$SHA' docker compose up -d --build --remove-orphans
             docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
             docker logout ghcr.io >/dev/null

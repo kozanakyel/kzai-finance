@@ -38,10 +38,14 @@ anchor
     python main.py anchor starknet --dry-run
 
 personas-sync
-    Upsert a population's home folders (app/people/personas/<population>/)
-    into the personas table. Dry run by default. Zero cost.
+    Compare a population's home folders (app/people/personas/<population>/) with the
+    personas table, which is what the runs read. Reads only by default: it prints every
+    person and field that differ and a confirm code for exactly that difference. --apply
+    writes the rows, and needs the code. Exit 3 = the table is stale and nothing was
+    confirmed. deploy-kzai runs it before every release. Zero cost.
 
-    python main.py personas-sync --population crowd-v2 --apply
+    python main.py personas-sync
+    python main.py personas-sync --apply --confirm 1a2b3c4d
 
 personas-show
     Print one person's folder (persona.yaml, card, voice) and their stored diary. Zero cost.
@@ -258,11 +262,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sync_parser = subparsers.add_parser(
         "personas-sync",
-        help="Upsert a population's home folders into the personas table. "
-        "Dry run unless --apply.",
+        help="Compare a population's home folders with the personas table; "
+        "--apply --confirm CODE writes the difference.",
     )
     sync_parser.add_argument("--population", default=DEFAULT_POPULATION_ID)
-    sync_parser.add_argument("--apply", action="store_true", help="write the new and changed rows")
+    sync_parser.add_argument("--apply", action="store_true", help="write the new and changed rows; needs --confirm")
+    sync_parser.add_argument("--confirm", default=None, metavar="CODE",
+                             help="the code the comparison printed; it covers that exact difference only")
 
     show_parser = subparsers.add_parser(
         "personas-show", help="Print one person's home folder and their stored diary. Zero cost.",
@@ -869,22 +875,34 @@ async def handle_anchor_command(args: argparse.Namespace, store: DataStore | Non
 
 
 async def handle_personas_sync_command(args: argparse.Namespace, store: DataStore | None = None) -> int:
-    """Folders -> personas table. Reports new / changed / unchanged."""
+    """Folders against the personas table, field by field; writes only with --apply and the
+    code of the difference it finds. 0 = the runs read what the folders say, or the code
+    matches; 3 = they do not and nothing confirmed it."""
     from app.crowd.population import sync_population
 
     store = store or DataStore()
-    await store.initialize()
-    report = await sync_population(store, args.population, apply=args.apply)
+    # The comparison must work under the API's role, which can only SELECT.
+    await store.initialize(create_tables=args.apply)
+    report = await sync_population(store, args.population, apply=args.apply, confirm=args.confirm or "")
     _sep()
     print(f"  PERSONAS SYNC  {report.summary()}")
     _sep("-")
     for label, codes in (("new", report.new), ("changed", report.changed), ("only in table", report.only_in_table)):
         if codes:
             print(f"  {label:14}: {', '.join(codes)}")
-    if not args.apply and (report.new or report.changed):
-        print("  dry run - re-run with --apply to write")
+    for code, changes in report.changes.items():
+        for change in changes:
+            print(f"  {code} {change.field}")
+            print(f"    table: {change.stored!r}")
+            print(f"    file:  {change.file!r}")
+    confirmed = report.confirm_code is None or args.confirm == report.confirm_code
+    if args.confirm and not confirmed:
+        print(f"  code {args.confirm} is not for this difference - nothing written")
+    if report.confirm_code and not report.applied:
+        print(f"  confirm code: {report.confirm_code}")
+        print("  not written; --apply --confirm with this code writes it, for future runs only")
     _sep()
-    return 0
+    return 3 if not confirmed and (args.apply or report.stale) else 0
 
 
 async def handle_personas_show_command(args: argparse.Namespace) -> int:
@@ -980,13 +998,17 @@ async def main_async(argv: Sequence[str] | None = None):
     if args.command == "crowd-day":
         return await handle_crowd_day_command(args)
     if args.command == "anchor":
-        # The one command whose result is the exit code: a failed verification must stop a script.
+        # The result is the exit code: a failed verification must stop a script.
         code = await handle_anchor_command(args)
         if code:
             raise SystemExit(code)
         return code
     if args.command == "personas-sync":
-        return await handle_personas_sync_command(args)
+        # The result is the exit code: stale rows must stop a deploy.
+        code = await handle_personas_sync_command(args)
+        if code:
+            raise SystemExit(code)
+        return code
     if args.command == "personas-show":
         return await handle_personas_show_command(args)
     if args.command == "assets-register":
