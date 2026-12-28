@@ -117,3 +117,17 @@ async def test_v1_people_keep_the_checklist(monkeypatch) -> None:
     assert all(d.decision.prompt_version == "018" and d.decision.read is None for d in days)
     assert record.belief_balance is None and record.payload["n_judgement"] == 0
     assert "social" in _JudgeAgent.seen["CAUT-04"] and json.loads(json.dumps(_JudgeAgent.seen["CAUT-04"]))["me"]["code"] == "CAUT-04"
+
+
+async def test_a_run_on_a_stale_row_is_stored_and_says_so(monkeypatch) -> None:
+    monkeypatch.setattr(chain, "PersonaAgent", _JudgeAgent)
+    store = _Store(TUESDAY, last_change=0.1)
+    clean = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
+    assert not any("persona rows" in w for w in clean.warnings)
+    rows = await store.fetch_personas("crowd-v2")
+    caut = next(p for p in rows if p.persona_code == "CAUT-04")
+    await store.upsert_personas([caut.model_copy(update={"traits": {**caut.traits, "backstory": "old introduction"}})])
+    record = await chain.run_crowd_day(SYM, TUESDAY, store, population_id="crowd-v2")
+    [warning] = [w for w in record.warnings if "persona rows" in w]
+    assert warning.endswith("CAUT-04 (traits.backstory)") and "old introduction" not in warning
+    assert len(store.runs) == 2 and _JudgeAgent.seen["CAUT-04"]["me"]["backstory"] == "old introduction"
