@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { archetypeHex, archetypeInk, archetypeLabel } from '../../data/personalities'
@@ -63,8 +63,17 @@ function StepRow({ step, source, last = false, prose = false }: { step: Step; so
   )
 }
 
-/** Who is being followed, with the way back to the whole crowd's day. */
-export function PersonHeader({ code, archetype, coin, backTo }: { code: string; archetype: string | null; coin: string; backTo: string }) {
+/** Who is being followed: the name is a list of everyone in the crowd that day, on the same day. */
+export function PersonHeader({ code, people, archetype, coin, backTo, onChange }: {
+  code: string
+  /** Everyone with a row that day; empty while the day loads. */
+  people: { code: string; archetype: string }[]
+  archetype: string | null
+  coin: string
+  backTo: string
+  onChange: (code: string) => void
+}) {
+  const kinds = [...new Set(people.map((p) => p.archetype))]
   // Opened from far down the day page: start this view at its top.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -85,7 +94,25 @@ export function PersonHeader({ code, archetype, coin, backTo }: { code: string; 
           </span>
         )}
         <div>
-          <h1 className="text-[30px] leading-none text-ink">{code}</h1>
+          <h1 className="sr-only">{code}</h1>
+          <span className="relative -my-1 flex items-center">
+            <select
+              aria-label="Person"
+              value={code}
+              onChange={(e) => onChange(e.target.value)}
+              className="h-11 cursor-pointer appearance-none [field-sizing:content] bg-bg pr-8 font-display text-[30px] font-light leading-none text-ink"
+            >
+              {!people.some((p) => p.code === code) && <option value={code}>{code}</option>}
+              {kinds.map((kind) => (
+                <optgroup key={kind} label={archetypeLabel(kind)}>
+                  {people.filter((p) => p.archetype === kind).map((p) => (
+                    <option key={p.code} value={p.code}>{p.code}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <ChevronDown size={20} aria-hidden className="pointer-events-none absolute right-0" />
+          </span>
           <p className="mt-1 text-[14px] text-ink-soft">{archetype ? `${archetypeLabel(archetype)} · ${coin}` : coin}</p>
         </div>
       </div>

@@ -463,18 +463,26 @@ export function Today() {
   const day = useApi<CrowdDay>(selected ? withPop(`/crowd/days/${SYMBOL}/${selected}`) : null)
 
   // Everything else in the address (coin, population, person) stays.
-  const setDate = (d: string) =>
+  const setParam = (name: 'date' | 'person', value: string) =>
     setParams((now) => {
       const next = new URLSearchParams(now)
-      next.set('date', d)
+      next.set(name, value)
       return next
     })
+  const setDate = (d: string) => setParam('date', d)
 
   const person = params.get('person')
   if (person) {
     return (
       <Section className="!pt-6 sm:!pt-12">
-        <PersonHeader code={person} archetype={archetypeOfCode(person)} coin={coin.name} backTo={href('/today', selected ? { date: selected } : {})} />
+        <PersonHeader
+          code={person}
+          people={day.status === 'ok' ? day.data.people : []}
+          archetype={archetypeOfCode(person)}
+          coin={coin.name}
+          backTo={href('/today', selected ? { date: selected } : {})}
+          onChange={(code) => setParam('person', code)}
+        />
         <div className="mt-6">
           {selected && <DayStepper dates={dates} selected={selected} onChange={setDate} />}
           {record.status === 'error' && <ErrorNote what="the list of stored days" detail={record.detail} httpStatus={record.httpStatus} />}
