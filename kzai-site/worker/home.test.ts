@@ -11,7 +11,7 @@ test('reject malformed data without inventing a zero', () => {
   assert.equal(checked({ ...stats, date: '2026-02-31' }), undefined)
   assert.equal(checked({ ...stats, hold: NaN }), undefined)
   assert.equal(stripText(stats).returns, 'n/a · +3.00%')
-  assert.equal(stripText().days, 'Awaiting data')
+  assert.equal(stripText().days, 'Loading…')
 })
 
 test('scheduled publication is atomic per arena, excludes sleepers and retains last good data', async t => {
@@ -43,10 +43,10 @@ test('empty KV can fall back to either source but never combines different close
   const record = { record: { symbol, population_id: 'test', last_day: '2026-12-25',
     n_days_scored: 83, crowd_pnl_pct: null, buy_and_hold_pct: 3 } } as import('../src/lib/api').CrowdRecord
   assert.equal(partialText(symbol, latest).trades, stripText(stats).trades)
-  assert.equal(partialText(symbol, latest).days, 'Awaiting data')
+  assert.equal(partialText(symbol, latest).days, 'Loading…')
   assert.equal(partialText(symbol, undefined, record).days, '83 days')
   assert.equal(partialText(symbol, undefined, record).date, '2026-12-25')
   assert.equal(partialText('ETHUSDT', latest).date, 'Close pending')
   assert.equal(summarize(symbol, latest, record), undefined)
-  assert.equal(partialText(symbol, latest, record).days, 'Awaiting data')
+  assert.equal(partialText(symbol, latest, record).days, 'Loading…')
 })

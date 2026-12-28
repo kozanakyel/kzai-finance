@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { useCoin } from '../hooks/useCoin'
 import { coinOf, type Coin } from '../lib/coins'
 import { FamilyRow, Faq, HonestNumber, ResearchRow } from '../components/home/Story'
+import { empty } from '../lib/homeRead'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import type { CrowdDay, CrowdLatest, CrowdRecord, People, Scorecard } from '../lib/api'
@@ -38,12 +39,14 @@ function Arena({ coin }: { coin: Coin }) {
   usePageMeta(null)
   // Fetched once here and handed down, so no two sections ask the API for
   // the same day twice.
-  const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
-  const people = useApi<People>(`/crowd/people/${SYMBOL}`)
-  const record = useApi<CrowdRecord>(`/crowd/record/${SYMBOL}`)
-  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`)
+  const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`, true)
+  const people = useApi<People>(`/crowd/people/${SYMBOL}`, true)
+  const record = useApi<CrowdRecord>(`/crowd/record/${SYMBOL}`, true)
+  const score = useApi<Scorecard>(`/crowd/scorecard/${SYMBOL}`, true)
   const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
-  const day = useApi<CrowdDay>(date ? `/crowd/days/${SYMBOL}/${date}` : null)
+  const scoreDate = score.status === 'ok' && score.refreshFailed
+    ? score.data.crowds.find(c => c.population_id === score.data.live_population)?.last_day : null
+  const day = useApi<CrowdDay>(date ? `/crowd/days/${SYMBOL}/${date}` : null, true)
 
   return (
     <>
@@ -52,6 +55,14 @@ function Arena({ coin }: { coin: Coin }) {
       <StatStrip coin={coin} latest={latest} record={record} />
       <PopulationDial latest={latest} people={people} day={day} />
       <DaySteps />
+      {score.status !== 'ok' || score.refreshFailed || !score.data.crowds.length ? (
+        <div className="mx-auto max-w-6xl px-5 py-4" role="status">
+          {score.status === 'loading' ? 'Loading scorecard…'
+            : empty(score) || (score.status === 'ok' && !score.data.crowds.length) ? 'No scored days yet.'
+            : scoreDate ? `Refresh failed · Last scorecard: ${scoreDate}`
+            : 'Scorecard refresh failed. Try again later.'}
+        </div>
+      ) : null}
       <TwoWays record={record} score={score} />
       <section aria-label="Sealed record" className="border-t border-hair">
         <Container className="py-10 sm:py-12">
