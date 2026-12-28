@@ -62,6 +62,17 @@ export function Reader({ paper, html }: { paper: Publication; html: string }) {
           </div>
           <div className="hidden lg:block"><Cover paper={paper} /></div>
         </div>
+        {paper.finding && (
+          <section id="finding" aria-label="Finding in short" className="scroll-mt-28 border-b border-hair py-6">
+            <span className="pub-label">Finding in short</span>
+            <p className="my-3 max-w-3xl text-lg leading-relaxed">{paper.finding.text}</p>
+            <p className="max-w-3xl text-[15px] leading-relaxed text-ink-dim">{paper.finding.limits}</p>
+            <div className="mt-2 flex flex-wrap gap-x-6">
+              <a className="pub-meta py-3" href={paper.finding.method}>Method ↓</a>
+              <a className="pub-meta py-3" href={paper.finding.result}>Result file, lines 24–34 ↗</a>
+            </div>
+          </section>
+        )}
         <div className="grid grid-cols-1 items-start gap-6 py-6 lg:grid-cols-[260px_minmax(0,740px)] lg:gap-20">
           <details ref={contents} className="lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-auto">
             <summary className="pub-meta cursor-pointer border-b border-hair pb-3">Contents</summary>

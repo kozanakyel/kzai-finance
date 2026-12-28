@@ -9,6 +9,18 @@ const reports = {
   v4: ['who-called-the-sell-off', 'Report IV'],
 }
 
+// One result in short, with its scope and interval, and the way to check it.
+export type Finding = { short: string; text: string; limits: string; method: string; result: string }
+
+const finding: Finding = {
+  short: 'On ten replayed nights, hiding one simulated trader’s posts changed exposed readers’ choices by 21.1 points beyond repeat noise (95% interval 6.8 to 35.4).',
+  text: 'When FOMO-03’s posts were hidden, the readers exposed to them chose differently between buy, hold and sell: 21.1 percentage points beyond the disagreement between repeated answers (95% interval 6.8 to 35.4).',
+  limits: 'Ten replayed Bitcoin nights in a falling market, 100 person-nights, exposed readers only, all simulated. This measures a difference in choices, not money moved or a chain reaction.',
+  method: '#estimating-change-above-noise',
+  // Pinned to the study's commit, so the line numbers stay right.
+  result: REPOSITORY + '/blob/e3835cd3abde0c3970707e0e6a8c79a7d424e331/research/society-exam/results/pilot_c.json#L24-L34',
+}
+
 const note = {
   id: 'v41',
   label: 'Research Note I · V4.1',
@@ -21,6 +33,7 @@ const note = {
   pdfUrl: 'https://papers.kzai.org/kzai-v4.1-research-note-1.pdf',
   source: REPOSITORY + '/tree/main/kzai/docs/paper/v4.1',
   study: snapshot + '/research/society-exam',
+  finding: finding as Finding | null,
 }
 
 // The homepage, archive, article navigation and static routes share one chronology.
@@ -33,6 +46,7 @@ export const publications = [
     label: reports[id][1],
     source: snapshot + '/kzai/docs/paper' + (id === 'v1' ? '' : '/' + id),
     study: '',
+    finding: null,
   })),
 ].map(p => ({ ...p, path: '/research/' + p.slug, cover: '/research/' + p.id + '.webp' }))
   .sort((a, b) => b.publishedOn.localeCompare(a.publishedOn))
