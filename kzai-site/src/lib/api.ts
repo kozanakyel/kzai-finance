@@ -239,6 +239,22 @@ export type ModelBehaviour = {
   cost_usd: number
 }
 
+/** The crowd's money beside a passive wallet: same start, same deposits, no fees, always
+ *  the crowd's average share in the coin. Hindsight, since that average is only known
+ *  afterwards. `scope` is the whole window, or one mode when the record has both. */
+export type ExposureMatch = {
+  scope: 'all' | 'live' | 'replay'
+  first_day: string
+  last_day: string
+  n_moves: number
+  /** 0 to 1 */
+  avg_asset_share: number
+  start_equity_usd: number
+  deposits_usd: number
+  crowd_pnl_pct: number
+  matched_pnl_pct: number
+}
+
 export type CrowdTrackRecord = {
   population_id: string
   symbol: string
@@ -257,6 +273,8 @@ export type CrowdTrackRecord = {
   crowd_deposits_usd: number
   buy_and_hold_pct: number | null
   crowd_pnl_pct: number | null
+  /** Absent on an API older than the field. */
+  exposure?: ExposureMatch[]
   mm_start_equity_usd: number
   mm_end_equity_usd: number
   mm_pnl_usd: number
