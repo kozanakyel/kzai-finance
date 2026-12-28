@@ -223,6 +223,81 @@ async def test_sync_keeps_created_at_and_reports_a_changed_card(tmp_path: Path) 
     assert stored.traits == homes.home_to_persona(v1).traits, "a card change touches no number"
 
 
+async def _stale_store() -> _Store:
+    """crowd-v3 as synced, then one person's row left behind on an older introduction."""
+    store = _Store()
+    await homes.sync_population(store, "crowd-v3", apply=True)
+    row = store.personas["PANIC-01"]
+    store.personas["PANIC-01"] = row.model_copy(update={"traits": {**row.traits, "backstory": "old introduction"}})
+    store.upserts = 0
+    return store
+
+
+async def test_a_stale_row_is_named_by_field_and_its_code_covers_only_that_difference() -> None:
+    store = await _stale_store()
+    file_text = homes.load_home("crowd-v3", "PANIC-01").spec.backstory
+    seen = await homes.sync_population(store, "crowd-v3")
+    assert seen.stale and seen.changed == ["PANIC-01"]
+    [change] = seen.changes["PANIC-01"]
+    assert (change.field, change.stored, change.file) == ("traits.backstory", "old introduction", file_text)
+    # The table moved after the code was shown: the old approval no longer writes.
+    row = store.personas["PANIC-02"]
+    store.personas["PANIC-02"] = row.model_copy(update={"model": "another-model"})
+    refused = await homes.sync_population(store, "crowd-v3", apply=True, confirm=seen.confirm_code)
+    assert not refused.applied and store.upserts == 0 and refused.confirm_code != seen.confirm_code
+    done = await homes.sync_population(store, "crowd-v3", apply=True, confirm=refused.confirm_code)
+    assert done.applied and store.personas["PANIC-01"].traits["backstory"] == file_text
+    after = await homes.sync_population(store, "crowd-v3")
+    assert not after.stale and after.confirm_code is None and after.changes == {}
+
+
+async def test_an_empty_table_is_not_stale_but_a_missing_person_is() -> None:
+    store = _Store()
+    first = await homes.sync_population(store, "crowd-v3")
+    assert len(first.new) == 38 and not first.stale, "the first run mints them"
+    await homes.sync_population(store, "crowd-v3", apply=True)
+    del store.personas["CAUT-10"]
+    assert (await homes.sync_population(store, "crowd-v3")).stale, "nothing adds a person to a filled table by itself"
+
+
+async def test_the_sync_command_only_writes_with_the_code_it_printed(capsys) -> None:
+    import main
+
+    store = await _stale_store()
+    store.initialized = []
+
+    async def initialize(create_tables=True):
+        store.initialized.append(create_tables)
+
+    store.initialize = initialize
+
+    async def run(*argv: str) -> int:
+        return await main.handle_personas_sync_command(main.parse_args(["personas-sync", *argv]), store)
+
+    assert await run() == 3 and store.initialized == [False], "the comparison creates no table"
+    out = capsys.readouterr().out
+    assert "PANIC-01 traits.backstory" in out and "old introduction" in out
+    code = out.split("confirm code: ")[1].split()[0]
+    assert await run("--apply") == 3 and await run("--apply", "--confirm", "00000000") == 3
+    assert store.upserts == 0, "no code or a wrong one writes nothing"
+    assert await run("--confirm", code) == 0 and store.upserts == 0, "an approved difference passes the check, unwritten"
+    assert await run("--apply", "--confirm", code) == 0 and store.upserts == 1
+    assert await run() == 0
+
+
+async def test_stale_rows_are_the_exit_code_of_the_command(monkeypatch) -> None:
+    """The deploy reads the exit code, so the handler's answer has to leave the process."""
+    import main
+
+    async def stale(args):
+        return 3
+
+    monkeypatch.setattr(main, "handle_personas_sync_command", stale)
+    with pytest.raises(SystemExit) as stop:
+        await main.main_async(["personas-sync"])
+    assert stop.value.code == 3
+
+
 # ── the prompt stack ──────────────────────────────────
 
 def test_stack_layers_shared_first_personal_last_and_skips_empty_layers() -> None:
