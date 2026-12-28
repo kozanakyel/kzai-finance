@@ -15,7 +15,7 @@ climbed back over the stop level, neither the band nor a dip tranche buys the co
 stop-sell, band-buy loop of CAUT-01..03 in November 2026).
 
 One order per person per day (plan decision): the first mechanism that applies, in the
-order above, is the day's order; the model is not asked that day and the person reads
+order above, is the day's order; the model is not asked for one that day and the person reads
 an automatic journal line tomorrow. Nothing here calls a model or does I/O.
 """
 from __future__ import annotations

@@ -16,6 +16,9 @@ Beside it, and smaller on every page:
   the one place the band is still used, and named as such),
 * the money: the crowd's P&L against holding, taken from the scored record.
 
+``own_verdict`` on a day is a note beside the call: what the people's own decisions
+would read without the automatic orders. The call that is scored never changes.
+
 ``days`` lists every scored day so a page can draw the strip without asking
 for each stored day. Nothing here writes, and every rate carries its n.
 """
@@ -38,6 +41,7 @@ class ScoredDay(BaseModel):
     day_move_pct: float | None            # the day the crowd lived: close vs the close before
     next_move_pct: float                  # what it was scored on: the next close vs this one
     hit: bool | None                      # None on a neutral day: not a call
+    own_verdict: str | None = None        # the day's own decisions alone; None when not known
 
 
 class SideCount(BaseModel):
@@ -133,7 +137,8 @@ def score_crowd(
         card.mode_counts[r.mode] = card.mode_counts.get(r.mode, 0) + 1
         card.days.append(ScoredDay(date=r.simulation_date, verdict=verdict, mode=r.mode,
                                    day_move_pct=round(day_move, 3) if day_move is not None else None,
-                                   next_move_pct=round(next_move, 3), hit=hit))
+                                   next_move_pct=round(next_move, 3), hit=hit,
+                                   own_verdict=record.own_verdicts.get(r.simulation_date) if record else None))
     card.days_scored = len(card.days)
     if card.days:
         card.first_day, card.last_day = card.days[0].date, card.days[-1].date

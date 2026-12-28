@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -71,3 +71,25 @@ async def test_without_an_address_nothing_is_recorded(server, monkeypatch) -> No
     store = _KeepingStore()
     await chain.run_crowd_day(SYM, DAY, store, population_id="crowd-v2")
     assert len(store.runs) == 1 and store.inputs is None
+
+
+async def test_what_a_stopped_person_was_asked_is_kept_apart_from_the_decisions(server, monkeypatch) -> None:
+    class _Kept(_KeepingStore):
+        async def append_model_inputs(self, calls):
+            self.kept = getattr(self, "kept", []) + [list(calls)]
+            return []
+
+        async def append_persona_stop_views(self, views):
+            self.views = views
+
+    monkeypatch.setattr(chain, "run_mode", lambda day: "live")
+    monkeypatch.setattr(chain, "_live_searcher", lambda: None)
+    store = _Kept()
+    await chain.run_crowd_day(SYM, DAY, store, population_id="crowd-v2")
+    store.kept, store.last, store.last_change = [], DAY + timedelta(days=1), -30.0
+    record = await chain.run_crowd_day(SYM, store.last, store, population_id="crowd-v2")
+    decisions, views = store.kept
+    assert {c.task for c in decisions} == {"decide"} and {c.task for c in views} == {"stop_view"}
+    assert {c.persona_code: c.input_hash for c in views} == {v.persona_code: v.input_hash for v in store.views}
+    assert not {c.persona_code for c in views} & {c.persona_code for c in decisions}
+    assert {c.run_id for c in views} == {record.run_id}

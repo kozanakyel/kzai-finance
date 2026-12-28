@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.crowd.models import CrowdRunRecord
 from app.evaluation.crowd_record import CrowdTrackRecord
 from app.evaluation.scorecard import CrowdScorecard
+from app.finance.models import FlowSplit
 
 
 class Health(BaseModel):
@@ -39,6 +40,7 @@ class CrowdDayOut(BaseModel):
     rule_check: dict[str, Any] | None = None   # None when not computed
     belief_line: Optional[str] = None    # None for a checklist population
     messages: list[dict[str, Any]] = Field(default_factory=list)   # The day's words
+    flow_split: Optional[FlowSplit] = None   # own decisions and automatic orders; derived, so never inside ``run``
 
 
 class EquitySeriesOut(BaseModel):

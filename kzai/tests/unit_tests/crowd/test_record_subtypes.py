@@ -60,3 +60,21 @@ def test_subtype_cohorts_sit_beside_the_archetype_table_and_are_net_of_deposits(
     # Without personas the sub-type table is empty, never guessed, and the archetype table is unchanged.
     bare = evaluate_crowd([r1, r2], days, prices)
     assert bare.subtype_cohorts == [] and bare.cohorts == report.cohorts
+
+
+def test_the_record_notes_what_own_decisions_alone_would_read() -> None:
+    r1, r2 = _run(D1, 100.0), _run(D2, 110.0)
+    r1 = r1.model_copy(update={"crowd_equity_usd": 10_000, "verdict": "bearish"})
+    r2 = r2.model_copy(update={"crowd_equity_usd": 10_000, "verdict": "bullish"})
+    stop = _day(r1, "A", "panic_seller", 100, 100, side=OrderSide.SELL, source="reflex")
+    own = _day(r2, "A", "panic_seller", 100, 100, side=OrderSide.BUY)
+    stop = stop.model_copy(update={"order": Order(side=OrderSide.SELL, usd=-500, price=100)})
+    own = own.model_copy(update={"order": Order(side=OrderSide.BUY, usd=500, price=110)})
+    report = evaluate_crowd([r1, r2], [stop, own], [])
+    assert report.own_verdicts == {D1: "neutral", D2: "bullish"}
+    assert (r1.verdict, r2.verdict) == ("bearish", "bullish"), "the stored verdicts are only read"
+
+
+def test_a_population_without_order_sources_gets_no_note() -> None:
+    run = _run(D1, 100.0).model_copy(update={"population_id": "crowd-v1", "crowd_equity_usd": 100})
+    assert evaluate_crowd([run], [_day(run, "A", "panic_seller", 100, 100)], []).own_verdicts == {}

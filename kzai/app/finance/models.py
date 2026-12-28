@@ -89,6 +89,10 @@ class WalletState(BaseModel):
 ORDER_SOURCES: tuple[str, ...] = ("decision", "reflex", "schedule", "asleep")
 
 
+# The two of them that code placed from a rule set beforehand; nobody was asked that day.
+AUTOMATIC_SOURCES: tuple[str, ...] = ("reflex", "schedule")
+
+
 class OrderIntent(BaseModel):
     """What the ledger needs to fill an order: which side, how much, and the journal line."""
 
@@ -113,6 +117,39 @@ class Order(BaseModel):
     fee_usd: float = 0.0
 
 
+class FlowPart(BaseModel):
+    """The filled orders of one origin: how many, how many dollars, and their share of equity."""
+
+    n_buys: int = 0
+    n_sells: int = 0
+    buy_usd: float = 0.0
+    sell_usd: float = 0.0
+    net_usd: float = 0.0
+    flow_ratio: float = 0.0        # net_usd over the day's equity, the same divisor as the verdict
+
+
+class RuleFlow(FlowPart):
+    """One automatic rule's part of the flow, by the trigger stored with its orders."""
+
+    rule: str
+
+
+class FlowSplit(BaseModel):
+    """A day's flow in two parts: orders the holders decided, and orders a rule placed.
+
+    Bookkeeping over the orders that were filled, never a claim about what a holder would
+    have done had the rule not fired. ``own_verdict`` reads the first part alone by the
+    same margin and the same equity; the stored verdict stays what it was.
+    """
+
+    own: FlowPart
+    automatic: FlowPart
+    rules: list[RuleFlow] = Field(default_factory=list)     # largest net first
+    verdict: str                                            # both parts together
+    own_verdict: str
+    automatic_changed_verdict: bool
+
+
 class MarketMakerBook(BaseModel):
     """The computed liquidity provider: it takes the other side of net flow."""
 
@@ -134,6 +171,6 @@ class ForcedFlow(BaseModel):
 
 
 __all__ = [
-    "ForcedFlow", "MarketMakerBook", "ORDER_SOURCES", "Order", "OrderIntent", "OrderSide",
-    "StandingOrder", "TradingLimits", "WalletState",
+    "AUTOMATIC_SOURCES", "FlowPart", "FlowSplit", "ForcedFlow", "MarketMakerBook", "ORDER_SOURCES",
+    "Order", "OrderIntent", "OrderSide", "RuleFlow", "StandingOrder", "TradingLimits", "WalletState",
 ]

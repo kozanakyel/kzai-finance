@@ -7,6 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Channels } from '../components/today/Channels'
 import { DayLine } from '../components/today/DayLine'
+import { VerdictSource } from '../components/today/VerdictSource'
 import { WhoTraded } from '../components/today/WhoTraded'
 import { ApiBoundary, Caption, ErrorNote, Loading } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
@@ -579,6 +580,11 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           Bought {usd(r.buy_usd)}, sold {usd(r.sell_usd)}: net flow {usdSigned(r.net_flow_usd)}, {ratioPctSigned(r.flow_ratio)} of equity
           against a margin of ±{ratioPct(r.verdict_margin, 0)}, so the verdict is {r.verdict}. What the crowd believed is never counted in it.
         </p>
+        {day.flow_split && (
+          <div className="mt-5">
+            <VerdictSource split={day.flow_split} margin={r.verdict_margin} />
+          </div>
+        )}
         <details className="group mt-5 overflow-hidden rounded-none border-[1.5px] border-ink">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
             <span>

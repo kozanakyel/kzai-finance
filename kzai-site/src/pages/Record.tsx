@@ -19,6 +19,7 @@ import { Reveal } from '../components/ui/Reveal'
 import { archetypeHex, archetypeLabel } from '../data/personalities'
 import { POPULATIONS, SCORING_RULES } from '../data/trackRecord'
 import { LINE, followLines } from '../lib/follow'
+import { tippedDays } from '../lib/flowSplit'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
@@ -260,11 +261,15 @@ function CorrRow({ label, plain, v }: { label: string; plain: string; v: number 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 function DayCell({ d, band }: { d: ScoredDay; band: number }) {
-  const label = <span className="num text-[9px] text-[#a89d8f]">{dayOfMonth(d.date)}</span>
+  const tipped = tippedDays([d]).length > 0
+  const label = (
+    <span className={`num text-[9px] ${tipped ? 'border-b-2 border-saffron text-paper' : 'text-[#a89d8f]'}`}>{dayOfMonth(d.date)}</span>
+  )
+  const note = tipped ? `; own decisions alone read ${d.own_verdict}` : ''
   if (d.verdict === 'neutral') {
     const flat = Math.abs(d.next_move_pct) <= band
     return (
-      <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}`}>
+      <span className="flex w-[26px] flex-col items-center gap-[3px]" title={`${d.date}: said nothing, next close ${signedPct(d.next_move_pct)}${note}`}>
         <span className={`size-5 rounded-full border-[1.5px] bg-[#2a2a2a] ${flat ? 'border-solid border-[#8a8a8a]' : 'border-dashed border-terracotta'}`} />
         {label}
       </span>
@@ -273,7 +278,7 @@ function DayCell({ d, band }: { d: ScoredDay; band: number }) {
   return (
     <span
       className="flex w-[26px] flex-col items-center gap-[3px]"
-      title={`${d.date}: said ${d.verdict === 'bullish' ? 'up' : 'down'}, next close ${signedPct(d.next_move_pct)}, ${d.hit ? 'right' : 'wrong'}`}
+      title={`${d.date}: said ${d.verdict === 'bullish' ? 'up' : 'down'}, next close ${signedPct(d.next_move_pct)}, ${d.hit ? 'right' : 'wrong'}${note}`}
     >
       <span className="inline-flex size-6 items-center justify-center rounded-md text-[13px] text-white" style={{ backgroundColor: d.hit ? RIGHT : WRONG }}>
         {d.verdict === 'bullish' ? '▲' : '▼'}
@@ -301,8 +306,10 @@ function Tile({ k, v, sub, lead = false, quiet = false }: { k: string; v: string
  *  neutral days shown but not counted. Dark band, so it reads as the turn
  *  from money to foresight. */
 function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: CrowdRecord['record'] }) {
+  const { href } = usePopulation()
   const d = c.directional
   const band = c.neutral.band_pct
+  const tipped = tippedDays(c.days)
   const months = c.days.reduce<{ key: string; name: string; days: ScoredDay[] }[]>((acc, day) => {
     const key = day.date.slice(0, 7)
     const last = acc[acc.length - 1]
@@ -349,8 +356,29 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
                 <span className="size-[11px] rounded-full border-[1.5px] border-dashed border-terracotta bg-[#2a2a2a]" />
                 said nothing, price moved more
               </span>
+              {tipped.length > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-[11px] border-b-2 border-saffron" />
+                  automatic orders tipped the verdict
+                </span>
+              )}
             </span>
           </span>
+          {tipped.length > 0 && (
+            <p className="max-w-3xl text-[13.5px] leading-relaxed text-paper-dim">
+              On {tipped.length} of {c.days_scored} days the verdict reads differently without the automatic orders (stops, targets,
+              rebalancing, schedules):{' '}
+              {tipped.map((day, i) => (
+                <span key={day.date}>
+                  {i > 0 && ', '}
+                  <Link to={href('/today', { date: day.date })} className="whitespace-nowrap text-paper underline decoration-paper/40 underline-offset-4 hover:decoration-paper">
+                    {shortDate(day.date, false)}
+                  </Link>
+                </span>
+              ))}
+              . The calls and their score stay as they were stored.
+            </p>
+          )}
         </div>
         <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-3">
           <Tile lead k="calls right" v={d.n === 0 ? 'none yet' : `${d.hits} of ${d.n}`} sub={`up ${d.bullish.hits} of ${d.bullish.n} · down ${d.bearish.hits} of ${d.bearish.n}`} />

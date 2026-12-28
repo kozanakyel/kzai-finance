@@ -59,7 +59,7 @@ async def test_the_first_run_writes_a_genesis_row_then_the_day(anchor_store, sto
     assert today.manifest["run_keys"] == sorted(run_object(newest))
     assert set(today.manifest["tables"]) == {
         "crowd_runs", "crowd_run_audits", "persona_days", "persona_messages", "persona_wakes", "persona_tool_calls",
-        "persona_beliefs", "persona_relations", "person_memories", "society_memories",
+        "persona_beliefs", "persona_relations", "persona_stop_views", "person_memories", "society_memories",
     }
     assert "cash_after" in today.manifest["tables"]["persona_days"]
     for a in written:

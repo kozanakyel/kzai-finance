@@ -4,7 +4,9 @@ The verdict has one input, net flow over equity. No language model votes.
 """
 from __future__ import annotations
 
-from app.finance.models import Order, OrderSide, WalletState
+from collections.abc import Iterable
+
+from app.finance.models import AUTOMATIC_SOURCES, FlowPart, FlowSplit, Order, OrderSide, RuleFlow, WalletState
 
 DEFAULT_VERDICT_MARGIN = 0.01        # 1% of crowd equity moved net = a direction
 
@@ -83,6 +85,47 @@ def verdict_from_flow(flow_ratio: float, margin: float = DEFAULT_VERDICT_MARGIN)
     if flow_ratio < -margin:
         return "bearish"
     return "neutral"
+
+
+def _flow_part(orders: list[Order], equity_usd: float) -> dict:
+    buys = [o.usd for o in orders if o.side == OrderSide.BUY]
+    sells = [-o.usd for o in orders if o.side == OrderSide.SELL]
+    net = sum(buys) - sum(sells)
+    return {
+        "n_buys": len(buys), "n_sells": len(sells),
+        "buy_usd": round(sum(buys), 2), "sell_usd": round(sum(sells), 2), "net_usd": round(net, 2),
+        "flow_ratio": round(net / equity_usd, 6) if equity_usd > 0 else 0.0,
+    }
+
+
+def split_flows(
+    orders: Iterable[tuple[str, str, Order]], equity_usd: float, margin: float = DEFAULT_VERDICT_MARGIN
+) -> FlowSplit:
+    """The day's flow in two parts, from ``(order_source, trigger, order)`` rows.
+
+    Both parts are divided by the day's own equity, so their ratios add up to the ratio
+    the verdict was read from.
+    """
+    own: list[Order] = []
+    by_rule: dict[str, list[Order]] = {}
+    for source, trigger, order in orders:
+        if order.side == OrderSide.HOLD:
+            continue
+        if source in AUTOMATIC_SOURCES:
+            by_rule.setdefault(trigger, []).append(order)
+        else:
+            own.append(order)
+    automatic = [o for filled in by_rule.values() for o in filled]
+    own_part = FlowPart(**_flow_part(own, equity_usd))
+    verdict = verdict_from_flow(_flow_part(own + automatic, equity_usd)["flow_ratio"], margin)
+    own_verdict = verdict_from_flow(own_part.flow_ratio, margin)
+    rules = [RuleFlow(rule=rule, **_flow_part(filled, equity_usd)) for rule, filled in by_rule.items()]
+    return FlowSplit(
+        own=own_part,
+        automatic=FlowPart(**_flow_part(automatic, equity_usd)),
+        rules=sorted(rules, key=lambda r: (-abs(r.net_usd), r.rule)),
+        verdict=verdict, own_verdict=own_verdict, automatic_changed_verdict=own_verdict != verdict,
+    )
 
 
 def crowd_implied_move_pct(

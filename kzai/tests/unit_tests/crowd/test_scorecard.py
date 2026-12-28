@@ -65,3 +65,16 @@ def test_a_rerun_day_counts_once_by_its_newest_run_and_money_comes_from_the_reco
 def test_no_runs_is_an_empty_card() -> None:
     card = score_crowd([], [])
     assert card.days_scored == 0 and card.directional.n == 0 and card.money.crowd_pnl_pct is None
+
+
+def test_the_note_beside_a_call_never_changes_how_it_is_scored() -> None:
+    days = [D0, D0 + timedelta(days=1), D0 + timedelta(days=2)]
+    prices = [_price(d, c) for d, c in zip(days, (100.0, 102.0, 103.0))]
+    runs = [_run(days[0], 100.0, "bearish"), _run(days[1], 102.0, "bullish")]
+    record = CrowdTrackRecord(population_id=POP, symbol=SYM, n_runs=2, n_days_scored=2, first_day=days[0], last_day=days[1],
+                              own_verdicts={days[0]: "neutral"})
+    plain, noted = score_crowd(runs, prices), score_crowd(runs, prices, record)
+    assert [d.own_verdict for d in noted.days] == ["neutral", None]
+    assert [d.own_verdict for d in plain.days] == [None, None]
+    assert [d.verdict for d in noted.days] == ["bearish", "bullish"]
+    assert noted.directional == plain.directional and noted.calls == plain.calls
