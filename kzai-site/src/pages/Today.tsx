@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { Channels } from '../components/today/Channels'
+import { DayStepper, DecisionTrail, PersonHeader } from '../components/today/DecisionTrail'
 import { DayLine } from '../components/today/DayLine'
 import { VerdictSource } from '../components/today/VerdictSource'
 import { WhoTraded } from '../components/today/WhoTraded'
@@ -15,7 +16,7 @@ import { Reveal } from '../components/ui/Reveal'
 import { Row } from '../components/ui/Stat'
 import { ActionBadge } from '../components/ui/VerdictBadge'
 import { METRICS } from '../data/metrics'
-import { archetypeLabel } from '../data/personalities'
+import { archetypeLabel, archetypeOfCode } from '../data/personalities'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
@@ -222,12 +223,15 @@ function PersonRows({
   isOpen,
   onToggle,
   cols,
+  followTo,
 }: {
   p: PersonDay
   tools: ToolCall[]
   isOpen: boolean
   onToggle: () => void
   cols: number
+  /** This person's own view on the same day. */
+  followTo: string
 }) {
   const judgement = isJudgement(p) && p.order_source === 'decision' && !p.asleep
   const why = p.asleep
@@ -288,6 +292,9 @@ function PersonRows({
                 ) : (
                   <p className="text-sm text-ink-soft">no journal line stored</p>
                 )}
+                <Link to={followTo} className="inline-block text-sm font-semibold text-sea underline underline-offset-4 hover:text-ink">
+                  Follow {p.code} day by day
+                </Link>
                 {why && <p className="num text-[11px] leading-relaxed text-ink-soft">{why}</p>}
                 {judgement && (
                   <div className="space-y-3">
@@ -389,7 +396,8 @@ function PersonRows({
   )
 }
 
-function PeopleTable({ people, toolsByCode }: { people: PersonDay[]; toolsByCode: Map<string, ToolCall[]> }) {
+function PeopleTable({ people, toolsByCode, date }: { people: PersonDay[]; toolsByCode: Map<string, ToolCall[]>; date: string }) {
+  const { href } = usePopulation()
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const toggle = (code: string) =>
     setOpen((prev) => {
@@ -420,6 +428,7 @@ function PeopleTable({ people, toolsByCode }: { people: PersonDay[]; toolsByCode
               isOpen={open.has(p.code)}
               onToggle={() => toggle(p.code)}
               cols={HEAD.length}
+              followTo={href('/today', { date, person: p.code })}
             />
           ))}
         </tbody>
@@ -443,7 +452,7 @@ export function Today() {
   const SYMBOL = coin.symbol
   usePageMeta("Today's run", 'One day of the KZAI population in one arena (Bitcoin, Ethereum or Starknet): what they read, what they said on their feed, what each one did and why.')
   const [params, setParams] = useSearchParams()
-  const { requested, withPop } = usePopulation()
+  const { requested, withPop, href } = usePopulation()
   const record = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
   const dates = useMemo(
     () => (record.status === 'ok' ? record.data.equity.dates : []),
@@ -453,7 +462,36 @@ export function Today() {
   const selected = requestedDate ?? (dates.length > 0 ? dates[dates.length - 1] : null)
   const day = useApi<CrowdDay>(selected ? withPop(`/crowd/days/${SYMBOL}/${selected}`) : null)
 
-  const setDate = (d: string) => setParams(requested ? { date: d, population: requested } : { date: d })
+  // Everything else in the address (coin, population, person) stays.
+  const setDate = (d: string) =>
+    setParams((now) => {
+      const next = new URLSearchParams(now)
+      next.set('date', d)
+      return next
+    })
+
+  const person = params.get('person')
+  if (person) {
+    return (
+      <Section className="!pt-6 sm:!pt-12">
+        <PersonHeader code={person} archetype={archetypeOfCode(person)} coin={coin.name} backTo={href('/today', selected ? { date: selected } : {})} />
+        <div className="mt-6">
+          {selected && <DayStepper dates={dates} selected={selected} onChange={setDate} />}
+          {record.status === 'error' && <ErrorNote what="the list of stored days" detail={record.detail} httpStatus={record.httpStatus} />}
+        </div>
+        {requested && (
+          <div className="mt-4">
+            <PopulationBadge requested={requested} resetTo="/today" />
+          </div>
+        )}
+        <div className="mt-7">
+          <ApiBoundary state={day} what={selected ? `the run for ${selected}` : 'the run'} lines={8}>
+            {(d) => <DecisionTrail day={d} code={person} date={selected ?? d.run.simulation_date} />}
+          </ApiBoundary>
+        </div>
+      </Section>
+    )
+  }
 
   return (
     <>
@@ -545,7 +583,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
           schedule. The note under each is their own stored reason.
         </p>
         <div className="mt-5">
-          <WhoTraded people={day.people} />
+          <WhoTraded people={day.people} date={date} />
         </div>
         <details className="group mt-6 overflow-hidden rounded-none border-[1.5px] border-ink">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-panel-2 px-5 py-3.5 text-[15px] font-semibold text-ink">
@@ -563,7 +601,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
               <ErrorNote what="the day's tool calls" detail={toolCalls.detail} httpStatus={toolCalls.httpStatus} className="mt-4" />
             )}
             <div className="mt-5">
-              <PeopleTable people={day.people} toolsByCode={toolsByCode} />
+              <PeopleTable people={day.people} toolsByCode={toolsByCode} date={date} />
             </div>
             <Caption>
               n/a in a judgement column means no judgement is stored for that row — a checklist population, a reflex order
