@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { FlowPart, FlowSplit, ScoredDay, Verdict } from '../src/lib/api'
-import { ruleLabel, verdictSource, tippedDays } from '../src/lib/flowSplit.ts'
+import { ruleCount, tippedCount, verdictSource } from '../src/lib/flowSplit.ts'
 
 const part = (n_sells: number): FlowPart => ({ n_buys: 0, n_sells, buy_usd: 0, sell_usd: 0, net_usd: 0, flow_ratio: 0 })
 const split = (verdict: Verdict, own_verdict: Verdict, automatic = 3): FlowSplit => ({
@@ -15,12 +15,15 @@ test('the sentence names the stored verdict and what own decisions alone read', 
   assert.equal(verdictSource(split('neutral', 'neutral', 0)), 'Every order was somebody’s own decision. The verdict is neutral.')
 })
 
-test('a day without a stored note is never counted as tipped', () => {
+test('a day without a stored note is counted neither as tipped nor in the total', () => {
   const day = (verdict: Verdict, own_verdict?: Verdict | null) => ({ verdict, own_verdict }) as ScoredDay
-  assert.equal(tippedDays([day('bearish', 'neutral'), day('bearish', 'bearish'), day('bullish', null), day('neutral')]).length, 1)
+  const days = [day('bearish', 'neutral'), day('bearish', 'bearish'), day('bullish', null), day('neutral')]
+  assert.deepEqual(tippedCount(days), { tipped: 1, noted: 2 })
+  assert.deepEqual(tippedCount([]), { tipped: 0, noted: 0 })
 })
 
-test('an unknown rule keeps its stored name', () => {
-  assert.equal(ruleLabel('stop_loss'), 'stop')
-  assert.equal(ruleLabel('new_rule'), 'new rule')
+test('rules are counted in plain words, an unknown one under its stored name', () => {
+  assert.equal(ruleCount('stop_loss', 6), '6 stops')
+  assert.equal(ruleCount('rebalance_buy', 1), '1 rebalancing order')
+  assert.equal(ruleCount('new_rule', 2), '2 new rules')
 })

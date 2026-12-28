@@ -77,9 +77,6 @@ export function DayLine({ day }: { day: CrowdDay }) {
           <span className={pill}>
             net flow {ratioPctSigned(run.flow_ratio)} of equity · margin ±{ratioPct(run.verdict_margin, 0)}
           </span>
-          {day.flow_split?.automatic_changed_verdict && (
-            <span className={pill}>own decisions alone · {day.flow_split.own_verdict}</span>
-          )}
           <span className={pill}>{run.mode}</span>
         </div>
       </div>

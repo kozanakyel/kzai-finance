@@ -582,7 +582,7 @@ function DayView({ day, date }: { day: CrowdDay; date: string }) {
         </p>
         {day.flow_split && (
           <div className="mt-5">
-            <VerdictSource split={day.flow_split} margin={r.verdict_margin} />
+            <VerdictSource split={day.flow_split} />
           </div>
         )}
         <details className="group mt-5 overflow-hidden rounded-none border-[1.5px] border-ink">
