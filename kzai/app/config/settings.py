@@ -78,6 +78,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("DATABASE_URL", "SUPABASE_CONNECTION_STRING"),
     )
 
+    # Where the full model inputs of the live decisions go (docs/model-inputs.md): a second database in
+    # kzai-pg that only its owner may open. Empty = nothing is recorded; only kzai-jobs has it.
+    inputs_database_url: str = Field(default="", validation_alias="KZAI_INPUTS_DATABASE_URL")
+
     # SealRegistry sidecar (Starknet). All empty = the ``anchor starknet`` job is a no-op so
     # existing deployments without Starknet keep working unchanged.
     starknet_rpc_url: str = ""

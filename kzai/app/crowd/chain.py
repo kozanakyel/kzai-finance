@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from datetime import date, datetime, timedelta
+from uuid import uuid4
 
 from app.config.ai_settings import AI_SETTINGS
+from app.config.settings import settings
 from app.crowd.attention import is_bored, looks_today
 from app.crowd.audit import audit_day
 from app.crowd.config import ARCHETYPE_LIMITS, DEFAULT_POPULATION_ID
@@ -54,6 +57,7 @@ from app.finance.reflexes import (
     evaluate_reflexes,
     rearm_reflexes,
 )
+from app.infra.llm.recorder import Call, recording
 from app.infra.services.tracing import drop_store, get_current_run_tree, traceable
 from app.market.calendar import run_mode
 from app.market.load_day import load_market_day
@@ -425,12 +429,28 @@ async def run_crowd_day(
                                 tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
         return PersonaAgent(p)
 
+    # What the model receives for each decision, kept word for word when the private inputs database is
+    # configured (docs/model-inputs.md). Held in memory until the last call is back.
+    run_id = uuid4()
+    inputs: list[Call] = []
+
+    async def ask(code: str, agent: PersonaAgent) -> PersonaCallResult:
+        if not settings.inputs_database_url or code not in judging:
+            return await agent.run(payloads[code])
+        call = Call(population_id=population_id, persona_code=code, symbol=symbol, simulation_date=day.isoformat(),
+                    task="decide", prompt_version=JUDGEMENT_VERSION, run_id=run_id, code_version=os.getenv("GIT_SHA", ""))
+        inputs.append(call)
+        with recording(call):
+            result = await agent.run(payloads[code])
+        call.input_hash = result.input_hash
+        return result
+
     async def run_round(people: list[Persona], round_name: str) -> dict[str, PersonaCallResult]:
         agents = {p.persona_code: make_agent(p) for p in people}
 
         async def one(code: str):
             async with sem:
-                return code, await agents[code].run(payloads[code])
+                return code, await ask(code, agents[code])
 
         out = dict(await asyncio.gather(*(one(p.persona_code) for p in people)))
         for agent in agents.values():
@@ -451,6 +471,12 @@ async def run_crowd_day(
             if p.persona_code in runners:
                 runners[p.persona_code].snap.feed = feed
     results.update(await run_round(round_b, "B"))
+    if inputs:
+        try:
+            warnings.extend(await store.append_model_inputs(inputs))
+        except Exception as exc:  # noqa: BLE001 - the calls are paid for; the day goes on
+            logger.warning("crowd_model_inputs_failed symbol=%s date=%s: %r", symbol, day, exc)
+            warnings.append("The full model inputs of this run were not kept")
     results.update(fills)
     results.update(asleep)
     talk_cost = await evening_round(
@@ -474,7 +500,7 @@ async def run_crowd_day(
 
     # ── ledger ──────────────────────────────────────────────────────────────
     run_id_record = CrowdRunRecord(
-        population_id=population_id, symbol=symbol, simulation_date=day,
+        run_id=run_id, population_id=population_id, symbol=symbol, simulation_date=day,
         generated_at=started, mode=mode, close=close,
     )
     day_records: list[PersonaDayRecord] = []
