@@ -278,7 +278,7 @@ export const copy = {
   privacyCookiesTitle: 'No cookies',
   privacyCookies: 'This site sets no cookies and does not track you.',
   privacyDeleteTitle: 'Stopping and deleting',
-  privacyDelete: 'Every mail about your question has a link that stops our mails. The Studio mails do not have one. To have your question and email deleted, write to ',
+  privacyDelete: 'Every mail about your question has a link that stops our mails. The Studio mails do not have one. To have your question and email deleted, or your Studio request and the email you left with it, write to ',
   privacyDeleteAfter: ' and we will delete them.',
   privacyContact: 'info@kirkeai.org',
   privacyWhoTitle: 'Who we are',
