@@ -1,9 +1,9 @@
 import { PAPER_V4 } from '../data/paper'
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { useCoin } from '../hooks/useCoin'
 import { CoinMark } from '../components/layout/CoinMenu'
 import { ChevronDown } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { BookSpark, EquityChart, shortDate } from '../components/diagrams/EquityChart'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -373,6 +373,9 @@ function Foresight({ c, label, r }: { c: CrowdScorecard; label: string; r: Crowd
 
 function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | null }) {
   const { requested } = usePopulation()
+  // The home page links here, and the section only exists once the record has loaded.
+  const { hash } = useLocation()
+  const rulesRef = useCallback((el: HTMLElement | null) => { if (el && hash === '#simple-rules') el.scrollIntoView() }, [hash])
   const { record: r, is_credible, min_credible_sample, equity } = data
   const modes = useDayModes(data)
   const coin = COIN[r.symbol] ?? r.symbol
@@ -442,12 +445,14 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
 
       {/* the same days, by rules that need no crowd */}
       {card && card.days_scored > 0 && (
-        <Reveal>
-          <Head eyebrow="Next to simple rules" title={rulesTitle(card)} />
-          <div className="mt-6">
-            <SimpleRules card={card} record={r} coinName={coin} />
-          </div>
-        </Reveal>
+        <section id="simple-rules" ref={rulesRef} aria-label="Next to simple rules" className="scroll-mt-24">
+          <Reveal>
+            <Head eyebrow="Next to simple rules" title={rulesTitle(card)} />
+            <div className="mt-6">
+              <SimpleRules card={card} record={r} coinName={coin} />
+            </div>
+          </Reveal>
+        </section>
       )}
 
       {r.symbol === 'BTCUSDT' && r.population_id === 'crowd-v3' && (

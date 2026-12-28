@@ -67,13 +67,9 @@ function rowsOf(card: CrowdScorecard, record: CrowdTrackRecord, coinName: string
   return rows
 }
 
-export function SimpleRules({ card, record, coinName, dark = false }: { card: CrowdScorecard; record: CrowdTrackRecord; coinName: string; dark?: boolean }) {
+export function SimpleRules({ card, record, coinName }: { card: CrowdScorecard; record: CrowdTrackRecord; coinName: string }) {
   const [all, ...modes] = callCounts(card)
   if (all.days === 0) return null
-  const line = dark ? 'border-paper/15' : 'border-hair'
-  const strong = dark ? 'text-paper' : 'text-ink'
-  const soft = dark ? 'text-paper-dim' : 'text-ink-soft'
-  const label = dark ? 'text-sea-light' : 'text-sea'
   const hold = record.buy_and_hold_pct
   const last = card.days[card.days.length - 1].date
   const only = modes.length === 0 ? (MODE_LABEL[card.days[0].mode] ?? card.days[0].mode) : null
@@ -84,10 +80,10 @@ export function SimpleRules({ card, record, coinName, dark = false }: { card: Cr
 
   const cell = (who: string, a: Answer) => (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className={`num text-[11px] uppercase leading-snug tracking-[0.06em] ${label}`}>{who}</span>
-      <span className={`whitespace-nowrap font-display text-[26px] font-light leading-none sm:text-[32px] ${strong}`}>{a.value}</span>
+      <span className="num text-[11px] uppercase leading-snug tracking-[0.06em] text-sea">{who}</span>
+      <span className="whitespace-nowrap font-display text-[26px] font-light leading-none sm:text-[32px] text-ink">{a.value}</span>
       {a.parts.map((p) => (
-        <span key={p.mode} className={`num text-[12px] leading-snug ${soft}`}>
+        <span key={p.mode} className="num text-[12px] leading-snug text-ink-soft">
           {MODE_LABEL[p.mode] ?? p.mode} {p.value}
         </span>
       ))}
@@ -95,33 +91,33 @@ export function SimpleRules({ card, record, coinName, dark = false }: { card: Cr
   )
 
   return (
-    <div className={`flex flex-col border ${line}`}>
-      <div className={`flex flex-col gap-2.5 border-b p-4 sm:p-5 ${line}`}>
-        <p className={`text-[15px] leading-snug ${strong}`}>
+    <div className="flex flex-col border border-hair">
+      <div className="flex flex-col gap-2.5 border-b p-4 sm:p-5 border-hair">
+        <p className="text-[15px] leading-snug text-ink">
           The crowd picked a side on {all.calls} of {all.days} days.{' '}
-          <span className={soft}>
+          <span className="text-ink-soft">
             {modes.length > 0 ? `${cap(modes.map((m) => `${MODE_LABEL[m.scope] ?? m.scope} ${m.calls} of ${m.days}`).join(', '))}. ` : `All ${only}. `}
             On the rest it said “neutral”.
           </span>
         </p>
-        <span className={`flex h-2 ${dark ? 'bg-paper/15' : 'bg-ink/10'}`} aria-hidden>
-          <span className={dark ? 'bg-sea-light' : 'bg-sea'} style={{ width: `${(all.calls / all.days) * 100}%` }} />
+        <span className="flex h-2 bg-ink/10" aria-hidden>
+          <span className="bg-sea" style={{ width: `${(all.calls / all.days) * 100}%` }} />
         </span>
       </div>
       {rowsOf(card, record, coinName).map((r) => (
         <div
           key={r.key}
-          className={`grid grid-cols-2 gap-x-4 gap-y-3.5 border-b p-4 sm:p-5 ${line} ${dark ? '' : 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-x-8'}`}
+          className="grid grid-cols-2 gap-x-4 gap-y-3.5 border-b p-4 sm:p-5 border-hair md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-x-8"
         >
-          <div className={`col-span-2 flex flex-col gap-1 ${dark ? '' : 'md:col-span-1'}`}>
-            <p className={`text-[15px] font-semibold leading-snug ${strong}`}>{r.title}</p>
-            <p className={`max-w-xl text-[13px] leading-snug ${soft}`}>{r.what}</p>
+          <div className="col-span-2 flex flex-col gap-1 md:col-span-1">
+            <p className="text-[15px] font-semibold leading-snug text-ink">{r.title}</p>
+            <p className="max-w-xl text-[13px] leading-snug text-ink-soft">{r.what}</p>
           </div>
           {cell('the crowd', r.crowd)}
           {cell(r.rule, r.other)}
         </div>
       ))}
-      <p className={`p-4 text-[13px] leading-snug sm:px-5 ${soft}`}>
+      <p className="p-4 text-[13px] leading-snug sm:px-5 text-ink-soft">
         {notes.join(' ')} Calls scored {day(card.days[0].date)} to {day(last, true)}{record.last_day !== null && last < record.last_day ? '; the newest day waits for its next close' : ''}.
       </p>
     </div>
