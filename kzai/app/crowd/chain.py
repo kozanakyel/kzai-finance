@@ -30,6 +30,7 @@ from app.crowd.paper import PaperDraw, draw_papers, paper_state
 from app.crowd.population import load_judgement_stack, stale_rows_warning, sync_population
 from app.crowd.population_builder import build_population
 from app.crowd.ports import IDataStore
+from app.crowd.stop_views import STOP_RULE, StopQuestion, StoppedPerson, ask_stop_views
 from app.crowd.wallets import belief_balance, initial_state
 from app.finance.flows import (
     DEFAULT_IMPACT_COEFFICIENT,
@@ -72,6 +73,7 @@ from app.people.models import (
     PersonaBelief,
     PersonaDayRecord,
     PersonaDecision,
+    PersonaStopView,
     PersonMemory,
 )
 from app.people.tools import (
@@ -227,6 +229,7 @@ async def run_crowd_day(
     deposits: dict[str, float] = {}
     closes_before = [float(x.close) for x in sorted(prices, key=lambda x: x.date) if x.date < day]
     fills: dict[str, PersonaCallResult] = {}
+    stopped: dict[str, WalletState] = {}    # who a stop sold for, with the wallet before the sale
     for p in personas:
         prev = previous.get(p.persona_code)
         state = initial_state(p, close) if prev is None else mark_to_market(prev.state_after, close, day)
@@ -241,6 +244,8 @@ async def run_crowd_day(
             # The one-order rule: a standing order or a schedule is the day's order and
             # the person is not asked. No call, no tokens, an automatic journal line.
             # An exit that fires is disarmed until P&L crosses back over its level.
+            if fill.name == STOP_RULE and p.persona_code in judging:
+                stopped[p.persona_code] = state
             state = disarm_reflex(state, fill.name, close)
             fills[p.persona_code] = PersonaCallResult(PersonaDecision(**fill.decision.model_dump()), "", 0.0, 0, 0, 0.0)
         states_before[p.persona_code] = state
@@ -306,21 +311,25 @@ async def run_crowd_day(
     # Did they open today's paper? Everyone who looks today and has a written life: one Jev
     # draw each, all at once, seeded per person and day. Whoever did not open it gets no pages
     # (front page included); read_section stays offered. Everyone else reads as before.
-    paper: dict[str, PaperDraw] = {}
-    if digest is not None and stack is not None:
+    async def papers_for(wallets: dict[str, WalletState]) -> dict[str, PaperDraw]:
+        if digest is None or stack is None:
+            return {}
         states = {}
-        for p in personas:
-            code = p.persona_code
-            if (code not in judging or code in fills or code in asleep or not stack.life_written(code)
-                    or stack.homes[code].life is None):
+        for code, wallet in wallets.items():
+            if not stack.life_written(code) or stack.homes[code].life is None:
                 continue
             last = previous.get(code)
             states[code] = paper_state(
-                stack.homes[code].life, day, market, states_before[code],
+                stack.homes[code].life, day, market, wallet,
                 {"action": last.order.side.value, "journal": last.decision.journal} if last else None,
                 day_so_far(wakes_today, code),
             )
-        paper = await draw_papers(seed_namespace(population_id), day, states)
+        return await draw_papers(seed_namespace(population_id), day, states)
+
+    paper = await papers_for({
+        p.persona_code: states_before[p.persona_code] for p in personas
+        if p.persona_code in judging and p.persona_code not in fills and p.persona_code not in asleep
+    })
 
     # My own history as facts, and what I wrote on my last reflection.
     # Read before any model turn; a database without the beliefs table still runs.
@@ -353,12 +362,12 @@ async def run_crowd_day(
     # has on their desk (``traits.desk``). Nobody with a desk: nothing is loaded.
     desks = await load_desks(market_day.asset, day, [p for p in personas if p.persona_code in judging], warnings)
 
-    def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
+    def judgement_payload(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage],
+                          state: WalletState, drawn: PaperDraw | None, is_bored_now: bool) -> dict:
         code = p.persona_code
-        opened = paper[code].opened if code in paper else True
         return build_judgement_payload(
-            p, states_before[code], market, sentiment, digest if opened else None, feed=feed,
-            experience=experience.get(code) or None, bored=bored.get(code, False),
+            p, state, market, sentiment, digest if drawn is None or drawn.opened else None, feed=feed,
+            experience=experience.get(code) or None, bored=is_bored_now,
             asset=market_day.asset.prompt_block(),
             life_written=bool(stack and stack.life_written(code)),
             follows=follows_view(code, follows_now, my_days, close, day),
@@ -369,10 +378,14 @@ async def run_crowd_day(
             desk=desk_for(p, desks),
         )
 
+    def tonight(p: Persona, feed: list[dict] | None, posts: list[PersonaMessage]) -> dict:
+        code = p.persona_code
+        return judgement_payload(p, feed, posts, states_before[code], paper.get(code), bored.get(code, False))
+
     payloads = {
         p.persona_code: (
-            judgement_payload(p, build_feed(p.persona_code, socials[p.persona_code], wake_words, yesterday_messages),
-                              wake_words + yesterday_messages)
+            tonight(p, build_feed(p.persona_code, socials[p.persona_code], wake_words, yesterday_messages),
+                    wake_words + yesterday_messages)
             if p.persona_code in judging
             else build_persona_payload(
                 p, states_before[p.persona_code], market, sentiment, digest,
@@ -386,8 +399,20 @@ async def run_crowd_day(
     # replay re-reads the live day's stored searches and never searches.
     runners: dict[str, ToolRunner] = {}
     schemas: dict[str, list[dict]] = {}
+    stored_searches: dict[str, dict[str, list]] = {}
+    searcher = _live_searcher() if judging and mode == "live" else None
+
+    def tools_for(p: Persona, feed: list[dict] | None, budget: SearchBudget) -> tuple[ToolRunner, list[dict]]:
+        tools = tools_of(p)
+        snapshot = ToolSnapshot(
+            day=day, digest=digest, prices=prices, my_days=my_days.get(p.persona_code, []), feed=feed,
+            tools=tools, live=mode == "live", searcher=searcher,
+            stored_searches=stored_searches.get(p.persona_code, {}), search_budget=budget,
+            price_decimals=market_day.asset.price_decimals,
+        )
+        return ToolRunner(snapshot, p.persona_code), tool_schemas(tools, has_feed=True, sections=paper_sections(digest))
+
     if judging:
-        stored_searches: dict[str, dict[str, list]] = {}
         if mode != "live":
             try:
                 for call in await store.fetch_persona_tool_calls(population_id, symbol, day):
@@ -395,21 +420,11 @@ async def run_crowd_day(
                         stored_searches.setdefault(call.persona_code, {})[str(call.arguments.get("query", "")).strip().lower()] = json.loads(call.result)
             except Exception as exc:  # noqa: BLE001 - a replay without the table still runs
                 warnings.append(f"Stored tool calls could not be read for the replay: {exc!r}")
-        searcher = _live_searcher() if mode == "live" else None
         budget = SearchBudget()
         for p in personas:
             if p.persona_code not in judging or p.persona_code in fills or p.persona_code in asleep:
                 continue
-            tools = tools_of(p)
-            snapshot = ToolSnapshot(
-                day=day, digest=digest, prices=prices, my_days=my_days.get(p.persona_code, []),
-                feed=payloads[p.persona_code].get("feed"),
-                tools=tools, live=mode == "live", searcher=searcher,
-                stored_searches=stored_searches.get(p.persona_code, {}), search_budget=budget,
-                price_decimals=market_day.asset.price_decimals,
-            )
-            runners[p.persona_code] = ToolRunner(snapshot, p.persona_code)
-            schemas[p.persona_code] = tool_schemas(tools, has_feed=True, sections=paper_sections(digest))
+            runners[p.persona_code], schemas[p.persona_code] = tools_for(p, payloads[p.persona_code].get("feed"), budget)
 
     # ── the only paid step: the persona calls in two rounds, no DB session open ──
     # Round A (the early movers) decides first; its posts and DMs reach Round B the
@@ -420,13 +435,15 @@ async def run_crowd_day(
     round_b = [p for p in asked if p not in round_a]
     messages: list[PersonaMessage] = []
 
+    def judging_agent(p: Persona, runner: ToolRunner | None, offered: list[dict] | None) -> PersonaAgent:
+        mine = [b.text for b in beliefs_now.get(p.persona_code, [])] or None
+        weeks, months = layers.get(p.persona_code, ([], []))
+        return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine, weeks=weeks or None, months=months or None),
+                            judgement=True, tool_runner=runner, tool_schemas=offered)
+
     def make_agent(p: Persona) -> PersonaAgent:
         if p.persona_code in judging:
-            mine = [b.text for b in beliefs_now.get(p.persona_code, [])] or None
-            weeks, months = layers.get(p.persona_code, ([], []))
-            return PersonaAgent(p, system_prompt=stack.system_prompt(p, beliefs=mine, weeks=weeks or None, months=months or None),
-                                judgement=True,
-                                tool_runner=runners.get(p.persona_code), tool_schemas=schemas.get(p.persona_code))
+            return judging_agent(p, runners.get(p.persona_code), schemas.get(p.persona_code))
         return PersonaAgent(p)
 
     # What the model receives for each decision, kept word for word when the private inputs database is
@@ -434,14 +451,14 @@ async def run_crowd_day(
     run_id = uuid4()
     inputs: list[Call] = []
 
-    async def ask(code: str, agent: PersonaAgent) -> PersonaCallResult:
+    async def ask(code: str, agent: PersonaAgent, payload: dict, kept: list[Call], task: str = "decide") -> PersonaCallResult:
         if not settings.inputs_database_url or code not in judging:
-            return await agent.run(payloads[code])
+            return await agent.run(payload)
         call = Call(population_id=population_id, persona_code=code, symbol=symbol, simulation_date=day.isoformat(),
-                    task="decide", prompt_version=JUDGEMENT_VERSION, run_id=run_id, code_version=os.getenv("GIT_SHA", ""))
-        inputs.append(call)
+                    task=task, prompt_version=JUDGEMENT_VERSION, run_id=run_id, code_version=os.getenv("GIT_SHA", ""))
+        kept.append(call)
         with recording(call):
-            result = await agent.run(payloads[code])
+            result = await agent.run(payload)
         call.input_hash = result.input_hash
         return result
 
@@ -450,7 +467,7 @@ async def run_crowd_day(
 
         async def one(code: str):
             async with sem:
-                return code, await ask(code, agents[code])
+                return code, await ask(code, agents[code], payloads[code], inputs)
 
         out = dict(await asyncio.gather(*(one(p.persona_code) for p in people)))
         for agent in agents.values():
@@ -467,7 +484,7 @@ async def run_crowd_day(
     for p in round_b:
         if p.persona_code in judging:
             feed = build_feed(p.persona_code, socials[p.persona_code], wake_words + round_a_messages, yesterday_messages)
-            payloads[p.persona_code] = judgement_payload(p, feed, wake_words + round_a_messages + yesterday_messages)
+            payloads[p.persona_code] = tonight(p, feed, wake_words + round_a_messages + yesterday_messages)
             if p.persona_code in runners:
                 runners[p.persona_code].snap.feed = feed
     results.update(await run_round(round_b, "B"))
@@ -713,6 +730,45 @@ async def run_crowd_day(
         write("memories", [m.model_copy(update=stamp) for m in new_memories], lambda rows: store.append_person_memories(rows)),
         write_audit(),
     )
+
+    # Whoever was stopped out tonight is asked too, now that nothing they say can reach the day
+    # (``app/crowd/stop_views.py``). Live nights only; a failure is a log line, never a warning.
+    async def stop_views() -> list[PersonaStopView]:
+        kept: list[Call] = []
+        budget = SearchBudget()
+
+        def prepare(person: StoppedPerson, drawn: PaperDraw | None) -> StopQuestion:
+            p, code = person.persona, person.persona.persona_code
+            words = wake_words + (round_a_messages if rounds.get(code) != "A" else [])
+            feed = build_feed(code, socials[code], words, yesterday_messages)
+            runner, offered = tools_for(p, feed, budget)
+            payload = judgement_payload(p, feed, words + yesterday_messages, person.wallet, drawn,
+                                        is_bored(person.wallet, p.traits))
+            return StopQuestion(judging_agent(p, runner, offered), payload, runner)
+
+        people = [
+            StoppedPerson(p, stopped[p.persona_code], looks_today(
+                population_id, p.persona_code, day, attention_from_traits(p.traits), stopped[p.persona_code], abs_move, p.traits))
+            for p in personas if p.persona_code in stopped
+        ]
+        views = await ask_stop_views(
+            record, people, await papers_for(stopped), prepare,
+            lambda code, agent, payload: ask(code, agent, payload, kept, task="stop_view"),
+            concurrency or AI_SETTINGS.PERSONA_CONCURRENCY_LIMIT,
+        )
+        if kept:
+            for note in await store.append_model_inputs(kept):
+                logger.warning("crowd_stop_view_inputs symbol=%s date=%s: %s", symbol, day, note)
+        return views
+
+    if stopped and mode == "live":
+        try:
+            views = await stop_views()
+            await store.append_persona_stop_views(views)
+            logger.info("crowd_stop_views symbol=%s date=%s asked=%d cost=$%.4f", symbol, day, len(views),
+                        sum(v.cost_usd for v in views))
+        except Exception as exc:  # noqa: BLE001 - the day is stored; a view is an extra
+            logger.warning("crowd_stop_views_failed symbol=%s date=%s: %r", symbol, day, exc)
 
     logger.info(
         "crowd_day_done symbol=%s date=%s mode=%s verdict=%s net=%.0f gross=%.0f heads=%d/%d/%d asleep=%d "

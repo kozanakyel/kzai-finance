@@ -18,6 +18,7 @@ from app.api import main as api_main
 from app.api.main import create_app
 from app.config import settings as settings_module
 from app.crowd.models import CrowdRunAudit, CrowdRunRecord, PersonaRuleAudit
+from app.evaluation import crowd_record
 from app.finance.models import (
     ForcedFlow,
     MarketMakerBook,
@@ -245,6 +246,23 @@ def test_day_carries_people_and_no_analyst_or_matrix(client):
     # An older day still carries what it stored: its anchor hashes these run fields.
     assert body["run"]["trap_side"] == "shorts_exposed" and body["run"]["forced_flows"][0]["shock_pct"] == -5
     assert r.headers["Cache-Control"] == "private, max-age=60"
+
+
+def test_a_day_splits_its_flow_beside_the_run_and_never_inside_it(client, monkeypatch):
+    """The day's seal is made from ``run``, so a derived figure must stay next to it."""
+    assert client.get("/crowd/days/BTCUSDT/2026-09-17", headers=AUTH).json()["flow_split"] is None, "crowd-v1 kept no order source"
+    monkeypatch.setattr(crowd_record, "POPULATIONS_WITHOUT_ORDER_SOURCE", frozenset())
+    own, ruled = client.store.days[2], client.store.days[3]
+    client.store.days[2] = own.model_copy(update={"order": Order(side=OrderSide.BUY, usd=1_000, price=1)})
+    client.store.days[3] = ruled.model_copy(update={
+        "order": Order(side=OrderSide.SELL, usd=-200_000, price=1),
+        "decision": PersonaDecision(action=OrderSide.SELL, trigger="stop_loss", order_source="reflex")})
+    body = client.get("/crowd/days/BTCUSDT/2026-09-18", headers=AUTH).json()
+    split = body["flow_split"]
+    assert split["own"]["net_usd"] == 1_000 and split["automatic"]["net_usd"] == -200_000
+    assert [r["rule"] for r in split["rules"]] == ["stop_loss"]
+    assert (split["verdict"], split["own_verdict"], split["automatic_changed_verdict"]) == ("bearish", "neutral", True)
+    assert body["run"] == client.store.r2.model_dump(mode="json"), "the stored run travels as it was stored"
 
 
 def test_missing_day_and_paper_are_404_with_a_reason(client):

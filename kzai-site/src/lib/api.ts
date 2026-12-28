@@ -197,6 +197,28 @@ export type PersonDay = {
   latency_s: number | null
 }
 
+/** The filled orders of one origin, as a share of the day's equity too. */
+export type FlowPart = {
+  n_buys: number
+  n_sells: number
+  buy_usd: number
+  sell_usd: number
+  net_usd: number
+  flow_ratio: number
+}
+
+/** The day's flow in two parts: what people decided and what a rule placed for
+ *  them. Recomputed from the stored orders; `run.verdict` stays the verdict. */
+export type FlowSplit = {
+  own: FlowPart
+  automatic: FlowPart
+  /** The automatic part by rule (`stop_loss`, `dca`, ...), largest net first. */
+  rules: (FlowPart & { rule: string })[]
+  verdict: Verdict
+  own_verdict: Verdict
+  automatic_changed_verdict: boolean
+}
+
 export type CrowdDay = {
   run: CrowdRun
   n_runs_stored: number
@@ -208,6 +230,8 @@ export type CrowdDay = {
   belief_line: string | null
   /** The same rows as /crowd/messages/{date}. */
   messages: Message[]
+  /** Null for the checklist crowd, whose rows do not say who placed an order. */
+  flow_split?: FlowSplit | null
 }
 
 export type CohortPnL = {
@@ -506,7 +530,9 @@ export const MESSAGE_ROUND_LABEL: Record<MessageRound, string> = {
  *  that way (by sign, no band). Neutral days are not calls. */
 export type ScoredDay = {
   date: string
-  verdict: 'bullish' | 'bearish' | 'neutral'
+  verdict: Verdict
+  /** What the people's own decisions alone read that day. A note: the call that is scored is `verdict`. */
+  own_verdict?: Verdict | null
   mode: string
   day_move_pct: number | null
   next_move_pct: number

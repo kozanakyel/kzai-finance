@@ -23,6 +23,7 @@ from app.people.models import (
     Persona,
     PersonaBelief,
     PersonaDayRecord,
+    PersonaStopView,
     PersonaToolCall,
     PersonMemory,
 )
@@ -356,6 +357,25 @@ class DataStore(IDataStore, IAnchorStore, IAnchorStarknetStore):
             assert uow.crowd_runs is not None
             rows = await uow.crowd_runs.fetch_memories(population_id, symbol, end_date)
         return rows
+
+    # ── stop views ────────────────────────────────────────
+
+    async def append_persona_stop_views(self, views: Iterable[PersonaStopView]) -> None:
+        await self._ensure_initialized()
+        items = list(views)
+        if not items:
+            return
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            await uow.crowd_runs.append_stop_views(items)
+
+    async def fetch_persona_stop_views(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaStopView]:
+        await self._ensure_initialized()
+        async with self.uow_factory() as uow:
+            assert uow.crowd_runs is not None
+            return await uow.crowd_runs.fetch_stop_views(population_id, symbol, start_date, end_date)
 
     # ── relations ─────────────────────────────────────────
 

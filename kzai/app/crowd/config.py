@@ -26,6 +26,10 @@ DEFAULT_POPULATION_SIZE = 36
 # so switching population is one line.
 DEFAULT_POPULATION_ID = "crowd-v3"  # written lives, since 2026-11-09; crowd-v1 and crowd-v2 stay scored records
 
+# Populations stored before a row said where its order came from: every row reads "decision"
+# by default, so own and automatic orders cannot be told apart there.
+POPULATIONS_WITHOUT_ORDER_SOURCE: frozenset[str] = frozenset({"crowd-v1"})
+
 # Explicit head counts for the folder-minted population. ``head_counts(38)``
 # from population_share would give the whale cohort one person; the owner's decision
 # (2026-10-04) splits the whale into three people with the same total capital.

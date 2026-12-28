@@ -14,6 +14,7 @@ from app.people.models import (
     Persona,
     PersonaBelief,
     PersonaDayRecord,
+    PersonaStopView,
     PersonaToolCall,
     PersonMemory,
 )
@@ -176,6 +177,17 @@ class IDataStore(IMarketStore):
         raise NotImplementedError
 
     @abstractmethod
+    async def append_persona_stop_views(self, views: Iterable[PersonaStopView]) -> None:
+        """Append-only: what people thought on a night their stop sold for them."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_persona_stop_views(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaStopView]:
+        raise NotImplementedError
+
+    @abstractmethod
     async def append_persona_messages(self, messages: Iterable[PersonaMessage]) -> None:
         """Append-only."""
         raise NotImplementedError
@@ -300,6 +312,16 @@ class ICrowdRunRepository(ABC):
 
     @abstractmethod
     async def fetch_tool_calls(self, population_id: str, symbol: str, day: date) -> list[PersonaToolCall]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def append_stop_views(self, views: Iterable[PersonaStopView]) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def fetch_stop_views(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaStopView]:
         raise NotImplementedError
 
     @abstractmethod

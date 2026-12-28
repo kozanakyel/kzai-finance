@@ -358,6 +358,40 @@ class PersonaToolCallORM(Base):
     )
 
 
+class PersonaStopViewORM(Base):
+    """Append-only opinions of people whose stop sold for them that night, asked after the run
+    was stored. Never an order: nothing that builds a prompt or a wallet reads this table."""
+
+    __tablename__ = "persona_stop_views"
+
+    id: Mapped[_uuid.UUID] = mapped_column(SAUUID(as_uuid=True), primary_key=True, default=_uuid.uuid4)
+    run_id: Mapped[_uuid.UUID] = mapped_column(
+        SAUUID(as_uuid=True), ForeignKey("crowd_runs.run_id", ondelete="CASCADE"), nullable=False
+    )
+    population_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    persona_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    simulation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    archetype: Mapped[str] = mapped_column(String(30), nullable=False)
+    model: Mapped[str] = mapped_column(String(60), nullable=False)
+    rule: Mapped[str] = mapped_column(String(24), nullable=False)
+    would_have_looked: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    wallet = mapped_column(JSONB, nullable=False)
+    decision = mapped_column(JSONB, nullable=False)
+    tool_calls = mapped_column(JSONB, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    latency_s: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    __table_args__ = (
+        Index("ix_persona_stop_views_run", "run_id"),
+        Index("ix_persona_stop_views_population_date", "population_id", "symbol", "simulation_date"),
+    )
+
+
 class PersonaRelationORM(Base):
     """Append-only changes in who reads whom: a follow or an unfollow with the
     person's own reason. Today's follows = the seed lists + every earlier row."""

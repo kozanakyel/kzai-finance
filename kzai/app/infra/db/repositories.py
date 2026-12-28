@@ -38,6 +38,7 @@ from app.infra.db.models import (
     PersonaMessageORM,
     PersonaORM,
     PersonaRelationORM,
+    PersonaStopViewORM,
     PersonaToolCallORM,
     PersonaWakeORM,
     PersonMemoryORM,
@@ -56,6 +57,7 @@ from app.people.models import (
     Persona,
     PersonaBelief,
     PersonaDayRecord,
+    PersonaStopView,
     PersonaToolCall,
     PersonMemory,
 )
@@ -783,6 +785,35 @@ class CrowdRunRepository(ICrowdRunRepository):
         result = await self._session.execute(stmt)
         return [crowd_mapper.relation_orm_to_domain(r) for r in result.scalars().all()]
 
+    # ── persona_stop_views ───────────────────────────────
+
+    async def append_stop_views(self, views: Iterable[PersonaStopView]) -> None:
+        rows = [crowd_mapper.stop_view_domain_to_orm_dict(v) for v in views]
+        if not rows:
+            return
+        stmt = insert(PersonaStopViewORM).values(rows)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[PersonaStopViewORM.id])
+        await self._session.execute(stmt)
+
+    async def fetch_stop_views(
+        self, population_id: str, symbol: str, start_date: date, end_date: date
+    ) -> list[PersonaStopView]:
+        stmt = (
+            select(PersonaStopViewORM)
+            .where(
+                and_(
+                    PersonaStopViewORM.population_id == population_id,
+                    PersonaStopViewORM.symbol == symbol,
+                    PersonaStopViewORM.simulation_date >= start_date,
+                    PersonaStopViewORM.simulation_date <= end_date,
+                )
+            )
+            .order_by(PersonaStopViewORM.simulation_date.asc(), PersonaStopViewORM.persona_code.asc(),
+                      PersonaStopViewORM.created_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [crowd_mapper.stop_view_orm_to_domain(r) for r in result.scalars().all()]
+
     # ── persona_messages ─────────────────────────────────
 
     async def append_messages(self, messages: Iterable[PersonaMessage]) -> None:
@@ -864,7 +895,7 @@ class AnchorRepository:
     # Keyed by (population_id, symbol, simulation_date): everything written for a crowd day.
     DAY_TABLES = (
         CrowdRunORM, CrowdRunAuditORM, PersonaDayORM, PersonaMessageORM, PersonaWakeORM,
-        PersonaToolCallORM, PersonaBeliefORM, PersonaRelationORM,
+        PersonaToolCallORM, PersonaBeliefORM, PersonaRelationORM, PersonaStopViewORM,
     )
     # Keyed by a period, not a day: they belong to the day of the run that wrote them.
     RUN_TABLES = (PersonMemoryORM, SocietyMemoryORM)
@@ -917,8 +948,8 @@ class AnchorRepository:
 
     async def fetch_day_rows(self, population_id: str, symbol: str, day: date) -> dict[str, list[dict[str, Any]]]:
         """``{table name: [row]}`` for one crowd day: every run of the day, its audits, the
-        people's rows, messages, wake-ups, tool calls, beliefs and follow changes dated that
-        day, and the memories the day's runs wrote. Each row is Postgres' own ``to_jsonb(row)``:
+        people's rows, messages, wake-ups, tool calls, beliefs, follow changes and stop views
+        dated that day, and the memories the day's runs wrote. Each row is Postgres' own ``to_jsonb(row)``:
         every column the table has, in one rendering that does not depend on this code.
         Unordered; the hash orders them and keeps the columns its manifest names."""
         same_day = "population_id = :population_id and symbol = :symbol and simulation_date = :day"

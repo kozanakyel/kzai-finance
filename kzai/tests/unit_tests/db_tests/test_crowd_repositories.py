@@ -11,7 +11,7 @@ from app.crowd.wallets import initial_state
 from app.finance.ledger import apply_order
 from app.finance.models import ForcedFlow, MarketMakerBook, OrderSide, TradingLimits
 from app.infra.db.repositories import CrowdRunRepository, PersonaRepository
-from app.people.models import Persona, PersonaDayRecord, PersonaDecision
+from app.people.models import Persona, PersonaDayRecord, PersonaDecision, PersonaStopView
 
 POP = "test-pop-rollback"
 SYM = "BTCUSDT"
@@ -128,6 +128,28 @@ async def test_tool_calls_are_append_only_and_read_back_per_day(db_session) -> N
     assert [r.tool for r in rows] == ["web_search", "read_section"]
     assert rows[0].arguments == {"query": "etf flows"} and rows[0].n_dropped_after_close == 2 and rows[0].cost_usd == 0.008
     assert await repo.fetch_tool_calls(POP, SYM, d1 + timedelta(days=1)) == []
+
+
+async def test_stop_views_are_append_only_and_leave_the_day_untouched(db_session) -> None:
+    persona = _persona()
+    run = _run(date(2026, 1, 5), datetime(2026, 1, 5, 21))
+    repo = CrowdRunRepository(db_session)
+    await PersonaRepository(db_session).upsert_many([persona])
+    await repo.append_run(run, [_day(run, persona, "kept")])
+    before = await repo.fetch_persona_days(run.run_id)
+    view = PersonaStopView(
+        run_id=run.run_id, population_id=POP, persona_code="FOMO-01", symbol=SYM, simulation_date=run.simulation_date,
+        archetype="fomo_trader", model=persona.model_key, rule="stop_loss", would_have_looked=False,
+        wallet=initial_state(persona, run.close),
+        decision=PersonaDecision(trigger="judgement", action=OrderSide.HOLD, outlook_tomorrow="down", plan="wait"),
+        tool_calls=[{"tool": "price_history", "arguments": {"days": 7}}], input_hash="b" * 64, cost_usd=0.004,
+    )
+    await repo.append_stop_views([view])
+    await repo.append_stop_views([view.model_copy(update={"rule": "rewritten"})])
+    day = run.simulation_date
+    assert await repo.fetch_stop_views(POP, SYM, day, day) == [view]
+    assert await repo.fetch_stop_views(POP, SYM, date(2026, 1, 6), date(2026, 1, 9)) == []
+    assert await repo.fetch_persona_days(run.run_id) == before
 
 
 async def test_messages_are_append_only_and_read_back_by_day_range(db_session) -> None:
