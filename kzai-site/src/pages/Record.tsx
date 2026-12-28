@@ -5,7 +5,7 @@ import { CoinMark } from '../components/layout/CoinMenu'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
-import { BookSpark, EquityChart, shortDate } from '../components/diagrams/EquityChart'
+import { BookSpark, CROWD_LINE, EquityChart, shortDate } from '../components/diagrams/EquityChart'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { CallLegend, RIGHT, WRONG, cardFor, dayOfMonth, signedPct } from '../components/ui/CallStrip'
@@ -504,12 +504,12 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
           <div className="mt-5 rounded-none border border-hair p-4 sm:p-6">
             <p className="num mb-1.5 text-[11.5px] uppercase tracking-[0.08em] text-sea">What if someone only followed the calls?</p>
             <p className="mb-3 max-w-3xl text-[15px] leading-relaxed text-ink-soft">
-              The red line is the crowd’s own money. The green and blue lines are two people who never think for themselves and only act on the
+              The red line is the crowd’s own money. The saffron and light-blue lines are two people who never think for themselves and only act on the
               crowd’s daily call, each with one simple rule.
             </p>
             <div className="flex flex-wrap items-stretch gap-x-9 gap-y-5">
               <div className="min-w-0 flex-[1.5_1_420px]">
-                <FollowKey lines={follow} crowdPct={crowd} holdPct={hold} people={r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null} />
+                <FollowKey lines={follow} crowdPct={crowd} holdPct={hold} people={r.cohorts.reduce((sum, c) => sum + c.n_personas, 0) || null} crowdColor={CROWD_LINE} />
               </div>
               <FollowHeadline lines={follow} holdPct={hold} className="flex-[1_1_280px]" />
             </div>

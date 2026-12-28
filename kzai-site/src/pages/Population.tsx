@@ -6,6 +6,7 @@ import { Section } from '../components/layout/Section'
 import { ApiBoundary } from '../components/ui/DataState'
 import { PopulationBadge } from '../components/ui/PopulationBadge'
 import { Reveal } from '../components/ui/Reveal'
+import { StudyLink } from '../components/ui/StudyLink'
 import { archetypeHex, archetypeInk, archetypeLabel } from '../data/personalities'
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -164,10 +165,16 @@ function Bar({ title, parts, total, sub }: { title: string; parts: { label: stri
           .map((p) => (
             <span
               key={p.label}
-              className="num flex items-center overflow-hidden whitespace-nowrap pl-2.5 text-xs font-semibold"
+              className="num @container flex items-center overflow-hidden whitespace-nowrap pl-2.5 text-xs font-semibold"
               style={{ width: `${(p.n / total) * 100}%`, backgroundColor: p.bg, color: p.fg }}
             >
-              {p.n / total >= 0.25 ? `${p.label} ${p.n}` : ''}
+              {/* the label shows only where the whole of it fits; the line below always has it */}
+              {p.n / total >= 0.25 && (
+                <>
+                  <span className={`hidden ${`${p.label} ${p.n}`.length > 10 ? '@min-[92px]:inline' : '@min-[74px]:inline'}`}>{p.label}&nbsp;</span>
+                  {p.n}
+                </>
+              )}
             </span>
           ))}
       </span>
@@ -181,6 +188,8 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
   const { requested, href } = usePopulation()
   const people = data.people
   const n = people.length
+  // The studies linked below measured this population, not the archived ones.
+  const studied = data.population === 'crowd-v3'
   const kinds = useMemo(() => {
     const present = new Set(people.map((p) => p.archetype))
     return [...ORDER.filter((id) => present.has(id)), ...[...present].filter((id) => !ORDER.includes(id))]
@@ -277,6 +286,7 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
           <p className="text-[13px] leading-relaxed text-paper-dim">
             This is why the day page counts herding twice, by heads and by capital: a few large wallets can move the flow while most people sit still.
           </p>
+          {studied && <StudyLink id="v4" at="#implemented-quantities" dark>How heads and dollars are counted separately</StudyLink>}
         </section>
       </Reveal>
 
@@ -287,6 +297,11 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             ? `Each temperament splits into sub-types.${hasRound ? ` ${cap(words(people.filter((p) => p.round === 'A').length))} people post first each day; everyone else reads them and answers the same day.` : ''}`
             : 'A checklist population: no sub-types, rounds or talk.'}
         </Head>
+        {studied && (
+          <div className="mt-4">
+            <StudyLink id="v41" at="#separating-people-from-roles">Do two people of the same kind still choose differently?</StudyLink>
+          </div>
+        )}
         <div className="mt-6 grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
           {kinds.map((id) => {
             const ps = of(id)
@@ -324,6 +339,11 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
           Every person sets their own limits once, at the start, and keeps them. Each row of dots is one temperament, in the same colours as above.
           {borrowers.length > 0 ? ` ${cap(listJoin(borrowers.map((id) => plural(id, 2))))} borrow; nobody else does.` : ' Nobody borrows.'}
         </Head>
+        {studied && (
+          <div className="mt-4">
+            <StudyLink id="v4" at="#stops-explain-the-sign-of-all-five-sales">Stop-losses explain all five sell verdicts on Bitcoin</StudyLink>
+          </div>
+        )}
         <div className="mt-6 flex flex-col gap-3.5">
           <DotStrip
             title="How far a loss may run before they cut"
@@ -368,6 +388,12 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
             {top.length === 2 && ` Attention is concentrated: two people collect ${((topN / follows.length) * 100).toFixed(0)}% of all follows`}
             {top.length === 2 && nobody * 2 > n ? ', and more than half the crowd is followed by no one.' : top.length === 2 ? '.' : ''}
           </Head>
+          {studied && (
+            <div className="mt-4 flex flex-col items-start gap-1.5">
+              <StudyLink id="v41" at="#finding">What changed for readers when one trader’s posts were hidden</StudyLink>
+              <StudyLink id="v3" at="#sec-follows">How people came to follow each other</StudyLink>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap gap-3.5">
             <Panel title="Follows · row follows column" className="flex-[3_1_520px]">
               <div className="overflow-x-auto">
@@ -516,7 +542,10 @@ function CrowdView({ data, coinPct }: { data: PeopleOut; coinPct: number | null 
                 {coinPct !== null && (
                   <>
                     <span className="absolute -top-5 bottom-0 border-l-2 border-dashed border-ink" style={{ left: `${px(coinPct)}%` }} aria-hidden />
-                    <span className="num absolute -top-5 whitespace-nowrap text-[11px] text-ink" style={{ left: `calc(${px(coinPct)}% + 6px)` }}>
+                    <span
+                      className="num absolute -top-5 whitespace-nowrap text-[11px] text-ink"
+                      style={px(coinPct) > 50 ? { right: `calc(${100 - px(coinPct)}% + 6px)` } : { left: `calc(${px(coinPct)}% + 6px)` }}
+                    >
                       the coin {coinPct > 0 ? '+' : '−'}{Math.abs(coinPct).toFixed(2)}%
                     </span>
                   </>
