@@ -115,7 +115,8 @@ The conclusion stands: people of the same role differ. Here the old weights made
 everyone differs: one cautious investor always sells and gives 4.5 of the 24.3 points; the other ten are nearly one voice (2.0).
 For tomorrow's answer the corrected number is lower: 8.0 (2.1 to 13.8) with the full life, published as 11.0.
 
-`DECISION_RULE.md` is the draft rule for the held-out nights. It waits for the owner.
+`DECISION_RULE.md` is the rule for the held-out nights. The owner approved its threshold, 10 points, on 29 Dec 2026; the
+experiment itself is not approved.
 
 ## Data
 
@@ -164,7 +165,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `prompts_d`, `lock_d`, `pilot_d` | Texts, lock and result of Pilot D |
 | `within_groups` | Do people of the same group differ from each other? Read from the Pilot A and D answers |
 | `within_roles` | The same question with one weight per role, a rule for missing answers, beside the published number |
-| `decision_rule` | Draft: continue, stop or unclear on the held-out nights, and how often each comes out |
+| `decision_rule` | Continue, stop or unclear on the held-out nights at the approved 10 points, and how often each comes out |
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
 

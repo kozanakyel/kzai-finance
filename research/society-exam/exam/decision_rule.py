@@ -1,4 +1,4 @@
-"""DRAFT, not approved: the rule for the held-out nights (story 79), and what it would cost.
+"""The rule for the held-out nights (story 79), and how often it gives each verdict.
 
     python -m exam.decision_rule <project folder>     # writes results/decision_rule.json, no model call
 
@@ -10,7 +10,8 @@ interval over nights, against one threshold T fixed before the first answer:
     unclear    anything else, or more than 5% missing in a run, or a verdict the missing answers could change
 
 An interval cannot be on both sides of T, so exactly one of the three holds. ``Unclear`` is an answer: no
-nights are added afterwards. Purpose, measure and T are the owner's choice; T below is a proposal.
+nights are added afterwards. The owner approved T = 10 points on 29 Dec 2026. The missing-answer rule is
+proposed with it, and the experiment is not approved: see DECISION_RULE.md.
 
 The cost is simulated from the stored answers of Pilots A and E. Each person's choice shares on a night come
 from their four answers; then a share of the answers is drawn from the role's pool of that night instead of
@@ -27,8 +28,8 @@ import numpy as np
 from exam import data, noise, pilot_a, score, within_roles
 
 OUT = data.ROOT / "results" / "decision_rule.json"
-PROPOSED = 0.10                 # two people's worth: one person alone adds at most 2/38 = 5.3 points
-THRESHOLDS = (0.05, PROPOSED)
+THRESHOLD = 0.10                # approved 29 Dec 2026; two people's worth: one person alone adds at most 2/38 = 5.3 points
+THRESHOLDS = (0.05, THRESHOLD)      # 5 points was the other option
 NIGHTS, SEED, DRAWS = 20, 65, 4000
 TRUE_GAPS = (0.0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20)       # the pilots: 0.24 and 0.22
 CONTINUE, STOP, UNCLEAR = "continue", "stop", "unclear"
@@ -144,8 +145,8 @@ def main() -> None:
     edit = action[..., [*within_roles.CONDITIONS["chosen_edit"]]]
     p = shares(action[..., :4])
     result = {
-        "state": "draft: purpose, measure and threshold wait for the owner",
-        "threshold_proposed": PROPOSED, "one_person_at_most": within_roles.one_person(len(codes)), "nights": NIGHTS,
+        "state": "threshold approved by the owner on 2026-12-29; missing-answer rule proposed; experiment not approved",
+        "threshold": THRESHOLD, "one_person_at_most": within_roles.one_person(len(codes)), "nights": NIGHTS,
         "on_pilot_e": {f"T={100 * t:g}": verdict(edit, groups, t)["verdict"] for t in THRESHOLDS},
         "night_sd": {name: float(within_roles.gaps(action[..., [*runs]], groups).std(ddof=1))
                      for name, runs in within_roles.CONDITIONS.items()},

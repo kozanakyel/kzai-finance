@@ -1,9 +1,13 @@
-# Held-out nights: the rule (draft, not approved)
+# Held-out nights: the rule (threshold approved 29 Dec 2026)
 
-Written before any new answer, for story 79. Nothing here is locked. Purpose, measure and threshold are
-the owner's choice; no model call is made until he approves them together with the budget.
+Written before any new answer, for story 79.
 
-**Purpose.** One claim, tested once: with the frozen `020` texts, the same wallet and an empty diary, people
+- **Approved by the owner on 29 Dec 2026:** T = 10 points for the corrected gap, read as continue, stop or unclear.
+- **Proposed with it, not approved one by one:** the wording of the purpose, the missing-answer rule with its 5% limit,
+  and adding no nights after an unclear result. They are to be confirmed with the experiment.
+- **Not approved:** the experiment and its budget. No model call is made before that, and the lock file is written then.
+
+**Purpose (proposed).** One claim, tested once: with the frozen `020` texts, the same wallet and an empty diary, people
 of the same role choose differently from each other by more than one odd person could explain. It says
 nothing about markets, forecasts, real investors, or which people are different.
 
@@ -11,7 +15,7 @@ nothing about markets, forecasts, real investors, or which people are different.
 each asked twice. Each role gets its own gap (two people against one person asked twice), then the roles are
 averaged by their number of people, the same weight in both terms.
 
-**Threshold.** T = 10 points, proposed. One person who always does something else, in a role that otherwise
+**Threshold.** T = 10 points. One person who always does something else, in a role that otherwise
 agrees, adds 2/38 = 5.3 points, in a role of any size. So 5 points can be passed by one person; 10 needs
 about two people's worth.
 
@@ -23,7 +27,7 @@ about two people's worth.
 
 An interval cannot be on both sides of T, so exactly one row holds.
 
-**Missing answers.** A failed or expired request is sent once more, as in Pilot A. After that:
+**Missing answers (proposed).** A failed or expired request is sent once more, as in Pilot A. After that:
 
 1. A person counts on a night only with both answers valid, in both terms or in neither.
 2. Role weights stay those of the 38 people.

@@ -62,5 +62,5 @@ def test_no_difference_is_almost_never_a_continue():
     assert d.outcomes(d.simulated_gaps(pool, ROLES, 20, 500, 1), 0.05)[d.CONTINUE] < 0.01
 
 
-def test_nobody_alone_can_pass_the_proposed_threshold():
-    assert within_roles.one_person(38) < d.PROPOSED
+def test_nobody_alone_can_pass_the_approved_threshold():
+    assert within_roles.one_person(38) < d.THRESHOLD

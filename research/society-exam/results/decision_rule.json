@@ -1,6 +1,6 @@
 {
- "state": "draft: purpose, measure and threshold wait for the owner",
- "threshold_proposed": 0.1,
+ "state": "threshold approved by the owner on 2026-12-29; missing-answer rule proposed; experiment not approved",
+ "threshold": 0.1,
  "one_person_at_most": 0.05263157894736842,
  "nights": 20,
  "on_pilot_e": {
