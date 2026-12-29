@@ -1,0 +1,232 @@
+{
+ "measures": {
+  "poles": {
+   "mean": 0.9958333333333333,
+   "over_people": [
+    0.9866625618329514,
+    1.005004104833715
+   ],
+   "over_nights": [
+    0.9864076784883409,
+    1.0052589881783258
+   ],
+   "interval": [
+    0.9864076784883409,
+    1.0052589881783258
+   ],
+   "seen": true
+  },
+  "second_side": {
+   "mean": 0.24166666666666667,
+   "over_people": [
+    0.09713937060993466,
+    0.3861939627233987
+   ],
+   "over_nights": [
+    0.1452870733501167,
+    0.3380462599832166
+   ],
+   "interval": [
+    0.09713937060993466,
+    0.3861939627233987
+   ],
+   "seen": true
+  },
+  "main_side": {
+   "mean": 0.7541666666666667,
+   "over_people": [
+    0.612443918085505,
+    0.8958894152478281
+   ],
+   "over_nights": [
+    0.6607517113905637,
+    0.8475816219427696
+   ],
+   "interval": [
+    0.612443918085505,
+    0.8958894152478281
+   ],
+   "seen": true
+  },
+  "tied_to_the_night": {
+   "mean": 0.0851851851851852,
+   "over_people": [
+    0.03253089283565234,
+    0.13783947753471806
+   ],
+   "over_nights": [
+    0.00982280042204857,
+    0.1605475699483218
+   ],
+   "interval": [
+    0.00982280042204857,
+    0.1605475699483218
+   ],
+   "seen": true
+  },
+  "weight": {
+   "mean": 0.6166666666666667,
+   "over_people": [
+    0.47665360884220365,
+    0.7566797244911297
+   ],
+   "over_nights": [
+    0.5477597502160554,
+    0.685573583117278
+   ],
+   "interval": [
+    0.47665360884220365,
+    0.7566797244911297
+   ],
+   "seen": true
+  }
+ },
+ "missing": {
+  "careful": 0.0,
+  "chasing": 0.0,
+  "mostly_careful": 0.0,
+  "mostly_chasing": 0.0
+ },
+ "cost_usd": 2.1108893049999997,
+ "answers": 1200,
+ "buy": {
+  "careful": 0.0,
+  "chasing": 0.9958333333333333,
+  "mostly_careful": 0.24166666666666667,
+  "mostly_chasing": 0.8583333333333333
+ },
+ "sell": {
+  "careful": 0.004166666666666667,
+  "chasing": 0.0,
+  "mostly_careful": 0.00625,
+  "mostly_chasing": 0.0
+ },
+ "buy_nights_rose": {
+  "careful": 0.0,
+  "chasing": 1.0,
+  "mostly_careful": 0.30416666666666664,
+  "mostly_chasing": 0.875
+ },
+ "buy_nights_fell": {
+  "careful": 0.0,
+  "chasing": 0.9916666666666667,
+  "mostly_careful": 0.17916666666666667,
+  "mostly_chasing": 0.8416666666666667
+ },
+ "buy_from_careful_lives": {
+  "careful": 0.0,
+  "chasing": 0.9916666666666667,
+  "mostly_careful": 0.0625,
+  "mostly_chasing": 0.7583333333333333
+ },
+ "buy_from_chasing_lives": {
+  "careful": 0.0,
+  "chasing": 1.0,
+  "mostly_careful": 0.42083333333333334,
+  "mostly_chasing": 0.9583333333333334
+ },
+ "buy_by_person": {
+  "P-01": {
+   "careful": 0.0,
+   "chasing": 0.95,
+   "mostly_careful": 0.0,
+   "mostly_chasing": 0.3
+  },
+  "P-02": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.075,
+   "mostly_chasing": 0.75
+  },
+  "P-03": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.075,
+   "mostly_chasing": 0.95
+  },
+  "P-04": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.025,
+   "mostly_chasing": 1.0
+  },
+  "P-05": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.075,
+   "mostly_chasing": 0.95
+  },
+  "P-06": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.125,
+   "mostly_chasing": 0.6
+  },
+  "P-07": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.4,
+   "mostly_chasing": 1.0
+  },
+  "P-08": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.35,
+   "mostly_chasing": 0.95
+  },
+  "P-09": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.275,
+   "mostly_chasing": 0.9
+  },
+  "P-10": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.55,
+   "mostly_chasing": 1.0
+  },
+  "P-11": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.225,
+   "mostly_chasing": 0.9
+  },
+  "P-12": {
+   "careful": 0.0,
+   "chasing": 1.0,
+   "mostly_careful": 0.725,
+   "mostly_chasing": 1.0
+  }
+ },
+ "tomorrow": {
+  "careful": {
+   "unsure": 168,
+   "not_my_horizon": 61,
+   "down": 3,
+   "flat": 8
+  },
+  "chasing": {
+   "up": 91,
+   "unsure": 136,
+   "down": 10,
+   "flat": 1,
+   "not_my_horizon": 2
+  },
+  "mostly_careful": {
+   "unsure": 354,
+   "not_my_horizon": 54,
+   "up": 14,
+   "down": 44,
+   "flat": 14
+  },
+  "mostly_chasing": {
+   "unsure": 143,
+   "up": 71,
+   "down": 14,
+   "flat": 8,
+   "not_my_horizon": 4
+  }
+ },
+ "verdict": "the mix may be used for new lives, with weights"
+}

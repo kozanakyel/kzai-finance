@@ -16,9 +16,10 @@ new version on the stored nights without a model call.
 | 4 | Pilot C: loss erased, no diary, no posts, no leader, second model | $2.23 Haiku, $2.69 DeepSeek | done, `results/pilot_c.json` |
 | 5 | Pilot D: the life without the ready-made trading role | $1.37, plus $0.37 to mark the sentences | done, `results/pilot_d.json` |
 | 6 | Pilot E: only the chosen direct orders go, 16 people | $1.40 | done, `results/pilot_e.json` |
+| 7 | Mixed profile: one person with two weighted profiles, 12 people | $2.11 | done, `results/mixed.json` |
 
 The lower price is Anthropic's batch API, the higher one normal calls (`exam/costs.py`).
-The budget cap for all steps together is $26; $13.32 was spent. The combined report in Turkish is
+The budget cap for steps 1 to 6 together is $26; $13.32 was spent. Step 7 had its own cap of $3. The combined report in Turkish is
 `report/pilots-a-to-e-tr.pdf`, its figures come from `exam/figures_abc.py`.
 
 ## Pilot A: the stories work
@@ -99,6 +100,31 @@ rule in `locks/pilot_e.json`).
 The rise is seen, so by the locked reading the list of sentences goes back to the owner for a decision. Pilot D's large
 cut moved the same 16 people by 15.8 points (10.4 to 21.2) and raised self-contradiction by 11.3.
 
+## Mixed profile: a second side shows, and its weight counts
+
+Twelve shortened lives, ten nights, one shared wallet, 1,200 answers. Ten money moments are written into
+each life; the mix is how many of them are told the careful way and how many the chasing way. The text
+holds no percentage and no type name. The rule was locked before the first call (`locks/mixed.json`).
+
+| Moments, careful / chasing | 10 / 0 | 7 / 3 | 3 / 7 | 0 / 10 |
+|---|---|---|---|---|
+| Answers that buy | 0% | 24% | 86% | 100% |
+
+| Question | Points | 95% interval |
+|---|---|---|
+| Is the second side there? 7/3 over 10/0 | 24 | 10 to 39 |
+| Is the main side still there? 0/10 over 7/3 | 75 | 61 to 90 |
+| Does the weight count? 3/7 over 7/3 | 62 | 48 to 76 |
+| Is the 7/3 person tied to the night, or a coin? | 9 | 1 to 16 |
+
+By the locked rule the mix may be used for new lives, with weights. Limits:
+
+- The weight is an order, not a dose: at 7/3 one person never buys and another buys 73% of the time.
+  Looked at after the result, lives taken from careful people buy 6%, lives taken from chasing people 42%.
+- The last question passes narrowly. Of the 53 person-nights with any buy at 7/3, all four repeats bought in 9.
+- The lives are 234 to 568 words, the live ones about 2,600, so ten moments weigh more here than they would there.
+- One pair of types, one model, single nights with a fresh wallet and an empty diary.
+
 ## The within-role measure, corrected
 
 The published within-group number weighs a role by its pairs in one term and by its people in the other. If roles are not
@@ -168,6 +194,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `decision_rule` | Continue, stop or unclear on the held-out nights at the approved 10 points, and how often each comes out |
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
+| `prompts_mixed`, `score_mixed`, `mixed` | Texts, numbers and rule, and the runner of the mixed-profile pilot |
 
 `texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the
 sentences it started from. Nothing in `kzai/` was changed.
