@@ -1,0 +1,157 @@
+{
+ "state": "draft: purpose, measure and threshold wait for the owner",
+ "threshold_proposed": 0.1,
+ "one_person_at_most": 0.05263157894736842,
+ "nights": 20,
+ "on_pilot_e": {
+  "T=5": "continue",
+  "T=10": "continue"
+ },
+ "night_sd": {
+  "full_life": 0.07634650745185241,
+  "chosen_edit": 0.06372156568928757,
+  "habits_out": 0.07731030922845201,
+  "no_story": 0.017387460767345538
+ },
+ "next_night_correlation": {
+  "full_life": 0.009449607155613032,
+  "chosen_edit": -0.667194324473032,
+  "habits_out": -0.22300261665238008
+ },
+ "cost": {
+  "0": {
+   "T=5": {
+    "continue": 0.0,
+    "stop": 0.95475,
+    "unclear": 0.04525000000000001,
+    "half_width": 0.025695901462473386
+   },
+   "T=10": {
+    "continue": 0.0,
+    "stop": 1.0,
+    "unclear": 0.0,
+    "half_width": 0.025695901462473386
+   }
+  },
+  "2.5": {
+   "T=5": {
+    "continue": 0.0,
+    "stop": 0.4335,
+    "unclear": 0.5665,
+    "half_width": 0.027750662803841208
+   },
+   "T=10": {
+    "continue": 0.0,
+    "stop": 0.99975,
+    "unclear": 0.00024999999999997247,
+    "half_width": 0.027750662803841208
+   }
+  },
+  "5": {
+   "T=5": {
+    "continue": 0.0215,
+    "stop": 0.031,
+    "unclear": 0.9475,
+    "half_width": 0.029297927582232253
+   },
+   "T=10": {
+    "continue": 0.0,
+    "stop": 0.909,
+    "unclear": 0.09099999999999997,
+    "half_width": 0.029297927582232253
+   }
+  },
+  "7.5": {
+   "T=5": {
+    "continue": 0.35075,
+    "stop": 0.00025,
+    "unclear": 0.649,
+    "half_width": 0.030573424278797567
+   },
+   "T=10": {
+    "continue": 0.00025,
+    "stop": 0.3585,
+    "unclear": 0.6412500000000001,
+    "half_width": 0.030573424278797567
+   }
+  },
+  "10": {
+   "T=5": {
+    "continue": 0.87575,
+    "stop": 0.0,
+    "unclear": 0.12424999999999997,
+    "half_width": 0.03154034637568025
+   },
+   "T=10": {
+    "continue": 0.02025,
+    "stop": 0.03075,
+    "unclear": 0.9490000000000001,
+    "half_width": 0.03154034637568025
+   }
+  },
+  "12.5": {
+   "T=5": {
+    "continue": 0.9955,
+    "stop": 0.0,
+    "unclear": 0.0044999999999999485,
+    "half_width": 0.032068457200792544
+   },
+   "T=10": {
+    "continue": 0.335,
+    "stop": 0.0,
+    "unclear": 0.665,
+    "half_width": 0.032068457200792544
+   }
+  },
+  "15": {
+   "T=5": {
+    "continue": 1.0,
+    "stop": 0.0,
+    "unclear": 0.0,
+    "half_width": 0.03244922972769052
+   },
+   "T=10": {
+    "continue": 0.86425,
+    "stop": 0.0,
+    "unclear": 0.13575000000000004,
+    "half_width": 0.03244922972769052
+   }
+  },
+  "20": {
+   "T=5": {
+    "continue": 1.0,
+    "stop": 0.0,
+    "unclear": 0.0,
+    "half_width": 0.031849423142125584
+   },
+   "T=10": {
+    "continue": 1.0,
+    "stop": 0.0,
+    "unclear": 0.0,
+    "half_width": 0.031849423142125584
+   }
+  }
+ },
+ "false_alarm_10_nights": {
+  "largest role undecided": {
+   "published": {
+    "mean": 0.07044609375,
+    "seen": 0.98775
+   },
+   "corrected": {
+    "mean": 0.0003098684210526276,
+    "seen": 0.0245
+   }
+  },
+  "every other role undecided": {
+   "published": {
+    "mean": -0.06996343544407893,
+    "seen": 0.0
+   },
+   "corrected": {
+    "mean": 0.00013020833333333558,
+    "seen": 0.0235
+   }
+  }
+ }
+}
