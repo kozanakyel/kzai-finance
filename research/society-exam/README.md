@@ -99,6 +99,25 @@ rule in `locks/pilot_e.json`).
 The rise is seen, so by the locked reading the list of sentences goes back to the owner for a decision. Pilot D's large
 cut moved the same 16 people by 15.8 points (10.4 to 21.2) and raised self-contradiction by 11.3.
 
+## The within-role measure, corrected
+
+The published within-group number weighs a role by its pairs in one term and by its people in the other. If roles are not
+equally noisy, that alone moves it: with identical people inside each role and an undecided largest role it shows 7.0 points
+that are not there. `within_roles` uses one weight, the people of the role, for both terms. The old numbers stay beside it.
+
+| Buy, hold or sell | Published | 95% interval | Corrected | 95% interval |
+|---|---|---|---|---|
+| Full life (Pilot A) | 22.6 | 16.8 to 28.3 | 24.3 | 18.9 to 29.8 |
+| After the chosen edit (Pilot E) | 18.4 | 13.7 to 23.0 | 21.7 | 17.2 to 26.3 |
+| No life, one text for everyone | -0.4 | -2.0 to 1.1 | -0.6 | -1.9 to 0.6 |
+
+The conclusion stands: people of the same role differ. Here the old weights made the number too low. It does not say that
+everyone differs: one cautious investor always sells and gives 4.5 of the 24.3 points; the other ten are nearly one voice (2.0).
+For tomorrow's answer the corrected number is lower: 8.0 (2.1 to 13.8) with the full life, published as 11.0.
+
+`DECISION_RULE.md` is the rule for the held-out nights. The owner approved its threshold, 10 points, on 29 Dec 2026; the
+experiment itself is not approved.
+
 ## Data
 
 The exports are frozen and are not committed. `manifest.json` holds their SHA-256; loading fails
@@ -145,6 +164,8 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `habits` | Marks the ready-made trading sentences, three readings, two needed |
 | `prompts_d`, `lock_d`, `pilot_d` | Texts, lock and result of Pilot D |
 | `within_groups` | Do people of the same group differ from each other? Read from the Pilot A and D answers |
+| `within_roles` | The same question with one weight per role, a rule for missing answers, beside the published number |
+| `decision_rule` | Continue, stop or unclear on the held-out nights at the approved 10 points, and how often each comes out |
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
 
