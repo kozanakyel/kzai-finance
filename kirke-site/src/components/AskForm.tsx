@@ -57,7 +57,6 @@ export function AskForm({ t }: { t: Copy }) {
   const [question, setQuestion] = useState('');
   const [email, setEmail] = useState('');
   const [asked, setAsked] = useState<QuestionLang>('en');
-  const [weekly, setWeekly] = useState(false);
   const [consent, setConsent] = useState(false);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>('idle');
@@ -74,7 +73,7 @@ export function AskForm({ t }: { t: Copy }) {
       const answer = await fetch('/api/requests', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question: question.trim(), email: email.trim(), lang: asked, weekly_opt_in: weekly, consent }),
+        body: JSON.stringify({ question: question.trim(), email: email.trim(), lang: asked, consent }),
       });
       setState(await outcome(answer));
     } catch {
@@ -153,7 +152,6 @@ export function AskForm({ t }: { t: Copy }) {
                 <button type="button" onClick={() => setAsked('en')} aria-pressed={asked === 'en'} style={langChoice(asked === 'en')}>English</button>
                 <button type="button" onClick={() => setAsked('tr')} aria-pressed={asked === 'tr'} style={langChoice(asked === 'tr')}>Turkish</button>
               </div>
-              <label style={check}><input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} style={checkBox} /><span>{t.weekly}</span></label>
               <label style={check}><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} style={checkBox} /><span>{t.consent}</span></label>
               <a href="/privacy" style={{ fontSize: 13.5, paddingLeft: 28, marginTop: -6 }}>{t.privacyFormLink}</a>
             </div>
