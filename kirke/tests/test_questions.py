@@ -149,6 +149,9 @@ async def test_the_form_endpoint(desk, monkeypatch):
     body = {"question": "What did the whales do this week?", "email": "form@example.test", "lang": "en", "consent": True}
     answer = await api.post("/requests", json=body)
     assert answer.status_code == 201 and answer.json() == {"status": "received"}
+    async with session() as db:
+        asker = await db.scalar(select(Subscriber).where(Subscriber.email == "form@example.test"))
+        assert asker.weekly_opt_in is False, "the site's form does not send weekly_opt_in: nobody is signed up for the weekly"
     assert (await api.post("/requests", json=body)).json()["detail"] == "open_question"
     assert (await api.post("/requests", json={**body, "email": "other@example.test", "consent": False})).status_code == 422
     assert (await api.post("/requests", json={**body, "email": "nope"})).status_code == 422

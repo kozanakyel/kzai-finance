@@ -42,7 +42,7 @@ Issues are not published from this repository. Kirke's desk writes a draft to th
 
 ## The question form
 
-The form posts JSON to the site's own Worker: `POST /api/requests` with `{question, email, lang, weekly_opt_in, consent}`. The Worker checks it (same origin, JSON, at most 4 KB, five posts a minute per visitor, question 10 to 600 characters, a plausible email, consent) and forwards it to the desk's API at `api.kirkeai.org/requests` with the shared key. Nothing is answered automatically: the desk stores the question, mails "we have your question", and a person reads it.
+The form posts JSON to the site's own Worker: `POST /api/requests` with `{question, email, lang, consent}`. The Worker checks it (same origin, JSON, at most 4 KB, five posts a minute per visitor, question 10 to 600 characters, a plausible email, consent) and forwards it to the desk's API at `api.kirkeai.org/requests` with the shared key. Nothing is answered automatically: the desk stores the question, mails "we have your question", and a person reads it.
 
 What the form says for each answer: 201 the question arrived; 409 this email already has an open question; 429 `full_today` the desk has its five questions for today (any other 429 is the Worker's own per-minute limit); 503 the desk is closed, or the Worker has no key; 422 the fields are wrong; anything else, and a failed connection, get their own sentence. No queue position, no delivery day, no promise of a report.
 
