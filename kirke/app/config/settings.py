@@ -74,11 +74,8 @@ class Settings(BaseSettings):
 
     # The night mail: one short mail per closed UTC day, computed in code from KZAI's API (no model).
     # KZAI runs at 00:17 UTC (retry 01:17). One hour after the run (01:17 UTC, 04:17 Istanbul) each
-    # worker round looks once for the day; still missing at the second hour, one mail says there is no
-    # result. Same owner recipients as the digest. One mail per coin, in this order (Bitcoin first);
-    # each coin is its own KZAI day, so one can be there while another is missing.
+    # worker round checks all scheduled markets. At the cutoff send even a partial report.
     daily_mail_auto: bool = True
-    daily_mail_symbols: list[str] = ["BTCUSDT", "ETHUSDT", "STRKUSDT"]
     daily_mail_from_utc: str = "01:17"
     daily_mail_missing_utc: str = "02:30"
 

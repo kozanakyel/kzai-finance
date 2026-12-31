@@ -137,123 +137,78 @@ class Outbox:
         return f"test-{len(cls.sent)}"
 
 
-async def test_the_night_mail_goes_out_once_at_its_hour(days, monkeypatch):
-    Outbox.sent, Outbox.refuse = [], False
-    there: dict[date, dict] = {}
-    looked: list[date] = []
+@pytest.mark.parametrize("case", ["complete", "partial", "empty", "legacy", "wrong", "retry", "concurrent"])
+async def test_combined_letter(case, days, monkeypatch):
+    import asyncio
 
-    async def fetch(day: date, symbol: str):
-        looked.append(day)
-        return (there[day], None) if day in there else (None, "KZAI's API has no run stored for this day (HTTP 404).")
+    coins = ["BTCUSDT", "ETHUSDT", "STRKUSDT", "SOLUSDT"]
+    day = date(2031, 1, 1 + ["complete", "partial", "empty", "legacy", "wrong", "retry", "concurrent"].index(case))
+    now = datetime(2031, 1, day.day + 1, 2, 30, tzinfo=timezone.utc)
+    late = set(coins if case == "empty" else coins[-1:] if case == "partial" else [])
+    looked = []
 
-    async def stored(symbol: str, day: date) -> list[dict]:
-        return days["history"]
-
-    monkeypatch.setattr(daily, "fetch_day", fetch)
-    monkeypatch.setattr(daily, "history", stored)
-    monkeypatch.setattr(daily, "mail_owner", Outbox.mail_owner)
-    monkeypatch.setattr(settings, "daily_mail_auto", True)
-    monkeypatch.setattr(settings, "daily_mail_symbols", ["BTCUSDT"])
-    monkeypatch.setattr(settings, "daily_mail_from_utc", "00:30")
-    monkeypatch.setattr(settings, "daily_mail_missing_utc", "02:30")
-
-    def at(day: int, hhmm: str) -> datetime:
-        return datetime(2031, 1, day, int(hhmm[:2]), int(hhmm[3:]), tzinfo=timezone.utc)
-
-    first = date(2031, 1, 1)
-    assert await daily.run_if_due(at(2, "00:20")) is None and not looked, "nothing before 00:30"
-    assert await daily.run_if_due(at(2, "00:35")) is None and looked == [first], "absent before 02:30: wait"
-    [missing] = await daily.run_if_due(at(2, "02:30"))
-    assert missing["status"] == "missing" and len(Outbox.sent) == 1
-    assert Outbox.sent[0]["subject"] == "KZAI BTCUSDT 2031-01-01 · no result: it could not be produced"
-    assert "Kirke looked at 02:30 UTC" in Outbox.sent[0]["text"] and Outbox.sent[0]["tag"] == "daily-missing-BTCUSDT"
-    assert await daily.run_if_due(at(2, "02:35")) is None and len(Outbox.sent) == 1, "the no-result mail goes once"
-
-    there[first] = days["old"]
-    [sent] = await daily.run_if_due(at(2, "03:10"))
-    assert sent["status"] == "sent" and Outbox.sent[-1]["subject"] == "KZAI BTCUSDT 2031-01-01 · NEUTRAL"
-    n_looked = len(looked)
-    assert await daily.run_if_due(at(2, "03:15")) is None and len(looked) == n_looked, "once sent, the API is not asked again"
-    async with session() as db:
-        rows = (await db.execute(select(Run).where(Run.kind == "daily", Run.window_end == first).order_by(Run.id))).scalars().all()
-    assert [(r.status, r.window_start, r.title) for r in rows] == [
-        ("missing", first, "KZAI BTCUSDT 2031-01-01 · no result: it could not be produced"),
-        ("sent", first, "KZAI BTCUSDT 2031-01-01 · NEUTRAL")]
-
-    second = date(2031, 1, 3)                     # there on the first look: the summary at once, and never twice
-    there[second] = _new_shape(days["old"])
-    assert (await daily.run_if_due(at(4, "00:31")))[0]["status"] == "sent"
-    assert await daily.run_if_due(at(4, "00:36")) is None and await daily.run_if_due(at(4, "05:00")) is None
-    assert len(Outbox.sent) == 3
-
-    third = date(2031, 1, 5)                      # a refused send is not recorded: the next round tries again
-    there[third] = days["old"]
-    Outbox.refuse = True
-    assert (await daily.run_if_due(at(6, "00:30")))[0]["status"] == "not sent"
-    Outbox.refuse = False
-    assert (await daily.run_if_due(at(6, "00:35")))[0]["status"] == "sent" and len(Outbox.sent) == 4
-
-    monkeypatch.setattr(settings, "daily_mail_auto", False)
-    there[date(2031, 1, 7)] = days["old"]
-    assert await daily.run_if_due(at(8, "01:00")) is None, "off means off"
-
-
-async def test_each_coin_gets_its_own_mail_once(days, monkeypatch):
-    """Every coin is its own mail and its own record: a coin already mailed (an old row with no coin
-    in its output, as before the altcoins) is not mailed again, a missing coin waits for its own hour,
-    and a coin whose look fails keeps no other coin from its mail."""
-    Outbox.sent, Outbox.refuse = [], False
-    day = date(2032, 2, 1)
-    btc, eth, strk = (copy.deepcopy(days["old"]) for _ in range(3))
-    eth["run"]["symbol"], strk["run"]["symbol"] = "ETHUSDT", "STRKUSDT"
-    there = {"BTCUSDT": btc, "STRKUSDT": strk}          # ETH's day is not there yet
-    looked: list[str] = []
-
-    async def fetch(d: date, symbol: str):
+    async def fetch(d, symbol):
         looked.append(symbol)
-        if symbol == "BOOMUSDT":
-            raise RuntimeError("the API fell over")
-        return (there[symbol], None) if symbol in there else (None, "KZAI's API has no run stored for this day (HTTP 404).")
+        if symbol in late:
+            return None, "HTTP 404"
+        raw = copy.deepcopy(days["old"])
+        raw["run"].update(symbol=symbol, simulation_date=str(d), mode="live")
+        if symbol == "SOLUSDT" and case == "wrong":
+            raw["run"]["symbol"] = "ETHUSDT"
+        return raw, None
 
-    async def stored(symbol: str, d: date) -> list[dict]:
-        return days["history"] if symbol == "BTCUSDT" else []
+    async def history(symbol, d):
+        return []
 
+    monkeypatch.setattr(daily, "symbols", lambda: coins)
     monkeypatch.setattr(daily, "fetch_day", fetch)
-    monkeypatch.setattr(daily, "history", stored)
+    monkeypatch.setattr(daily, "history", history)
     monkeypatch.setattr(daily, "mail_owner", Outbox.mail_owner)
     monkeypatch.setattr(settings, "daily_mail_auto", True)
     monkeypatch.setattr(settings, "daily_mail_from_utc", "01:17")
     monkeypatch.setattr(settings, "daily_mail_missing_utc", "02:30")
-    monkeypatch.setattr(settings, "daily_mail_symbols", ["BTCUSDT", "BOOMUSDT", "ETHUSDT", "STRKUSDT"])
-
-    def at(hhmm: str) -> datetime:
-        return datetime(2032, 2, 2, int(hhmm[:2]), int(hhmm[3:]), tzinfo=timezone.utc)
-
-    async with session() as db:                       # Bitcoin's mail went out before the altcoins came
-        db.add(Run(kind="daily", status="sent", window_start=day, window_end=day, title="KZAI BTCUSDT 2032-02-01 · NEUTRAL",
-                   secret=new_secret(), prompt_version="none", output={"message_id": "old", "kind": "summary"}))
-
-    first = await daily.run_if_due(at("01:20"))
-    assert [(o["symbol"], o["status"]) for o in first] == [("BOOMUSDT", "failed (RuntimeError)"), ("STRKUSDT", "sent")]
-    assert looked == ["BOOMUSDT", "ETHUSDT", "STRKUSDT"], "Bitcoin, already mailed, is not asked again"
-    assert [m["subject"] for m in Outbox.sent] == ["KZAI STRKUSDT 2032-02-01 · NEUTRAL"]
-    assert Outbox.sent[0]["tag"] == "daily-sent-STRKUSDT"
-
-    monkeypatch.setattr(settings, "daily_mail_symbols", ["BTCUSDT", "ETHUSDT", "STRKUSDT"])
-    assert await daily.run_if_due(at("01:25")) is None, "ETH waits for its day; nothing else is due"
-    [missing] = await daily.run_if_due(at("02:30"))
-    assert missing["symbol"] == "ETHUSDT" and missing["status"] == "missing"
-    assert Outbox.sent[-1]["subject"] == "KZAI ETHUSDT 2032-02-01 · no result: it could not be produced"
-
-    there["ETHUSDT"] = eth
-    [late] = await daily.run_if_due(at("04:00"))
-    assert late["symbol"] == "ETHUSDT" and late["status"] == "sent"
-    assert await daily.run_if_due(at("05:00")) is None and len(Outbox.sent) == 3
-
+    Outbox.sent, Outbox.refuse = [], case == "retry"
+    assert await daily.run_if_due(now.replace(hour=0)) is None and not looked
+    if case == "legacy":
+        async with session() as db:
+            db.add(Run(kind="daily", status="sent", window_start=day, window_end=day,
+                       title=f"KZAI BTCUSDT {day}", secret=new_secret(), prompt_version="none"))
+        assert await daily.run_if_due(now) is None and not looked
+        return
+    if late or case == "wrong":
+        assert await daily.run_if_due(now.replace(minute=29)) is None and not Outbox.sent
+    if case == "retry":
+        assert (await daily.run_if_due(now))[0]["status"] == "pending"
+        assert not Outbox.sent
+        Outbox.refuse = False
+        late.update(coins)
+    if case == "concurrent":
+        await asyncio.gather(daily.run_if_due(now), daily.run_if_due(now))
+    else:
+        await daily.run_if_due(now)
+    late.clear()
+    assert await daily.run_if_due(now) is None
+    assert len(Outbox.sent) == 1
+    mail = Outbox.sent[0]
+    count = {"partial": 3, "empty": 0, "wrong": 3}.get(case, 4)
+    assert f"{count}/4" in mail["subject"]
+    assert mail["key"] == f"kirke-night-{day}"
+    assert all(s in mail["text"] and s[:-4] in mail["html"] for s in coins)
+    assert "FOMO-03" not in mail["html"] + mail["text"]
+    if count < 4:
+        assert "MISSING" in mail["html"]
     async with session() as db:
-        rows = (await db.execute(select(Run).where(Run.kind == "daily", Run.window_end == day).order_by(Run.id))).scalars().all()
-    assert [(r.status, (r.output or {}).get("symbol"), r.title) for r in rows] == [
-        ("sent", None, "KZAI BTCUSDT 2032-02-01 · NEUTRAL"),
-        ("sent", "STRKUSDT", "KZAI STRKUSDT 2032-02-01 · NEUTRAL"),
-        ("missing", "ETHUSDT", "KZAI ETHUSDT 2032-02-01 · no result: it could not be produced"),
-        ("sent", "ETHUSDT", "KZAI ETHUSDT 2032-02-01 · NEUTRAL")]
+        run = (await db.scalars(select(Run).where(Run.window_end == day, Run.kind == "daily"))).one()
+        assert run.status == "sent" and "mail" not in run.output
+        assert len(run.output["missing"]) == 4 - count
+
+
+async def test_manual_preview(days, monkeypatch):
+    async def fetch(d, symbol):
+        return None, "HTTP 404"
+
+    monkeypatch.setattr(daily, "fetch_day", fetch)
+    monkeypatch.setattr(daily, "mail_owner", Outbox.mail_owner)
+    Outbox.sent = []
+    result = await daily.send_daily_mail(DAY, dry_run=True)
+    assert not Outbox.sent and f"0/{len(daily.symbols())}" in result["subject"]

@@ -36,6 +36,7 @@ class ResendService:
         tags: dict[str, str] | None = None,
         attachments: list[dict[str, str]] | None = None,
         reply_to: str | None = None,
+        idempotency_key: str | None = None,
     ) -> str:
         """Send one email; returns Resend's message id. Raises ExternalAPIError on failure."""
         if not self.configured:
@@ -52,7 +53,8 @@ class ResendService:
             async with httpx.AsyncClient(timeout=self.timeout_s) as client:
                 response = await client.post(
                     RESEND_ENDPOINT,
-                    headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+                    headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
+                             **({"Idempotency-Key": idempotency_key} if idempotency_key else {})},
                     json=payload,
                 )
         except httpx.HTTPError as exc:
