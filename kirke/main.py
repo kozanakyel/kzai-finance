@@ -115,19 +115,19 @@ _PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(
 
 async def cmd_daily_mail(args: argparse.Namespace) -> None:
     from app.kzai.coins import symbol_of
-    from app.workflows.deterministic.daily_mail.flow import send_daily_mail, symbols
+    from app.workflows.deterministic.daily_mail.flow import send_daily_mail
     from app.shared.clock import today
 
     day = date.fromisoformat(args.day) if args.day else today() - timedelta(days=1)
-    for symbol in [symbol_of(args.coin)] if args.coin else symbols():
-        done = await send_daily_mail(day, symbol, dry_run=args.dry_run)
-        say(f"night mail {day} {symbol}: {done['status']}" + (f" (run {done['run_id']})" if done.get("run_id") else ""))
-        say("subject:", done["subject"].translate(_PLAIN))
-        if args.dry_run:
-            say("")
-            for line in done["mail"]["text"].splitlines():
-                say(line.translate(_PLAIN))
-            say("")
+    symbol = symbol_of(args.coin) if args.coin else None
+    done = await send_daily_mail(day, symbol, dry_run=args.dry_run)
+    say(f"night mail {day} {symbol or 'all'}: {done['status']}" + (f" (run {done['run_id']})" if done.get("run_id") else ""))
+    say("subject:", done["subject"].translate(_PLAIN))
+    if args.dry_run:
+        say("")
+        for line in done["mail"]["text"].splitlines():
+            say(line.translate(_PLAIN))
+        say("")
 
 
 async def cmd_runs(args: argparse.Namespace) -> None:

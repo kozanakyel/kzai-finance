@@ -237,7 +237,7 @@ def _people_html(groups: dict[str, list[dict[str, Any]]]) -> str:
 
 def _facts_html(rows: list[tuple[str, str]]) -> str:
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + "".join(
-        f'<tr><td valign="top" class="kz-muted kz-line" style="padding:7px 12px 7px 0;font:12px {_SANS};color:{_MUTED};white-space:nowrap;border-top:1px solid {_LINE}">{_e(k)}</td>'
+        f'<tr><td valign="top" class="kz-muted kz-line" style="padding:7px 12px 7px 0;font:12px {_SANS};color:{_MUTED};overflow-wrap:anywhere;border-top:1px solid {_LINE}">{_e(k)}</td>'
         f'<td class="kz-ink2 kz-line" style="padding:7px 0;font:13px/1.5 {_SANS};color:{_INK2};border-top:1px solid {_LINE};{_NUM}">{_e(v)}</td></tr>'
         for k, v in rows) + "</table>"
 
@@ -263,7 +263,7 @@ def _page(subject: str, preheader: str, masthead: str, body: str) -> str:
         f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">{_e(preheader)}{"&#8204;&nbsp;" * 40}</div>'
         f'<table role="presentation" class="kz-page" width="100%" cellpadding="0" cellspacing="0" style="background:{_PAGE}">'
         '<tr><td align="center" style="padding:24px 12px">'
-        f'<table role="presentation" class="kz-wrap" width="640" cellpadding="0" cellspacing="0" style="width:640px;max-width:640px;font-family:{_SANS};color:{_INK}">'
+        f'<table role="presentation" class="kz-wrap" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;font-family:{_SANS};color:{_INK}">'
         f"{masthead}{body}"
         f'<tr><td class="kz-pad" style="background:{_PANEL};padding:10px 28px;border-radius:0 0 6px 6px;font-size:0;line-height:0">&nbsp;</td></tr>'
         f"{foot}</table></td></tr></table></body></html>")
