@@ -141,6 +141,14 @@ class Outbox:
 async def test_combined_letter(case, days, monkeypatch):
     import asyncio
 
+    calls = []
+
+    async def fake_request(key, instructions, payload):
+        calls.append(key)
+        return '{"title":"BTC at the close","note":"BTC had {BTC.buyers} buyers at the close. The count includes completed orders and measures what the simulated crowd did today, separately from its views on tomorrow."}'
+
+    monkeypatch.setattr(daily.editor.night_note, "routes", lambda: ["primary"])
+    monkeypatch.setattr(daily.editor.night_note, "request", fake_request)
     coins = ["BTCUSDT", "ETHUSDT", "STRKUSDT", "SOLUSDT"]
     day = date(2031, 1, 1 + ["complete", "partial", "empty", "legacy", "wrong", "retry", "concurrent"].index(case))
     now = datetime(2031, 1, day.day + 1, 2, 30, tzinfo=timezone.utc)
@@ -188,12 +196,16 @@ async def test_combined_letter(case, days, monkeypatch):
         await daily.run_if_due(now)
     late.clear()
     assert await daily.run_if_due(now) is None
+    assert len(calls) == (0 if case == "empty" else 1)
     assert len(Outbox.sent) == 1
     mail = Outbox.sent[0]
     count = {"partial": 3, "empty": 0, "wrong": 3}.get(case, 4)
     assert f"{count}/4" in mail["subject"]
     assert mail["key"] == f"kirke-night-{day}"
     assert all(s in mail["text"] and s[:-4] in mail["html"] for s in coins)
+    if count:
+        for part in ("html", "text"):
+            assert "BTC at the close" in mail[part] and "no model wrote" not in mail[part]
     assert "FOMO-03" not in mail["html"] + mail["text"]
     if count < 4:
         assert "MISSING" in mail["html"]
