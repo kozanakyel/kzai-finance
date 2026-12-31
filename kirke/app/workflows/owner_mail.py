@@ -36,7 +36,8 @@ async def mail_owner(mail: dict[str, str], tag: str) -> str | None:
         return None
     try:
         return await service.send(to=to, subject=mail["subject"], html=mail["html"],
-                                  text=mail.get("text") or plain_text(mail["html"]), from_=settings.mail_from, tags={"kind": tag})
+                                  text=mail.get("text") or plain_text(mail["html"]), from_=settings.mail_from, tags={"kind": tag},
+                                  **({"idempotency_key": mail["key"]} if "key" in mail else {}))
     except Exception as exc:  # noqa: BLE001
         logger.warning("owner mail failed (%s): %s", tag, exc)
         return None

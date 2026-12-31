@@ -1,29 +1,19 @@
-"""The night mail: one short mail to the owner per closed KZAI day and coin, computed in code (no model).
-
-KZAI's night run starts at 00:17 UTC (a retry at 01:17) for the UTC day that just closed, every coin
-of ``daily_mail_symbols`` one after another, Bitcoin first. From ``daily_mail_from_utc`` every
-worker round looks once, coin by coin, whether that coin's day is in KZAI's API:
-
-    the day is there                                 -> the summary mail, once
-    not there, before ``daily_mail_missing_utc``     -> nothing yet
-    not there at or after it                         -> one mail saying there is no result
-    there later the same UTC day                     -> the summary still goes out, once
-
-Each coin is its own mail, with its own "no result" mail; one coin failing never keeps the next
-from its mail. What was sent is a ``runs`` row (kind ``daily``, the day as its window, status
-``sent`` or ``missing``, the subject as its title, the coin as ``output.symbol``), so a restart
-never mails twice. Rows from before the altcoins carry no ``output.symbol``: the subject
-("KZAI BTCUSDT 2026-12-19 · ...") names their coin. ``main.py daily-mail`` sends one by hand.
-"""
+"""One UTC close per owner letter. Manual samples are separate from scheduled delivery."""
 from __future__ import annotations
+
+import json
+import math
+import re
 
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import select
+import yaml
+from sqlalchemy import select, text
 
-from app.config.settings import settings
-from app.documents.daily_mail import HISTORY_DAYS, compose_daily_mail
+from app.config.settings import REPO_ROOT, settings
+from app.documents.daily_mail import HISTORY_DAYS
+from app.documents.night import Market, compose
 from app.infra.db.models import Run
 from app.infra.db.session import session
 from app.infra.storage.base import new_secret
@@ -75,86 +65,95 @@ async def history(symbol: str, day: date) -> list[dict[str, Any]]:
 
 
 def symbols() -> list[str]:
-    """The coins that get a night mail, in mail order (Bitcoin first)."""
-    return list(settings.daily_mail_symbols)
+    """The deployed jobs roster. Local checkouts read the same source without a build."""
+    manifest = REPO_ROOT / "config/markets.json"
+    if manifest.exists():
+        coins = json.loads(manifest.read_text())
+    else:
+        config = yaml.safe_load((REPO_ROOT.parent / "kzai/deploy/docker-compose.yml").read_text())
+        coins = json.loads(config["services"]["kzai-jobs"]["environment"]["CROWD_SYMBOLS"])
+    if not isinstance(coins, list) or not coins or not all(re.fullmatch("[A-Z0-9]+", s) for s in coins):
+        raise ValueError("Invalid scheduled markets")
+    return list(dict.fromkeys(coins))
 
 
-def _symbol_of(row: Run) -> str | None:
-    """The coin a night-mail row was for: ``output.symbol``, or for an older row the subject's second word."""
-    named = (row.output or {}).get("symbol")
-    if named:
-        return str(named)
-    words = (row.title or "").split()
-    return words[1] if len(words) > 1 and words[0] == "KZAI" else None
+async def _market(day: date, symbol: str) -> Market:
+    try:
+        raw, why = await fetch_day(day, symbol)
+        if not raw:
+            reason = "No close recorded" if "404" in (why or "") else "Could not read close"
+            return symbol, None, [], reason
+        run = raw["run"]
+        counts = [run[k] for k in ("heads_buy", "heads_sell", "heads_hold")]
+        if (run["symbol"] != symbol or run["simulation_date"] != str(day) or run["mode"] != "live"
+                or run["verdict"] not in ("bullish", "bearish", "neutral")
+                or not math.isfinite(run["flow_ratio"]) or not math.isfinite(run["verdict_margin"])
+                or not all(type(n) is int and n >= 0 for n in counts)
+                or not sum(counts) or sum(counts) != len(raw["people"])):
+            raise ValueError("Invalid close")
+        try:
+            strip = await history(symbol, day)
+        except Exception:
+            logger.warning("No history for %s", symbol)
+            strip = []
+        market = (symbol, raw, strip, None)
+        # A malformed optional field must not prevent delivery of other markets.
+        compose(day, [market])
+        return market
+    except Exception as exc:
+        logger.warning("Unreadable close %s %s (%s)", day, symbol, type(exc).__name__)
+        return symbol, None, [], "Could not verify close"
 
 
-async def _statuses(day: date, symbol: str) -> set[str]:
-    async with session() as db:
-        rows = (await db.execute(select(Run).where(Run.kind == "daily", Run.window_end == day))).scalars().all()
-    return {r.status for r in rows if _symbol_of(r) == symbol}
-
-
-async def _record(day: date, symbol: str, mail: dict[str, str], status: str, message_id: str) -> int:
-    async with session() as db:
-        row = Run(kind="daily", status=status, window_start=day, window_end=day, title=mail["subject"], secret=new_secret(),
-                  prompt_version="none", finished_at=utcnow(),
-                  output={"message_id": message_id, "kind": mail["kind"], "symbol": symbol})
-        db.add(row)
-        await db.flush()
-        return row.id
-
-
-async def _send(day: date, symbol: str, raw: dict[str, Any] | None, reason: str | None, *,
-                dry_run: bool = False) -> dict[str, Any]:
-    """Compose the coin's mail for ``day`` and, unless ``dry_run``, send it to the owner and record it."""
-    mail = compose_daily_mail(day, raw, await history(symbol, day) if raw is not None else [], symbol=symbol, reason=reason)
-    status = "sent" if raw is not None else "missing"
-    outcome: dict[str, Any] = {"day": day, "symbol": symbol, "status": status, "subject": mail["subject"], "mail": mail}
-    if dry_run:
-        outcome["status"] = f"{mail['kind']} composed, not sent"
-        return outcome
-    message_id = await mail_owner(mail, tag=f"daily-{status}-{symbol}")
-    if message_id is None:                    # no address, no key or a refused send: the next round tries again
-        outcome["status"] = "not sent"
-        return outcome
-    outcome["run_id"] = await _record(day, symbol, mail, status, message_id)
-    return outcome
-
-
-async def send_daily_mail(day: date, symbol: str = "BTCUSDT", *, dry_run: bool = False) -> dict[str, Any]:
-    """The coin's night mail for ``day`` now, by hand: sent (and recorded) even when one went out already."""
-    raw, why = await fetch_day(day, symbol)
-    return await _send(day, symbol, raw, why, dry_run=dry_run)
-
-
-async def _coin_if_due(now: datetime, day: date, symbol: str) -> dict[str, Any] | None:
-    """The coin's mail for ``day``, when it is due and not sent yet."""
-    done = await _statuses(day, symbol)
-    if "sent" in done:
-        return None
-    raw, why = await fetch_day(day, symbol)
-    if raw is None:
-        if "missing" in done or now.time() < _clock(settings.daily_mail_missing_utc):
-            return None
-        why = (f"{why} Kirke looked at {now:%H:%M} UTC; if the day appears before the end of the UTC day, "
-               "the summary still comes.")
-    return await _send(day, symbol, raw, why)
+async def send_daily_mail(day: date, symbol: str | None = None, *, dry_run: bool = False) -> dict[str, Any]:
+    """Explicit CLI request, independent of the automatic outbox."""
+    markets = [await _market(day, s) for s in ([symbol] if symbol else symbols())]
+    mail = compose(day, markets)
+    status = "composed, not sent"
+    if not dry_run:
+        mail["subject"] = "Sample · " + mail["subject"]
+        mail["key"] = f"kirke-sample-{day}-{symbol or 'all'}"
+        status = "sent" if await mail_owner(mail, tag="daily-sample") else "not sent"
+    return {"day": day, "symbol": symbol or "all", "status": status, "subject": mail["subject"], "mail": mail}
 
 
 async def run_if_due(now: datetime | None = None) -> list[dict[str, Any]] | None:
-    """One worker round: each coin's mail for the day that just closed, when it is due and not sent
-    yet, in mail order. What went out (or was tried), or None when nothing was due."""
+    """Freeze the first due payload before contacting Resend so retries use the same body and key."""
     now = now or utcnow()
     if not settings.daily_mail_auto or now.time() < _clock(settings.daily_mail_from_utc):
         return None
     day = closed_day(now)
-    outcomes: list[dict[str, Any]] = []
-    for symbol in symbols():
-        try:
-            outcome = await _coin_if_due(now, day, symbol)
-        except Exception as exc:  # noqa: BLE001 - one coin failing never keeps the next from its mail
-            logger.warning("night mail %s %s failed: %s: %s", symbol, day, type(exc).__name__, exc)
-            outcome = {"day": day, "symbol": symbol, "status": f"failed ({type(exc).__name__})", "subject": str(exc)}
-        if outcome is not None:
-            outcomes.append(outcome)
-    return outcomes or None
+    async with session() as db:
+        if not await db.scalar(text("SELECT pg_try_advisory_xact_lock(144, :d)"), {"d": day.toordinal()}):
+            return None
+        rows = (await db.scalars(select(Run).where(Run.kind == "daily", Run.window_end == day))).all()
+        if any(r.status in ("sent", "missing") for r in rows):
+            return None  # includes legacy single-coin sends on the switchover day
+        pending = next((r for r in rows if r.status == "pending"), None)
+        if pending is None:
+            coins = symbols()
+            markets = [await _market(day, s) for s in coins]
+            missing = [s for s, raw, _, _ in markets if raw is None]
+            if missing and now.time() < _clock(settings.daily_mail_missing_utc):
+                return None
+            mail = compose(day, markets)
+            mail["key"] = f"kirke-night-{day}"
+            pending = Run(kind="daily", status="pending", window_start=day, window_end=day,
+                          title=mail["subject"], secret=new_secret(), prompt_version="none",
+                          output={"symbols": coins, "missing": missing, "mail": mail})
+            db.add(pending)
+            await db.flush()
+        run_id = pending.id
+
+    async with session() as db:
+        row = await db.get(Run, run_id, with_for_update=True)
+        if row.status != "pending":
+            return None
+        payload = dict(row.output)
+        mail = payload.pop("mail")
+        message_id = await mail_owner(mail, tag="daily-close")
+        if message_id:
+            row.status = "sent"
+            row.finished_at = utcnow()
+            row.output = dict(payload, message_id=message_id, kind="night")
+        return [{"day": day, "symbol": "all", "status": row.status, "subject": row.title, "run_id": run_id}]
