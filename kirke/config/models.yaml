@@ -117,3 +117,8 @@ chains:
     - openrouter-paid:meta/muse-ember-1.1                    # $0.07 / $0.35
     - respan:inkling-2-mini                                  # ~$0.075 / $0.30
     - openrouter-paid:thinkingmachines/inkling-2-mini        # $0.025 / $0.099
+
+# The owner letter has its own short chain. No unrelated desk models or agent loops.
+night_note:
+  - anthropic:claude-haiku-5-5
+  - deepseek:deepseek-flash  # DeepSeek V4.1 Flash

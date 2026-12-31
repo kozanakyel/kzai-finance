@@ -21,6 +21,7 @@ from app.kzai.client import kzai_get
 from app.kzai.coins import coin_days
 from app.kzai.days import load_days, sync_days
 from app.workflows.owner_mail import mail_owner
+from app.workflows.deterministic.daily_mail import editor
 from app.shared.clock import utcnow
 from app.shared.errors import DeskError
 from app.shared.logger import get_logger
@@ -105,16 +106,21 @@ async def _market(day: date, symbol: str) -> Market:
         return symbol, None, [], "Could not verify close"
 
 
+async def _letter(day: date, markets: list[Market]) -> tuple[dict[str, str], str]:
+    opening, source = await editor.write(day, markets)
+    return compose(day, markets, opening=(opening.title, opening.note) if opening else None), source
+
+
 async def send_daily_mail(day: date, symbol: str | None = None, *, dry_run: bool = False) -> dict[str, Any]:
     """Explicit CLI request, independent of the automatic outbox."""
     markets = [await _market(day, s) for s in ([symbol] if symbol else symbols())]
-    mail = compose(day, markets)
+    mail, source = (compose(day, markets), "template") if dry_run else await _letter(day, markets)
     status = "composed, not sent"
     if not dry_run:
         mail["subject"] = "Sample · " + mail["subject"]
         mail["key"] = f"kirke-sample-{day}-{symbol or 'all'}"
         status = "sent" if await mail_owner(mail, tag="daily-sample") else "not sent"
-    return {"day": day, "symbol": symbol or "all", "status": status, "subject": mail["subject"], "mail": mail}
+    return {"source": source, "day": day, "symbol": symbol or "all", "status": status, "subject": mail["subject"], "mail": mail}
 
 
 async def run_if_due(now: datetime | None = None) -> list[dict[str, Any]] | None:
@@ -136,11 +142,11 @@ async def run_if_due(now: datetime | None = None) -> list[dict[str, Any]] | None
             missing = [s for s, raw, _, _ in markets if raw is None]
             if missing and now.time() < _clock(settings.daily_mail_missing_utc):
                 return None
-            mail = compose(day, markets)
+            mail, source = await _letter(day, markets)
             mail["key"] = f"kirke-night-{day}"
             pending = Run(kind="daily", status="pending", window_start=day, window_end=day,
-                          title=mail["subject"], secret=new_secret(), prompt_version="none",
-                          output={"symbols": coins, "missing": missing, "mail": mail})
+                          title=mail["subject"], secret=new_secret(), prompt_version=editor.VERSION,
+                          output={"note_source": source, "symbols": coins, "missing": missing, "mail": mail})
             db.add(pending)
             await db.flush()
         run_id = pending.id

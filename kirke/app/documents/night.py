@@ -1,4 +1,4 @@
-"""Single-column, deterministic close letter. Only aggregate facts leave the desk."""
+"""Single-column close letter with an optional editorial opening. Only aggregate facts leave the desk."""
 from __future__ import annotations
 
 from datetime import date
@@ -35,7 +35,7 @@ def _reading(raw: dict) -> str:
     return f"{buys} bought and {sells} sold. Net flow was {run['flow_ratio']:+.2%} of crowd equity."
 
 
-def compose(day: date, markets: list[Market]) -> dict[str, str]:
+def compose(day: date, markets: list[Market], *, opening: tuple[str, str] | None = None) -> dict[str, str]:
     ready = [(s.removesuffix("USDT"), r["run"]) for s, r, _, _ in markets if r]
     count = f"{len(ready)}/{len(markets)} markets completed"
     subject = f"KZAI Daily · {day} · {count}"
@@ -54,6 +54,8 @@ def compose(day: date, markets: list[Market]) -> dict[str, str]:
         else:
             notes.append(f"In {ticker}, {buys} bought and {sells} sold.")
     note = " ".join(notes)
+    if opening:
+        title, note = opening
     if len(ready) != len(markets):
         note += " Some closes are unavailable."
     top = _pair('<b style="letter-spacing:3px">KZAI</b> <i style="color:#afbed2"> / Kirke</i>', dm._long_day(day))
@@ -82,7 +84,8 @@ def compose(day: date, markets: list[Market]) -> dict[str, str]:
             continue
         run = raw["run"]
         reading = _reading(raw)
-        plain.extend([reading, dm.compose_daily_mail(day, raw, history, symbol=symbol)["text"]])
+        text = dm.compose_daily_mail(day, raw, history, symbol=symbol)["text"]
+        plain.extend([reading, text.removesuffix(dm._FOOT).rstrip()])
         counts = [run[f"heads_{key}"] for key in ("buy", "sell", "hold")]
         bar = dm._row_table("".join(dm._cell(100 * n / sum(counts), c) for n, c in
                                    zip(counts, (dm._BUY, dm._SELL, dm._HOLD)) if n))
@@ -110,5 +113,8 @@ def compose(day: date, markets: list[Market]) -> dict[str, str]:
         details.append(dm._band(f"{name} · Details", dm._facts_html(rows)))
     header = ('<tr><td class="kz-pad" style="padding:22px;background:#0b1526;color:white;border-top:4px solid #35d5b6;'
               f'font:14px Arial">{top}<p style="font-size:12px;color:#c4d4ea">Net flow / crowd equity · {count}</p></td></tr>')
-    html = dm._page(subject, note, header, "".join(cards + details))
+    footer = ("AI-assisted night note. Figures computed from KZAI’s API. The crowd and wallets are simulated. "
+              "Not financial advice.") if opening else dm._FOOT
+    plain.append(footer)
+    html = dm._page(subject, note, header, "".join(cards + details), footer=footer)
     return {"subject": subject, "html": html, "text": "\n\n".join(plain), "kind": "night"}

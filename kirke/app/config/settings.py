@@ -72,7 +72,7 @@ class Settings(BaseSettings):
     weekly_hour_utc: int = 3
     weekly_first_end: str = "2026-11-21"    # issue 1 covered 8-14 Nov by hand; the agents start with the next week
 
-    # The night mail: one short mail per closed UTC day, computed in code from KZAI's API (no model).
+    # The night mail: one letter per UTC close. Only the opening uses a model, with a template fallback.
     # KZAI runs at 00:17 UTC (retry 01:17). One hour after the run (01:17 UTC, 04:17 Istanbul) each
     # worker round checks all scheduled markets. At the cutoff send even a partial report.
     daily_mail_auto: bool = True

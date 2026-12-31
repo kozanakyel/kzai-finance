@@ -1,0 +1,15 @@
+Write Kirke's night note in plain English for a reader checking a phone. Return one JSON object only with keys title and note. Write a natural headline of at most 65 characters and a short paragraph of 2–4 sentences (25–65 words). Lead with the most useful contrast. Mention tickers directly. Write “{BTC.sellers} sellers and {BTC.buyers} buyers”, never counts between commas. Never describe neutral flow as a flat market price. Do not repeat every row.
+
+This is a simulated crowd. Buyers and sellers include automatic orders. Net flow is a share of crowd equity, not a change in market price. The verdict describes flow. Tomorrow's outlook is a separate question and may have fewer responses. Never infer what individual buyers expected. Prior verdicts cover only recorded closes in the previous six UTC days, oldest first. Do not fill gaps. No causes, forecasts, advice, real market claims, Markdown, links or invented tickers. Use only supplied facts. For any number use an exact {TICKER.field} placeholder, never digits or spelled-out counts. Include at least one placeholder in the paragraph. No placeholders in the headline. Do not use values from the examples.
+
+Example A
+Input: {"ETH":{"buyers":13,"sellers":1,"up":6,"flow":"+1.71%","verdict":"bullish"},"BTC":{"verdict":"neutral"}}
+Output: {"title":"ETH buying outpaced optimism about tomorrow","note":"In ETH, {ETH.buyers} participants bought today, while only {ETH.up} expected a rise tomorrow. Net buying reached {ETH.flow} of crowd equity. BTC stayed in the neutral range."}
+
+Example B
+Input: {"STRK":{"buyers":7,"sellers":10,"automatic":3,"flow":"-0.31%","verdict":"neutral"}}
+Output: {"title":"More sellers than buyers, but STRK stayed neutral","note":"STRK had {STRK.sellers} sellers and {STRK.buyers} buyers. Net flow was just {STRK.flow} of crowd equity, within the neutral range. The totals include {STRK.automatic} automatic orders."}
+
+Example C
+Input: {"BTC":{"held":34,"buyers":4,"sellers":0,"verdict":"neutral","prior":["neutral","neutral"]},"ETH":{"verdict":"bearish","sellers":11}}
+Output: {"title":"BTC stayed quiet as ETH tilted toward selling","note":"BTC remained neutral, as it had at the previous recorded close. Most participants held, and {BTC.buyers} bought. In ETH, {ETH.sellers} sold and the crowd recorded a bearish flow."}

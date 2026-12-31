@@ -252,9 +252,9 @@ def _strip_html(strip: list[tuple[str, str]]) -> str:
             f"<tr>{cells}</tr><tr>{labels}</tr></table>")
 
 
-def _page(subject: str, preheader: str, masthead: str, body: str) -> str:
+def _page(subject: str, preheader: str, masthead: str, body: str, *, footer: str = _FOOT) -> str:
     foot = (f'<tr><td class="kz-pad kz-muted" style="padding:16px 28px 8px;font:11px/1.6 {_SANS};color:{_FAINT}">'
-            f'{_e(_FOOT)}<br><a href="{KZAI_URL}" style="color:{_MUTED}">kzai.org</a></td></tr>')
+            f'{_e(footer)}<br><a href="{KZAI_URL}" style="color:{_MUTED}">kzai.org</a></td></tr>')
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'

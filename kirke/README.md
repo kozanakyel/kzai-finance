@@ -65,7 +65,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py trace N` | run N's Langfuse trace: link, agents, tool calls, model calls, tokens |
 | `main.py close N` | a question has been dealt with, without an answer |
 | `main.py digest` | mail the owner the new questions now |
-| `main.py daily-mail [DAY] [--coin eth] [--dry-run]` | the night mail for a closed KZAI day now, one combined letter for all scheduled markets (from kzai-jobs CROWD_SYMBOLS at build time) or `--coin` alone (`--dry-run` prints it) |
+| `main.py daily-mail [DAY] [--coin eth] [--dry-run]` | the night mail for a closed KZAI day now, one combined letter for all scheduled markets (from kzai-jobs CROWD_SYMBOLS at build time) or `--coin` alone (`--dry-run` prints a template preview without model or mail calls) |
 | `main.py chat [--conversation N] [--list]` | talk to Kirke (owner only); every turn is kept in the database |
 | `main.py playground [--agent NAME] [--port 7932]` | any agent in a browser chat, on 127.0.0.1 only |
 | `main.py studio [--port 8200]` | Kirke Studio, the owner's web chat (login: Cloudflare Access; `STUDIO_DEV_NO_AUTH=true` for this machine only) |
@@ -131,3 +131,16 @@ The free suite runs on real sources, the real KZAI API and a real Postgres, with
 scripted model for the main agent's plumbing. `--paid` adds the DeepSeek fallback, every desk once, a
 short answer end to end and the twenty-question size evaluation (`evals/`; alone:
 `python -m evals.tier_sizing`).
+
+
+### Night note
+
+The daily worker requests one English headline and paragraph across all verified markets after
+the waiting window or once all closes arrive. Only aggregates and up to six earlier days of
+verdicts go to the model. The three examples live in
+`app/workflows/deterministic/daily_mail/night_note.txt`. Routes in `config/models.yaml` are tried
+once each (22 seconds per attempt), stopping at the first valid response. The template covers
+missing keys, invalid output, timeouts and empty nights. Numbers are inserted from named fields,
+not copied from generated text. This checks values, not every interpretation.
+The subject and per-market data remain deterministic. The outbox saves the chosen copy before
+sending and keeps `note_source` after delivery. Mail retries reuse that copy.
