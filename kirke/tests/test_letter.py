@@ -222,3 +222,13 @@ async def test_weekly_entry_builds_letter_before_model(letter_state, monkeypatch
     task = writer.await_args.args[1]
     assert "Check purchases" in task and "verified_quotes" in task
     assert '"returning_people": 3' in task and '"later_purchases": 4' in task
+
+
+def test_weekly_retry_binding_is_scoped_to_sonnet_letter_roles():
+    from app.infra.llm.models import Role
+
+    for name in ("letter", "sceptic"):
+        config = Role(name=name, model="anthropic:claude-sonnet-5-6").settings()
+        assert config["anthropic_thinking"]["block_binding"]["prefix_mismatch_behavior"] == "drop_block"
+    for name, model in (("letter", "anthropic:claude-sonnet-5-5"), ("lead", "anthropic:claude-sonnet-5-6")):
+        assert "anthropic_thinking" not in Role(name=name, model=model).settings()
