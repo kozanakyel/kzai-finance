@@ -62,9 +62,13 @@ def weekly_task(state: RunState, previous_number: int | None, watch: list[str]) 
 
 
 async def run_weekly(start: date | None = None, end: date | None = None, *, instructions: str | None = None,
-                     store=None) -> dict[str, Any]:
+                     form: str | None = None, store=None) -> dict[str, Any]:
     if start is None or end is None:
         start, end = last_full_week(today())
+    if (form or settings.weekly_form) == "letter":
+        from app.workflows.agentic.weekly.letter import run_weekly_letter
+
+        return await run_weekly_letter(start, end, instructions=instructions, store=store)
     state = await open_run("weekly", window_start=start, window_end=end, instructions=instructions, store=store)
     number, watch = await previous_watch(start)
     return await execute(state, weekly_task(state, number, watch))

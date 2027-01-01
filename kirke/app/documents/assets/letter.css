@@ -1,0 +1,44 @@
+
+/* The weekly letter (one finding, its own shape): the main picture leads, text follows in one column. Every
+   picture comes three times: for a phone, for the page and for paper. */
+.letter .lead h1{margin-top:0}
+.letter .body{gap:38px}
+.letter .sec p{max-width:62ch}
+.letter .sec{gap:16px}
+.picture{border:0;padding:0;margin:0}
+.picture h3{font-size:16.5px;font-weight:600}
+.picture.hero h3{font-family:var(--display);font-weight:300;font-size:clamp(21px,3.6vw,26px);line-height:1.2}
+.picture svg{background:transparent;padding:0;margin-top:16px}
+.picture svg.paper,.picture svg.narrow{display:none}
+.letter .picture figcaption{margin-top:12px}
+aside.paper{background:#161412;padding:20px clamp(16px,3vw,24px)}
+aside.paper h2{font-family:var(--sans);font-weight:600;font-size:16.5px;line-height:1.35}
+aside.paper p{margin-top:10px;max-width:62ch}
+.letter blockquote{border-left:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
+.letter blockquote p{font-size:clamp(21px,3.6vw,26px)}
+.letter blockquote footer{font-size:14px;color:var(--faint);margin-top:8px}
+.closing{border-top:1.5px solid var(--ink);padding-top:18px}
+.closing .label{text-transform:none;letter-spacing:0;font-family:var(--sans);font-weight:600;font-size:15px;color:var(--ink);margin:22px 0 6px}
+.closing .label:first-child{margin-top:0}
+.closing p{font-size:16px;color:var(--dim);max-width:62ch}
+.closing p+p{margin-top:8px}
+.closing .strip{border:0;margin-top:0}
+@media (max-width:620px){.picture svg.wide{display:none}.picture svg.narrow{display:block}}
+@media print{
+  .picture svg.wide,.picture svg.narrow{display:none}
+  .picture svg.paper{display:block;margin-left:auto;margin-right:auto}
+  aside.paper{background:#eeeae2}
+  .letter .sec p,aside.paper p,.closing p{max-width:none}
+  .picture.hero h3,.letter blockquote p{font-size:14pt}
+  .closing .label{font-size:10.5pt;margin:12px 0 4px}
+  .closing p{font-size:10.5pt}
+  aside.paper{break-inside:avoid}
+  .letter .sec .picture{padding-top:14px}
+  .letter .picture.hero{padding-top:6px}
+  .letter .strip.c4>div{width:24.5%}
+  .letter .body{gap:16px}
+}
+.letter .sources ol{columns:auto}
+.letter .sources li{grid-template-columns:1fr;gap:1px}
+.letter .sources li b{font-size:11.5px}
+.letter .sources li i{grid-column:1}

@@ -10,7 +10,7 @@ import asyncio
 import contextvars
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from app.agents.desks.types import DeskReport
 from app.config.settings import settings
@@ -19,6 +19,9 @@ from app.evidence.log import EvidenceLog
 from app.infra.llm.models import RunCost
 from app.infra.storage.base import FileStore
 from app.shared.errors import BudgetExceeded
+
+if TYPE_CHECKING:
+    from app.crowd.record import Record
 
 current_run: contextvars.ContextVar["RunState | None"] = contextvars.ContextVar("kirke_current_run", default=None)
 
@@ -53,6 +56,9 @@ class RunState:
     outline: list[Any] = field(default_factory=list)               # the SectionBriefs, in reading order
     edit_rounds: int = 0
     mail: dict[str, Any] | None = None                             # what prepare_mail set for the asker's mail
+    record: "Record | None" = None                                 # the weekly letter: the stored days as SQL
+    challenges: list[dict[str, Any]] = field(default_factory=list)  # the weekly letter: what the sceptic said
+    earlier_letters: list[dict[str, Any]] = field(default_factory=list)  # the weekly letter: the last findings, newest first
     conversation_id: int | None = None                             # a chat: its conversation
     memory: list[dict[str, Any]] = field(default_factory=list)     # a chat: what the owner asked to keep
     studio: dict[str, Any] = field(default_factory=dict)           # a Studio turn: mode, budget, memory index, summary, cards

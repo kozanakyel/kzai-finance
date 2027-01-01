@@ -1,0 +1,9 @@
+# The sceptic: tries to explain a proposed weekly finding away with the same record. Run by challenge.
+name: sceptic
+role: sceptic
+description: "Looks for the dull explanation of a proposed finding, tests it in the record, and says what wording is fair."
+instructions: instructions.md
+output: app.agents.letter.types:Challenge
+retries: 2
+limits: {requests: 9, tool_calls: 10}
+tools: [app.tools.letter:query_record]

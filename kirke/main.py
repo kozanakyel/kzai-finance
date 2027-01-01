@@ -107,7 +107,7 @@ async def cmd_weekly(args: argparse.Namespace) -> None:
 
     start = date.fromisoformat(args.start) if args.start else None
     end = date.fromisoformat(args.end) if args.end else None
-    show(await run_weekly(start, end, instructions=args.note))
+    show(await run_weekly(start, end, instructions=args.note, form=args.form))
 
 
 _PLAIN = str.maketrans({chr(0xB7): "|", chr(0xB1): "+/-", chr(0x2212): "-", chr(0xD7): "x"})   # the mail's signs, for a Windows console
@@ -246,6 +246,7 @@ def parser() -> argparse.ArgumentParser:
     weekly = commands.add_parser("weekly", help="draft the weekly issue now")
     weekly.add_argument("--start", help="first day, YYYY-MM-DD (default: the last full Sunday-to-Saturday week)")
     weekly.add_argument("--end", help="last day, YYYY-MM-DD")
+    weekly.add_argument("--form", choices=("classic", "letter"), help="default: settings.weekly_form")
     weekly.add_argument("--note", help="the owner's words for this issue")
     weekly.set_defaults(run=cmd_weekly)
     night = commands.add_parser("daily-mail", help="the night mail for a closed KZAI day, now")

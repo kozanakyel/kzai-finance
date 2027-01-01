@@ -19,6 +19,8 @@ from app.agents.desks.types import DeskName
 Tier = Literal["short_answer", "short_analysis", "medium_report", "long_report", "weekly_issue"]
 TIERS: tuple[str, ...] = ("short_answer", "short_analysis", "medium_report", "long_report", "weekly_issue")
 Side = Literal["crowd", "market", "both", "context"]
+# The weekly letter's shapes: the week's finding picks one (app/agents/letter/types.py).
+Shape = Literal["reconstruction", "who_moved_whom", "the_test", "one_page"]
 
 # Tiers that are printed to PDF as well as a page.
 PRINTED_TIERS = ("medium_report", "long_report", "weekly_issue")
@@ -28,7 +30,7 @@ class ChartRef(BaseModel):
     """A chart drawn in this run, as the writers and the page refer to it."""
 
     id: str = Field(description="The chart id to place in a section, e.g. 'c3'")
-    kind: ChartKind
+    kind: ChartKind | Literal["picture"]       # picture: designed by the letter's agent (app/charts/picture.py)
     title: str = Field(description="The chart's title: a claim, not a label")
     reading: str = Field(description="One line under the chart: how to read it")
     evidence: str = Field(description="The evidence id of the rows the chart drew, e.g. 'E40'")
@@ -56,6 +58,8 @@ class Section(BaseModel):
     paragraphs: list[str] = Field(min_length=1, description="The body: plain prose, every figure with its citation [E..]")
     charts: list[str] = Field(default_factory=list, description="Ids of charts drawn in this run, placed after the text")
     pull_quote: str | None = Field(default=None, description="One line worth setting large: a crowd voice by temperament, or the key line")
+    pull_quote_by: str | None = Field(default=None, description="Who said it, by temperament and day; only for a quoted voice")
+    box: bool = Field(default=False, description="Set apart from the argument, like the letter's note on a paper")
     side: Side = "both"
 
 
@@ -70,6 +74,9 @@ class Publication(BaseModel):
     """What the main agent returns: the whole piece, ready to render."""
 
     tier: Tier
+    shape: Shape | None = Field(default=None, description="A weekly letter's shape; empty for every other piece")
+    hero: str | None = Field(default=None, description="The chart id of a letter's main picture, under the dek")
+    last_check: str | None = Field(default=None, description="A letter's line on last week's conditions")
     title: str = Field(description="The headline: a claim the piece supports, at most 90 characters")
     dek: str = Field(description="One or two sentences under the title")
     answer: str | None = Field(default=None, description="The answer itself for a short answer (at most 150 words) "
