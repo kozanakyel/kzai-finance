@@ -35,6 +35,7 @@ You design them. A picture is a Vega-Lite spec over rows you filed with `query_r
 
 - Shape the rows in SQL first: one row per mark, readable labels (`'FOMO traders'`, not `fomo_trader`), sorted as they should be read. People get labels such as `'Trader 1'`, never a code.
 - A phone is 340 pixels wide. Few categories, labels under 18 characters, no more than about six ticks. Put values on the marks with a text layer when there are fewer than a dozen, and then drop that axis.
+- Never name a shade in words ("pale", "dark"): the page is black and the PDF is white. Give every colour a legend or a label.
 - One message. Colour carries it: `$crowd` for the crowd or for buying, `$market` for the market or for selling, `$dim` and `$mute` for context. Two colours are usually enough.
 - Dates: a `date` column is text like `2026-12-21`. Use `"type": "temporal"` with `"axis": {"format": "%-d %b"}`, or make a short label in SQL. Hourly prices: `price_hours.time`.
 - Choose the form from the question: change over time is a line; who did how much is sorted bars; said against did is bars from a centre line; many people over many days is a dot or a heat grid; a relation is a scatter; one against many is small multiples (`facet` with `columns`). Stacked views that share time use `vconcat` with `"resolve": {"scale": {"x": "shared"}}`.

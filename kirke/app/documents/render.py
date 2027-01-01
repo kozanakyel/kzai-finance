@@ -277,7 +277,7 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
     if layout == "weekly":
         name = f"Kirke Weekly Issue {number}" if number else "Kirke Weekly"
         heads = {"doc_title": name, "meta_top": f"Issue {number} · {today}" if number else f"Kirke Weekly · {today}",
-                 "meta_bottom": f"Bitcoin · {week} · {minutes} min read",
+                 "meta_bottom": f"{week} · {minutes} min read" if publication.shape else f"Bitcoin · {week} · {minutes} min read",
                  "running": f"Kirke Weekly · Issue {number} · {week}" if number else f"Kirke Weekly · {week}",
                  "description": f"{name} · {week} · {title}. The record of KZAI's simulated crowd beside real market "
                                 "data. Not investment advice."}
