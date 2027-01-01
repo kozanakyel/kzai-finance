@@ -6,36 +6,40 @@
 <p>{{ pub.market_scene | cite }}</p>
 {% if panel %}
 <figure class="tape">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 320" role="img" aria-label="Daily Bitcoin close and net buying by execution type">
-<rect width="568" height="320" fill="#eeeae0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 298" role="img" aria-label="Daily Bitcoin close and net buying by execution type">
+<rect width="568" height="298" fill="#eeeae0"/>
 <g font-family="sans-serif" font-size="13" fill="#172f37">
 <text x="14" y="19" font-weight="bold">BTC close · USD</text>
+<path d="M10 190H558" stroke="#7c8887"/>
+{% for r in panel if r.marks %}<path d="M{{ r.x }} {{ r.y + 7 if r.y is defined else 60 }}V238" stroke="#7c8887" stroke-dasharray="2 4"/>{% endfor %}
+<rect x="12" y="122" width="186" height="17" fill="#eeeae0"/><rect x="356" y="122" width="154" height="17" fill="#eeeae0"/>
 <text x="14" y="134" font-weight="bold">Net buying · USD thousands</text>
 <text x="360" y="134" fill="#006d67">Chosen</text><text x="444" y="134" fill="#b44928">Automatic</text>
-<path d="M10 202H558" stroke="#7c8887"/>
 {% for r in panel %}
 {% if r.close is not none %}
 {% if loop.previtem is defined and loop.previtem.close is not none %}
 <line x1="{{ loop.previtem.x }}" y1="{{ loop.previtem.y }}" x2="{{ r.x }}" y2="{{ r.y }}" stroke="#16343d" stroke-width="2"/>
 {% endif %}
 <circle cx="{{ r.x }}" cy="{{ r.y }}" r="4" fill="#16343d"/>
-<text x="{{ r.x }}" y="{{ r.y - 9 }}" text-anchor="middle">{{ "{:,.0f}".format(r.close) }}</text>
+<text x="{{ r.label_x }}" y="{{ r.label_y }}" text-anchor="middle">{{ "{:,.0f}".format(r.close) }}</text>
 {% else %}<text x="{{ r.x }}" y="66" text-anchor="middle">n/a</text>{% endif %}
 {% for bar in r.bars %}{% if bar.height is not none %}
 <rect x="{{ bar.x }}" y="{{ bar.top }}" width="15" height="{{ bar.height }}" fill="{{ bar.color }}"/>
 {% endif %}{% endfor %}
 <g text-anchor="middle" font-size="14">
-<text x="{{ r.x }}" y="272" font-weight="bold">{{ r.day }}</text>
+<text x="{{ r.x }}" y="252" font-weight="bold">{{ r.day }}</text>
+{% for n in r.marks %}<circle cx="{{ r.x + 22 + 18 * loop.index0 }}" cy="247" r="8" fill="#16343d"/><text x="{{ r.x + 22 + 18 * loop.index0 }}" y="251" font-size="11" font-weight="bold" fill="#fff">{{ n }}</text>{% endfor %}
 {% for v in (r.own,r.automatic) %}
-<text x="{{ r.x }}" y="{{ 291 + 18*loop.index0 }}" fill="{{ r.bars[loop.index0].color }}">{{ amount(v) }}</text>
+<text x="{{ r.x }}" y="{{ 270 + 18*loop.index0 }}" fill="{{ r.bars[loop.index0].color }}">{{ amount(v) }}</text>
 {% endfor %}</g>
 {% endfor %}
 </g></svg>
 <table class="daily-values">
 <caption>Bitcoin · daily net buying in USD thousands</caption>
 <thead><tr><th>Day</th><th>Close ($)</th><th>Chosen</th><th>Automatic</th></tr></thead>
-<tbody>{% for r in panel %}<tr><th scope="row">{{ r.day }}</th><td>{{ "{:,.0f}".format(r.close) if r.close is not none else 'n/a' }}</td>
+<tbody>{% for r in panel %}<tr><th scope="row">{{ r.day }}{% for n in r.marks %}<b class="mark">{{ n }}</b>{% endfor %}</th><td>{{ "{:,.0f}".format(r.close) if r.close is not none else 'n/a' }}</td>
 {% for v in (r.own,r.automatic) %}<td>{{ amount(v) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% if pub.events %}<ol class="events">{% for e in pub.events %}<li><b class="mark">{{ loop.index }}</b><span>{{ e.date | day_month }}: {{ e.what }}{{ [e.evidence.strip("[]")] | refs }}</span></li>{% endfor %}</ol>{% endif %}
 <figcaption>Daily closes used in the simulation. Each bar shows purchases minus sales across the Bitcoin wallets. Chosen trades reflect fresh decisions. Automatic trades come from standing orders. Missing observations are marked n/a. <a href="https://kzai.org/record">KZAI record</a></figcaption>
 </figure>
 {% endif %}

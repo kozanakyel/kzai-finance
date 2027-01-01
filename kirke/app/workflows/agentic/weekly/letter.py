@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.agents.letter.run import run_letter
 from app.crowd.loading import load_record
-from app.crowd.brief import context
+from app.crowd.brief import context, reading
 from app.crowd.record import schema
 from app.crowd.signals import scan
 from app.documents.store import read_index
@@ -65,9 +65,19 @@ async def letter_task(state: RunState, watch: list[str]) -> str:
     scanned = await state.log.add(Datum("KZAI's stored days, scanned by Kirke", kzai_public_url("record"), scan(state.record, week), kind="kzai.scan"))
     days = await state.log.add(_query_datum(state, DAYS_SQL.format(w=week), "the week's days, every coin"))
     market = await state.log.add(_query_datum(state, MARKET_SQL.format(w=week), "the real market this week and the week before"))
+    story, read = state.story, reading(state)
+    press = []
+    if story and read:
+        read = await state.log.add(read)
+        led = story.data["level"] == "dominant"
+        press = [f"## The week's press: {story.data['level']}\n"
+                 + ("One story led the headlines. The letter is about it: name it in the title and the dek, and tell how the crowd read it."
+                    if led else "No story led the headlines. The week may be routine; say what the crowd did with it.")
+                 + f"\nWhat the press wrote about beside what the crowd gave as its reasons [{read.key}] (words, not subjects: 'ai' or 'fears' also stand "
+                   f"in other stories, so count the subject with its own words in the table reasons)\n{_rows(read)}"]
     parts = [f"Write the letter for the week {state.window_start} to {state.window_end} (Sunday to Saturday, UTC). The record ends on "
              f"{state.window_end}: nothing later is known.",
-             context(state),
+             *press, context(state),
              f"## The scan [{scanned.key}]\n{json.dumps(scanned.data, ensure_ascii=False)}",
              f"## The week's days [{days.key}]\n{_rows(days)}", f"## The market, this week and the one before [{market.key}]\n{_rows(market)}"]
     earlier = await _before(state)

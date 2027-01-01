@@ -65,6 +65,12 @@ aside.paper p{margin-top:10px;max-width:62ch}
 .letter .tape svg{padding:0;background:transparent}
 .letter .tape figcaption{margin-top:8px}
 .letter .tape a{text-decoration:underline}
+.letter .summary{list-style:none;padding:0;margin:16px 0 0;max-width:62ch}
+.letter .summary li{border-top:1px solid var(--line);padding:8px 0;font-size:16px;line-height:1.45}
+.letter .events{list-style:none;padding:0;margin:10px 0 0;font-size:14px;line-height:1.45}
+.letter .events li{display:flex;gap:8px;align-items:baseline;margin-top:4px}
+.letter b.mark{display:inline-block;flex:none;min-width:17px;height:17px;border-radius:9px;background:var(--ink);color:#0a0a0a;font:600 11px/17px var(--sans);text-align:center;margin-left:5px}
+.letter .events b.mark{margin-left:0}
 .letter .sec h2{line-height:1.12;break-after:avoid}
 .letter .sec>p,.letter .scene p{orphans:3;widows:3}
 .letter .picture h3,.letter blockquote{break-inside:avoid}
@@ -84,8 +90,11 @@ aside.paper p{margin-top:10px;max-width:62ch}
   .letter .scene h2{font-size:9pt}
   .letter .scene p,.letter .sec p{font-size:11pt;line-height:1.41}
   .letter .tape svg{width:100%;height:auto}
-  .letter .scene + .picture.hero,.letter .scene + blockquote,.letter .scene + .sec{break-before:page}
   .letter .picture.hero{break-inside:avoid}
   .letter .sec h2{margin-top:1em}
   .letter .closing{border-top:2px solid #006d67}
+  .letter .summary{max-width:none;margin-top:8px}
+  .letter .summary li{font-size:10.5pt;line-height:1.35;padding:4px 0}
+  .letter .events{font-size:9pt;margin-top:6px}
+  .letter b.mark{background:#16343d;color:#fff}
 }

@@ -10,7 +10,7 @@ from datetime import date, timedelta
 import pytest
 from pydantic_ai import ToolReturn
 
-from app.agents.guards.letter import letter_problems, repeat_notes, repeat_problems
+from app.agents.guards.letter import event_problems, letter_problems, repeat_notes, repeat_problems, story_problems
 from app.agents.letter.types import LetterOutput, assemble
 from app.charts import picture
 from app.crowd.record import Record
@@ -108,7 +108,7 @@ async def test_the_guard_and_the_page(letter_state, ctx):
     said = await query_record(ctx, "a journal", "SELECT journal FROM people WHERE journal LIKE '%.%' AND n_named=0 AND date='2026-12-21' LIMIT 1")
     line = " ".join(said["rows"][0][0].split()[:8])
     body = f"The crowd chose to buy {n} times [{e}]. " + "It sat still on the other days of this quiet week. " * 7
-    output = LetterOutput(shape="one_page", finding="f", mechanism="inertia", behaviour="inaction_and_patience", title="The crowd mostly sat still", dek=f"{n} purchases [{e}].",
+    output = LetterOutput(shape="one_page", finding="f", mechanism="inertia", behaviour="inaction_and_patience", title="The crowd mostly sat still", summary=["It was quiet.", "The crowd waited.", "Nobody knows why."], dek=f"{n} purchases [{e}].",
                           hero=ids[0], parts=[{"heading": "Little happened", "paragraphs": [body, body], "pictures": ids[1:],
                                                "quote": {"words": line, "who": "A trader, 21 December", "evidence": said["evidence"]}}],
                           market=[{"value": str(n), "label": "purchases", "evidence": [e]}] * 3, watch=["Does the crowd trade more?"])
@@ -138,6 +138,11 @@ async def test_the_guard_and_the_page(letter_state, ctx):
     assert not repeat_problems(letter_state, again)
     letter_state.earlier_letters[0]["finding"] = output.finding
     assert repeat_problems(letter_state, again)
+    letter_state.earlier_letters = [{"behaviour": "loss_and_risk", "shape": "one_page", "week_end": "2026-12-19"}]
+    assert "last week's letter" in repeat_problems(letter_state, again)[0]
+    letter_state.earlier_letters[0]["week_end"] = "2026-12-12"                       # two weeks back: free again
+    assert not repeat_problems(letter_state, again)
+    assert any("question" in p for p in letter_problems(letter_state, output.model_copy(update={"title": "Did the crowd sit still?"})))
     letter_state.challenges.append({"finding": "old", "verdict": "holds_if_narrowed", "fair_wording": "narrow"})
     assert any("fair_wording" in issue for issue in letter_problems(letter_state, output))
     for shape in ("the_test", "who_moved_whom", "reconstruction"):
@@ -255,7 +260,7 @@ def test_market_panel_preserves_missing_days_and_signed_flows():
     assert rows[5]["close"] is None and rows[5]["bars"][0]["height"] is None
     assert rows[6]["y"] == rows[4]["y"] == 68
     assert rows[6]["own"] == 50 and rows[6]["automatic"] == -100
-    assert rows[6]["bars"][0]["top"] < 202 and rows[6]["bars"][1]["top"] == 202
+    assert rows[6]["bars"][0]["top"] < 190 and rows[6]["bars"][1]["top"] == 190
     assert market_panel([], END - timedelta(days=6), END) == []
 
 
@@ -272,3 +277,50 @@ async def test_scheduled_weekly_defaults_to_letter(monkeypatch):
     assert await flow.run_if_due(datetime(2026, 12, 27, 2, tzinfo=timezone.utc)) is None
     assert await flow.run_if_due(datetime(2026, 12, 27, 3, tzinfo=timezone.utc)) == {"draft": True}
     draft.assert_awaited_once_with(date(2026, 12, 20), END, instructions=None, store=None)
+
+
+async def test_a_dominant_story_leads_the_letter_and_marks_the_chart(letter_state):
+    from types import SimpleNamespace
+
+    from app.crowd.brief import reading
+    from app.documents.types import NewsEvent
+    from app.documents.weekly_market import market_panel
+    from app.evidence.log import Datum
+    from app.workflows.agentic.weekly.letter import letter_task
+
+    press = [{"published_at": "2026-12-22T10:30:00Z", "title": t, "outlet": "Example", "on_story": 1}
+             for t in ("Quantum fears hit encryption", "Encryption and quantum fears ease")]
+    letter_state.record = Record({"bitcoin": letter_state.days}, end=END, press=press)
+    story = {"level": "dominant", "n_titles": 2, "items": press, "themes": [{"words": ["quantum", "encryption"], "titles": 2, "share": 1.0}]}
+    letter_state.story = Datum("test", None, story, kind="news.week_story")
+    rows = {r["word"]: r for r in reading(letter_state).data["rows"]}
+    assert rows["quantum"]["headlines"] == 2
+    assert any(r["person_days"] > rows["quantum"]["person_days"] and r["headlines"] == 0 for r in rows.values())
+    assert "One story led the headlines" in await letter_task(letter_state, [])
+
+    def letter(title, dek, told, events=()):
+        part = SimpleNamespace(heading="What happened", paragraphs=[told])
+        return SimpleNamespace(title=title, dek=dek, parts=[part], events=list(events), shape="reconstruction")
+
+    counted = letter("The crowd bought again", "They bought.", "Orders sold.")
+    assert len(story_problems(letter_state, counted)) == 2
+    told = letter("The press feared quantum. The crowd watched the Fed", "Encryption led the headlines.", "Quantum fears about encryption spread.")
+    assert story_problems(letter_state, told) == []
+    letter_state.story = Datum("test", None, {**story, "level": "routine"})
+    assert story_problems(letter_state, counted) == []
+
+    filed = await letter_state.log.add(Datum("press", None, {"rows": [{"date": "2026-12-22", "title": press[0]["title"]}]}, kind="news.record"))
+    good = NewsEvent(date="2026-12-22", what="Quantum fears hit encryption (Example)", evidence=filed.key)
+    assert event_problems(letter_state, letter("", "", "", [good])) == []
+    for bad in (good.model_copy(update={"date": "2026-12-23"}), good.model_copy(update={"date": "2026-11-01"})):
+        assert event_problems(letter_state, letter("", "", "", [bad]))
+    panel = market_panel(letter_state.days, letter_state.window_start, END, [good])
+    assert [r["marks"] for r in panel] == [[], [], [1], [], [], [], []]
+
+
+def test_reasons_join_everything_a_person_gave():
+    raw = {"run": {"simulation_date": str(END)}, "people": [
+        {"code": "A", "journal": "I waited.", "read_note": "The Fed.", "evidence": [{"source": "my_pages.news", "quote": "Quantum scare"}]},
+        {"code": "B", "asleep": True}]}
+    rows = Record({"bitcoin": [raw]}, end=END).query("SELECT person, words FROM reasons")[1]
+    assert [r["person"] for r in rows] == ["A"] and all(w in rows[0]["words"] for w in ("waited", "The Fed.", "Quantum scare"))
