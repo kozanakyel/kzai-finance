@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Awaitable
 
 from app.crowd.record import Record
 from app.evidence.log import Datum
 from app.kzai.coins import ALTCOINS, COINS, coin_days
-from app.sources import derivatives, flows, prices, sentiment
+from app.kzai.client import kzai_get
+from app.sources import derivatives, flows, news, prices, sentiment
 
 if TYPE_CHECKING:
     from app.runtime.state import RunState
@@ -47,18 +49,31 @@ def market_days(daily: Datum | None, series: dict[str, Datum | None]) -> dict[st
     return rows
 
 
+async def _papers(state: "RunState") -> dict[str, dict[str, Any]]:
+    """The crowd's newspaper of each day of the week."""
+    days = [str(state.window_start + timedelta(days=i)) for i in range((state.window_end - state.window_start).days + 1)]
+    found = await asyncio.gather(*(kzai_get("newspaper", d) for d in days), return_exceptions=True)
+    missing = [d for d, f in zip(days, found) if isinstance(f, BaseException)]
+    if missing:
+        state.notes.append(f"the crowd's newspaper is missing for {', '.join(missing)}")
+    return {d: f[1] for d, f in zip(days, found) if not isinstance(f, BaseException)}
+
+
 async def load_record(state: "RunState") -> Record:
     """The run's record up to its last day: Bitcoin's stored days, the altcoin crowds and the market."""
     end = state.window_end
-    (daily, hourly, etf, premium, funding, interest, liquidated, mood), altcoins = await asyncio.gather(
+    (daily, hourly, etf, premium, funding, interest, liquidated, mood), altcoins, story, papers = await asyncio.gather(
         asyncio.gather(
             _try(state, "daily price", prices.candles("BTC", "1d", 150)),
             _try(state, "hourly price", prices.candles("BTC", "1h", HOURS)),
             _try(state, "ETF flows", flows.etf_flows(120)), _try(state, "Coinbase premium", flows.coinbase_premium(120)),
             _try(state, "funding", derivatives.funding(120)), _try(state, "open interest", derivatives.open_interest(120)),
             _try(state, "liquidations", derivatives.liquidations(120)), _try(state, "fear and greed", sentiment.fear_greed(150))),
-        asyncio.gather(*(coin_days(COINS[c][0], None, end) for c in ALTCOINS)))
+        asyncio.gather(*(coin_days(COINS[c][0], None, end) for c in ALTCOINS)),
+        _try(state, "the week's headlines", news.week_story(str(state.window_start), str(end))), _papers(state))
+    state.story = story
     hours = [(c["time"], c["close"]) for c in hourly.data["candles"]] if hourly else []
     market = market_days(daily, {"etf": etf, "premium": premium, "funding": funding, "interest": interest,
                                  "liquidations": liquidated, "mood": mood})
-    return Record({"bitcoin": state.days, **dict(zip(ALTCOINS, altcoins))}, market, hours, end=end)
+    return Record({"bitcoin": state.days, **dict(zip(ALTCOINS, altcoins))}, market, hours, end=end,
+                  press=story.data["items"] if story else None, papers=papers)

@@ -14,6 +14,7 @@ from app.crowd.record import Record, sides
 from app.crowd.signals import scan
 from app.documents.render import render_page
 from app.evidence.figures import unheld
+from app.sources.news import themes
 from app.kzai.days import days_of
 from app.kzai.temperaments import has_persona_code
 from app.tools.letter import draw_flow, draw_picture, query_record
@@ -115,3 +116,20 @@ async def test_the_guard_and_the_page(letter_state, ctx):
     assert "last two weeks" in told and "another shape" in told
     page = render_page(assemble(output), letter_state, number=7)
     assert page.count('class="narrow"') == 3 and "Little happened" in page and not has_persona_code(page)
+
+
+def test_headlines_on_one_story_count_as_one_theme():
+    scare = ["Bitcoin falls as AI encryption fears spread", "AI could crack encryption, NSA warns", "Encryption fears hit Bitcoin",
+             "AI threat to encryption sinks Bitcoin", "Fears AI will crack Bitcoin's encryption"]
+    other = [f"Bitcoin {w} outlook" for w in ("miner", "halving", "wallet", "treasury", "custody")]
+    top = themes(scare + other)[0]
+    assert {"ai", "encryption"} <= set(top["words"]) and top["titles"] == 5 and top["share"] == 0.5
+
+
+async def test_the_record_holds_the_press_the_paper_and_what_people_cited(letter_state):
+    press = [{"published_at": f"2026-12-{d}T08:00:00+00:00", "outlet": "CNBC", "title": "t", "on_story": 1} for d in (26, 27)]
+    paper = {"2026-12-26": {"digest": {"front_page": "Long text"}, "headlines": {"front_page": {"headline": "H", "deck": "D"}}}}
+    record = Record({"bitcoin": letter_state.days}, end=END, press=press, papers=paper)
+    assert record.query("SELECT COUNT(*) n FROM press")[1] == [{"n": 1}]
+    assert record.query("SELECT headline, text FROM paper")[1] == [{"headline": "H", "text": "Long text"}]
+    assert record.query("SELECT COUNT(*) n FROM cited WHERE source LIKE 'my_pages.%'")[1][0]["n"] > 100

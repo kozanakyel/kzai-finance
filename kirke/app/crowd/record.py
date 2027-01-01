@@ -46,14 +46,25 @@ TABLES: dict[str, tuple[str, str]] = {
     "fills": (
         "coin, date, week_start, person, temperament, rule, side, usd",
         "every standing order that fired."),
+    "cited": (
+        "coin, date, week_start, person, temperament, source, quote, value",
+        "what each person gave as evidence for the decision. source 'my_pages.*' is a page of the newspaper the person read, "
+        "'feed[*]' another member's post, 'market.*', 'sentiment.*' and 'wallet.*' a number. quote is what they quoted."),
+    "paper": (
+        "date, section, headline, deck, text",
+        "the newspaper the crowd read on each day of this week, page by page: real news, rewritten. Not everyone opens it, "
+        "and each person gets some pages. Use substr(text, ...) or LIKE; the pages are long."),
+    "press": (
+        "date, time, outlet, title, on_story",
+        "the wider press's Bitcoin headlines of this week (UTC). on_story is 1 when the title is on the week's largest theme."),
     "market": (
         "date, week_start, close, change_pct, etf_net_usd_million, coinbase_premium_pct, funding_pct, open_interest_usd_bn, "
         "longs_liquidated_usd_million, shorts_liquidated_usd_million, fear_greed",
         "the real Bitcoin market, one row per UTC day, null where a source has no value for the day. close is Binance's."),
     "price_hours": ("time, date, close", "Binance's hourly Bitcoin close (UTC), about the last month before the week's end."),
 }
-CROWD_TABLES = ("days", "people", "names", "messages", "fills")
-MARKET_TABLES = ("market", "price_hours")
+CROWD_TABLES = ("days", "people", "names", "messages", "fills", "cited", "paper")
+MARKET_TABLES = ("market", "price_hours", "press")
 _READ = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
 
 
@@ -78,7 +89,8 @@ class Record:
     """The run's SQL database: filled once, then closed to writing."""
 
     def __init__(self, days: dict[str, list[dict[str, Any]]], market: dict[str, dict[str, Any]] | None = None,
-                 hours: list[tuple[str, float]] | None = None, *, end: date) -> None:
+                 hours: list[tuple[str, float]] | None = None, *, end: date,
+                 press: list[dict[str, Any]] | None = None, papers: dict[str, dict[str, Any]] | None = None) -> None:
         self.end = str(end)
         self._one = threading.Lock()       # one query at a time: SQLite's own lock and Python's can wait on each other
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -95,6 +107,12 @@ class Record:
         for stamp, close in hours or []:
             if stamp[:10] <= self.end:
                 self._insert("price_hours", {"time": stamp[:16], "date": stamp[:10], "close": close})
+        for i in press or []:
+            if i["published_at"][:10] <= self.end:
+                self._insert("press", {**i, "date": i["published_at"][:10], "time": i["published_at"][:16]})
+        for day, paper in sorted((papers or {}).items()):
+            for section, text in (paper.get("digest") or {}).items() if day <= self.end else ():
+                self._insert("paper", {"date": day, "section": section, "text": text, **((paper.get("headlines") or {}).get(section) or {})})
         self.db.commit()
         self.db.set_authorizer(self._allow)
 
@@ -125,6 +143,8 @@ class Record:
                     "order_usd": abs(p.get("order_usd") or 0), "pnl_pct": p.get("pnl_pct"), "equity_usd": p.get("equity_usd"),
                     "n_named": len(named), "journal": p.get("journal"), "read_note": p.get("read_note"), "plan": p.get("plan")}
             self._insert("people", line)
+            for e in p.get("evidence") or []:
+                self._insert("cited", {**line, **{k: e.get(k) for k in ("source", "quote", "value")}})
             for other in named:
                 self._insert("names", {**line, "named": other, "named_temperament": temperament_of(other)})
         payload = raw["run"].get("payload") or {}

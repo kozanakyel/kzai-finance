@@ -57,6 +57,7 @@ class RunState:
     edit_rounds: int = 0
     mail: dict[str, Any] | None = None                             # what prepare_mail set for the asker's mail
     record: "Record | None" = None                                 # the weekly letter: the stored days as SQL
+    story: Any = None                                              # the weekly letter: the press's week (news.week_story)
     challenges: list[dict[str, Any]] = field(default_factory=list)  # the weekly letter: what the sceptic said
     earlier_letters: list[dict[str, Any]] = field(default_factory=list)  # the weekly letter: the last findings, newest first
     conversation_id: int | None = None                             # a chat: its conversation
