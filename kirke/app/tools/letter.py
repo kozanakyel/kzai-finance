@@ -83,7 +83,7 @@ def _own_ids(svg: str, prefix: str) -> str:
     return re.sub(r'href="#([^"]+)"', rf'href="#{prefix}\1"', svg)
 
 
-async def _keep(ctx: Ctx, drawn: picture.Picture, *, title: str, reading: str, evidence: str) -> Any:
+async def _keep(ctx: Ctx, drawn: picture.Picture, *, title: str, reading: str, evidence: str, also: list[str] | None = None) -> Any:
     state = ctx.deps
     svg = "".join(_own_ids(part, f"p{len(state.charts) + 1}{tag}-") for part, tag in
                   ((drawn.narrow, "n"), (drawn.wide, "w"), (drawn.paper, "p")))
@@ -93,7 +93,8 @@ async def _keep(ctx: Ctx, drawn: picture.Picture, *, title: str, reading: str, e
     svg_key, png_key = f"{state.prefix}/charts/{cid}.svg", f"{state.prefix}/charts/{cid}.png"
     await asyncio.gather(state.store.put(svg_key, drawn.wide.encode("utf-8"), "image/svg+xml"),
                          state.store.put(png_key, drawn.png_mail, "image/png"))
-    state.charts[cid] = ChartRef(id=cid, kind="picture", title=title, reading=reading, evidence=evidence, svg_key=svg_key, png_key=png_key)
+    state.charts[cid] = ChartRef(id=cid, kind="picture", title=title, reading=reading, evidence=evidence, also=also or [],
+                                 svg_key=svg_key, png_key=png_key)
     state.chart_svgs[cid] = svg
     return ToolReturn(return_value={"ok": True, "picture": cid, "evidence": evidence},
                       content=[f"Picture {cid} as a phone shows it. Look once: is the finding visible in two seconds, is every label "
@@ -135,7 +136,7 @@ async def draw_picture(ctx: Ctx, title: str, reading: str, evidence: list[str], 
         except ValueError as exc:
             span.set(outputs={"ok": False, "error": str(exc)})
             return failure("draw_picture", str(exc))
-        return await _keep(ctx, drawn, title=title, reading=reading, evidence=evidence[0])
+        return await _keep(ctx, drawn, title=title, reading=reading, evidence=evidence[0], also=list(tables)[1:])
 
 
 async def draw_flow(ctx: Ctx, title: str, reading: str, evidence: str, left_label: str, right_label: str) -> Any:

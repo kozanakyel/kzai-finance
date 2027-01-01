@@ -221,8 +221,8 @@ def _blocks(section: Section, state: "RunState") -> list[dict[str, Any]]:
         ref, svg = state.charts.get(chart_id), state.chart_svgs.get(chart_id)
         if ref is None or not svg:
             continue
-        row = state.log.get(ref.evidence)
-        source = re.sub(r",\s*charted by Kirke$", "", row.source) if row else "this run's data, charted by Kirke"
+        rows = [row for key in (ref.evidence, *ref.also) if (row := state.log.get(key)) is not None]
+        source = "; ".join(dict.fromkeys(re.sub(r",\s*charted by Kirke$", "", row.source) for row in rows)) or "this run's data, charted by Kirke"
         charts.append({"chart": ref, "svg": svg, "source": source})
     paragraphs = [p for p in section.paragraphs if p.strip()]
     after: dict[int, list[dict[str, Any]]] = {}
@@ -382,9 +382,10 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
     cited_keys = set(cited(publication.dek) + cited(publication.answer) + cited(publication.reframed_note))
     cited_keys.update(key for item in [*publication.watch, publication.last_check or ""] for key in cited(item))
     cited_keys.update(e for k in publication.key_numbers for e in k.evidence)
+    shown = [*([publication.hero] if publication.hero else []), *(cid for s in publication.sections for cid in s.charts)]
+    cited_keys.update(e for cid in shown if (c := state.charts.get(cid)) is not None for e in (c.evidence, *c.also))
     for s in publication.sections:
         cited_keys.update(key for text in [*s.paragraphs, s.pull_quote] for key in cited(text))
-        cited_keys.update(state.charts[cid].evidence for cid in s.charts if cid in state.charts)
     for key in cited_keys:
         row = log.get(key)
         if row is not None:

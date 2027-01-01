@@ -1,7 +1,7 @@
 {% macro picture(block, cls="") %}
 <figure class="picture {{ cls }}"><h3>{{ block.chart.title }}</h3>
 {{ block.svg | safe }}
-<figcaption><span class="reading">{{ block.chart.reading | cite }}</span><span class="from">Source: {{ block.source }}.{{ block.chart.evidence | refs }}</span></figcaption></figure>
+<figcaption><span class="reading">{{ block.chart.reading | cite }}</span><span class="from">Source: {{ block.source }}.{{ ([block.chart.evidence] + block.chart.also) | refs }}</span></figcaption></figure>
 {% endmacro %}
 <!doctype html>
 <html lang="en">

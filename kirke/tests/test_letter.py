@@ -77,8 +77,10 @@ def test_a_spec_may_not_carry_numbers_or_colours():
 
 async def test_a_picture_has_three_drawings_and_no_codes(letter_state, ctx):
     asked = await query_record(ctx, "who bought", "SELECT temperament AS who, SUM(action='BUY') AS n FROM people GROUP BY 1")
-    drawn = await draw_picture(ctx, "FOMO traders bought most", "Purchases.", [asked["evidence"]], BARS)
+    market = await query_record(ctx, "closes", "SELECT date, close FROM market")
+    drawn = await draw_picture(ctx, "FOMO traders bought most", "Purchases.", [asked["evidence"], market["evidence"]], BARS)
     assert isinstance(drawn, ToolReturn) and drawn.return_value["ok"]
+    assert letter_state.charts[drawn.return_value["picture"]].also == [market["evidence"]]
     svg = letter_state.chart_svgs[drawn.return_value["picture"]]
     assert [svg.count(f'class="{c}"') for c in ("narrow", "wide", "paper")] == [1, 1, 1]
     coded = await query_record(ctx, "who", "SELECT person AS who, COUNT(*) AS n FROM people GROUP BY 1 LIMIT 3")

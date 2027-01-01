@@ -34,6 +34,7 @@ class ChartRef(BaseModel):
     title: str = Field(description="The chart's title: a claim, not a label")
     reading: str = Field(description="One line under the chart: how to read it")
     evidence: str = Field(description="The evidence id of the rows the chart drew, e.g. 'E40'")
+    also: list[str] = Field(default_factory=list, description="Further evidence ids a picture of several tables drew")
     svg_key: str | None = None
     png_key: str | None = None
 
