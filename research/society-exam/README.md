@@ -120,6 +120,18 @@ mixes, 2 repeats, and the earlier text once more: 2,040 answers, all valid, $3.5
 - **Three moments of ten are not seen to move decisions** when only feelings are told: 10 points [-1, 20]. One person
   of twelve makes half of it. With only trades told it is 13 points [0, 26].
 
+Looked at after the result ([`results/told_after.json`](results/told_after.json)), the other direction: three careful moments
+in a chasing past. Over all 12 people buying drops 33 points in both tellings, but about three quarters of that comes from
+lives that were careful to begin with and were rewritten as chasing. In the six lives that were chasing to begin with:
+
+| Three careful moments, chasing lives only | Share that buys | Drop |
+|---|---|---|
+| Only the feeling told | 93% to 77% | 16 points [-4, 36] |
+| Only the trade told | 100% to 81% | 19 points [-6, 45] |
+| Both told, the earlier pilot's text | 100% to 96% | 4 points [-1, 9] |
+
+With six people none of the three is clearly above zero, and the first two are too wide to call the effect absent.
+
 The rule locked before the first call says stop: no second step with full-length lives, and no change to the 38 people.
 Limits: ten moments in a life far shorter than the live ones, one model, one pair of types, a fresh wallet each night.
 
@@ -194,6 +206,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
 | `prompts_told`, `score_told`, `told` | Texts, rule, lock, sending and result of the two-sided person, step 1 |
 | `figures_told` | Its one figure |
+| `told_after` | The other direction of step 1, split by where the life came from, looked at after the result |
 
 `texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the
 sentences it started from. Nothing in `kzai/` was changed.

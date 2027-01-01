@@ -53,3 +53,10 @@ def test_a_second_try_fills_only_an_empty_answer(tmp_path, monkeypatch):
     monkeypatch.setattr(told.batch, "results", lambda folder: [row("a", "again", "BUY"), row("a", "r", None), row("b", "again", "BUY"), row("b", "r", "HOLD")])
     found = told.answers(tmp_path)
     assert told.action(found["a"]) == "BUY" and told.action(found["b"]) == "HOLD"
+
+
+def test_a_drop_made_by_one_kind_of_life_is_named():
+    after = pytest.importorskip("exam.told_after")
+    mixed = np.where(CAREFUL[:, None, None], 0.5, 1.0) * np.ones((12, 10, 2))
+    found = after.split(np.ones((12, 10, 2)), mixed, CAREFUL)
+    assert found["all"]["mean"] == 0.25 and found["part_of_the_drop_from_careful_lives"] == 1 and not found["chasing_lives"]["seen"]
