@@ -71,12 +71,22 @@ class KeyNumber(BaseModel):
     evidence: list[str] = Field(min_length=1)
 
 
+class NewsEvent(BaseModel):
+    """A dated headline, numbered on the letter's price chart and told under it."""
+
+    date: str = Field(description="The day the press reported it, YYYY-MM-DD")
+    what: str = Field(description="What was reported, by whom, in one short line, e.g. 'NSA warns that AI could weaken encryption (Reuters)'")
+    evidence: str = Field(description="The evidence id of the row that holds the headline, e.g. 'E12'")
+
+
 class Publication(BaseModel):
     """What the main agent returns: the whole piece, ready to render."""
 
     tier: Tier
     shape: Shape | None = Field(default=None, description="A weekly letter's shape; empty for every other piece")
     market_scene: str | None = None
+    summary: list[str] = Field(default_factory=list, description="A letter's three lines under the dek")
+    events: list[NewsEvent] = Field(default_factory=list, description="The headlines marked on a letter's price chart")
     hero: str | None = Field(default=None, description="The chart id of a letter's main picture, under the dek")
     last_check: str | None = Field(default=None, description="A letter's line on last week's conditions")
     title: str = Field(description="The headline: a claim the piece supports, at most 90 characters")

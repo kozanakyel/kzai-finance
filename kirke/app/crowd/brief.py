@@ -2,10 +2,38 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from collections import Counter
+from typing import TYPE_CHECKING, Any
+
+from app.evidence.log import Datum
+from app.kzai.public import kzai_public_url
+from app.sources.news import _theme_words
 
 if TYPE_CHECKING:
     from app.runtime.state import RunState
+
+
+def reading(state: RunState, each: int = 10) -> Datum | None:
+    """What the press wrote about beside what the crowd gave as its reasons, word by word: the week's largest press
+    story, and the words the crowd quoted most from its own newspaper."""
+    if state.story is None or not state.story.data.get("themes"):
+        return None
+    week = str(state.window_start)
+    titles = [_theme_words(i["title"]) for i in state.story.data["items"]]
+    said = [(r["person"], _theme_words(r["words"])) for r in
+            state.record.query(f"SELECT person, words FROM reasons WHERE coin='BTC' AND week_start='{week}'", limit=1000)[1]]
+    quoted = Counter(w for r in state.record.query(
+        f"SELECT group_concat(quote, ' ') q FROM cited WHERE coin='BTC' AND week_start='{week}' AND source GLOB 'my_pages.*' GROUP BY date, person",
+        limit=1000)[1] for w in _theme_words(r["q"] or ""))
+    press, crowd = state.story.data["themes"][0]["words"][:each], [w for w, _ in quoted.most_common(each)]
+    rows: list[dict[str, Any]] = []
+    for word in dict.fromkeys([*press, *crowd]):
+        people = [p for p, words in said if word in words]
+        rows.append({"word": word, "in_main_press_story": int(word in press), "headlines": sum(word in t for t in titles), "of_headlines": len(titles),
+                     "person_days": len(people), "of_person_days": len(said), "people": len(set(people))})
+    return Datum("Google News Bitcoin headlines and KZAI's stored days, counted by Kirke", kzai_public_url("record"),
+                 {"question": "what the press wrote about and what the crowd gave as its reasons", "columns": list(rows[0]), "n_rows": len(rows), "rows": rows},
+                 kind="kzai.reasons")
 
 
 def context(state: RunState) -> str:

@@ -33,6 +33,7 @@
 <div class="journal-name">Behavioural Finance Research Letter</div>
 <h1>{{ title }}</h1>
 <p class="standfirst">{{ pub.dek | cite }}</p>
+{% if pub.summary %}<ul class="summary">{% for line in pub.summary %}<li>{{ line | cite }}</li>{% endfor %}</ul>{% endif %}
 </header>
 {% if pub.market_scene %}{% include "weekly_market.html.j2" %}{% endif %}
 {% set first = sections | first %}
