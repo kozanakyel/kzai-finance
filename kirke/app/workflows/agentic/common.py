@@ -13,7 +13,7 @@ and the render, print and store steps.
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from sqlalchemy import select
 
@@ -61,8 +61,9 @@ async def run_secret(run_id: int) -> str:
         return (await db.get(Run, run_id)).secret
 
 
-async def execute(state: RunState, task: str, *, code: str | None = None) -> dict[str, Any]:
-    """Run the main agent on ``task`` and turn its piece into a stored draft the owner is told about.
+async def execute(state: RunState, task: str, *, code: str | None = None,
+                  write: Callable[[RunState, str], Awaitable[tuple[Any, Publication]]] | None = None) -> dict[str, Any]:
+    """Run ``write`` (the main agent, or the weekly letter's) on ``task`` and turn its piece into a stored draft the owner is told about.
 
     The piece and its draft address are written on the row before any file is uploaded, so a
     storage failure still leaves the text."""
@@ -85,7 +86,7 @@ async def execute(state: RunState, task: str, *, code: str | None = None) -> dic
             async with trace(f"{state.kind} run {state.run_id}", run_type="chain",
                              inputs={"task": task, "window": f"{state.window_start}..{state.window_end}"}) as span:
                 trace_id = current_trace_id()
-                _, publication = await run_lead(state, task)
+                _, publication = await (write or run_lead)(state, task)
                 links = draft_links(state, secret, code)
                 number = await next_issue_number(state.store) if state.kind == "weekly" else None
                 await _keep(state, publication, links, trace_id=trace_id, number=number)

@@ -60,6 +60,10 @@ class Role:
         out: dict[str, Any] = {"max_tokens": max(self.max_tokens or 0, MIN_OUTPUT_TOKENS)}
         if self.effort:
             out["anthropic_effort"] = self.effort
+        if self.name in {"letter", "sceptic"} and self.model == "anthropic:claude-sonnet-5-6":
+            # A structured-output retry can change the tool prefix. Let Anthropic
+            # discard incompatible thinking blocks while preserving the dialogue.
+            out["anthropic_thinking"] = {"type": "adaptive", "block_binding": {"prefix_mismatch_behavior": "drop_block"}}
         if self.cache_instructions:
             out["anthropic_cache_instructions"] = self.cache_instructions
         if self.cache_tool_definitions:

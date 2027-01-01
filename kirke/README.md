@@ -56,7 +56,7 @@ The full design is in [docs/architecture.md](docs/architecture.md).
 | `main.py worker` | stays up: questions (read, acknowledge, daily list), the night mail and the Sunday weekly draft |
 | `main.py questions` | questions from the site that wait for a person |
 | `main.py answer N [--note "..."]` | the agents answer question N; the owner gets the draft |
-| `main.py weekly [--start --end --note]` | draft the weekly issue now |
+| `main.py weekly [--start --end --note --form classic\|letter]` | draft the weekly issue now; `letter` is the short form led by one behavioural finding (`weekly_form` defaults to `letter`, use `--form classic` for the old format) |
 | `main.py runs` | the latest runs: kind, status, size, window, cost, title |
 | `main.py publish N` | the weekly draft of run N becomes the next issue |
 | `main.py reprint weekly/drafts/<secret> [--force]` | print that stored draft page and store only its `report.pdf` |
