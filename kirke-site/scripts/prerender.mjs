@@ -38,17 +38,22 @@ function page(name, body, swaps = []) {
 }
 
 const home = render('home');
-for (const text of ['Each week, Bitcoin and its simulated crowd.', 'How Kirke works', 'id="ask"', 'data-latest="title"']) {
+for (const text of ['Behavioural finance.</span></h1>', 'How Kirke works', 'id="ask"', 'data-latest="title"']) {
   if (!home.includes(text)) throw new Error(`prerender: the home page is missing ${text}`);
 }
 page('index.html', home);
 
+const WEEKLY_DESCRIPTION =
+  'A weekly behavioural finance research letter: market events, investor psychology and what KZAI’s simulated investors did, with sources. Every issue, free to read.';
 page('weekly.html', render('weekly'), [
-  ['<title>Kirke · A weekly letter on Bitcoin</title>', '<title>Kirke · Every issue of the weekly</title>'],
+  ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', '<title>Kirke Weekly · A Behavioural Finance Research Letter</title>'],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/weekly" />'],
   ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/weekly" />'],
-  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', '<meta property="og:title" content="Kirke Weekly · Every issue" />'],
-  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', '<meta name="twitter:title" content="Kirke Weekly · Every issue" />'],
+  ['<meta property="og:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', '<meta property="og:title" content="Kirke Weekly · A Behavioural Finance Research Letter" />'],
+  ['<meta name="twitter:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', '<meta name="twitter:title" content="Kirke Weekly · A Behavioural Finance Research Letter" />'],
+  [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${WEEKLY_DESCRIPTION}" />`],
+  [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${WEEKLY_DESCRIPTION}" />`],
+  [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${WEEKLY_DESCRIPTION}" />`],
 ]);
 
 const HOW_TITLE = 'Kirke · How Kirke works';
@@ -57,11 +62,11 @@ const HOW_DESCRIPTION =
 const how = render('how');
 if (!how.includes('One run, one issue') || !how.includes('A person says yes')) throw new Error('prerender: /how-it-works is missing the flow');
 page('how-it-works.html', how, [
-  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${HOW_TITLE}</title>`],
+  ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', `<title>${HOW_TITLE}</title>`],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/how-it-works" />'],
   ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/how-it-works" />'],
-  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${HOW_TITLE}" />`],
-  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${HOW_TITLE}" />`],
+  ['<meta property="og:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta property="og:title" content="${HOW_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta name="twitter:title" content="${HOW_TITLE}" />`],
   [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${HOW_DESCRIPTION}" />`],
   [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${HOW_DESCRIPTION}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${HOW_DESCRIPTION}" />`],
@@ -73,34 +78,34 @@ const PRIVACY_DESCRIPTION =
 const privacy = render('privacy');
 if (!privacy.includes('Your question and your email') || !privacy.includes('Stopping and deleting')) throw new Error('prerender: /privacy is missing its sections');
 page('privacy.html', privacy, [
-  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${PRIVACY_TITLE}</title>`],
+  ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', `<title>${PRIVACY_TITLE}</title>`],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/privacy" />'],
   ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/privacy" />'],
-  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${PRIVACY_TITLE}" />`],
-  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${PRIVACY_TITLE}" />`],
+  ['<meta property="og:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta property="og:title" content="${PRIVACY_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta name="twitter:title" content="${PRIVACY_TITLE}" />`],
   [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${PRIVACY_DESCRIPTION}" />`],
   [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${PRIVACY_DESCRIPTION}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${PRIVACY_DESCRIPTION}" />`],
 ]);
 
-const STUDIO_TITLE = 'Kirke Studio · Talk to a behavioral finance analyst';
+const STUDIO_TITLE = 'Kirke Studio · Talk to a behavioural finance analyst';
 const STUDIO_DESCRIPTION =
   'Kirke Studio is a chat with Kirke: ask why the market moved and it sends its research desks out, reads KZAI’s simulated crowd and answers with sources and charts. Invite only: join the waitlist.';
 const studio = render('studio');
-if (!studio.includes('Talk to a behavioral finance analyst') || !studio.includes('Join the waitlist')) throw new Error('prerender: /studio is missing its pitch or form');
+if (!studio.includes('Talk to a behavioural finance analyst') || !studio.includes('Join the waitlist')) throw new Error('prerender: /studio is missing its pitch or form');
 page('studio.html', studio, [
-  ['<title>Kirke · A weekly letter on Bitcoin</title>', `<title>${STUDIO_TITLE}</title>`],
+  ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', `<title>${STUDIO_TITLE}</title>`],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/studio" />'],
   ['<meta property="og:url" content="https://kirkeai.org/" />', '<meta property="og:url" content="https://kirkeai.org/studio" />'],
-  ['<meta property="og:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta property="og:title" content="${STUDIO_TITLE}" />`],
-  ['<meta name="twitter:title" content="Kirke · A weekly research letter on Bitcoin" />', `<meta name="twitter:title" content="${STUDIO_TITLE}" />`],
+  ['<meta property="og:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta property="og:title" content="${STUDIO_TITLE}" />`],
+  ['<meta name="twitter:title" content="Kirke · Real markets. Simulated investors. Behavioural finance." />', `<meta name="twitter:title" content="${STUDIO_TITLE}" />`],
   [/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${STUDIO_DESCRIPTION}" />`],
   [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${STUDIO_DESCRIPTION}" />`],
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${STUDIO_DESCRIPTION}" />`],
 ]);
 
 page('unsubscribe.html', '', [
-  ['<title>Kirke · A weekly letter on Bitcoin</title>', '<title>Kirke · Stop mails from Kirke</title>'],
+  ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', '<title>Kirke · Stop mails from Kirke</title>'],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<meta name="robots" content="noindex" />'],
 ]);
 

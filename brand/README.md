@@ -13,6 +13,16 @@ brand/
   book/       brand-book.html, the brand book (HTML only; open it in a browser)
 ```
 
+## What each name stands for
+
+| Name | Role | Line |
+|:--|:--|:--|
+| KZAI | The research lab. A simulated society of AI investors | From individual decisions to collective behaviour. |
+| Kirke | The research publication. Real market data beside that society | Real markets. Simulated investors. Behavioural finance. |
+| Kirke Weekly | The letter | A Behavioural Finance Research Letter |
+
+The question behind all three: *How do AI agents form beliefs, make decisions and influence one another under uncertainty?*
+
 ## Rules in one breath
 
 Black ground, bone ink, one colour per brand (Kirke #E2623A, KZAI #7FB2CC on black and #23465A on light,

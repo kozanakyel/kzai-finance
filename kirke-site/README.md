@@ -1,6 +1,6 @@
 # Kirke website
 
-The site of Kirke (kirkeai.org): Kirke Weekly, a weekly research letter on Bitcoin whose own source is the daily record of KZAI's simulated crowd, set beside real on-chain, ETF, derivatives and macro data. Visitors can also leave a question with their email, and ask for a seat at Kirke Studio (invite only).
+The site of Kirke (kirkeai.org), a behavioural finance research publication: *Real markets. Simulated investors. Behavioural finance.* Kirke studies real on-chain, ETF, derivatives and macro data beside the daily record of KZAI's society of simulated investors, and publishes Kirke Weekly, a behavioural finance research letter. Visitors can also leave a question with their email, and ask for a seat at Kirke Studio (invite only).
 A small React + TypeScript site built with Vite, in English, served by a Cloudflare Worker that also serves the weekly and the answers from R2.
 
 ## Commands

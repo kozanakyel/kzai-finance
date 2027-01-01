@@ -40,7 +40,7 @@ ACCENT = {k: v["night"] for k, v in TOKENS["accent"].items()}
 BRANDS = {
     # name: (master for large sizes, master for small sizes, wordmark, tagline for the share card)
     "kzai": ("kzai", "kzai-compact", "KZAI", "From individual decisions to collective behaviour."),
-    "kirke": ("kirke", "kirke", "KIRKE", "A weekly research letter on Bitcoin."),
+    "kirke": ("kirke", "kirke", "KIRKE", "Real markets.\nSimulated investors.\nBehavioural finance."),
     "tiresias": ("tiresias", "tiresias", "TIRESIAS", "The seer."),
 }
 
@@ -224,9 +224,16 @@ def share_card(brand: str) -> str:
     W, H = 1200, 630
     s = 430 / VIEW
     med = medallion(big, C["bone"], C["ground"], C["bone"])
-    wd, _ = outline_text(word, 120, 0.22, 80, 300)
-    td, _ = outline_text(tag.upper() if len(tag) < 40 else tag, 34 if len(tag) < 40 else 30, 0.04, 82, 380)
-    rule = f'<rect x="80" y="430" width="120" height="4" fill="{ACCENT[brand]}"/>'
+    lines = tag.split("\n")
+    top = 50 if len(lines) > 1 else 0  # a tagline of several lines lifts the wordmark to stay centred
+    wd, _ = outline_text(word, 120, 0.22, 80, 300 - top)
+    if len(lines) > 1:
+        td = "".join(outline_text(line.upper(), 34, 0.04, 82, 330 + 50 * i)[0] for i, line in enumerate(lines))
+        rule_y = 480
+    else:
+        td, _ = outline_text(tag.upper() if len(tag) < 40 else tag, 34 if len(tag) < 40 else 30, 0.04, 82, 380)
+        rule_y = 430
+    rule = f'<rect x="80" y="{rule_y}" width="120" height="4" fill="{ACCENT[brand]}"/>'
     body = (f'<rect width="{W}" height="{H}" fill="{C["ground"]}"/>'
             f'<g transform="translate(700 100) scale({s:.4f})">{med}</g>'
             f'<path fill="{C["bone"]}" d="{wd}"/><path fill="rgba(242,233,216,0.7)" d="{td}"/>{rule}')

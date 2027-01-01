@@ -5,8 +5,9 @@
 <h3 align="center">From individual decisions to collective behaviour.</h3>
 
 <p align="center">
-  <b>Kirke</b> is a behavioural-finance research agent.<br>
-  <b>KZAI</b> is the agent-based market simulation it studies.
+  <b>KZAI</b>, the research lab, simulates a society of AI investors.<br>
+  <b>Kirke</b>, the research publication, studies it beside the real market.<br>
+  <i>Real markets. Simulated investors. Behavioural finance.</i>
 </p>
 
 <p align="center">
@@ -20,7 +21,9 @@
   <a href="https://mcp.kzai.org/mcp">MCP server</a>
 </p>
 
-KZAI gives 38 simulated investors a written life, a wallet, a memory and a social circle. Every day they read the same newspaper, talk to each other and decide whether to trade Bitcoin, Ethereum and Starknet. A ledger, not a model, turns their orders into one daily verdict. Kirke reads that record beside real market data and writes research from it.
+> **How do AI agents form beliefs, make decisions and influence one another under uncertainty?**
+
+KZAI is a simulation lab built to study that question. It gives 38 simulated investors a written life, a wallet, a memory and a social circle. Every day they read the same newspaper, talk to each other and decide whether to trade Bitcoin, Ethereum and Starknet. A ledger, not a model, turns their orders into one daily verdict. Kirke reads that record beside real market data and publishes what it finds, including [Kirke Weekly](https://kirkeai.org/weekly), a behavioural finance research letter.
 
 Each live day is stored before its outcome is known, then sealed on Bitcoin and on Starknet's test network.
 
@@ -41,7 +44,7 @@ Each live day is stored before its outcome is known, then sealed on Bitcoin and 
 - [How the system fits together](#how-the-system-fits-together)
 - [KZAI: the simulated crowd](#kzai-the-simulated-crowd)
 - [Verify the public record](#verify-the-public-record)
-- [Kirke: the research agent](#kirke-the-research-agent)
+- [Kirke: the research publication](#kirke-the-research-publication)
 - [Evaluation and observability](#evaluation-and-observability)
 - [Methods, and where they live](#methods-and-where-they-live)
 - [Limitations](#limitations)
@@ -55,13 +58,13 @@ AI agents are beginning to act in markets alongside people, and their share may 
 
 A simulation can. In KZAI every order is stored with who placed it, why, what they had read and which messages they had seen. That makes it possible to follow a collective move back to the individual decisions that produced it: from micro to macro.
 
-Kirke is the second half of the programme. The aim is to raise a research agent with real expertise in behavioural finance, and to give it something most language models lack: a dated, tamper-evident record of behaviour to reason from.
+Kirke is the second half of the programme: a research publication on behavioural finance, written by agents and approved by a person. It reasons from something most language models lack, a dated, tamper-evident record of behaviour.
 
 KZAI is not a price-prediction system, and its record should not be read as one.
 
 ## Papers
 
-Each major version of the crowd closes with a paper that reports what worked and what did not. [Browse the research archive](https://kzai.org/research).
+Each major version of the crowd closes with a paper that reports what worked and what did not. Negative and inconclusive results are published when they have something to teach. [Browse the research archive](https://kzai.org/research).
 
 **Research Note I (V4.1) · 38 Voices, How Many Minds?** Five replay pilots examine how biographies, memory and social cues affect simulated investors. Selective editing raised repeat disagreement from 12.5% to 17.5% among 16 edited agents.
 
@@ -271,13 +274,15 @@ What the seals do and do not show:
 - **Starknet** gives public, ordered storage. [`SealRegistry`](contracts/seal_registry/README.md) is written in Cairo, has no upgrade path, and rejects a root that does not extend the last one. It went live on the Sepolia test network on 21 December 2026, and the earlier days were added that evening.
 - **`full_hash`** covers private database rows. It is part of the chain, but outsiders cannot recompute it.
 
-## Kirke: the research agent
+## Kirke: the research publication
 
-Kirke is named after Circe, who told Odysseus what lay ahead. It studies the crowd beside on-chain, ETF, derivatives, macro and news data. It does not give advice, forecast a price or name a simulated person.
+*Real markets. Simulated investors. Behavioural finance.*
+
+Kirke is named after Circe, who told Odysseus what lay ahead. It studies the simulated investors beside real on-chain, ETF, derivatives, macro and news data. It does not give advice, forecast a price or name a simulated person.
 
 ### One harness for every agent
 
-An agent is a folder, not a program: a specification and its instructions. One factory builds all sixteen, and every run shares the same evidence log and budget.
+An agent is a folder, not a program: a specification and its instructions. One factory builds them all, and every run shares the same evidence log and budget.
 
 ```mermaid
 flowchart TB
@@ -295,10 +300,14 @@ Adding an agent, a desk or a workflow is documented in [`kirke/agents/README.md`
 
 ### From a question to an issue
 
-A lead agent sizes the work and briefs up to seven research desks in parallel: the crowd, Bitcoin on chain, Ethereum, flows, derivatives, macro and news. Writers draft the sections and an editor checks them. Three rules hold throughout:
+**Kirke Weekly** is a behavioural finance research letter. An editor agent compares candidate findings from the week and picks one question. A sceptic agent then tries to explain the finding away from the same record, and the claim is narrowed or dropped if it does not hold. Issues 1 to 7 were written by the larger team below.
+
+**Answers to readers** start with a lead agent, which sizes the work and briefs up to seven research desks in parallel: the crowd, Bitcoin on chain, Ethereum, flows, derivatives, macro and news. Writers draft the sections and an editor checks them.
+
+Three rules hold throughout:
 
 1. **Code computes every number.** Models read, compare and write; they do not do arithmetic.
-2. **Every figure cites evidence.** A desk's finding is refused if it cites a row its tools did not file.
+2. **Every figure cites evidence.** A finding is refused if it cites a row its tools did not file.
 3. **A person publishes.** Nothing reaches the site or a reader until it is approved.
 
 <p align="center">

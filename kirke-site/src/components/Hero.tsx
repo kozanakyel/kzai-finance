@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Copy } from '../copy';
 import { LATEST_HREF, issueHref, pdfHref, useIssues, weekOf } from '../issues';
 
@@ -20,7 +21,10 @@ export function Hero({ t }: { t: Copy }) {
           {t.eyebrow}
           {newest && <> · {t.issueWord} {newest.number} {t.outNow}</>}
         </div>
-        <h1 className="k-h1 k-rise" style={{ marginTop: 22 }}>{t.h1}</h1>
+        {/* Each sentence of the line stays whole where the screen has room for it. */}
+        <h1 className="k-h1 k-rise" style={{ marginTop: 22 }}>
+          {t.h1.split('. ').map((part, i, all) => (i < all.length - 1 ? `${part}.` : part)).map((part, i) => <Fragment key={part}>{i > 0 && ' '}<span style={{ display: 'inline-block' }}>{part}</span></Fragment>)}
+        </h1>
         <p style={{ fontSize: 18, lineHeight: 1.55, color: 'var(--bone-dim)', maxWidth: '36em', margin: '26px auto 0' }}>{t.lede}</p>
         {/* The newest issue comes first: read it, or take the PDF. The question form is further down. */}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, margin: '36px auto 0' }}>

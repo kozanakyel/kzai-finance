@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Container } from '../layout/Container'
+import { SITE } from '../../data/site'
 import type { ApiState } from '../../hooks/useApi'
 import type { CrowdLatest, CrowdRecord, Scorecard } from '../../lib/api'
 import { callCounts } from '../../lib/baselines'
@@ -107,8 +108,9 @@ export function Method({ coin, latest, record, score }: {
     <section aria-labelledby="method-h" className="border-t border-hair">
       <Container className="flex flex-col gap-6 py-9 sm:py-12">
         <h2 id="method-h" className="pub-heading text-[28px] md:text-[36px]">The method in short</h2>
+        <p className="max-w-3xl font-[Georgia,serif] text-[22px] leading-snug">{SITE.question}</p>
         <p className="max-w-3xl text-lg leading-relaxed">
-          Simulated investors, each with a wallet and a memory, read the day’s real news, message each other and decide once a day.
+          KZAI is a simulation lab built to study that question. Simulated investors, each with a wallet and a memory, read the day’s real news, message each other and decide once a day.
           Code fills their orders at the real close. Every day is then scored against the next close, and the misses stay.
         </p>
         <RecordLine coin={coin} latest={latest} record={record} />
