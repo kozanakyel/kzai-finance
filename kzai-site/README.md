@@ -18,13 +18,13 @@ React 19 + Vite 6 + Tailwind 4 + react-router 7, served by a Cloudflare Worker
 
 | Route         | Reads                                   | Shows                                                                                   |
 | :------------ | :-------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `/`           | `/crowd/latest`, `/crowd/people`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record`, `/anchors` | the hero and its live town-square graph (unchanged); yesterday in one line with the record line; a five-step tour of a day, each step beside the real thing (the paper's front, the talk counted by channel, said vs did, the ledger and why each order was placed, crowd vs holding); the honest number, with always “down” on the same call days beside it and a link to `/record#simple-rules`; heads against money and the six voices; the papers; KZAI, Kirke and Tiresias in one row; first questions; three ways in |
+| `/`           | `/crowd/latest`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record` | six sections, in this order: the day's headline with the 38 investors as a circle; tomorrow's outlook, today's trades and net capital flow, each on its own (“No trades today” only when the stored orders say so, a gap is named as a gap); net flow over the last 30 closes with the threshold comparison folded; the day's paper beside up to three investors' stored reasons, unchanged, each naming the paper section it cites; the latest study; the method in short with the record line, a link to `/record#simple-rules` and the way into every page. Everything else lives on its own page |
 | `/today`      | `/crowd/record` (dates), `/crowd/days/{date}`, `/crowd/tool-calls/{date}`, `/newspaper/{date}`, `/anchors` | one stored day: verdict with belief, its Bitcoin seal (block, how long before its outcome, the proof), flows, who moved, the day's messages by round, one row per person with evidence and tool calls, a front-page teaser of the paper. `?person=CODE` follows one person instead, a day at a time (the name lists everyone in the crowd): what they saw, expected, wanted and what happened, with who placed the trade (`src/lib/decisionTrail.ts`); a missing answer reads “not asked” or “unknown”, never a guess |
 | `/newspaper`  | `/crowd/record` (dates), `/newspaper/{date}`, `/crowd/days/{date}`, `/crowd/people` | "The Morning Paper": one stored paper laid out as a front page. Sections in the order of how many people quoted them as evidence; headlines are each section's own first line or sentence; the most-quoted sentence marked; margin notes are the readers' stored reasons (traders first); a dot strip of who read each section in full or by headline; said vs did; back issues. The Morning Paper is numbered from 2026-11-09 (No. 1), when the paper became a global edition with a front page; earlier days print as "wire briefings", their short notes as stored, listed under "Before the paper". `?date=` and `?population=` as on `/today` |
-| `/record`     | `/crowd/record`, `/crowd/days/{date}` (the replay → live boundary only), `/anchors`, `/anchors/{date}/proof` | the record as one sentence with four numbers, the crowd beside always “down” on its call days, always “neutral” on all days and a passive wallet with its average coin share, live and replayed days apart (`SimpleRules`, counted in `src/lib/baselines.ts`; the wallet is `record.exposure`), crowd vs holding by day (replayed days shaded when the boundary checks out, hover or arrow keys for a day, table view), the market-maker book, cohorts ranked against holding with the full tables folded, correlations in plain words, model line, scoring rules folded, Sealed on Bitcoin (every stored day's fingerprint chained and timestamped on Bitcoin: one square per day, its block, how long before its outcome, the `.ots` proof, how to check it), archive links at the foot |
-| `/population` | `/crowd/people`, `/crowd/record`        | the crowd's make-up only, never one person's life, rules or words: heads against money by temperament, sub-type counts, loss tolerance / patience / leverage as unlabelled dots, follows counted temperament by temperament, evening groups, mood, coins vs cash and position P&L across the crowd |
-| `/how-it-works` | built-in diagrams (`src/data/howItWorks`) | how the simulation works, one illustrated section each: three worlds, a day, a person, the feed, the paper, the money, the rules (`/technology` redirects here) |
-| `/kirke`      | `/crowd/latest`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record`, `/crowd/people`, `/crowd/scorecard` | Kirke & MCP: what an agent can read from KZAI, the ways in (mcp.kzai.org, the API, the skill file) and where Kirke stands; nothing about any one person's life, rules or words |
+| `/record`     | `/crowd/record`, `/crowd/days/{date}` (the replay → live boundary only), `/anchors`, `/anchors/{date}/proof` | the record as one sentence with four numbers, the crowd beside always “down” on its call days, always “neutral” on all days and a passive wallet with its average coin share, live and replayed days apart (`SimpleRules`, counted in `src/lib/baselines.ts`; the wallet is `record.exposure`), crowd vs holding by day (replayed days shaded when the boundary checks out, hover or arrow keys for a day, table view), the market-maker book, cohorts ranked against holding with the full tables folded, correlations in plain words, model line, scoring rules folded, Sealed on Bitcoin (every stored day's fingerprint chained and timestamped on Bitcoin: one square per day, its block, how long before its outcome, the `.ots` proof, how to check it), how the record is kept, archive links at the foot |
+| `/population` | `/crowd/people`, `/crowd/record`, `/crowd/latest`, `/crowd/days/{newest}` | the crowd on its latest stored day as a graph, then its make-up only, never one person's life, rules or words: heads against money by temperament, sub-type counts, loss tolerance / patience / leverage as unlabelled dots, follows counted temperament by temperament, evening groups, mood, coins vs cash and position P&L across the crowd |
+| `/how-it-works` | built-in diagrams (`src/data/howItWorks`) | how a day becomes a record in five steps (`#record`), then how the simulation works, one illustrated section each: three worlds, a day, a person, the feed, the paper, the money, the rules; first questions at the foot (`#questions`) (`/technology` redirects here) |
+| `/kirke`      | `/crowd/latest`, `/crowd/days/{newest}`, `/newspaper/{newest}`, `/crowd/record`, `/crowd/people`, `/crowd/scorecard` | Kirke & MCP: what an agent can read from KZAI, the ways in (mcp.kzai.org, the API, the skill file) and where Kirke stands; KZAI, Kirke and Tiresias side by side (`#family`); nothing about any one person's life, rules or words |
 | `/research`  | `/crowd/record?population=` for each crowd | every version of the crowd side by side (the first from its paper, the rest from the record today): what it was, money against holding, direction against always-neutral, its lesson; the four papers with two-sentence briefs and PDFs; what actually worked; the log one line per step |
 
 Old paths are 301 redirects in `public/_redirects` (`/technology` → `/how-it-works`, `/history` and `/science`
@@ -127,9 +127,8 @@ checks the actual prerendered HTML slots. For each arena the scheduled Worker
 reads latest and record together and accepts matching dates, symbols and
 populations only. A failed arena keeps its previous date. The single KV value
 contains three public summaries. The Worker selects the coin template, fills
-the four text slots and seeds React with the same values. HTML is private and
-not cached. The usual page requests revalidate in the background. The daily
-detail still powers the population diagram.
+the three text slots (closing date, days, returns) and seeds React with the same values. HTML is private and
+not cached. The usual page requests revalidate in the background.
 
 Rollout requires separate approval. Bind a dedicated HOME_STATS KV namespace
 and enable the commented Cron trigger in wrangler.jsonc. Use a separate namespace
@@ -142,7 +141,7 @@ record. No origin request blocks HTML. A single early summary fetch would avoid
 the HTML Worker but still require client JS and a network round trip.
 
 Mobile smoke check on a seeded preview: disable JS, load /, /?coin=eth and
-/?coin=strk, check the closing date, awake holds, buys, sells and scored days.
+/?coin=strk, check the closing date, outlook, trades, net flow and scored days.
 Enable JS and compare after hydration, then block /api/*, change coins quickly,
 and navigate back and forward. Check for hydration errors and card resizing at
 320 and 390 CSS pixels. Repeat with empty KV and verify “Close pending”.
@@ -215,7 +214,12 @@ its edition. The scheduler retries missing sections on later ticks and
 retains matching published notes. Never mix symbols, populations, closes or
 run IDs. Only investor codes, action/outlook classes, direct-message endpoints,
 public counts, chart series and display text are needed in addition to the
-previous summary. No mail, wallet data or message bodies belong in KV.
+previous summary. Each projection also keeps the day's paper: up to three cited
+sections and the coin news with their stored headline, and up to three
+investors' published reasons, word for word, with the sections they cite. A
+reason is tied to a section, never to one story in it. A close stored without
+its paper is completed on a later tick. No mail, wallet data or message bodies
+belong in KV.
 The Worker renders the selected article from that projection, with at most
 one cached fragment per market per warm isolate. Browser navigation uses the
 other two projections while refreshing. A cold or missing KV still supports

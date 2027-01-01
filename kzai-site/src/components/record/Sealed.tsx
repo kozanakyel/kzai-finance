@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCoin } from '../../hooks/useCoin'
 import type { ReactNode } from 'react'
-import { ArrowRight, Clock, Download, ExternalLink, Lock } from 'lucide-react'
+import { Clock, Download, ExternalLink, Lock } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import type { Anchor, Anchors } from '../../lib/api'
@@ -395,48 +395,5 @@ export function SealedLine({ date }: { date: string }) {
         {how}
       </span>
     </div>
-  )
-}
-
-/* ---------- home: the small box ---------- */
-
-export function SealedBox() {
-  const { chain } = useChain()
-  const s = chain && chain.seals.length > 0 ? stats(chain.seals) : null
-  const confirmed = s && chain ? chain.seals.length - s.waiting : null
-  const since = chain && chain.seals.length > 0 ? shortDay(chain.seals[0].day) : null
-  const live =
-    s && confirmed !== null && since
-      ? s.timed === 0
-        ? `${confirmed} days since ${since}, one seal each`
-        : `${s.before} of ${s.timed} days since ${since}, each before its outcome`
-      : 'Daily digests on SealRegistry; Bitcoin times them.'
-
-  return (
-    <Link
-      to="/record#sealed"
-      className="group flex w-full flex-col gap-3.5 rounded-none border border-hair bg-panel px-4 py-4 text-ink no-underline transition-colors hover:border-ink sm:flex-row sm:items-start sm:justify-between sm:gap-10 sm:px-6 sm:py-5"
-    >
-      <span className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-5">
-        <CoinPair size={28} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="num text-[11px] font-semibold uppercase tracking-[0.08em] text-sea">
-            {STARKNET_LABEL} · Bitcoin
-          </span>
-          <span className="text-[15px] font-semibold leading-snug sm:text-base">Sealed two ways, every night</span>
-          <span className="max-w-3xl text-[13px] leading-relaxed text-ink-soft sm:text-[14px]">
-            An immutable SealRegistry contract publishes each day’s chain tip on Starknet — anyone can check it without trusting our database.
-            Bitcoin OpenTimestamps then times that same tip into a block.
-          </span>
-          <span className="num pt-0.5 text-[12px] text-ink-faint sm:hidden">{live}</span>
-        </span>
-      </span>
-      <span className="flex flex-col gap-2 border-t border-hair pt-3 sm:items-end sm:border-0 sm:pt-0.5">
-        <span className="num hidden text-[12px] text-ink-faint sm:block sm:max-w-[240px] sm:text-right">{live}</span>
-        <span className="num inline-flex min-h-11 items-center gap-1 self-start whitespace-nowrap text-[13px] font-semibold text-sea group-hover:underline sm:min-h-0 sm:self-end">
-          the record <ArrowRight size={14} aria-hidden />
-        </span>
-      </span>
-    </Link>
   )
 }

@@ -309,7 +309,7 @@ function Foresight({ c }: { c: CrowdScorecard }) {
 }
 
 function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | null }) {
-  const { requested } = usePopulation()
+  const { requested, href } = usePopulation()
   // The home page links here, and the section only exists once the record has loaded.
   const { hash } = useLocation()
   const rulesRef = useCallback((el: HTMLElement | null) => { if (el && hash === '#simple-rules') el.scrollIntoView() }, [hash])
@@ -377,6 +377,14 @@ function RecordView({ data, card }: { data: CrowdRecord; card: CrowdScorecard | 
             </p>
           )}
         </section>
+      </Reveal>
+
+      {/* how the record is kept */}
+      <Reveal>
+        <Head eyebrow="How it is kept" title="Every day is scored. Misses stay.">
+          One run a day, appended, never rewritten. Each day is marked to the real close.{' '}
+          <Link to={href('/how-it-works') + '#record'} className="whitespace-nowrap text-signature underline underline-offset-4">How a day becomes a record</Link>
+        </Head>
       </Reveal>
 
       {/* the same days, by rules that need no crowd */}

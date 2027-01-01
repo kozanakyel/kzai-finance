@@ -1,5 +1,5 @@
 import { edition, type Desk } from './edition.ts'
-import { project, type Brief } from '../src/lib/brief.ts'
+import { paperBrief, project, type Brief } from '../src/lib/brief.ts'
 import type { Coin } from '../src/lib/coins.ts'
 import { COINS, coinOf } from '../src/lib/coins.ts'
 import { checked, stripText, summarize, type Snapshots } from '../src/lib/homeStats.ts'
@@ -31,7 +31,7 @@ export async function refresh(env: HomeEnv) {
   const before = JSON.stringify(data)
   const base = (env.KZAI_API_BASE ?? 'https://api.kzai.org').replace(/\/$/, '')
   async function get(path: string) {
-    const response = await fetch(base + '/crowd/' + path, {
+    const response = await fetch(base + path, {
       headers: { Authorization: 'Bearer ' + env.KZAI_API_KEY, Accept: 'application/json' },
       signal: AbortSignal.timeout(15000), redirect: 'manual',
     })
@@ -39,17 +39,25 @@ export async function refresh(env: HomeEnv) {
     return response.json()
   }
   const results = await Promise.allSettled(COINS.map(async ({ symbol }) => {
-    const [latest, record] = await Promise.all([get('latest/' + symbol), get('record/' + symbol)])
+    const [latest, record] = await Promise.all([get('/crowd/latest/' + symbol), get('/crowd/record/' + symbol)])
     const next = summarize(symbol, latest, record)
     if (!next || next.date < (data[symbol]?.date ?? '')) throw new Error('Inconsistent record')
     const old = data[symbol]?.brief
     const same = old && old.run.run_id === latest.run.run_id && old.run.simulation_date === next.date ? old : undefined
-    const [activity, note] = await Promise.all([
-      same?.data ?? get('days/' + symbol + '/' + next.date).catch(() => undefined),
+    // The stored day is a projection without evidence, so a missing paper needs the day again.
+    const kept = same?.data && same.paper
+    const [day, paper, note] = await Promise.all([
+      kept ? undefined : get('/crowd/days/' + symbol + '/' + next.date).catch(() => undefined),
+      kept ? undefined : get('/newspaper/' + symbol + '/' + next.date).catch(() => undefined),
       same?.note ?? edition('/field-notes/'+symbol+'/'+next.date,env)
         .then(res => res.ok ? res.json() : undefined).catch(() => undefined),
     ])
-    const brief = project(symbol, next.date, {run:latest.run, data:activity, record, note})
+    const activity = same?.data ?? day
+    let page = same?.paper
+    try {
+      if (!page && paper && day?.run?.run_id === latest.run.run_id) page = paperBrief(day, paper)
+    } catch { /* An unreadable paper never holds back the close. */ }
+    const brief = project(symbol, next.date, {run:latest.run, data:activity, record, note, paper:page})
     if (brief) next.brief = brief
     else if (same) next.brief = same
     data[symbol] = next
@@ -95,7 +103,7 @@ export async function homepage(request: Request, env: HomeEnv & {
   }
   const html = page
     .replace('id="root"', `id="root" data-arena="${coin.id}" data-stats="${stats}"${attr}`)
-    .replace(/(<span data-stat="(date|trades|days|returns)"[^>]*>)[^<]*/g,
+    .replace(/(<span data-stat="(date|days|returns)"[^>]*>)[^<]*/g,
       (_, tag, slot: keyof typeof text) => tag + text[slot])
   return new Response(request.method === 'HEAD' ? null : html, { headers })
 }

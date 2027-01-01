@@ -9,6 +9,13 @@ export function empty(state: ApiState<unknown>) {
     /^no (personas|crowd runs?|scored crowd days) stored for /i.test(state.detail)
 }
 
+/** Why a section has no fresh data, in words, or nothing when it has. */
+export function problem(state: ApiState<unknown>) {
+  if (empty(state)) return 'No records yet'
+  if (state.status === 'error' || (state.status === 'ok' && state.refreshFailed)) return 'Refresh failed'
+  if (state.status === 'loading' || (state.status === 'ok' && state.stale)) return 'Loading…'
+}
+
 // Only admit data for this resource into the homepage cache.
 export function usable(path: string, body: unknown) {
   if (!body || typeof body !== 'object') return false

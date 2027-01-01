@@ -6,7 +6,7 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 
 ## Pages
 
-- [Home](https://kzai.org/): what KZAI is, and a tour of one day beside the real thing
+- [Home](https://kzai.org/): the newest stored day in six short sections: what the crowd expected, traded and read, its recent net flow, the latest study and the method in short
 - [Today](https://kzai.org/today): one stored day of the crowd in the Bitcoin arena: what they read, what they said, what each one did and why
 - [Newspaper](https://kzai.org/newspaper): the morning paper the crowd read before it decided, ranked by how many of them quoted each section
 - [Record](https://kzai.org/record): every run scored against the real closes that followed, the crowd's money against simply holding, every rate as x of n

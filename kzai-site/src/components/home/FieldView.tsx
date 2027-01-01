@@ -1,10 +1,11 @@
 import * as React from 'react'
 import { COINS, type Coin } from '../../lib/coins'
-import { counts, reading } from '../../lib/field'
-import type { Brief, Activity, Series, Close } from '../../lib/brief'
+import { SECTION_LABEL } from '../../lib/api'
+import { counts, flowOf, outlookOf, percent, reading, tradesOf } from '../../lib/field'
+import type { Brief, Activity, Series, Close, PaperBrief } from '../../lib/brief'
 
 const red = '#af4025', sea = '#00746b', gray = '#a6b6aa'
-const pct = (n: number) => (n > 0 ? '+' : '') + (100*n).toFixed(3) + '%'
+const section = (id: string) => SECTION_LABEL[id] ?? id.replaceAll('_',' ')
 const tone = (view: string | null | undefined) => view === 'down' ? red : view === 'up' ? sea : view ? gray : '#fff6ea'
 
 function Circle({ day }: { day: Activity }) {
@@ -41,21 +42,15 @@ function Bar({ values }: { values: number[] }) {
   return <div className="fn-bar" aria-hidden>{values.map((v,i) => v > 0 && <span key={i} style={{flex:v, background:[red,sea,gray,'#efe0d1'][i]}}/>)}</div>
 }
 
-function Behavior({ day }: { day: Activity }) {
-  const { people, run, flow_split: split } = day
-  const n = (v: string) => people.filter(p => p.outlook_tomorrow === v).length
-  const down = n('down'), up = n('up'), other = n('flat') + n('unsure') + n('not_my_horizon')
-  const missing = people.length - down - up - other
-  const held = people.filter(p => p.action === 'HOLD' && p.order_source === 'decision').length
-  const automatic = people.filter(p => ['reflex','schedule'].includes(p.order_source) && p.action !== 'HOLD').length
-  return <div className="fn-pair">
-    <div><b>01 / Tomorrow’s outlook</b><h2>{down} down, {up} up</h2>
-      <Bar values={[down,up,other,missing]}/>
-      <small>{n('unsure')} unsure · {n('flat')} flat · {n('not_my_horizon')} outside horizon · {missing} unavailable</small></div>
-    <div><b>02 / Executed at the close</b><h2>{run.heads_buy} bought, {run.heads_sell} sold</h2>
-      <Bar values={[run.heads_sell,run.heads_buy,held,run.heads_hold-held]}/>
-      <small>{held} chose to hold · {run.heads_asleep} asleep · {automatic} automatic trades{split && <> · {split.own.n_buys} voluntary buys, {split.own.n_sells} voluntary sales</>}</small></div>
-  </div>
+/** Three separate questions: what they expect, what they did, where the money went. */
+function Today({ run, day, notice }: { run: Close; day?: Activity; notice?: string }) {
+  const outlook = day && outlookOf(day.people), trades = tradesOf(run, day), flow = flowOf(run)
+  return <section className="fn-pair" aria-label="The close in three parts">
+    <div><b>Tomorrow’s outlook</b><h2>{outlook?.title ?? 'Not available'}</h2>
+      {outlook ? <><Bar values={outlook.bar}/><small>{outlook.detail}</small></> : <small>{notice ?? 'Loading the investors’ answers…'}</small>}</div>
+    <div><b>Today’s trades</b><h2>{trades.title}</h2>{trades.bar && <Bar values={trades.bar}/>}<small>{trades.detail}</small></div>
+    <div><b>Net capital flow</b><h2>{flow.title}</h2><small>{flow.detail}</small></div>
+  </section>
 }
 
 function Flow({ run, record }: { run: Close; record?: Series }) {
@@ -67,26 +62,49 @@ function Flow({ run, record }: { run: Close; record?: Series }) {
   const rows = [...history, {date:run.simulation_date, ratio:run.flow_ratio}]
   const current = rows.find(r => r.date === picked) ?? rows[rows.length-1]
   const peak = Math.max(...rows.map(r => Math.abs(r.ratio)), .000001)
-  return <section className="fn-flow"><b>03 / Net capital flow</b>
-    <h2>{pct(current.ratio)} of equity <small>{current.date} UTC</small></h2>
-    {history.length > 0 && <><div className="fn-chart">{rows.map(({date,ratio}) =>
-      <button key={date} aria-pressed={date===current.date} aria-label={date+' '+pct(ratio)} onClick={()=>pick(date)}>
+  return <section className="fn-flow"><b>Net flow, {history.length ? `last ${rows.length} closes` : 'recent closes'}</b>
+    {history.length > 0 ? <>
+      <p className="fn-pick" aria-live="polite">{percent(current.ratio)} of equity <small>{current.date} UTC</small></p>
+      <div className="fn-chart">{rows.map(({date,ratio}) =>
+      <button key={date} aria-pressed={date===current.date} aria-label={date+' '+percent(ratio)} onClick={()=>pick(date)}>
         <span style={{height:Math.abs(ratio)/peak*49+'%', [ratio<0?'top':'bottom']:'50%', background:ratio<0?red:sea}}/>
       </button>)}</div>
-      <small>{rows[0].date} · {rows.length} recorded closes · Teal for net buying, rust for net selling. Select a bar.</small></>}
+      <small>From {rows[0].date}. Teal is net buying, rust is net selling. Select a bar.</small></>
+      : <p><small>Earlier closes are not available right now.</small></p>}
     <details><summary>How sensitive is the label to the threshold?</summary>
-      <p>Same recorded net flow, different thresholds. Values on the boundary stay neutral. No decisions are replayed.</p>
+      <p>The official threshold is ±{run.verdict_margin*100}%. The other two only compare the same recorded flow after the fact. Values on the boundary stay neutral.</p>
       {[.0025,.005,.01].map(m => {
         const c = counts(rows.map(r=>r.ratio),m)
-        return <p key={m}><strong>±{100*m}% · {reading(current.ratio,m)}</strong> · Across {rows.length} closes, {c.bullish} bullish / {c.neutral} neutral / {c.bearish} bearish</p>
+        return <p key={m}><strong>±{100*m}% · {reading(current.ratio,m)}</strong> · Across {rows.length} {rows.length === 1 ? 'close' : 'closes'}, {c.bullish} bullish / {c.neutral} neutral / {c.bearish} bearish</p>
       })}
       <p>Official record for {run.simulation_date} · {run.verdict} at ±{run.verdict_margin*100}%.</p>
     </details>
   </section>
 }
 
-export function FieldView({coin,run,data,record,note,notice,choose}:Partial<Brief> & {coin:Coin;notice?:string;choose?:(id:string)=>void}) {
+const DID = { BUY: 'bought', SELL: 'sold', HOLD: 'held' }
+
+/** Headlines on one side, readers' own words on the other. A reader cites a section, so a
+ *  comment names its sections and is never set under one story. */
+function Paper({ paper, day, query, notice }: { paper?: PaperBrief; day?: Activity; query: string; notice?: string }) {
+  return <section className="fn-paper"><b>From the day’s paper</b>
+    {!paper ? <p role="status"><small>{notice ?? 'The paper for this close is not available.'}</small></p> : <div>
+      {paper.news.length > 0 && <div><h2>In the paper</h2><ul>{paper.news.map(n => <li key={n.section}>
+        <small>{section(n.section)} · {n.cited ? 'section cited by '+n.cited : 'section not cited'}</small><h3>{n.headline}</h3></li>)}</ul></div>}
+      {paper.comments.length > 0 && <div><h2>In their own words</h2>{paper.comments.map(c => {
+        const person = day?.people.find(p => p.code === c.code)
+        return <figure key={c.code}><blockquote>“{c.note}”</blockquote><figcaption><a href={`/today${query}&person=${c.code}`}>{c.code}</a>
+          {person && ' · '+DID[person.action]}{person && person.action !== 'HOLD' && person.order_source !== 'decision' && ' automatically'}
+          {' · cites '+c.sections.map(section).join(', ')}</figcaption></figure>
+      })}</div>}
+    </div>}
+    <p className="fn-links"><a href={`/newspaper${query}`}>Read the whole paper ↗</a></p>
+  </section>
+}
+
+export function FieldView({coin,run,data,record,note,paper,notice,paperNotice,choose}:Partial<Brief> & {coin:Coin;notice?:string;paperNotice?:string;choose?:(id:string)=>void}) {
   const date=run?.simulation_date
+  const query=`?coin=${coin.id}&date=${date}`
   return <article className="fn">
     <nav aria-label="Field notes markets">{COINS.map(c=><a key={c.id} onClick={event=>{
         if (choose && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); choose(c.id) }
@@ -94,14 +112,17 @@ export function FieldView({coin,run,data,record,note,notice,choose}:Partial<Brie
     <div className="fn-lead"><div>
       <b>{coin.name} {date && ' / '+date+' UTC'}</b>
       <h1>{note?.headline ?? 'Inside the '+coin.name+' simulation'}</h1>
-      <p>{note?.dek ?? (run ? 'At the close, '+run.heads_buy+' bought and '+run.heads_sell+' sold. These counts include automatic trades.' : 'Explore how simulated investors form beliefs, exchange information and trade under uncertainty.')}</p>
+      <p>{note?.dek ?? (!run ? 'Explore how simulated investors form beliefs, exchange information and trade under uncertainty.'
+        : run.heads_buy+run.heads_sell === 0 ? 'Nobody traded at this close. Their views for tomorrow are below.'
+        : 'At the close, '+run.heads_buy+' bought and '+run.heads_sell+' sold. These counts include automatic trades.')}</p>
       {run && <aside>Each dot is a simulated investor. Colour shows tomorrow’s outlook. Lines trace direct messages.</aside>}
-      {note && Object.entries(note.sections).map(([s,n])=><small key={s}>{n} cited the {s.replaceAll('_',' ')} section. </small>)}
-      {date && <p className="fn-links"><a href={`/newspaper?coin=${coin.id}&date=${date}`}>Read the paper ↗</a> · <a href={`/today?coin=${coin.id}&date=${date}`}>Daily record ↗</a></p>}
+      {note && Object.entries(note.sections).map(([s,n])=><small key={s}>{n} cited the {section(s)} section. </small>)}
+      {date && <p className="fn-links"><a href={`/today${query}`}>Daily record ↗</a></p>}
     </div>
     {data ? <Circle key={date} day={data}/> : <i>{notice ?? (run ? 'Loading investors…' : 'A behavioral finance lab')}</i>}</div>
     {data && notice && <p role="status">{notice}</p>}
-    {data && <Behavior day={data}/>}
+    {run && <Today run={run} day={data} notice={notice}/>}
     {run && Number.isFinite(run.flow_ratio) && <Flow key={date} run={run} record={record}/>}
+    {run && <Paper paper={paper} day={data} query={query} notice={paperNotice}/>}
   </article>
 }
