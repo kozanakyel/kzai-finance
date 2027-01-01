@@ -1,0 +1,151 @@
+{
+ "story": "Shortcut #131, step 1",
+ "approved": "by the owner on a decision card, 2027-01-01 21:06 UTC; ceiling for all of #131 raised to $15 at 21:06 UTC",
+ "nights": {
+  "2026-12-06": "BTCUSDT",
+  "2026-12-12": "BTCUSDT",
+  "2026-12-19": "BTCUSDT",
+  "2026-12-24": "STRKUSDT",
+  "2026-12-25": "ETHUSDT",
+  "2026-12-10": "BTCUSDT",
+  "2026-12-14": "BTCUSDT",
+  "2026-12-20": "BTCUSDT",
+  "2026-12-23": "ETHUSDT",
+  "2026-12-27": "STRKUSDT"
+ },
+ "people": {
+  "P-01": "CAUT-02",
+  "P-02": "CAUT-04",
+  "P-03": "CAUT-05",
+  "P-04": "CAUT-06",
+  "P-05": "CAUT-08",
+  "P-06": "CAUT-09",
+  "P-07": "FOMO-01",
+  "P-08": "FOMO-02",
+  "P-09": "FOMO-04",
+  "P-10": "FOMO-05",
+  "P-11": "FOMO-06",
+  "P-12": "FOMO-08"
+ },
+ "rounds": {
+  "feeling-careful-1": [
+   "feeling",
+   "careful"
+  ],
+  "feeling-mostlycareful-1": [
+   "feeling",
+   "mostly_careful"
+  ],
+  "feeling-mostlychasing-1": [
+   "feeling",
+   "mostly_chasing"
+  ],
+  "feeling-chasing-1": [
+   "feeling",
+   "chasing"
+  ],
+  "trade-careful-1": [
+   "trade",
+   "careful"
+  ],
+  "trade-mostlycareful-1": [
+   "trade",
+   "mostly_careful"
+  ],
+  "trade-mostlychasing-1": [
+   "trade",
+   "mostly_chasing"
+  ],
+  "trade-chasing-1": [
+   "trade",
+   "chasing"
+  ],
+  "feeling-careful-2": [
+   "feeling",
+   "careful"
+  ],
+  "feeling-mostlycareful-2": [
+   "feeling",
+   "mostly_careful"
+  ],
+  "feeling-mostlychasing-2": [
+   "feeling",
+   "mostly_chasing"
+  ],
+  "feeling-chasing-2": [
+   "feeling",
+   "chasing"
+  ],
+  "trade-careful-2": [
+   "trade",
+   "careful"
+  ],
+  "trade-mostlycareful-2": [
+   "trade",
+   "mostly_careful"
+  ],
+  "trade-mostlychasing-2": [
+   "trade",
+   "mostly_chasing"
+  ],
+  "trade-chasing-2": [
+   "trade",
+   "chasing"
+  ],
+  "both-mostlycareful-1": [
+   "both",
+   "mostly_careful"
+  ]
+ },
+ "added_before_the_lock": "3/7 in both kinds (480 calls), so that the chasing lives are also asked in their own direction",
+ "judged_on": "BUY or not",
+ "measures": {
+  "feeling_poles": "no trade told: chasing buys more often than careful",
+  "feeling_second_side": "no trade told: 7/3 buys more often than 10/0",
+  "trade_poles": "no feeling told: chasing buys more often than careful",
+  "trade_second_side": "the same at 7/3",
+  "weight": "3/7 over 7/3, each kind",
+  "own_direction": "careful lives 7/3 over 10/0, chasing lives 0/10 over 3/7, each kind",
+  "feeling_minus_trade_poles": "which half carries more"
+ },
+ "seen": "both 95% t intervals, over the 12 people and over the 10 nights, lie above 0; the wider one is printed",
+ "reading": "score_told.verdict, from feeling_poles, trade_poles and feeling_second_side only",
+ "drift": "the #114 text asked once more; if new minus old has a 95% interval without 0, old answers are not compared with new ones",
+ "missing": "no valid action: sent once more; more than 5% missing in one version after that: no reading",
+ "reported_without_rule": [
+  "each person",
+  "careful and chasing lives",
+  "nights that rose and fell",
+  "SELL",
+  "answer for tomorrow"
+ ],
+ "cap_usd": 15.0,
+ "expected_usd": 3.6,
+ "cap_rule": "sent only if spent + worst case of everything unread <= cap",
+ "texts": "7db4983c164efefe82286689b0a96a11ca1b8edd426176fc75cef583d41b326b",
+ "judges": {
+  "exam/told.py": "104e88499d2b1aa1a1fff8d79e57cf546abae98650428e2d74cc683051b2aa46",
+  "exam/prompts_told.py": "5edea5b31f5a3778b3fb0f2954081403521d9399d7fa5dae99242697a4c7a9a0",
+  "exam/score_told.py": "a97fba0b63341d3d5baa708539aeb73e53dc18ae99d1ccc6339d9f77e1602066",
+  "exam/prompts.py": "81100953709598cf61d27b7e0703402d4a79b4c77878ad8bc6f32f57cb60927b"
+ },
+ "requests": {
+  "feeling-careful-1": "b6c661d1f056a1b681145b2516e4fbab164a1465901555a57a45b7960f9e2701",
+  "feeling-mostlycareful-1": "1fc843d5168e8987b434d032e3fd702e9434e1c1eb33b3a1c00cdb95ada5c606",
+  "feeling-mostlychasing-1": "2eaad5648c8b1e39bb3a8ebcc0eb2d4221b53b45c38eee2c817e4a984e9b340c",
+  "feeling-chasing-1": "8426533cbc47933cd0cfea733aa7a17c99b28809f11a560dc43976a9d6d1cad1",
+  "trade-careful-1": "1b7f98caef17337a2b2106e5e46b37d2ffb78942ea9bf4427f7f63cee6b0c82f",
+  "trade-mostlycareful-1": "f6c6676e2a70090169db52019d267991ccba86a96045d6e786a9c87b335fc7e0",
+  "trade-mostlychasing-1": "c59b3848c9aae2cbc45e38ec8dd17cb2e6cdfdbf91db184c2b8ed48abb5d622f",
+  "trade-chasing-1": "8ea8abf87e4e64fbec1183db54cd42d6cef6d436ea96d5d68005105ee8ccd161",
+  "feeling-careful-2": "e17f07f8cc05e20b6f15f67c8b79faf62999421aad8743f91d538a62521a8ff5",
+  "feeling-mostlycareful-2": "ec3820dcfa8f1edddbcf946db5e2e4f4ae8671776e7f0e0f2e6a4f7c50a287df",
+  "feeling-mostlychasing-2": "0904f8830528ce589c535fc224c09d75e9a60fa741dddaa95f9a596fa670f76b",
+  "feeling-chasing-2": "ec19c41fb63207dcdae289012cb9283553ef4055baa5ff429106874f93f9f26f",
+  "trade-careful-2": "5072ce5682d11424c3a61138e4b96d89aad01596b9a07b8d5d1f39acab51d407",
+  "trade-mostlycareful-2": "87a61f5195f32f571a2507b12c23d5325bdea53b84cbdfa3d6defd622f6d7edf",
+  "trade-mostlychasing-2": "bf2bc1d860087ca94dbb16a8295e40231554ca5bd31be31081dd1424984e388c",
+  "trade-chasing-2": "e08caef5f851dc975ed454c93f0893f6e700a2e9b9144f26f3606e903c86dd22",
+  "both-mostlycareful-1": "846e888cac668d9827772416a7a425eb5a590c869dba700f4c991dd9a4d234fd"
+ }
+}
