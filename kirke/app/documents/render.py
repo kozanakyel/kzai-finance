@@ -308,8 +308,8 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
         key_numbers=key_numbers, columns=len(key_numbers) if len(key_numbers) <= 4 else 3,
         sections=sections, sources=marks.sources, grouped_sources=marks.grouped,
         watch_label="What to watch next week" if layout == "weekly" else "What would change this reading",
-        about_kirke=("Kirke is a research letter on Bitcoin. Its own source is the daily record of KZAI's simulated "
-                     "crowd, set beside real on-chain, ETF, derivatives and macro data; every figure carries the "
+        about_kirke=("Kirke is a behavioural finance research publication. It studies real on-chain, ETF, derivatives "
+                     "and macro data beside the daily record of KZAI's simulated investors; every figure carries the "
                      "number of its source."),
         about_crowd=about_crowd,
         method_note=("How this was made: the data, the arithmetic and the charts come from code, from the sources "

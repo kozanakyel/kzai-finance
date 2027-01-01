@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 import './hiw.css';
+import './method.css';
 import './cup.css';
 import { App } from './App';
 

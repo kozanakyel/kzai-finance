@@ -56,11 +56,11 @@ page('weekly.html', render('weekly'), [
   [/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${WEEKLY_DESCRIPTION}" />`],
 ]);
 
-const HOW_TITLE = 'Kirke · How Kirke works';
+const HOW_TITLE = 'Kirke · Method: how a finding is made and tested';
 const HOW_DESCRIPTION =
-  'Kirke is a newsroom of AI agents: one editor, seven research desks and a team of writers, with a fact-check on every number. A person says yes before anything goes out.';
+  'How Kirke makes and tests a finding: what is real and what is simulated, how a week is scanned, how a sceptic agent attacks the claim, and what the method cannot show.';
 const how = render('how');
-if (!how.includes('One run, one issue') || !how.includes('A person says yes')) throw new Error('prerender: /how-it-works is missing the flow');
+if (!how.includes('What the sceptic tries first') || !how.includes('Figure 2.')) throw new Error('prerender: /how-it-works is missing the method');
 page('how-it-works.html', how, [
   ['<title>Kirke · Real markets. Simulated investors. Behavioural finance.</title>', `<title>${HOW_TITLE}</title>`],
   ['<link rel="canonical" href="https://kirkeai.org/" />', '<link rel="canonical" href="https://kirkeai.org/how-it-works" />'],

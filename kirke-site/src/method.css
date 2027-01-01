@@ -1,0 +1,86 @@
+/* /how-it-works, the method page: hairlines, numbers and plain text. No boxes inside boxes, no motion. */
+.k-m { padding: 88px 28px 112px; }
+.k-m h1 { margin: 18px 0 0; max-width: 11em; font: 200 clamp(46px, 6.5vw, 88px)/1 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.k-m-lede { max-width: 38em; margin: 28px 0 0; font-size: 18px; line-height: 28px; color: var(--bone-dim); }
+.k-m section { padding-top: 88px; }
+.k-m h2 { display: flex; gap: 18px; margin: 0 0 28px; padding-top: 20px; border-top: 1px solid var(--bone); font: 300 clamp(28px, 3.4vw, 40px)/1.12 var(--display); letter-spacing: -.01em; }
+.k-m h2 > span { color: var(--kirke); }
+.k-m-text { max-width: 40em; margin: 0 0 28px; font-size: 17px; line-height: 27px; color: var(--bone-dim); }
+.k-m h3 { margin: 4px 0 6px; font: 300 24px/1.2 var(--display); }
+.k-m-who { display: flex; align-items: center; gap: 8px; font: 500 12px/18px var(--mono); color: var(--bone-dim); }
+
+/* Figure 1 */
+.k-m-fig { margin: 0; max-width: 760px; }
+.k-m-sources { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--bone-dim); }
+.k-m-sources > div { padding: 18px 20px 20px; }
+.k-m-sources > div + div { border-left: 1px solid var(--bone-dim); }
+.k-m-sources ul { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 24px; color: var(--bone-dim); }
+.k-m-join { width: 1px; height: 32px; margin-left: 20px; background: var(--bone-dim); }
+.k-m-steps, .k-m-steps ol { margin: 0; padding: 0; list-style: none; }
+.k-m-step { position: relative; display: grid; grid-template-columns: 41px minmax(0, 1fr); gap: 18px; padding-bottom: 34px; }
+.k-m-step::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 1px; background: var(--bone-dim); }
+.k-m-steps > .k-m-step:last-child { padding-bottom: 0; }
+.k-m-steps > .k-m-step:last-child::before { bottom: auto; height: 20px; }
+.k-m-n { position: relative; display: flex; align-items: center; justify-content: center; width: 41px; height: 41px; border: 1px solid var(--bone); border-radius: 50%; background: var(--ground); font: 300 19px/1 var(--display); }
+.k-m-step p { max-width: 34em; margin: 0; font-size: 15.5px; line-height: 24px; color: var(--bone-dim); }
+.k-m-step .k-m-formula { margin-top: 12px; font: 500 15px/24px var(--mono); color: var(--bone); }
+.k-m-formula span { display: block; font: 400 13.5px/20px var(--sans); color: var(--bone-dim); }
+.k-m-mark { width: 10px; height: 10px; border: 1px solid var(--bone); }
+.k-m-agent { border-radius: 50%; }
+.k-m-person { border-color: var(--kirke); border-radius: 50%; background: var(--kirke); }
+.k-m-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 14px 0 0; }
+.k-m-out > div { padding-top: 8px; border-top: 1px solid var(--bone-dim); }
+.k-m-out dt { font: 300 18px/24px var(--display); }
+.k-m-out dd { margin: 0; font-size: 14px; line-height: 20px; color: var(--bone-dim); }
+/* The way back: a finding that fails returns from step 4 to step 3. */
+.k-m-loop { position: relative; padding-right: 52px; }
+.k-m-loop::after { content: ""; position: absolute; top: 20px; right: 20px; bottom: 54px; width: 20px; border: 1px solid var(--kirke); border-left: 0; }
+.k-m-loop::before { content: ""; position: absolute; top: 16px; right: 39px; border: 4.5px solid transparent; border-right: 8px solid var(--kirke); border-left: 0; }
+.k-m-back { position: absolute; right: 0; top: 50%; writing-mode: vertical-rl; transform: translateY(-50%); font: 500 12px/16px var(--mono); color: var(--bone-dim); }
+.k-m figcaption { max-width: 44em; margin-top: 28px; font-size: 14px; line-height: 21px; color: var(--bone-dim); }
+.k-m figcaption b { font-weight: 600; color: var(--bone); }
+
+.k-m-tests, .k-m-claim { margin: 0; }
+.k-m-tests > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 32px; padding: 14px 0; border-top: 1px solid var(--hair); }
+.k-m-tests dt { font: 300 20px/27px var(--display); }
+.k-m-tests dd { margin: 0; font-size: 16px; line-height: 27px; color: var(--bone-dim); }
+
+/* Figure 2 */
+.k-m-example { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 56px; align-items: start; }
+.k-m-claim > div + div { margin-top: 22px; }
+.k-m-claim dt { font: 500 12px/18px var(--mono); color: var(--bone-dim); }
+.k-m-claim dd { margin: 4px 0 0; font-size: 17px; line-height: 26px; }
+.k-m-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 22px; padding: 0; list-style: none; font-size: 14px; color: var(--bone-dim); }
+.k-m-legend li { display: flex; align-items: center; gap: 8px; }
+.k-m-legend i { width: 10px; height: 10px; }
+.k-m-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.k-m-bars > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 262px; }
+.k-m-bars i { width: 100%; max-width: 28px; }
+.k-m-bars span { margin-bottom: 4px; font: 500 12px/16px var(--mono); }
+.k-m-bars b { align-self: stretch; margin-top: -2px; padding-top: 7px; border-top: 1px solid var(--bone-dim); text-align: center; font: 500 12px/16px var(--mono); color: var(--bone-dim); }
+.k-m-example figcaption { margin-top: 18px; }
+.k-m-data { margin-top: 14px; font-size: 14px; }
+.k-m-data summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.k-m-data table { width: 100%; margin-top: 12px; border-collapse: collapse; font: 500 12.5px/20px var(--mono); }
+.k-m-data th, .k-m-data td { padding: 6px 8px 6px 0; border-top: 1px solid var(--hair); text-align: right; font-weight: 500; }
+.k-m-data th:first-child { text-align: left; }
+
+.k-m-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 25px; color: var(--bone-dim); }
+.k-m-limits b { display: block; font: 300 21px/28px var(--display); color: var(--bone); }
+.k-m-links { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; }
+
+@media (max-width: 760px) {
+  .k-m { padding: 56px 20px 80px; }
+  .k-m section { padding-top: 64px; }
+  .k-m-sources > div { padding: 14px 12px 16px; }
+  .k-m-sources ul { font-size: 14px; line-height: 21px; }
+  .k-m-sources li + li { margin-top: 5px; }
+  .k-m-step { gap: 14px; }
+  .k-m-loop { padding-right: 38px; }
+  .k-m-loop::after { right: 16px; width: 14px; }
+  .k-m-loop::before { right: 29px; }
+  .k-m-out { grid-template-columns: 1fr; gap: 10px; }
+  .k-m-tests > div, .k-m-example, .k-m-limits { grid-template-columns: minmax(0, 1fr); }
+  .k-m-bars { gap: 6px; }
+  .k-m-bars span { font-size: 11px; }
+}
