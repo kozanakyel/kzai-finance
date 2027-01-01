@@ -19,5 +19,5 @@ the rendered draft. The topic levels are exploratory. A quote match means a
 substring in the corresponding BTC section on the same date. It establishes
 neither how widely a page was read nor why anyone traded.
 
-The default remains classic. Running weekly with --form letter invokes real
+The scheduled default is letter. Set WEEKLY_FORM=classic to restore the previous format. Running weekly with --form letter invokes real
 services and can incur costs and send draft mail. It is not an offline test.

@@ -257,3 +257,18 @@ def test_market_panel_preserves_missing_days_and_signed_flows():
     assert rows[6]["own"] == 50 and rows[6]["automatic"] == -100
     assert rows[6]["bars"][0]["top"] < 202 and rows[6]["bars"][1]["top"] == 202
     assert market_panel([], END - timedelta(days=6), END) == []
+
+
+async def test_scheduled_weekly_defaults_to_letter(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import AsyncMock
+
+    from app.workflows.agentic.weekly import flow, letter
+
+    draft = AsyncMock(return_value={"draft": True})
+    monkeypatch.setattr(letter, "run_weekly_letter", draft)
+    monkeypatch.setattr(flow, "execute", AsyncMock(side_effect=AssertionError("unexpected classic path")))
+    assert flow.settings.weekly_form == "letter"
+    assert await flow.run_if_due(datetime(2026, 12, 27, 2, tzinfo=timezone.utc)) is None
+    assert await flow.run_if_due(datetime(2026, 12, 27, 3, tzinfo=timezone.utc)) == {"draft": True}
+    draft.assert_awaited_once_with(date(2026, 12, 20), END, instructions=None, store=None)
