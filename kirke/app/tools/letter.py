@@ -18,8 +18,9 @@ from typing import Any
 from pydantic_ai import BinaryContent, ToolReturn
 
 from app.charts import picture
-from app.crowd.record import sides
+from app.crowd.record import CROWD_TABLES, MARKET_TABLES
 from app.documents.types import ChartRef
+from app.evidence.figures import unheld
 from app.evidence.log import Datum
 from app.infra.tracing import trace
 from app.kzai.public import kzai_public_url
@@ -35,14 +36,25 @@ PAPER_CHARS = 200_000
 def _query_datum(state: Any, sql: str, question: str) -> Datum:
     from app.crowd.loading import MARKET_SOURCE
 
-    columns, rows, cut = state.record.query(sql)
-    read = sides(sql)
+    tables: set[str] = set()
+    columns, rows, cut = state.record.query(sql, tables=tables)
+    crowd = bool(tables.intersection(CROWD_TABLES))
+    market = bool(tables.intersection(MARKET_TABLES))
     data = {"question": question, "sql": sql, "columns": columns, "n_rows": len(rows), "rows": rows}
     if cut:
         data["cut"] = f"only the first {len(rows)} rows; aggregate in SQL"
-    if read == {"market"}:
+    if "press" in tables:
+        labels = ["Google News Bitcoin headlines"]
+        if crowd:
+            labels.append("KZAI's simulation")
+        if market:
+            labels.append(MARKET_SOURCE[0])
+        url = rows[0].get("url") if len(rows) == 1 else None
+        return Datum(" and ".join(labels), url if isinstance(url, str) and url.startswith("https://news.google.com/") else None,
+                     data, kind="news.record")
+    if market and not crowd:
         return Datum(MARKET_SOURCE[0], MARKET_SOURCE[1], data, kind="market.record")
-    label = "KZAI's stored days, counted by Kirke" if read == {"crowd"} else "KZAI's stored days beside Binance's prices, counted by Kirke"
+    label = "KZAI's stored days, counted by Kirke" if not market else "KZAI's stored days beside Binance's prices, counted by Kirke"
     return Datum(label, kzai_public_url("record"), data, kind="kzai.record")
 
 
@@ -127,6 +139,9 @@ async def draw_picture(ctx: Ctx, title: str, reading: str, evidence: list[str], 
     missing = [k for k, rows in tables.items() if rows is None]
     if missing or not tables:
         return failure("draw_picture", f"{', '.join(missing) or 'no evidence'}: give ids returned by query_record with at least one row")
+    loose = unheld(f"{title} {reading}", tables.values())
+    if loose:
+        return failure("draw_picture", f"caption figures absent from the plotted rows: {', '.join(loose)}")
     problems = picture.spec_problems(spec, tables)
     if problems:
         return failure("draw_picture", "; ".join(problems[:6]))
@@ -154,6 +169,9 @@ async def draw_flow(ctx: Ctx, title: str, reading: str, evidence: str, left_labe
     rows = _table(ctx, evidence)
     if rows is None:
         return failure("draw_flow", f"{evidence}: give an id returned by query_record with at least one row")
+    loose = unheld(f"{title} {reading} {left_label} {right_label}", [rows])
+    if loose:
+        return failure("draw_flow", f"caption figures absent from the plotted rows: {', '.join(loose)}")
     try:
         drawn = await asyncio.to_thread(picture.draw_flow, rows, left_label, right_label)
     except ValueError as exc:

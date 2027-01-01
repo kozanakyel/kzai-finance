@@ -28,7 +28,7 @@ SHAPES: dict[str, ShapeRule] = {
 }
 
 
-# The families of behaviour a letter can be about. Two letters in a row never share one (app/agents/guards/letter.py).
+# The families of behaviour a letter can be about. Recent families are flagged for review (app/agents/guards/letter.py).
 Behaviour = Literal["social_influence", "loss_and_risk", "belief_and_action", "rules_and_commitment", "attention_and_news",
                     "overreaction", "inaction_and_patience", "disagreement", "confidence_and_self_judgement"]
 
@@ -67,7 +67,7 @@ class LetterOutput(BaseModel):
     mechanism: str = Field(description="The behavioural mechanism by its name in the literature, e.g. 'herding'")
     title: str = Field(description="The finding as a headline a stranger understands, at most 80 characters")
     dek: str = Field(description="One or two sentences: the main figure, cited, and why it matters")
-    hero: str = Field(description="The id of the main picture; it stands right under the dek")
+    hero: str = Field(description="The id of the main picture; its position depends on the shape")
     parts: list[Part] = Field(min_length=1, max_length=4)
     paper: Paper | None = None
     market: list[KeyNumber] = Field(min_length=3, max_length=4, description="The week's real market in three or four numbers")

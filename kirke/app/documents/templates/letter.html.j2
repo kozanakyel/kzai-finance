@@ -25,7 +25,7 @@
 <body>
 <div class="{{ layout }}">
 <nav class="site-nav top" aria-label="Kirke"><a href="/">← Home</a><a href="/weekly">All issues</a>{% if pdf_url %}<a href="{{ pdf_url }}">PDF</a>{% endif %}</nav>
-<div class="page"><article class="sheet letter">
+<div class="page"><article class="sheet letter" data-shape="{{ shape }}">
 <header class="band"><div class="brand">{{ seal | safe }}<div><b>KIRKE</b><span>{{ tag }}</span></div></div>
 <div class="meta">{{ meta_top }}<br>{{ meta_bottom }}</div></header>
 <div class="body">
@@ -33,16 +33,25 @@
 <h1>{{ title }}</h1>
 <p class="standfirst">{{ pub.dek | cite }}</p>
 </header>
+{% set first = sections | first %}
+{% set quote_first = shape == 'who_moved_whom' and first and first.pull_quote %}
+{% set text_first = shape == 'the_test' and first and first.blocks and first.blocks[0].text %}
+{% if quote_first %}<blockquote><p>{{ first.pull_quote | cite }}</p>{% if first.pull_quote_by %}<footer>{{ first.pull_quote_by }}</footer>{% endif %}</blockquote>{% endif %}
+{% if text_first %}<section class="sec"><h2>{{ first.title }}</h2><p>{{ text_first | cite }}</p></section>{% endif %}
 {% if hero %}{{ picture(hero, "hero") }}{% endif %}
 {% for s in sections %}
 {% if s.box %}
 <aside class="paper"><h2>{{ s.title }}</h2>{% for block in s.blocks %}<p>{{ block.text | cite }}</p>{% endfor %}</aside>
 {% else %}
+{% set opened = loop.first and text_first %}
+{% set blocks = s.blocks[1:] if opened else s.blocks %}
+{% if blocks or s.pull_quote %}
 <section class="sec">
-<h2>{{ s.title }}</h2>
-{% for block in s.blocks %}{% if block.chart %}{{ picture(block) }}{% elif block.text %}<p>{{ block.text | cite }}</p>{% endif %}{% endfor %}
-{% if s.pull_quote %}<blockquote><p>{{ s.pull_quote | cite }}</p>{% if s.pull_quote_by %}<footer>{{ s.pull_quote_by }}</footer>{% endif %}</blockquote>{% endif %}
+{% if not opened %}<h2>{{ s.title }}</h2>{% endif %}
+{% for block in blocks %}{% if block.chart %}{{ picture(block) }}{% elif block.text %}<p>{{ block.text | cite }}</p>{% endif %}{% endfor %}
+{% if s.pull_quote and not (loop.first and quote_first) %}<blockquote><p>{{ s.pull_quote | cite }}</p>{% if s.pull_quote_by %}<footer>{{ s.pull_quote_by }}</footer>{% endif %}</blockquote>{% endif %}
 </section>
+{% endif %}
 {% endif %}
 {% endfor %}
 <section class="closing">

@@ -19,3 +19,5 @@ Work in this order, in at most six queries:
    - `fails`: the figure is wrong, or the dull explanation is enough.
 
 A crowd of 38 over one week cannot prove a law. Do not fail a finding for being small; make its wording fit its size. `must_say` holds only limits a reader would feel cheated not to know. Write every string in plain, short sentences.
+
+Compare the claim against the biggest daily move and any competing news lead in the brief. Query the underlying records independently. Check the coin, dates, distinct people, trade counts, matching windows, missing days and gross versus net figures. Separate press coverage, available pages, exact citations, choices, automated fills and price. Challenge any causal claim based on timing, a mention or a keyword. State the best counterexample and return a publishable fair_wording if the claim needs narrowing.

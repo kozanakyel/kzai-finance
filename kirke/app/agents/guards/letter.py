@@ -79,13 +79,11 @@ def quote_problems(state: RunState, output: LetterOutput) -> list[str]:
 
 
 def repeat_problems(state: RunState, output: LetterOutput) -> list[str]:
-    """A letter takes another behaviour than the last two and another shape than the last one."""
+    """Revisit a topic only with a new finding."""
     problems = []
-    used = [e.get("behaviour") for e in state.earlier_letters[:2]]
-    if output.behaviour in used and output.shape != "one_page":
-        problems.append(f"behaviour {output.behaviour} was the subject of a letter in the last two weeks; take another finding, and challenge it")
-    if state.earlier_letters and output.shape == state.earlier_letters[0].get("shape"):
-        problems.append(f"the last letter was also {output.shape}; give this finding another shape")
+    for prior in state.earlier_letters[:2]:
+        if prior.get("finding") and _plain(output.finding) == _plain(prior["finding"]):
+            problems.append("the same finding ran in the last two weeks; test a new claim")
     return problems
 
 
@@ -97,12 +95,19 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
         problems.append("call challenge with your finding first")
     elif state.challenges[-1]["verdict"] == "fails" and output.shape != "one_page":
         problems.append("the sceptic's last verdict is 'fails': write another finding that held, or the week on one page")
+    elif state.challenges[-1].get("finding") and state.challenges[-1]["verdict"] != "fails":
+        last = state.challenges[-1]
+        accepted = [last.get("fair_wording")]
+        if last["verdict"] == "holds":
+            accepted.append(last["finding"])
+        if not any(_plain(output.finding) == _plain(t) for t in accepted if t):
+            problems.append("use the sceptic's fair_wording as finding or challenge the revised claim")
     n = letter_words(output)
     if not rule.words[0] * 0.9 <= n <= rule.words[1] * 1.05:
         problems.append(f"the letter has {n} words; {output.shape} has {rule.words[0]} to {rule.words[1]}")
     placed = [output.hero, *(c for p in output.parts for c in p.pictures)]
     if len(set(placed)) < len(placed):
-        problems.append("a picture is placed twice; the hero stands under the dek and is not repeated in a part")
+        problems.append("a picture is placed twice; keep the hero out of the parts")
     if not rule.pictures[0] <= len(placed) <= rule.pictures[1]:
         problems.append(f"{len(placed)} pictures placed; {output.shape} has {rule.pictures[0]} to {rule.pictures[1]}")
     if output.hero not in state.charts:
@@ -117,10 +122,19 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
     return list(dict.fromkeys([*problems, *page_problems(publication, state), *backstage_problems(publication)]))
 
 
+def repeat_notes(state: RunState, output: LetterOutput) -> list[str]:
+    notes = []
+    if any(e.get("behaviour") == output.behaviour for e in state.earlier_letters[:2]):
+        notes.append("Recurring behaviour: check what changed since the earlier finding.")
+    if state.earlier_letters and state.earlier_letters[0].get("shape") == output.shape:
+        notes.append("Same shape as last week: compare the lead pictures.")
+    return notes
+
+
 def soft_notes(state: RunState, output: LetterOutput) -> list[str]:
     """What the owner should know in the draft mail."""
     last = state.challenges[-1] if state.challenges else {}
-    return [f"shape {output.shape}; behaviour {output.behaviour}; mechanism {output.mechanism}; {letter_words(output)} words",
+    return repeat_notes(state, output) + [f"shape {output.shape}; behaviour {output.behaviour}; mechanism {output.mechanism}; {letter_words(output)} words",
             f"the sceptic: {last.get('verdict')}. {last.get('dull_explanation', '')}"[:500]]
 
 

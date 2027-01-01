@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.agents.letter.run import run_letter
 from app.crowd.loading import load_record
+from app.crowd.brief import context
 from app.crowd.record import schema
 from app.crowd.signals import scan
 from app.documents.store import read_index
@@ -66,6 +67,7 @@ async def letter_task(state: RunState, watch: list[str]) -> str:
     market = await state.log.add(_query_datum(state, MARKET_SQL.format(w=week), "the real market this week and the week before"))
     parts = [f"Write the letter for the week {state.window_start} to {state.window_end} (Sunday to Saturday, UTC). The record ends on "
              f"{state.window_end}: nothing later is known.",
+             context(state),
              f"## The scan [{scanned.key}]\n{json.dumps(scanned.data, ensure_ascii=False)}",
              f"## The week's days [{days.key}]\n{_rows(days)}", f"## The market, this week and the one before [{market.key}]\n{_rows(market)}"]
     earlier = await _before(state)
@@ -73,7 +75,7 @@ async def letter_task(state: RunState, watch: list[str]) -> str:
         parts.append("## What earlier issues said (do not repeat a finding or a picture)\n" + "\n".join(
             f"- Issue {i.get('number')} ({i.get('window_start')} to {i.get('window_end')}): {i.get('title')}. {i.get('dek')}" for i in earlier))
     if state.earlier_letters:
-        parts.append("## The last letters, newest first (this one needs a behaviour none of the first two used, and another shape than the first)\n"
+        parts.append("## The last letters, newest first (prefer a fresh question and visual approach, never suppress a recurring event)\n"
                      + json.dumps(state.earlier_letters, ensure_ascii=False))
     if watch:
         parts.append("## The conditions the last issue left for this week\n" + "\n".join(f"- {w}" for w in watch))

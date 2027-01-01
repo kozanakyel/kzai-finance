@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import os
+from pathlib import Path
 from datetime import date, timedelta
 
 import pytest
 from pydantic_ai import ToolReturn
 
-from app.agents.guards.letter import letter_problems
+from app.agents.guards.letter import letter_problems, repeat_notes, repeat_problems
 from app.agents.letter.types import LetterOutput, assemble
 from app.charts import picture
-from app.crowd.record import Record, sides
+from app.crowd.record import Record
 from app.crowd.signals import scan
 from app.documents.render import render_page
 from app.evidence.figures import unheld
@@ -26,7 +29,10 @@ BARS = {"height": {"step": 30}, "mark": "bar",
 
 @pytest.fixture
 async def letter_state(run_state):
-    days = [d for d in await days_of(run_state) if d["run"]["simulation_date"] <= str(END)]
+    folder = os.getenv("KIRKE_WEEKLY_FIXTURES")
+    stored = ([json.loads(p.read_text()) for p in sorted(Path(folder).glob("????-??-??.json"))]
+              if folder else await days_of(run_state))
+    days = [d for d in stored if d["run"]["simulation_date"] <= str(END)]
     run_state.kind, run_state.tier, run_state.days = "weekly", "weekly_issue", days
     run_state.window_start, run_state.window_end = END - timedelta(days=6), END
     run_state.record = Record({"bitcoin": days}, {"2026-12-26": {"close": 49345.75}, "2026-12-27": {"close": 1.0}}, end=END)
@@ -43,8 +49,9 @@ async def test_the_record_stops_at_the_week_and_only_reads(letter_state):
             record.query(sql)
     with pytest.raises(ValueError, match="too long"):
         record.query("WITH RECURSIVE a(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM a) SELECT COUNT(*) n FROM a")
-    assert sides("select * from people join market using(date)") == {"crowd", "market"}
-    assert sides("SELECT * FROM market WHERE date > DATE('x', '-7 days')") == {"market"}
+    tables = set()
+    record.query("select people.person, market.close from people join market using(date)", tables=tables)
+    assert tables == {"people", "market"}
 
 
 async def test_queries_asked_at_once_all_answer(letter_state, ctx):
@@ -80,6 +87,8 @@ async def test_a_picture_has_three_drawings_and_no_codes(letter_state, ctx):
     asked = await query_record(ctx, "who bought", "SELECT temperament AS who, SUM(action='BUY') AS n FROM people GROUP BY 1")
     market = await query_record(ctx, "closes", "SELECT date, close FROM market")
     drawn = await draw_picture(ctx, "FOMO traders bought most", "Purchases.", [asked["evidence"], market["evidence"]], BARS)
+    bad = await draw_picture(ctx, "Purchases", "$987654321 bought", [asked["evidence"]], BARS)
+    assert bad["ok"] is False
     assert isinstance(drawn, ToolReturn) and drawn.return_value["ok"]
     assert letter_state.charts[drawn.return_value["picture"]].also == [market["evidence"]]
     svg = letter_state.chart_svgs[drawn.return_value["picture"]]
@@ -94,7 +103,7 @@ async def test_a_picture_has_three_drawings_and_no_codes(letter_state, ctx):
 async def test_the_guard_and_the_page(letter_state, ctx):
     asked = await query_record(ctx, "buys", "SELECT COUNT(*) AS n FROM people WHERE week_start='2026-12-20' AND action='BUY' AND source='chosen'")
     bars = await query_record(ctx, "who bought", "SELECT temperament AS who, SUM(action='BUY') AS n FROM people GROUP BY 1")
-    ids = [(await draw_picture(ctx, f"Claim {i}", "Purchases.", [bars["evidence"]], BARS)).return_value["picture"] for i in range(3)]
+    ids = [(await draw_picture(ctx, "Claim " + chr(65 + i), "Purchases.", [bars["evidence"]], BARS)).return_value["picture"] for i in range(3)]
     e, n = asked["evidence"], asked["rows"][0][0]
     said = await query_record(ctx, "a journal", "SELECT journal FROM people WHERE journal LIKE '%.%' AND n_named=0 AND date='2026-12-21' LIMIT 1")
     line = " ".join(said["rows"][0][0].split()[:8])
@@ -106,14 +115,29 @@ async def test_the_guard_and_the_page(letter_state, ctx):
     assert letter_problems(letter_state, output) == ["call challenge with your finding first"]
     letter_state.challenges.append({"verdict": "holds"})
     assert letter_problems(letter_state, output) == []
+    from app.documents.pdf import print_pdf
+    # No font network access in an offline replay.
+    html = render_page(assemble(output), letter_state, number=7)
+    offline = "\n".join(line for line in html.splitlines() if "fonts.googleapis.com" not in line)
+    assert (await print_pdf(offline)).startswith(b"%PDF")
     wrong = output.model_copy(update={"title": "FOMO-03 moved 999 people"})
     told = " ".join(letter_problems(letter_state, wrong))
     assert "999" in told and "by code" in told
     letter_state.earlier_letters = [{"behaviour": "social_influence", "shape": "the_test"}, {"behaviour": "loss_and_risk", "shape": "one_page"}]
     assert letter_problems(letter_state, output) == []
     again = output.model_copy(update={"behaviour": "loss_and_risk", "shape": "the_test"})
-    told = " ".join(letter_problems(letter_state, again))
-    assert "last two weeks" in told and "another shape" in told
+    assert len(repeat_notes(letter_state, again)) == 2
+    assert not repeat_problems(letter_state, again)
+    letter_state.earlier_letters[0]["finding"] = output.finding
+    assert repeat_problems(letter_state, again)
+    letter_state.challenges.append({"finding": "old", "verdict": "holds_if_narrowed", "fair_wording": "narrow"})
+    assert any("fair_wording" in issue for issue in letter_problems(letter_state, output))
+    for shape in ("the_test", "who_moved_whom", "reconstruction"):
+        html = render_page(assemble(output.model_copy(update={"shape": shape})), letter_state, number=7)
+        hero = html.index('<figure class="picture hero">')
+        assert (html.index("<blockquote>") < hero) == (shape == "who_moved_whom")
+        assert (html.index("Little happened") < hero) == (shape == "the_test")
+        assert html.count("<blockquote>") == html.count("Little happened") == 1
     page = render_page(assemble(output), letter_state, number=7)
     assert page.count('class="narrow"') == 3 and "Little happened" in page and not has_persona_code(page)
 
@@ -133,3 +157,68 @@ async def test_the_record_holds_the_press_the_paper_and_what_people_cited(letter
     assert record.query("SELECT COUNT(*) n FROM press")[1] == [{"n": 1}]
     assert record.query("SELECT headline, text FROM paper")[1] == [{"headline": "H", "text": "Long text"}]
     assert record.query("SELECT COUNT(*) n FROM cited WHERE source LIKE 'my_pages.%'")[1][0]["n"] > 100
+
+
+async def test_editorial_context_and_credit(letter_state):
+    from app.tools.letter import _query_datum
+    from app.workflows.agentic.weekly.letter import letter_task
+    from app.evidence.log import Datum
+
+    press = [{"published_at": "2026-12-26T10:30:00Z", "title": "Example", "outlet": "Example", "on_story": 1}]
+    letter_state.record = Record({"bitcoin": letter_state.days}, end=END, press=press)
+    letter_state.story = Datum("test", None, {"level": "notable", "n_titles": 1, "items": press})
+    task = await letter_task(letter_state, [])
+    assert '"level": "notable"' in task and '"titles": 1' in task and '"days": 7' in task
+    assert '"titles": 0, "theme_titles": null' in task
+    for sql in ['SELECT count(*) FROM "press"', 'WITH p AS (SELECT * FROM press) SELECT count(*) FROM p']:
+        assert _query_datum(letter_state, sql, "test").source == "Google News Bitcoin headlines"
+    mixed = _query_datum(letter_state, "SELECT * FROM paper JOIN press USING(date)", "test")
+    assert "Google News" in mixed.source and "KZAI" in mixed.source and "Binance" not in mixed.source
+    letter_state.story = None
+    assert '"press": null' in await letter_task(letter_state, [])
+
+
+def test_quotes_require_matching_day_coin_section_and_text():
+    raw = {"run": {"simulation_date": str(END)}, "people": [
+        {"code": "A", "evidence": [{"source": "my_pages.news", "quote": q} for q in ["Rates", " ", "Missing"]]},
+        {"code": "B", "evidence": [{"source": "my_pages.other", "quote": "rates"}]}]}
+    record = Record({"bitcoin": [raw], "ethereum": [raw]}, end=END,
+                    papers={str(END): {"digest": {"news": "Higher rates today"}},
+                            "2026-12-25": {"digest": {"other": "Rates"}}})
+    assert record.query("SELECT person FROM verified_quotes")[1] == [{"person": "A"}]
+    assert record.query("SELECT DISTINCT source FROM people")[1] == [{"source": None}]
+
+
+async def test_shock_and_reentry_are_different_questions(letter_state):
+    record = letter_state.record
+    shock = record.query("""SELECT chosen_buy_usd - chosen_sell_usd chosen_net,
+                            order_buy_usd - order_sell_usd automatic_net
+                            FROM days WHERE date='2026-12-03' AND coin='BTC'""")[1][0]
+    assert shock == pytest.approx({"chosen_net": 16824.85, "automatic_net": -161140.54}, abs=.01)
+    returns = record.query("""SELECT count(DISTINCT person) people, count(*) buys,
+                              sum(buy_usd) amount, sum(buy_close > sale_close) higher
+                              FROM returns_after_sale WHERE coin='BTC' AND week_start='2026-12-20'""")[1][0]
+    assert returns == pytest.approx({"people": 3, "buys": 4, "amount": 100393, "higher": 4}, abs=.01)
+
+
+async def test_weekly_entry_builds_letter_before_model(letter_state, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.workflows.agentic.weekly import flow, letter
+
+    monkeypatch.setattr(letter, "open_run", AsyncMock(return_value=letter_state))
+    monkeypatch.setattr(letter, "load_record", AsyncMock(return_value=letter_state.record))
+    monkeypatch.setattr(letter, "_earlier_letters", AsyncMock(return_value=[]))
+    monkeypatch.setattr(flow, "previous_watch", AsyncMock(return_value=(7, ["Check purchases"])))
+
+    async def local_execute(state, task, *, write):
+        return await write(state, task)
+
+    monkeypatch.setattr(letter, "execute", local_execute)
+    writer = AsyncMock(return_value=({}, None))
+    monkeypatch.setattr(letter, "run_letter", writer)
+    await flow.run_weekly(letter_state.window_start, END, form="letter")
+    writer.assert_awaited_once()
+    task = writer.await_args.args[1]
+    assert "Check purchases" in task and "verified_quotes" in task
+    assert '"returning_people": 3' in task and '"later_purchases": 4' in task

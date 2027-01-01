@@ -42,3 +42,15 @@ aside.paper p{margin-top:10px;max-width:62ch}
 .letter .sources li{grid-template-columns:1fr;gap:1px}
 .letter .sources li b{font-size:11.5px}
 .letter .sources li i{grid-column:1}
+
+.letter .lead h1,.letter .sec h2{font-family:Georgia,"Liberation Serif",serif;letter-spacing:-.025em;line-height:1.09}
+.letter[data-shape="one_page"] .body{gap:18px}
+.letter[data-shape="the_test"] .hero{border-top:1px solid currentColor;padding-top:14px}
+@media print{
+  .letter .lead h1{font-size:28pt}
+  .letter .sec h2{font-size:17pt}
+  .letter .body{color:#162e36}
+  .letter .sec p,.letter .standfirst{font-family:Georgia,"Liberation Serif",serif}
+  .letter .sec h2,.letter .picture h3{color:#006d67}
+  .letter .lead,.letter .sec h2{break-after:avoid}
+}

@@ -35,7 +35,7 @@ TABLES: dict[str, tuple[str, str]] = {
         "coin, date, week_start, mode, person, temperament, asleep, read, outlook_tomorrow, outlook_week, conviction, mood, "
         "action, source, order_usd, pnl_pct, equity_usd, n_named, journal, read_note, plan",
         "one row per coin, day and simulated person. read is bullish, bearish or neutral (null when asleep); action is BUY, "
-        "SELL or HOLD; source is 'chosen' or 'standing_order'; order_usd is the trade's size, always positive; pnl_pct is against the person's average cost; n_named counts "
+        "SELL or HOLD; source is 'chosen' or 'standing_order', null if asleep or unknown; order_usd is the trade's size, always positive; pnl_pct is against the person's average cost; n_named counts "
         "the other members the journal names; journal, read_note and plan are the person's own words."),
     "names": (
         "coin, date, week_start, person, temperament, named, named_temperament, read, action, source, order_usd",
@@ -48,14 +48,14 @@ TABLES: dict[str, tuple[str, str]] = {
         "every standing order that fired."),
     "cited": (
         "coin, date, week_start, person, temperament, source, quote, value",
-        "what each person gave as evidence for the decision. source 'my_pages.*' is a page of the newspaper the person read, "
+        "what each person gave as evidence for the decision. source 'my_pages.*' is a page cited by the person, "
         "'feed[*]' another member's post, 'market.*', 'sentiment.*' and 'wallet.*' a number. quote is what they quoted."),
     "paper": (
         "date, section, headline, deck, text",
-        "the newspaper the crowd read on each day of this week, page by page: real news, rewritten. Not everyone opens it, "
+        "the BTC newspaper available on each day of this week, page by page: real news, rewritten. Not everyone opens it, "
         "and each person gets some pages. Use substr(text, ...) or LIKE; the pages are long."),
     "press": (
-        "date, time, outlet, title, on_story",
+        "date, time, outlet, title, on_story, url",
         "the wider press's Bitcoin headlines of this week (UTC). on_story is 1 when the title is on the week's largest theme."),
     "market": (
         "date, week_start, close, change_pct, etf_net_usd_million, coinbase_premium_pct, funding_pct, open_interest_usd_bn, "
@@ -64,7 +64,7 @@ TABLES: dict[str, tuple[str, str]] = {
     "price_hours": ("time, date, close", "Binance's hourly Bitcoin close (UTC), about the last month before the week's end."),
 }
 CROWD_TABLES = ("days", "people", "names", "messages", "fills", "cited", "paper")
-MARKET_TABLES = ("market", "price_hours", "press")
+MARKET_TABLES = ("market", "price_hours")
 _READ = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
 
 
@@ -76,7 +76,11 @@ def week_start(day: str) -> str:
 
 def schema() -> str:
     """The tables as the agent reads them."""
-    return "\n".join(f"- {name}({columns}): {note}" for name, (columns, note) in TABLES.items())
+    return ("- returns_after_sale(coin, week_start, person, sale_date, buy_date, buy_usd, sale_close, buy_close): "
+            "each chosen purchase after the same person's latest automatic sale that week in that coin. "
+            "Count all sellers separately in people. Closes are benchmarks.\n"
+            "- verified_quotes: cited columns plus section, BTC only, exact substring in the same day and section (ASCII case insensitive). No readership inference.\n"
+            + "\n".join(f"- {name}({columns}): {note}" for name, (columns, note) in TABLES.items()))
 
 
 def _named(person: dict[str, Any]) -> list[str]:
@@ -113,6 +117,28 @@ class Record:
         for day, paper in sorted((papers or {}).items()):
             for section, text in (paper.get("digest") or {}).items() if day <= self.end else ():
                 self._insert("paper", {"date": day, "section": section, "text": text, **((paper.get("headlines") or {}).get(section) or {})})
+        self.db.execute("""
+            CREATE VIEW verified_quotes AS
+            SELECT c.*, p.section FROM cited c JOIN paper p
+              ON c.date=p.date AND c.source='my_pages.' || p.section
+            WHERE c.coin='BTC' AND length(trim(c.quote))>0
+              AND instr(lower(p.text),lower(trim(c.quote)))>0
+        """)
+        self.db.execute("""
+            CREATE VIEW returns_after_sale AS
+            WITH events AS (
+                SELECT coin, week_start, person, date, action, source, order_usd,
+                       max(CASE WHEN source='standing_order' AND action='SELL' THEN date END)
+                       OVER (PARTITION BY coin, week_start, person ORDER BY date
+                             ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) sale_date
+                FROM people WHERE person IS NOT NULL AND asleep=0
+            )
+            SELECT e.coin, e.week_start, e.person, e.sale_date, e.date buy_date,
+                   e.order_usd buy_usd, s.close sale_close, b.close buy_close
+            FROM events e JOIN days s ON s.coin=e.coin AND s.date=e.sale_date
+                          JOIN days b ON b.coin=e.coin AND b.date=e.date
+            WHERE e.source='chosen' AND e.action='BUY'
+        """)
         self.db.commit()
         self.db.set_authorizer(self._allow)
 
@@ -139,7 +165,9 @@ class Record:
                     "asleep": int(bool(p.get("asleep"))), "read": None if p.get("asleep") else p.get("read"),
                     "outlook_tomorrow": p.get("outlook_tomorrow"), "outlook_week": p.get("outlook_week"),
                     "conviction": p.get("conviction"), "mood": p.get("mood"), "action": p.get("action"),
-                    "source": "chosen" if p.get("order_source") == "decision" else "standing_order",
+                    "source": None if p.get("asleep") else {
+                        "decision": "chosen", "schedule": "standing_order", "reflex": "standing_order"
+                    }.get(p.get("order_source")),
                     "order_usd": abs(p.get("order_usd") or 0), "pnl_pct": p.get("pnl_pct"), "equity_usd": p.get("equity_usd"),
                     "n_named": len(named), "journal": p.get("journal"), "read_note": p.get("read_note"), "plan": p.get("plan")}
             self._insert("people", line)
@@ -155,11 +183,18 @@ class Record:
             self._insert("messages", {**common, "round": m.get("round"), "kind": m.get("kind"), "person": m.get("from"),
                                       "temperament": temperament_of(m.get("from")), "to_person": m.get("to"), "text": m.get("text")})
 
-    def query(self, sql: str, limit: int = MAX_ROWS) -> tuple[list[str], list[dict[str, Any]], bool]:
+    def query(self, sql: str, limit: int = MAX_ROWS, *, tables: set[str] | None = None) -> tuple[list[str], list[dict[str, Any]], bool]:
         """Columns, rows and whether rows were cut. Only one SELECT, within a few seconds."""
         if not _READ.match(sql):
             raise ValueError("only a SELECT (or WITH ... SELECT) is allowed")
         with self._one:
+            def track(action, table, *args):
+                if action == sqlite3.SQLITE_READ and tables is not None:
+                    tables.add(table)
+                return self._allow(action, table, *args)
+
+            if tables is not None:
+                self.db.set_authorizer(track)
             deadline = time.monotonic() + QUERY_SECONDS
             self.db.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
             try:
@@ -170,6 +205,8 @@ class Record:
                 raise ValueError("the query took too long; narrow it" if "interrupt" in str(exc) else str(exc)) from exc
             finally:
                 self.db.set_progress_handler(None, 0)
+                if tables is not None:
+                    self.db.set_authorizer(self._allow)
         if len(set(columns)) < len(columns):
             raise ValueError("two columns have the same name; give each its own with AS")
         return columns, [_rounded(dict(zip(columns, r))) for r in rows[:limit]], len(rows) > limit
@@ -177,9 +214,3 @@ class Record:
 
 def _rounded(row: dict[str, Any]) -> dict[str, Any]:
     return {k: round(v, 4) if isinstance(v, float) else v for k, v in row.items()}
-
-
-def sides(sql: str) -> set[str]:
-    """Which halves of the record a query reads: ``crowd``, ``market`` or both."""
-    words = set(re.findall(r"\b(?:from|join)\s+([a-z_]+)", sql.lower()))
-    return ({"crowd"} if words & set(CROWD_TABLES) else set()) | ({"market"} if words & set(MARKET_TABLES) else set())
