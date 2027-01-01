@@ -32,7 +32,7 @@ Each live day is stored before its outcome is known, then sealed on Bitcoin and 
 </p>
 <p align="center"><sub><b>Figure 1.</b> The live Bitcoin crowd. Individual decisions in the grid, collective behaviour below it. 8 November–20 December 2026 · 43 live days · public API.</sub></p>
 
-**What drove the selling on 15 December?** Standing orders accounted for 73.1% of the simulated Bitcoin crowd’s selling. [Kirke Weekly #6](https://kirkeai.org/weekly/6) traces those orders and compares them with positioning in real futures markets.
+**What drove the selling in the week of 15 December?** Stop-loss orders accounted for 73.1% of the simulated Bitcoin crowd’s selling from 13 to 19 December. [Kirke Weekly #6](https://kirkeai.org/weekly/6) traces those orders and compares them with positioning in real futures markets.
 
 **Explore without installing** · [Inspect a day](https://kzai.org/today) · [Compare returns and calls](#results-so-far) · [Connect an agent](#use-the-crowd-from-your-own-agent)
 
