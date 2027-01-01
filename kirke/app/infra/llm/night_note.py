@@ -32,6 +32,6 @@ def _model(key: str) -> Model:
 async def request(key: str, instructions: str, data: str) -> str:
     response = await model_request(
         _model(key), [ModelRequest(parts=[SystemPromptPart(instructions), UserPromptPart(data)])],
-        model_settings={"max_tokens": 1024}, instrument=False,
+        model_settings={"max_tokens": 10000}, instrument=False,
     )
     return response.text or ""

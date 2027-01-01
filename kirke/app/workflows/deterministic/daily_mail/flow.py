@@ -21,7 +21,7 @@ from app.kzai.client import kzai_get
 from app.kzai.coins import coin_days
 from app.kzai.days import load_days, sync_days
 from app.workflows.owner_mail import mail_owner
-from app.workflows.deterministic.daily_mail import editor
+from app.workflows.deterministic.daily_mail import editor, field_notes
 from app.shared.clock import utcnow
 from app.shared.errors import DeskError
 from app.shared.logger import get_logger
@@ -142,11 +142,16 @@ async def run_if_due(now: datetime | None = None) -> list[dict[str, Any]] | None
             missing = [s for s, raw, _, _ in markets if raw is None]
             if missing and now.time() < _clock(settings.daily_mail_missing_utc):
                 return None
-            mail, source = await _letter(day, markets)
+            opening, source, pages = await field_notes.edition(day, markets)
+            mail = compose(day, markets, opening=(opening.title, opening.note) if opening else None)
+            for symbol, raw, _, _ in markets:
+                if raw and symbol.removesuffix("USDT") in pages:
+                    pages[symbol.removesuffix("USDT")].update(
+                        run_id=raw["run"].get("run_id"), population=raw["run"].get("population_id"))
             mail["key"] = f"kirke-night-{day}"
             pending = Run(kind="daily", status="pending", window_start=day, window_end=day,
-                          title=mail["subject"], secret=new_secret(), prompt_version=editor.VERSION,
-                          output={"note_source": source, "symbols": coins, "missing": missing, "mail": mail})
+                          title=mail["subject"], secret=new_secret(), prompt_version=field_notes.VERSION,
+                          output={"field_notes": pages, "note_source": source, "symbols": coins, "missing": missing, "mail": mail})
             db.add(pending)
             await db.flush()
         run_id = pending.id

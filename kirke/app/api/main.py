@@ -18,7 +18,7 @@ from __future__ import annotations
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -122,3 +122,30 @@ async def unsubscribe(body: Unsubscribe) -> dict[str, str]:
     if not await questions.unsubscribe(body.token):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown_token")
     return {"status": "unsubscribed"}
+
+
+class FieldNote(BaseModel):
+    headline: str
+    dek: str
+    story_type: str
+    sections: dict[str, int]
+    run_id: str | None
+    population: str | None
+
+
+@app.get("/field-notes/{symbol}/{day}", dependencies=[Depends(require_key)])
+async def field_note(symbol: str, day: date):
+    """Read a frozen UTC close, including while mail delivery is pending."""
+    from sqlalchemy import select
+    from app.infra.db.models import Run
+
+    if not symbol.endswith("USDT") or not symbol.isalnum() or not symbol.isupper():
+        raise HTTPException(404, "Edition unavailable")
+    page = Run.output["field_notes"][symbol.removesuffix("USDT")]
+    async with db.session() as session:
+        row = (await session.execute(select(page, Run.prompt_version).where(
+            Run.kind == "daily", Run.window_end == day, Run.status.in_(("pending", "sent")),
+            page.is_not(None)).order_by(Run.id.desc()).limit(1))).first()
+    if not row or not row[0]:
+        raise HTTPException(404, "Edition unavailable")
+    return dict(symbol=symbol, date=day, version=row[1], **FieldNote.model_validate(row[0]).model_dump())
