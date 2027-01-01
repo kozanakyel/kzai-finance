@@ -33,7 +33,7 @@ function currentPage(): Page {
 const TITLES: Record<Page, string> = {
   home: t.docTitle,
   weekly: t.weeklyDocTitle,
-  how: `Kirke · ${t.navHowPage}`,
+  how: t.methodDocTitle,
   privacy: `Kirke · ${t.privacyLink}`,
   unsubscribe: `Kirke · ${t.stopTitle}`,
   studio: `Kirke · ${t.studioTitle}`,

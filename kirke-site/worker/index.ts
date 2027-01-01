@@ -421,7 +421,7 @@ ${lines.length ? lines.join('\n') : '- The first issue is on its way.'}
 - [The newest issue](${SITE}/weekly/latest): redirects to it
 - [Full text of the newest issue](${SITE}/llms-full.txt): plain text
 - [Kirke Studio](${SITE}/studio): a chat with Kirke, invite only; join the waitlist there
-- [How Kirke works](${SITE}/how-it-works): one editor, seven research desks, writers, a fact-check, and a person who says yes
+- [How Kirke works](${SITE}/how-it-works): an editor, a sceptic, a code check and a person who says yes; seven research desks for readers' questions
 - [Leave a question](${SITE}/#ask): the question desk
 
 ## Optional

@@ -12,24 +12,39 @@ findings, picks one, draws it and writes the letter. The **sceptic** (`agents/sc
 that finding away from the same record before it is written. Code computes and checks every figure, and
 the owner approves every issue.
 
-The diagram shows the seven-desk team. It answers readers' questions, wrote issues 1 to 7 and still
-writes a weekly with `--form classic`.
+### Kirke Weekly
+
+![Method figure. Real market data and the record of KZAI's 38 simulated investors go through six steps: code builds the record, code scans it, the editor agent states one claim, the sceptic agent tests it, code checks every figure and quote, and a person decides. A claim that fails the test is dropped and the next candidate is tried.](../docs/readme/kirke-method.png)
+
+The same figure, with a worked example and the limits of the method, is on
+[kirkeai.org/how-it-works](https://kirkeai.org/how-it-works).
+
+| Step | Where it lives |
+|---|---|
+| 1 Record | `app/crowd/record.py` |
+| 2 Scan | `app/crowd/signals.py` |
+| 3 Claim | `agents/letter` |
+| 4 Test | `agents/sceptic` |
+| 5 Check | `app/agents/guards/letter.py` |
+| 6 Decide | `main.py publish N` |
+
+### Answers to readers
+
+The seven-desk team answers questions. It also wrote issues 1 to 7, and still writes a weekly with
+`--form classic`.
 
 ```mermaid
-flowchart LR
-    SUN([Sunday]) --> L
-    F([form on kirkeai.org]) --> Q[stored · Jev guard reads it ·<br/>asker acknowledged · owner's daily list]
+flowchart TB
+    F([form on kirkeai.org]) --> Q["stored · the Jev guard reads it ·<br/>asker acknowledged · owner's daily list"]
     Q --> O{{the owner picks one}}
     O -->|main.py answer N| L
-    L[main agent · Sonnet 5.5<br/>sizes the answer · loads skills · briefs · edits]
-    L --> D[7 desks · Haiku<br/>crowd · on chain · Ethereum · flows ·<br/>derivatives · macro · news]
-    L --> W[writers and editor · Haiku]
+    L["main agent · Sonnet 5.5<br/>sizes the answer · loads skills · briefs · edits"]
+    L --> D["7 desks · Haiku<br/>crowd · on chain · Ethereum · flows ·<br/>derivatives · macro · news"]
     D --> T[(tools and sources<br/>code computes every number)]
-    W --> C[draw_chart]
-    L --> P[page · PDF]
-    P --> R2[(R2 · drafts)]
-    R2 --> M([mail to the owner:<br/>the preview link])
-    M -->|publish / send| PUB([kirkeai.org/weekly · the asker's mail])
+    L --> W["writers and editor · Haiku<br/>draw_chart"]
+    L --> P["page · PDF<br/>a draft in R2"]
+    P --> M([mail to the owner])
+    M -->|send| A([the asker's mail])
 ```
 
 - **Weekly issue.** The worker drafts it every Sunday for the Sunday-to-Saturday week that ended.
