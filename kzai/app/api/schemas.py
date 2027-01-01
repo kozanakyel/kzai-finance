@@ -49,6 +49,7 @@ class EquitySeriesOut(BaseModel):
     buy_and_hold_equity: list[float]
     mm_equity: list[float]
     mm_fee_income: list[float]
+    flow_ratios: list[float]
     closes: list[Optional[float]]
 
 

@@ -133,7 +133,16 @@ class FieldNote(BaseModel):
     population: str | None
 
 
-@app.get("/field-notes/{symbol}/{day}", dependencies=[Depends(require_key)])
+async def require_field_key(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> None:
+    # The KZAI Worker must not receive the desk's write-capable bearer.
+    key = settings.field_notes_key
+    if not key or key == settings.kirke_api_key:
+        raise HTTPException(503, "Edition unavailable")
+    if not credentials or not secrets.compare_digest(credentials.credentials, key):
+        raise HTTPException(401, "Missing or invalid token")
+
+
+@app.get("/field-notes/{symbol}/{day}", dependencies=[Depends(require_field_key)])
 async def field_note(symbol: str, day: date):
     """Read a frozen UTC close, including while mail delivery is pending."""
     from sqlalchemy import select

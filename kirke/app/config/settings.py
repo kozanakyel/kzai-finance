@@ -100,6 +100,7 @@ class Settings(BaseSettings):
 
     intake_open: bool = False        # the site may take questions
     kirke_api_key: str = ""          # the bearer key the site Worker sends to the API; empty = the API is closed
+    field_notes_key: str = ""        # read-only, dedicated to KZAI editorial projections
     worker_every_seconds: int = 300  # how often the worker looks for work
     symbol: str = "BTCUSDT"
 

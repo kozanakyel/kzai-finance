@@ -195,3 +195,33 @@ via the homepage. Re-measure cold and warm edge requests before rollout.
   routing, disable the new schedule and verify the prior API-driven homepage.
   Check triggers separately. Retain the namespace for investigation. Revert
   the release changes in Git before the next production deployment.
+
+### Field Notes on the homepage
+
+Deploy the additive KZAI record response (`equity.flow_ratios`, aligned to
+`equity.dates`) and Kirke's dated Field Notes reader first. The Kirke nightly
+outbox must be enabled for new editions. Provision a dedicated matching
+`FIELD_NOTES_KEY` secret on Kirke and the site Worker. Keep it distinct from
+the desk's general bearer. Configure the Worker variable `FIELD_NOTES_ORIGIN`
+as the HTTPS origin of the protected reader, without a path or trailing slash.
+No credentials go in browser builds. Leave the reader unconfigured to use
+factual local copy. Existing mail records need no migration or backfill.
+
+The existing 15-minute scheduled job updates the same HOME_STATS key.
+Old snapshots still render their counters. A new close can arrive before
+its edition. The scheduler retries missing sections on later ticks and
+retains matching published notes. Never mix symbols, populations, closes or
+run IDs. Only investor codes, action/outlook classes, direct-message endpoints,
+public counts, chart series and display text are needed in addition to the
+previous summary. No mail, wallet data or message bodies belong in KV.
+The Worker renders the selected article from that projection, with at most
+one cached fragment per market per warm isolate. Browser navigation uses the
+other two projections while refreshing. A cold or missing KV still supports
+the browser read path. No model is called by a visit or a KV refresh.
+
+Run npm run build, npm run lint, npm run test:home, npm run test:worker and
+npm run test:research. Before release, verify a full scheduled tick in an
+isolated environment with the production-shaped reader, then check the raw
+HTML and hydrated /, /?coin=eth and /?coin=strk against the dated records.
+Compare mobile paint and Worker CPU with the existing release. Rolling back
+the Worker is compatible with the additive snapshot and record fields.

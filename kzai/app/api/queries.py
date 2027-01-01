@@ -256,6 +256,7 @@ class EquitySeries:
     buy_and_hold_equity: list[float]     # crowd start equity riding the close
     mm_equity: list[float]
     mm_fee_income: list[float]
+    flow_ratios: list[float]
     closes: list[float | None]
 
     def as_dict(self) -> dict[str, list[Any]]:
@@ -265,6 +266,7 @@ class EquitySeries:
             "buy_and_hold_equity": self.buy_and_hold_equity,
             "mm_equity": self.mm_equity,
             "mm_fee_income": self.mm_fee_income,
+            "flow_ratios": self.flow_ratios,
             "closes": self.closes,
         }
 
@@ -283,7 +285,7 @@ def equity_series(
     """
     scored = latest_run_per_day(runs)
     if not scored:
-        return EquitySeries([], [], [], [], [], [])
+        return EquitySeries([], [], [], [], [], [], [])
     first = scored[0]
     kept = first.run_id
     start_equity = sum(d.state_before.equity_usd for d in persona_days if d.run_id == kept)
@@ -299,7 +301,7 @@ def equity_series(
         mm.append(r.market_maker.equity_usd)
         fees.append(r.market_maker.fee_income_usd)
         closes.append(close)
-    return EquitySeries(dates, crowd, bah, mm, fees, closes)
+    return EquitySeries(dates, crowd, bah, mm, fees, [r.flow_ratio for r in scored], closes)
 
 
 def people_rows(

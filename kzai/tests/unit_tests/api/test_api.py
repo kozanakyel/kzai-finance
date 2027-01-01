@@ -279,6 +279,7 @@ def test_record_has_denominators_credibility_and_equity_series(client):
     assert body["is_credible"] is False and body["min_credible_sample"] == 30
     assert body["equity"]["dates"] == ["2026-09-17", "2026-09-18"]
     assert body["equity"]["crowd_equity"] == [10_000_000.0, 10_000_000.0]
+    assert body["equity"]["flow_ratios"] == [0.093, 0.093]
 
 
 def test_scorecard_lists_each_crowd_with_calls_by_sign_and_the_money(client):
