@@ -31,3 +31,12 @@ test('built coin templates match hydration slots and carry only public fields', 
     assert.match(await empty.text(), /Close pending/)
   }
 })
+
+test('the Field Notes first paint does not wait on a separate stylesheet', async () => {
+  for (const id of ['btc', 'eth', 'strk']) {
+    const html = await readFile('dist/home-' + id + '.txt', 'utf8')
+    assert.match(html, /<style>[^<]*\.fn-lead/)
+    assert.doesNotMatch(html, /<link rel="stylesheet"/)
+    assert.match(html, /<article class="fn">/)
+  }
+})

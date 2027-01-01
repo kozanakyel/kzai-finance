@@ -1,3 +1,7 @@
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server.edge'
+import { FieldView } from '../src/components/home/FieldView'
+import { edition, type Desk } from './edition'
 /**
  * Cloudflare Worker for kzai.org.
  *
@@ -22,7 +26,7 @@
 import { homepage, refresh, type HomeEnv } from './home'
 import { publicBody } from './public_body'
 
-type Env = HomeEnv & {
+type Env = HomeEnv & Desk & {
   ASSETS: { fetch(request: Request): Promise<Response> }
   API_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
@@ -38,6 +42,7 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/scorecard\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/crowd\/people\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/crowd\/tool-calls\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
+  /^\/field-notes\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}\/proof$/,
@@ -105,8 +110,10 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     return json({ detail: 'not found' }, 404)
   }
 
+  const editorial = path.startsWith("/field-notes/")
+  if (editorial && url.search) return json({ detail: "not found" }, 404)
   const key = env.KZAI_API_KEY
-  if (!key) {
+  if (!editorial && !key) {
     return json({ detail: 'the site is missing its API key (KZAI_API_KEY)' }, 503)
   }
   const base = (env.KZAI_API_BASE ?? 'https://api.kzai.org').replace(/\/$/, '')
@@ -135,7 +142,7 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
 
   let res: Response
   try {
-    res = await fetch(upstream, {
+    res = editorial ? await edition(path, env) : await fetch(upstream, {
       headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(15_000),
     })
@@ -210,7 +217,7 @@ export default {
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       return proxy(req, env, ctx)
     }
-    if (pathname === '/' && ['GET', 'HEAD'].includes(req.method)) return homepage(req, env)
+    if (pathname === '/' && ['GET', 'HEAD'].includes(req.method)) return homepage(req, env, (coin, brief) => renderToString(createElement(FieldView, {coin,...brief})))
     return env.ASSETS.fetch(req)
   },
 }

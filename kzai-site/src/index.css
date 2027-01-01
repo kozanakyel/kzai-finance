@@ -8,6 +8,7 @@
 @import '@fontsource/ibm-plex-mono/600.css';
 
 @import 'tailwindcss';
+@import './components/home/field.css';
 
 @theme {
   /* Brand v2 (brand/tokens/tokens.json), KZAI in daylight: a light body,
@@ -25,7 +26,7 @@
   --color-olive: #5e6b2e;
   --color-clay: #9c6a48;
 
-  --color-bg: #f4f1ea;
+  --color-bg: #fff6ea;
   --color-panel: #faf8f3;
   --color-panel-2: #ebe7de;
   --color-line: #d9d4cb;
@@ -37,7 +38,7 @@
   --color-bullish: #23465a;
   --color-bearish: #b8471f;
   --color-warn: #8a5a1c;
-  --color-ink: #111111;
+  --color-ink: #123434;
   --color-ink-dim: #3d3933;
   --color-ink-faint: #55504a;
   /* Secondary text and hairlines as drawn on the canvas. */
@@ -86,7 +87,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display);
+    font-family: Georgia, "Times New Roman", serif;
     font-weight: 300;
     letter-spacing: -0.01em;
   }
@@ -120,9 +121,9 @@
     text-transform: uppercase;
   }
 
-  /* Oswald 200, the display face of every headline and big number. */
+  /* Serif headlines for the journal. */
   .display {
-    font-family: var(--font-display);
+    font-family: Georgia, "Times New Roman", serif;
     font-weight: 200;
   }
 
@@ -140,7 +141,7 @@
   /* The newspaper's opening letter. */
   .drop-cap::first-letter {
     float: left;
-    font-family: var(--font-display);
+    font-family: Georgia, "Times New Roman", serif;
     font-weight: 200;
     font-size: 4.4em;
     line-height: 0.8;
@@ -224,7 +225,7 @@ h4 {
 }
 
 /* Publications share the daylight palette and keep the print figures intact. */
-.pub-heading { font-family: var(--font-display); font-weight: 500; letter-spacing: -.025em; line-height: 1.12; }
+.pub-heading { font-family: Georgia, serif; font-weight: 500; letter-spacing: -.025em; line-height: 1.12; }
 .pub-label, .pub-meta, .pub-button {
   font: 500 12px/1.5 var(--font-mono);
   text-transform: uppercase;
@@ -241,7 +242,7 @@ a.pub-meta:hover, .pub-meta a:hover { text-decoration: underline; }
 .paper-body { font: 19px/1.68 Georgia, serif; overflow-wrap: anywhere; }
 .paper-body [id], #versions, #log { scroll-margin-top: 112px; }
 .paper-body p { margin-bottom: 1em; }
-.paper-body h2, .paper-body h3, .paper-body h4 { font: 500 36px/1.2 var(--font-display); margin: 1.2em 0 .5em; }
+.paper-body h2, .paper-body h3, .paper-body h4 { font: 500 36px/1.2 Georgia, serif; margin: 1.2em 0 .5em; }
 .paper-body h3, .paper-body h4 { font-size: 25px; }
 .paper-body a { text-decoration: underline; color: var(--color-sea); }
 .paper-body ol, .paper-body ul { padding-left: 1.5em; list-style: revert; }
@@ -271,3 +272,11 @@ a.pub-meta:hover, .pub-meta a:hover { text-decoration: underline; }
   header nav[aria-label="Main"] { gap: 4px; }
   header nav[aria-label="Main"] > a span { letter-spacing: 3px; }
 }
+
+header.sticky { background:var(--color-bg); color:var(--color-ink); border-color:#938a76 }
+header.sticky nav :is(.text-paper,.arena-trigger,.nav-toggle) {color:var(--color-ink)}
+header.sticky nav .border-paper {border-color:var(--color-ink)}
+header.sticky nav img[src*="/brand/github"] {filter:brightness(.22)}
+header.sticky .arena-trigger::before {border-color:#b6aa96}
+header.sticky .arena-panel,header.sticky #mobile-nav {background:#143836;color:#fff6ea}
+header.sticky #mobile-nav {padding-inline:1rem}

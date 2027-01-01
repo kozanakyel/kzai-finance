@@ -23,6 +23,7 @@
     { "name": "API_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
   ],
   "vars": {
+    "FIELD_NOTES_ORIGIN": "https://api.kirkeai.org",
     "KZAI_API_BASE": "https://api.kzai.org"
   },
   "observability": {

@@ -1,5 +1,6 @@
+import { Field } from '../components/home/Field'
 import { LatestResearch } from '../components/ResearchShelf'
-import { DaySteps, HeroDaylight, PopulationDial, StatStrip, TwoWays } from '../components/home/Daylight'
+import { DaySteps, PopulationDial, StatStrip, TwoWays } from '../components/home/Daylight'
 import { SealedBox } from '../components/record/Sealed'
 import { Container } from '../components/layout/Container'
 import { useSyncExternalStore } from 'react'
@@ -50,10 +51,10 @@ function Arena({ coin }: { coin: Coin }) {
 
   return (
     <>
-      <HeroDaylight />
-      <LatestResearch />
+      <Field coin={coin} run={latest.status === "ok" ? latest.data.run : undefined} day={day} record={record.status === "ok" ? record.data : undefined} />
       <StatStrip coin={coin} latest={latest} record={record} />
-      <PopulationDial latest={latest} people={people} day={day} />
+      <details className="mx-auto max-w-6xl p-5"><summary className="cursor-pointer">Explore the population and its relationships</summary><PopulationDial latest={latest} people={people} day={day} /></details>
+      <LatestResearch />
       <DaySteps />
       {score.status !== 'ok' || score.refreshFailed || !score.data.crowds.length ? (
         <div className="mx-auto max-w-6xl px-5 py-4" role="status">

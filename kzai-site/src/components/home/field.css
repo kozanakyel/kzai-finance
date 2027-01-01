@@ -1,0 +1,38 @@
+.fn{max-width:1100px;margin:auto;padding:1.2rem clamp(20px,4vw,48px) 2rem;color:#103332}
+.fn nav,.fn-pair,.fn-lead{display:flex;align-items:center;gap:clamp(16px,4vw,48px);border-bottom:1px solid;padding-block:2rem}
+.fn nav{border-top:4px double;padding-block:.8rem;font-weight:650;font-size:14px;gap:1.35rem}
+.fn a:hover,.fn a[aria-current]{text-decoration:underline;text-underline-offset:6px;color:#a73618}
+.fn nav i{margin-left:auto;font:italic 20px Georgia,serif}
+.fn-lead>div{flex:1.2;min-width:0}
+.fn figure,.fn-lead>i{flex:1;text-align:center}
+.fn figure svg{max-width:370px;width:100%;margin:auto;fill:#143836}
+.fn circle[role]{cursor:pointer}
+.fn figcaption,.fn aside,.fn small,.fn-links{font:14px/1.5 var(--font-sans);color:#465a53}
+.fn h1,.fn h2{font-family:Georgia,'Times New Roman',serif;line-height:1.05;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
+.fn h1{font-size:clamp(38px,4.6vw,63px);margin:24px 0 18px}
+.fn h2{font-size:clamp(26px,3vw,40px);margin:16px 0}
+.fn h2 small{letter-spacing:0;white-space:nowrap}
+.fn b{color:#a33317;font:600 12px var(--font-mono);letter-spacing:.09em;text-transform:uppercase}
+.fn-lead p:not(.fn-links){font:clamp(19px,2vw,23px)/1.45 Georgia,serif}
+.fn aside{border-left:3px solid #b23c1d;padding-left:14px;margin:24px 0}
+.fn-links{margin-top:16px;text-decoration:underline}
+.fn-pair{align-items:stretch}
+.fn-pair>div{flex:1}
+.fn-pair>div+div{border-left:1px solid #bcafa0;padding-left:4%}
+.fn-bar{height:18px;display:flex;margin-bottom:.7rem;gap:1px}
+.fn-flow{padding-top:26px}
+.fn-chart{display:flex;gap:2px;background:linear-gradient(transparent 49.6%,#586663 49.6% 50.4%,transparent 50.4%);height:140px;margin:1.2rem 0 .5rem}
+.fn-chart button{position:relative;flex:1;cursor:pointer}
+.fn-chart button:is([aria-pressed=true],:hover){background:#af844c26}
+.fn-chart span{position:absolute;inset-inline:0;min-height:1px}
+.fn details{margin-top:1.5rem;padding-block:16px;border-block:1px solid #c6b7a1;font-size:15px;line-height:1.8}
+.fn summary{font-weight:600;cursor:pointer}
+@media(max-width:700px){
+.fn-lead,.fn-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-block:24px}
+.fn-pair>div+div{padding:0;border:none}
+.fn figure svg{max-width:325px}
+.fn h1{margin:14px 0}
+.fn nav{gap:1rem}
+.fn nav i{font-size:16px}
+}
+.fn-key{font-size:13px;margin:8px 0}.fn figcaption{font:italic 16px Georgia,serif}.fn-lead h1{color:#123434}

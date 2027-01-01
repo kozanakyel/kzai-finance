@@ -320,6 +320,7 @@ export type EquitySeries = {
   buy_and_hold_equity: number[]
   mm_equity: number[]
   mm_fee_income: number[]
+  flow_ratios?: number[]
   closes: (number | null)[]
 }
 
