@@ -1,203 +1,123 @@
 /**
- * The illustrations of /how-it-works, drawn after the kzai-finance README's
- * diagrams in the site's own palette: the three worlds, one day as a ring,
- * a person's prompt layers and the feed. Each is one SVG with an aria-label
- * that says what it shows; the words a reader needs are also in the text
- * beside it.
+ * The two figures of /how-it-works, in hairlines and plain text: the procedure
+ * of one day, and one stored day from single decisions to the crowd's verdict.
  */
-import { DAY_STEPS, DOMAIN_HEX, PERSON_LAYERS } from '../../data/howItWorks'
+import { DAY_STEPS, DESIGN, ONE_DAY, type Who } from '../../data/howItWorks'
 
-const MONO = 'IBM Plex Mono, ui-monospace, monospace'
-const SANS = "'Mona Sans Variable', 'Mona Sans', system-ui, sans-serif"
-const SERIF = "'Oswald Variable', Oswald, sans-serif"
-const INK = '#111111'
-const DIM = '#3d3933'
-const BONE = '#f2e9d8'
-const PANEL = '#faf8f3'
+/** Validated as a pair on the daylight ground; every mark also has its label beside it. */
+const HUE = { decision: '#1f6f9c', order: '#b8471f' } as const
 
-const r1 = (n: number) => Math.round(n * 10) / 10
-const polar = (cx: number, cy: number, r: number, deg: number) => {
-  const a = (deg * Math.PI) / 180
-  return [r1(cx + r * Math.cos(a)), r1(cy + r * Math.sin(a))] as const
-}
-const anchorFor = (deg: number) => {
-  const c = Math.cos((deg * Math.PI) / 180)
-  return Math.abs(c) < 0.3 ? 'middle' : c > 0 ? 'start' : 'end'
+const caption = 'mt-7 max-w-2xl text-sm leading-relaxed text-ink-soft'
+
+function Mark({ who }: { who: Who }) {
+  return <i aria-hidden className={`inline-block size-2.5 shrink-0 border border-ink ${who === 'agent' ? 'rounded-full' : ''}`} />
 }
 
-/* ---------- three worlds ---------- */
-
-export function WorldsVenn() {
-  const t = (x: number, y: number, text: string, size: number, opts: { weight?: number; fill?: string; family?: string; spacing?: string } = {}) => (
-    <text x={x} y={y} textAnchor="middle" fontFamily={opts.family ?? MONO} fontSize={size} fontWeight={opts.weight ?? 500} letterSpacing={opts.spacing ?? '0.08em'} fill={opts.fill ?? INK}>
-      {text}
-    </text>
-  )
+/** Figure 1: what is set, then the day in order. */
+export function Procedure() {
   return (
-    <svg viewBox="0 0 560 470" className="mx-auto block w-full max-w-[560px]" role="img" aria-label="People, the market and money overlap. People read the market, people place orders with money, and orders fill at the close. Where all three meet is one day.">
-      <circle cx={280} cy={160} r={140} fill={DOMAIN_HEX.people} fillOpacity={0.13} stroke={DOMAIN_HEX.people} strokeWidth={2} />
-      <circle cx={205} cy={295} r={140} fill={DOMAIN_HEX.market} fillOpacity={0.12} stroke={DOMAIN_HEX.market} strokeWidth={2} />
-      <circle cx={355} cy={295} r={140} fill={DOMAIN_HEX.money} fillOpacity={0.14} stroke={DOMAIN_HEX.money} strokeWidth={2} />
-      <circle cx={280} cy={252} r={40} fill={DOMAIN_HEX.day} />
-      {t(280, 247, 'ONE', 13, { weight: 600 })}
-      {t(280, 264, 'DAY', 13, { weight: 600 })}
-      {t(280, 62, 'PEOPLE', 18, { weight: 600, fill: '#a8441f' })}
-      {t(280, 82, 'who they are · what they say', 12, { weight: 400, fill: DIM, spacing: '0' })}
-      {t(140, 318, 'MARKET', 18, { weight: 600, fill: DOMAIN_HEX.market })}
-      {t(140, 338, 'any coin', 12, { weight: 400, fill: DIM, spacing: '0' })}
-      {t(140, 354, 'the day’s paper', 12, { weight: 400, fill: DIM, spacing: '0' })}
-      {t(420, 318, 'MONEY', 18, { weight: 600, fill: DOMAIN_HEX.money })}
-      {t(420, 338, 'wallets · ledger', 12, { weight: 400, fill: DIM, spacing: '0' })}
-      {t(420, 354, 'verdict', 12, { weight: 400, fill: DIM, spacing: '0' })}
-      {t(207, 212, 'reads', 15, { weight: 600, family: SANS, spacing: '0' })}
-      {t(353, 212, 'orders', 15, { weight: 600, family: SANS, spacing: '0' })}
-      {t(280, 402, 'fills at the close', 15, { weight: 600, family: SANS, spacing: '0' })}
-    </svg>
-  )
-}
-
-/* ---------- one day as a ring ---------- */
-
-export function DayRing({ coin = 'BTC' }: { coin?: string }) {
-  const cx = 290
-  const cy = 250
-  const ro = 178
-  const ri = 138
-  const step = 360 / DAY_STEPS.length
-  return (
-    <svg viewBox="0 0 580 500" className="mx-auto block w-full max-w-[580px]" role="img" aria-label={`One day as a ring: ${DAY_STEPS.map((s, i) => `${i + 1} ${s.label}`).join(', ')}. Tomorrow starts from what was stored.`}>
-      {DAY_STEPS.map((s, i) => {
-        const a0 = -90 + i * step + 1.6
-        const a1 = -90 + (i + 1) * step - 1.6
-        const [x0, y0] = polar(cx, cy, ro, a0)
-        const [x1, y1] = polar(cx, cy, ro, a1)
-        const [x2, y2] = polar(cx, cy, ri, a1)
-        const [x3, y3] = polar(cx, cy, ri, a0)
-        const mid = -90 + i * step + step / 2
-        const [nx, ny] = polar(cx, cy, 158, mid)
-        const [lx, ly] = polar(cx, cy, 204, mid)
-        const light = s.domain === 'society' || s.domain === 'day'
-        return (
-          <g key={s.label}>
-            <path d={`M ${x0} ${y0} A ${ro} ${ro} 0 0 1 ${x1} ${y1} L ${x2} ${y2} A ${ri} ${ri} 0 0 0 ${x3} ${y3} Z`} fill={DOMAIN_HEX[s.domain]} />
-            <text x={nx} y={ny + 4} textAnchor="middle" fontFamily={MONO} fontSize={12} fontWeight={600} fill={light ? INK : BONE}>
-              {i + 1}
-            </text>
-            <text x={lx} y={ly + 5} textAnchor={anchorFor(mid)} fontFamily={SANS} fontSize={14} fontWeight={600} fill={INK}>
-              {s.label}
-            </text>
-          </g>
-        )
-      })}
-      <circle cx={cx} cy={cy} r={34} fill="none" stroke={DOMAIN_HEX.day} strokeWidth={3} />
-      <text x={cx} y={cy + 5} textAnchor="middle" fontFamily={SERIF} fontSize={15} fontWeight={600} fill={INK}>
-        {coin}
-      </text>
-      <text x={cx} y={cy + 62} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={DIM}>
-        after the 00:00 UTC close
-      </text>
-      <text x={cx} y={cy + 80} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fill={DIM}>
-        tomorrow reads today
-      </text>
-    </svg>
+    <figure className="m-0 max-w-3xl" id="figure-1">
+      <div className="grid border border-ink/50 sm:grid-cols-3">
+        {DESIGN.map((d, i) => (
+          <div key={d.kind} className={`px-5 py-4 ${i ? 'border-t border-ink/50 sm:border-l sm:border-t-0' : ''}`}>
+            <h3 className="text-[21px] leading-tight text-ink">{d.kind}</h3>
+            <ul className="mt-2 space-y-1 text-[15px] leading-snug text-ink-soft">
+              {d.items.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div aria-hidden className="ml-5 h-8 w-px bg-ink/50" />
+      <ol className="m-0 list-none p-0">
+        {DAY_STEPS.map((s, i) => (
+          <li key={s.title} className="relative grid grid-cols-[41px_minmax(0,1fr)] gap-[18px] pb-8 last:pb-0">
+            {i < DAY_STEPS.length - 1 && <span aria-hidden className="absolute bottom-0 left-5 top-0 w-px bg-ink/50" />}
+            <span className="relative flex size-[41px] items-center justify-center rounded-full border border-ink bg-bg font-[Georgia,serif] text-lg text-ink">{i + 1}</span>
+            <div>
+              <p className="num flex flex-wrap items-center gap-x-2 text-[12.5px] leading-5 text-ink-soft">
+                <Mark who={s.who} />
+                {s.by}
+                {s.when && <span>· {s.when} UTC</span>}
+              </p>
+              <h3 className="mb-1 mt-0.5 text-[23px] leading-tight text-ink">{s.title}</h3>
+              <p className="max-w-xl text-[15.5px] leading-relaxed text-ink-soft">{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <figcaption className={caption}>
+        <b className="text-ink">Figure 1.</b> What is set, and one day in order. Square: code. Circle: a model. Every coin runs the same day on its own.
+      </figcaption>
+    </figure>
   )
 }
 
-/* ---------- a person's prompt layers ---------- */
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}%`
+/** The flow axis runs from −2% to +2% of equity. */
+const at = (pct: number) => `${((pct + 2) / 4) * 100}%`
 
-const LAYER_FILL = ['#ede2cd', '#e5d2b4', '#dcbd97', '#d39a72', '#c97a52', '#c2552b']
-
-export function PersonLayers() {
-  const cx = 220
-  const cy = 220
-  const radii = [205, 172, 139, 106, 73]
+function Dots({ n, color }: { n: number; color?: string }) {
   return (
-    <svg viewBox="0 0 440 440" className="mx-auto block w-full max-w-[440px]" role="img" aria-label={`A person is six prompt layers, from the outside in: ${PERSON_LAYERS.join(', ')}. Shared on the outside, personal at the centre.`}>
-      {radii.map((r, i) => (
-        <g key={r}>
-          <circle cx={cx} cy={cy} r={r} fill={LAYER_FILL[i]} stroke={BONE} strokeWidth={2} />
-          <text x={cx} y={cy - r + 21} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fontWeight={600} letterSpacing={1} fill={i < 4 ? INK : BONE}>
-            {PERSON_LAYERS[i].toUpperCase()}
-          </text>
-        </g>
+    <span aria-hidden className="flex max-w-[330px] flex-wrap gap-[5px]">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className="size-3 rounded-full border" style={{ borderColor: color ?? '#5c564e', background: color ?? 'transparent' }} />
       ))}
-      <circle cx={cx} cy={cy} r={44} fill={LAYER_FILL[5]} stroke={BONE} strokeWidth={2} />
-      <text x={cx} y={cy - 8} textAnchor="middle" fontFamily={MONO} fontSize={11.5} fontWeight={600} letterSpacing={1} fill={BONE}>
-        {PERSON_LAYERS[5].toUpperCase()}
-      </text>
-      <circle cx={cx} cy={cy + 9} r={6} fill={BONE} />
-      <path d={`M ${cx - 11} ${cy + 28} Q ${cx} ${cy + 13} ${cx + 11} ${cy + 28} Z`} fill={BONE} />
-    </svg>
+    </span>
   )
 }
 
-/* ---------- the feed ---------- */
-
-const GROUPS: { name: string; hex: string; from: number; to: number }[] = [
-  { name: 'cautious-circle', hex: DOMAIN_HEX.market, from: 200, to: 268 },
-  { name: 'fomo-chat', hex: DOMAIN_HEX.day, from: 290, to: 358 },
-  { name: 'chart-room', hex: DOMAIN_HEX.people, from: 20, to: 88 },
-  { name: 'macro-desk', hex: DOMAIN_HEX.money, from: 110, to: 178 },
-]
-// Which friends DM each other (seat indices on the outer ring).
-const DMS: [number, number][] = [
-  [1, 2],
-  [5, 6],
-  [9, 10],
-  [13, 14],
-]
-
-export function FeedNetwork() {
-  const cx = 280
-  const cy = 232
-  const R = 190
-  const seatAngles = GROUPS.flatMap((g) => [0, 1, 2, 3].map((k) => g.from + ((g.to - g.from) * (k + 0.5)) / 4))
-  const outer = seatAngles.map((a) => polar(cx, cy, R, a))
-  const moverAngles = [0, 1, 2, 3, 4, 5].map((k) => -45 + k * 60)
-  const inner = moverAngles.map((a) => polar(cx, cy, 96, a))
-  // Each early mover posts to the three followers nearest them on the ring.
-  const gap = (a: number, b: number) => Math.abs(((((a - b) % 360) + 540) % 360) - 180)
-  const posts = moverAngles.map((m, i) => [i, seatAngles.map((a, j) => [gap(a, m), j] as const).sort((x, y) => x[0] - y[0]).slice(0, 3).map(([, j]) => j)] as const)
+function Row({ label, n, color, note }: { label: string; n: number; color?: string; note?: string }) {
   return (
-    <svg viewBox="0 0 560 470" className="mx-auto block w-full max-w-[560px]" role="img" aria-label="The feed: the early movers in the middle post to the people who follow them, friends send each other direct messages, and four groups talk in the evening. Words change no wallet.">
-      {GROUPS.map((g) => {
-        const [x0, y0] = polar(cx, cy, R, g.from)
-        const [x1, y1] = polar(cx, cy, R, g.to)
-        const mid = (g.from + g.to) / 2
-        const [lx, ly] = polar(cx, cy, R + 36, mid)
-        return (
-          <g key={g.name}>
-            <path d={`M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke={g.hex} strokeOpacity={0.22} strokeWidth={34} strokeLinecap="round" />
-            <text x={lx} y={ly + 4} textAnchor={anchorFor(mid)} fontFamily={MONO} fontSize={12} fill={DIM}>
-              {g.name}
-            </text>
-          </g>
-        )
-      })}
-      {posts.flatMap(([i, targets]) =>
-        targets.map((t) => (
-          <line key={`${i}-${t}`} x1={inner[i][0]} y1={inner[i][1]} x2={outer[t][0]} y2={outer[t][1]} stroke={INK} strokeOpacity={0.45} strokeWidth={1.2} />
-        )),
-      )}
-      {DMS.map(([a, b]) => {
-        const [x0, y0] = outer[a]
-        const [x1, y1] = outer[b]
-        const qx = r1(cx + (x0 + x1 - 2 * cx) * 0.42)
-        const qy = r1(cy + (y0 + y1 - 2 * cy) * 0.42)
-        return <path key={`${a}-${b}`} d={`M ${x0} ${y0} Q ${qx} ${qy} ${x1} ${y1}`} fill="none" stroke="#a8441f" strokeWidth={2} strokeDasharray="5 4" />
-      })}
-      {outer.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={8} fill={PANEL} stroke={INK} strokeWidth={1.6} />
-      ))}
-      {inner.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={12} fill={DOMAIN_HEX.people} />
-      ))}
-      <text x={cx} y={cy - 2} textAnchor="middle" fontFamily={MONO} fontSize={12.5} fontWeight={600} letterSpacing={1} fill={INK}>
-        ROUND A
-      </text>
-      <text x={cx} y={cy + 15} textAnchor="middle" fontFamily={MONO} fontSize={11} fill={DIM}>
-        moves first
-      </text>
-    </svg>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-hair py-2.5 sm:grid-cols-[230px_minmax(0,1fr)_auto]">
+      <dt className="text-[15px] leading-snug text-ink">{label}</dt>
+      <dd className="num order-2 m-0 text-right text-[13px] text-ink sm:order-3">{n}{note ? ` · ${note}` : ''}</dd>
+      <dd className="order-3 col-span-2 m-0 sm:order-2 sm:col-span-1"><Dots n={n} color={color} /></dd>
+    </div>
+  )
+}
+
+/** Figure 2: one day, from 38 expectations to one verdict. */
+export function OneDay() {
+  const head = 'mb-2 text-[21px] leading-tight text-ink'
+  return (
+    <figure className="m-0 max-w-3xl" id="figure-2">
+      <h3 className={head}>What 38 people expected for tomorrow</h3>
+      <dl className="m-0">{ONE_DAY.expected.map(([label, n]) => <Row key={label} label={label} n={n} />)}</dl>
+      <h3 className={`${head} mt-9`}>What they did</h3>
+      <dl className="m-0">
+        {ONE_DAY.did.map((d) => (
+          <Row key={d.label} label={d.label} n={d.n} color={d.by === 'none' ? undefined : HUE[d.by]} note={d.usd === null ? undefined : usd(d.usd)} />
+        ))}
+      </dl>
+      <h3 className={`${head} mt-9`}>What the crowd became</h3>
+      <p className="mb-5 text-[15px] text-ink-soft">Net flow as a share of the crowd’s money. Inside the shaded band the verdict is neutral.</p>
+      <div role="img" aria-label={ONE_DAY.flow.map((f) => `${f.label}: net flow ${signed(f.pct)}, ${f.verdict}`).join('. ')}>
+        {ONE_DAY.flow.map((f) => (
+          <div key={f.label} className="mb-4">
+            <p className="mb-1.5 flex justify-between gap-4 text-[15px] text-ink">
+              <span>{f.label}</span>
+              <span className="num text-[13px]">{signed(f.pct)} · {f.verdict}</span>
+            </p>
+            <div className="relative h-6">
+              <span className="absolute inset-y-0 bg-ink/10" style={{ left: at(-1), width: '50%' }} />
+              <span className="absolute inset-y-0 w-px bg-ink" style={{ left: '50%' }} />
+              <span
+                className="absolute inset-y-1.5"
+                style={{ left: at(Math.min(f.pct, 0)), width: `max(3px, ${(Math.abs(f.pct) / 4) * 100}%)`, background: HUE[f.by] }}
+              />
+            </div>
+          </div>
+        ))}
+        <div className="num relative h-5 text-[12px] text-ink-soft">
+          {[-1, 0, 1].map((v) => (
+            <span key={v} className="absolute -translate-x-1/2" style={{ left: at(v) }}>{v === 0 ? '0' : `${v > 0 ? '+' : '−'}1%`}</span>
+          ))}
+        </div>
+      </div>
+      <figcaption className={caption}>
+        <b className="text-ink">Figure 2.</b> The Bitcoin crowd on {ONE_DAY.date}, a live day, from KZAI’s public record. Most expected a fall and almost nobody acted on it. Three stop-loss orders made the day bearish.
+      </figcaption>
+    </figure>
   )
 }
