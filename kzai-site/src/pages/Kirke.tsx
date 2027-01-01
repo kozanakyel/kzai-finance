@@ -25,6 +25,12 @@ const KIRKE_MARK = '/brand/kirke-medallion.svg'
 const TIRESIAS_MARK = '/brand/tiresias-medallion.svg'
 const CREW_MARK = '/brand/kzai-medallion.svg'
 
+const FAMILY = [
+  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in three arenas: Bitcoin, Ethereum and Starknet.', mark: CREW_MARK },
+  { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: KIRKE_MARK, href: `${SITE.kirkeUrl}/weekly` },
+  { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: TIRESIAS_MARK },
+] as const
+
 function Status({ children, tone }: { children: ReactNode; tone: 'live' | 'next' | 'rebuild' }) {
   const cls = tone === 'live' ? 'bg-sea text-paper' : tone === 'next' ? 'bg-saffron text-ink' : 'bg-ink text-paper'
   return <span className={`num shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] ${cls}`}>{children}</span>
@@ -301,6 +307,29 @@ export function Kirke() {
               </div>
             </Reveal>
           </div>
+        </div>
+      </Section>
+
+      <Section id="family" eyebrow="From the Odyssey" title="A ship’s company, a weekly letter and a seer." className="border-t border-hair">
+        <div className="grid gap-2 md:grid-cols-3">
+          {FAMILY.map((f, i) => (
+            <Reveal key={f.name} delay={i * 0.05} className={`flex gap-4 border-l-[3px] px-5 py-4 ${i === 0 ? 'border-ink' : 'border-hair'}`}>
+              <img src={f.mark} alt="" width={44} height={44} className="size-11 shrink-0" />
+              <div className="flex flex-col gap-1">
+                <span className="flex items-baseline gap-2.5">
+                  <span className="font-display text-[22px] font-light text-ink">{f.name}</span>
+                  <span className="num text-[11px] uppercase tracking-[0.06em] text-signature">{f.status}</span>
+                </span>
+                <span className="text-[13px] text-ink-faint">{f.role}</span>
+                <span className="text-[14.5px] leading-relaxed text-ink-soft">{f.body}</span>
+                {'href' in f && (
+                  <a href={f.href} target="_blank" rel="noopener noreferrer" className="num text-[13px] font-semibold text-signature hover:underline">
+                    kirkeai.org/weekly
+                  </a>
+                )}
+              </div>
+            </Reveal>
+          ))}
         </div>
       </Section>
 

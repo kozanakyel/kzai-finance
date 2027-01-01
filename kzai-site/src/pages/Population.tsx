@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useCoin } from '../hooks/useCoin'
 import { Link } from 'react-router-dom'
+import { PopulationDial } from '../components/diagrams/PopulationDial'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Section } from '../components/layout/Section'
 import { ApiBoundary } from '../components/ui/DataState'
@@ -11,7 +12,7 @@ import { archetypeHex, archetypeInk, archetypeLabel } from '../data/personalitie
 import { useApi } from '../hooks/useApi'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { usePopulation } from '../hooks/usePopulation'
-import type { CrowdRecord, People as PeopleOut, Person } from '../lib/api'
+import type { CrowdDay, CrowdLatest, CrowdRecord, People as PeopleOut, Person } from '../lib/api'
 
 import { titleCase, usd } from '../lib/format'
 
@@ -571,6 +572,9 @@ export function Population() {
   const { withPop } = usePopulation()
   const people = useApi<PeopleOut>(withPop(`/crowd/people/${SYMBOL}`))
   const record = useApi<CrowdRecord>(withPop(`/crowd/record/${SYMBOL}`))
+  const latest = useApi<CrowdLatest>(withPop(`/crowd/latest/${SYMBOL}`))
+  const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
+  const day = useApi<CrowdDay>(date ? withPop(`/crowd/days/${SYMBOL}/${date}`) : null)
   const coinPct = record.status === 'ok' ? record.data.record.buy_and_hold_pct : null
   return (
     <>
@@ -579,6 +583,7 @@ export function Population() {
         title={people.status === 'ok' ? `${people.data.people.length} people this voyage.` : 'The people this voyage.'}
         lede="Six temperaments in one market. This page shows how the crowd is made up: who holds the money, how much risk each kind carries, who listens to whom and how they feel today. Who each person is stays inside the run."
       />
+      <PopulationDial latest={latest} people={people} day={day} />
       <Section>
         <ApiBoundary state={people} what="the people" lines={8}>
           {(data) => <CrowdView data={data} coinPct={coinPct} />}

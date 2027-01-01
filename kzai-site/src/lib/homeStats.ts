@@ -85,7 +85,6 @@ export function stripText(s?: HomeStats) {
 function formatParts(t?: Trades, r?: Returns) {
   return {
     date: t?.date ?? r?.date ?? 'Close pending',
-    trades: t ? `sold ${t.sold} · bought ${t.bought} · held ${t.held}` : 'Loading…',
     days: r ? `${r.days} days` : 'Loading…',
     returns: r ? `${pctSigned(r.crowd)} · ${pctSigned(r.hold)}` : 'Loading…',
   }
