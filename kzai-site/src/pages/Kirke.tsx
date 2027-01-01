@@ -31,6 +31,11 @@ const FAMILY = [
   { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: TIRESIAS_MARK },
 ] as const
 
+/** Every mention that names Kirke as a place leads to its own site, in a new tab. */
+const KirkeLink = ({ children, className = 'underline underline-offset-4' }: { children: ReactNode; className?: string }) => (
+  <a href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+)
+
 function Status({ children, tone }: { children: ReactNode; tone: 'live' | 'next' | 'rebuild' }) {
   const cls = tone === 'live' ? 'bg-sea text-paper' : tone === 'next' ? 'bg-saffron text-ink' : 'bg-ink text-paper'
   return <span className={`num shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] ${cls}`}>{children}</span>
@@ -147,7 +152,7 @@ export function Kirke() {
                 Agents can read the crowd too.
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed sm:text-xl">
-                KZAI’s record is open to agents: an open MCP server, no key needed, and a read-only API. Kirke, a behavioural finance research
+                KZAI’s record is open to agents: an open MCP server, no key needed, and a read-only API. <KirkeLink>Kirke</KirkeLink>, a behavioural finance research
                 publication, studies it beside real on-chain, ETF, derivatives and macro data.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
@@ -157,9 +162,14 @@ export function Kirke() {
                 <LinkButton href={mail('KZAI API access')} variant="ghostLight">
                   Ask for API access
                 </LinkButton>
+                <LinkButton href={SITE.kirkeUrl} target="_blank" rel="noopener noreferrer" variant="ghostLight">
+                  Visit Kirke ↗
+                </LinkButton>
               </div>
             </div>
-            <img src={KIRKE_MARK} alt="Kirke" width={320} height={320} className="mx-auto h-auto w-full max-w-[220px] flex-[0_1_320px] sm:max-w-[320px]" />
+            <KirkeLink className="mx-auto block w-full max-w-[220px] flex-[0_1_320px] sm:max-w-[320px]">
+              <img src={KIRKE_MARK} alt="Visit Kirke" width={320} height={320} className="h-auto w-full" />
+            </KirkeLink>
           </div>
         </Container>
       </section>
@@ -289,7 +299,7 @@ export function Kirke() {
                 <div className="flex flex-wrap items-center gap-3">
                   <img src={KIRKE_MARK} alt="" width={52} height={52} className="size-[52px] shrink-0" />
                   <div className="flex min-w-0 flex-col">
-                    <span className="font-display text-[24px] font-light">Kirke</span>
+                    <KirkeLink className="font-display text-[24px] font-light underline-offset-4 hover:underline">Kirke ↗</KirkeLink>
                     <span className="text-[13px] text-[#f6dccd]">The research publication</span>
                   </div>
                   <span className="ml-auto">
@@ -317,7 +327,9 @@ export function Kirke() {
               <img src={f.mark} alt="" width={44} height={44} className="size-11 shrink-0" />
               <div className="flex flex-col gap-1">
                 <span className="flex items-baseline gap-2.5">
-                  <span className="font-display text-[22px] font-light text-ink">{f.name}</span>
+                  <span className="font-display text-[22px] font-light text-ink">
+                    {f.name === 'Kirke' ? <KirkeLink className="underline-offset-4 hover:underline">Kirke ↗</KirkeLink> : f.name}
+                  </span>
                   <span className="num text-[11px] uppercase tracking-[0.06em] text-signature">{f.status}</span>
                 </span>
                 <span className="text-[13px] text-ink-faint">{f.role}</span>
