@@ -17,7 +17,7 @@ from app.runtime.state import RunState
 
 def _texts(output: LetterOutput) -> list[tuple[str, str]]:
     """Every text a reader sees, with where it stands."""
-    texts = [("the title", output.title), ("the dek", output.dek)]
+    texts = [("the title", output.title), ("the dek", output.dek), ("market scene", output.market_scene or "")]
     for i, p in enumerate(output.parts, 1):
         texts += [(f"part {i}'s heading", p.heading), *((f"part {i}, paragraph {j}", t) for j, t in enumerate(p.paragraphs, 1))]
         if p.quote:
@@ -29,7 +29,7 @@ def _texts(output: LetterOutput) -> list[tuple[str, str]]:
 
 
 def letter_words(output: LetterOutput) -> int:
-    body = [output.dek, *(t for p in output.parts for t in [*p.paragraphs, p.quote.words if p.quote else ""]),
+    body = [output.dek, output.market_scene or "", *(t for p in output.parts for t in [*p.paragraphs, p.quote.words if p.quote else ""]),
             *([output.paper.found, output.paper.beside_ours] if output.paper else []), output.last_check or "", *output.watch]
     return sum(words(t) for t in body)
 
@@ -102,6 +102,11 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
             accepted.append(last["finding"])
         if not any(_plain(output.finding) == _plain(t) for t in accepted if t):
             problems.append("use the sceptic's fair_wording as finding or challenge the revised claim")
+    if output.shape != "one_page":
+        if not cited(output.market_scene or ""):
+            problems.append("give the market scene a dated, cited observation")
+        if len(output.watch) < 2:
+            problems.append("give two measurable follow-up questions")
     n = letter_words(output)
     if not rule.words[0] * 0.9 <= n <= rule.words[1] * 1.05:
         problems.append(f"the letter has {n} words; {output.shape} has {rule.words[0]} to {rule.words[1]}")
@@ -113,6 +118,11 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
     if output.hero not in state.charts:
         problems.append(f"hero {output.hero} was not drawn in this run")
     shown = [*_texts(output), *((f"picture {c}", f"{state.charts[c].title} {state.charts[c].reading}") for c in placed if c in state.charts)]
+    for where, text in shown:
+        if re.search(r"\b(sold (?:them |everyone |him |her )?out|exits?|closed (?:their|the|his|her) positions?|liquidated their holdings)\b", text, re.I):
+            problems.append(f"{where}: report sales, not exits. A sale may be partial")
+        if re.search(r"\b(copied|copying|copycats?|the followers?|the copied trader|this is herding|made them buy)\b", text, re.I):
+            problems.append(f"{where}: describe the timing or journal reference without inferring imitation")
     problems += [f"{where} names a simulated person by code; say the temperament" for where, t in shown if has_persona_code(t)]
     problems += [f"{where} uses a dash as an aside; write two sentences" for where, t in shown if re.search(r"\s[—–]\s|—", t)]
     if output.paper and not any((r := state.log.get(k)) is not None and r.kind == "papers.read" for k in cited(output.paper.found)):

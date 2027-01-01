@@ -76,6 +76,7 @@ class Publication(BaseModel):
 
     tier: Tier
     shape: Shape | None = Field(default=None, description="A weekly letter's shape; empty for every other piece")
+    market_scene: str | None = None
     hero: str | None = Field(default=None, description="The chart id of a letter's main picture, under the dek")
     last_check: str | None = Field(default=None, description="A letter's line on last week's conditions")
     title: str = Field(description="The headline: a claim the piece supports, at most 90 characters")

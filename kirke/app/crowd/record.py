@@ -33,7 +33,7 @@ TABLES: dict[str, tuple[str, str]] = {
         "(stop-loss, profit target, rebalancing). close is the close the crowd saw. cash_share is 0 to 1."),
     "people": (
         "coin, date, week_start, mode, person, temperament, asleep, read, outlook_tomorrow, outlook_week, conviction, mood, "
-        "action, source, order_usd, pnl_pct, equity_usd, n_named, journal, read_note, plan",
+        "action, source, order_usd, executed_pct, pnl_pct, equity_usd, n_named, journal, read_note, plan",
         "one row per coin, day and simulated person. read is bullish, bearish or neutral (null when asleep); action is BUY, "
         "SELL or HOLD; source is 'chosen' or 'standing_order', null if asleep or unknown; order_usd is the trade's size, always positive; pnl_pct is against the person's average cost; n_named counts "
         "the other members the journal names; journal, read_note and plan are the person's own words."),
@@ -168,7 +168,7 @@ class Record:
                     "source": None if p.get("asleep") else {
                         "decision": "chosen", "schedule": "standing_order", "reflex": "standing_order"
                     }.get(p.get("order_source")),
-                    "order_usd": abs(p.get("order_usd") or 0), "pnl_pct": p.get("pnl_pct"), "equity_usd": p.get("equity_usd"),
+                    "executed_pct": p.get("executed_pct"), "order_usd": abs(p.get("order_usd") or 0), "pnl_pct": p.get("pnl_pct"), "equity_usd": p.get("equity_usd"),
                     "n_named": len(named), "journal": p.get("journal"), "read_note": p.get("read_note"), "plan": p.get("plan")}
             self._insert("people", line)
             for e in p.get("evidence") or []:

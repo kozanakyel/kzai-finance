@@ -54,3 +54,38 @@ aside.paper p{margin-top:10px;max-width:62ch}
   .letter .sec h2,.letter .picture h3{color:#006d67}
   .letter .lead,.letter .sec h2{break-after:avoid}
 }
+
+.letter .journal-name,.letter .scene h2{
+  font:600 12px/1.4 var(--mono);letter-spacing:.13em;text-transform:uppercase;
+  margin-bottom:10px;color:var(--sea-bright)
+}
+.letter .scene h2{color:var(--kir);border-top:1px solid var(--line);padding-top:12px}
+.letter .scene p{font-family:Georgia,"Liberation Serif",serif;font-size:18px;line-height:1.48}
+.letter .tape{break-inside:avoid;border:0;padding:0;margin-top:14px}
+.letter .tape svg{padding:0;background:transparent}
+.letter .tape figcaption{margin-top:8px}
+.letter .tape a{text-decoration:underline}
+.letter .sec h2{line-height:1.12;break-after:avoid}
+.letter .sec>p,.letter .scene p{orphans:3;widows:3}
+.letter .picture h3,.letter blockquote{break-inside:avoid}
+.letter .daily-values{display:none}
+@media screen and (max-width:520px){
+  .letter .tape svg{display:none}
+  .letter .daily-values{display:table;width:100%;border-collapse:collapse;font:13px/1.6 var(--sans);font-variant-numeric:tabular-nums}
+  .letter .daily-values caption{text-align:left;color:var(--dim);margin-bottom:8px}
+  .letter .daily-values :is(th,td){text-align:right;padding:4px 0;border-bottom:1px solid var(--line)}
+  .letter .daily-values th:first-child{text-align:left}
+  .letter .daily-values td:nth-child(3){color:var(--sea-bright)}
+  .letter .daily-values td:nth-child(4){color:#f29675}
+  .letter .body,.letter .scene{min-width:0}
+}
+@media print{
+  .letter .journal-name{font-size:9pt;color:#006d67}
+  .letter .scene h2{font-size:9pt}
+  .letter .scene p,.letter .sec p{font-size:11pt;line-height:1.41}
+  .letter .tape svg{width:100%;height:auto}
+  .letter .scene + .picture.hero,.letter .scene + blockquote,.letter .scene + .sec{break-before:page}
+  .letter .picture.hero{break-inside:avoid}
+  .letter .sec h2{margin-top:1em}
+  .letter .closing{border-top:2px solid #006d67}
+}

@@ -107,7 +107,7 @@ def words(text: str | None) -> int:
 
 def reading_minutes(publication: Publication) -> int:
     """Minutes to read the piece at 200 words a minute; at least one."""
-    texts = [publication.dek, publication.answer, *publication.watch,
+    texts = [publication.dek, publication.market_scene, publication.answer, *publication.watch,
              publication.last_check, *[p for s in publication.sections for p in [*s.paragraphs, s.pull_quote or ""]]]
     return max(1, round(sum(words(t) for t in texts) / 200))
 
@@ -295,8 +295,10 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
                  "pull_quote": s.pull_quote, "pull_quote_by": s.pull_quote_by, "blocks": _blocks(s, state)} for s in publication.sections]
     about_crowd, foot_record = _about(_record(state.days), layout)
 
+    from app.documents.weekly_market import market_panel
     template = "letter.html.j2" if publication.shape else "page.html.j2"
     return env.get_template(template).render(
+        panel=market_panel(state.days, state.window_start, state.window_end) if publication.market_scene else [],
         hero=_hero(publication, state), shape=publication.shape,
         pub=publication, layout=layout, title=title, number=number if layout == "weekly" else None, pdf_url=pdf_url,
         doc_title=heads["doc_title"], description=heads["description"], meta_top=heads["meta_top"],
@@ -338,6 +340,7 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
     if not plain(publication.dek):
         problems.append("the dek is empty")
     unknown("the dek", publication.dek)
+    unknown("the market scene", publication.market_scene)
     unknown("the answer", publication.answer)
     unknown("the reframed note", publication.reframed_note)
     for i, item in enumerate(publication.watch, 1):
@@ -379,7 +382,7 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
     if publication.hero and not state.chart_svgs.get(publication.hero):
         problems.append(f"the main picture {publication.hero} was not drawn in this run")
 
-    cited_keys = set(cited(publication.dek) + cited(publication.answer) + cited(publication.reframed_note))
+    cited_keys = set(cited(publication.dek) + cited(publication.market_scene) + cited(publication.answer) + cited(publication.reframed_note))
     cited_keys.update(key for item in [*publication.watch, publication.last_check or ""] for key in cited(item))
     cited_keys.update(e for k in publication.key_numbers for e in k.evidence)
     shown = [*([publication.hero] if publication.hero else []), *(cid for s in publication.sections for cid in s.charts)]

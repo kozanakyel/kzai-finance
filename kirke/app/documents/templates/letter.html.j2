@@ -30,9 +30,11 @@
 <div class="meta">{{ meta_top }}<br>{{ meta_bottom }}</div></header>
 <div class="body">
 <header class="lead">
+<div class="journal-name">Behavioural Finance Research Letter</div>
 <h1>{{ title }}</h1>
 <p class="standfirst">{{ pub.dek | cite }}</p>
 </header>
+{% if pub.market_scene %}{% include "weekly_market.html.j2" %}{% endif %}
 {% set first = sections | first %}
 {% set quote_first = shape == 'who_moved_whom' and first and first.pull_quote %}
 {% set text_first = shape == 'the_test' and first and first.blocks and first.blocks[0].text %}

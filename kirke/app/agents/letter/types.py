@@ -21,9 +21,9 @@ class ShapeRule:
 
 
 SHAPES: dict[str, ShapeRule] = {
-    "reconstruction": ShapeRule((600, 1000), (2, 5), "The week, step by step"),
-    "who_moved_whom": ShapeRule((600, 1000), (2, 5), "Who moved whom"),
-    "the_test": ShapeRule((600, 1000), (2, 5), "A claim, tested"),
+    "reconstruction": ShapeRule((950, 1350), (3, 5), "The week, step by step"),
+    "who_moved_whom": ShapeRule((950, 1350), (3, 5), "Who moved whom"),
+    "the_test": ShapeRule((950, 1350), (3, 5), "A claim, tested"),
     "one_page": ShapeRule((130, 380), (3, 4), "The week on one page"),
 }
 
@@ -67,6 +67,7 @@ class LetterOutput(BaseModel):
     mechanism: str = Field(description="The behavioural mechanism by its name in the literature, e.g. 'herding'")
     title: str = Field(description="The finding as a headline a stranger understands, at most 80 characters")
     dek: str = Field(description="One or two sentences: the main figure, cited, and why it matters")
+    market_scene: str | None = Field(default=None, description="A cited opening on the real market, dated news and the question they raise. Required for long letters.")
     hero: str = Field(description="The id of the main picture; its position depends on the shape")
     parts: list[Part] = Field(min_length=1, max_length=4)
     paper: Paper | None = None
@@ -94,5 +95,5 @@ def assemble(output: LetterOutput) -> Publication:
     if output.paper:
         sections.append(Section(id="paper", title="Research that meets this finding", side="context", box=True,
                                 paragraphs=[output.paper.found, output.paper.beside_ours]))
-    return Publication(tier="weekly_issue", shape=output.shape, title=output.title, dek=output.dek, hero=output.hero,
+    return Publication(tier="weekly_issue", shape=output.shape, market_scene=output.market_scene, title=output.title, dek=output.dek, hero=output.hero,
                        sections=sections, key_numbers=output.market, watch=output.watch, last_check=output.last_check)

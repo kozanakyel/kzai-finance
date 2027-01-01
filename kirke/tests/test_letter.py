@@ -115,9 +115,17 @@ async def test_the_guard_and_the_page(letter_state, ctx):
     assert letter_problems(letter_state, output) == ["call challenge with your finding first"]
     letter_state.challenges.append({"verdict": "holds"})
     assert letter_problems(letter_state, output) == []
+    for title, error in (("Orders sold them out", "partial"), ("They copied the act", "imitation")):
+        assert any(error in msg for msg in letter_problems(letter_state, output.model_copy(update={"title": title})))
     from app.documents.pdf import print_pdf
+    from app.documents.render import find_problems
+    annotated = assemble(output.model_copy(update={"market_scene": f"Weekly context [{e}]."}))
+    html = render_page(annotated, letter_state, number=7)
+    assert "Weekly context" in html and "Net buying" in html and "Behavioural Finance Research Letter" in html
+    assert "Weekly context" not in render_page(assemble(output), letter_state, number=7)
+    bad = annotated.model_copy(update={"market_scene": "Unknown [E999999]."})
+    assert any("market scene" in s for s in find_problems(bad, letter_state))
     # No font network access in an offline replay.
-    html = render_page(assemble(output), letter_state, number=7)
     offline = "\n".join(line for line in html.splitlines() if "fonts.googleapis.com" not in line)
     assert (await print_pdf(offline)).startswith(b"%PDF")
     wrong = output.model_copy(update={"title": "FOMO-03 moved 999 people"})
@@ -232,3 +240,20 @@ def test_weekly_retry_binding_is_scoped_to_sonnet_letter_roles():
         assert config["anthropic_thinking"]["block_binding"]["prefix_mismatch_behavior"] == "drop_block"
     for name, model in (("letter", "anthropic:claude-sonnet-5-5"), ("lead", "anthropic:claude-sonnet-5-6")):
         assert "anthropic_thinking" not in Role(name=name, model=model).settings()
+
+
+def test_market_panel_preserves_missing_days_and_signed_flows():
+    from app.documents.weekly_market import market_panel
+
+    def day(offset):
+        return {"run": {"simulation_date": str(END - timedelta(days=offset)), "close": 42},
+                "flow_split": {"own": {"buy_usd": 80, "sell_usd": 30},
+                               "automatic": {"buy_usd": 10, "sell_usd": 110}}}
+
+    rows = market_panel([day(0), day(2), day(-1)], END - timedelta(days=6), END)
+    assert len(rows) == 7 and rows[6]["day"] == "26"
+    assert rows[5]["close"] is None and rows[5]["bars"][0]["height"] is None
+    assert rows[6]["y"] == rows[4]["y"] == 68
+    assert rows[6]["own"] == 50 and rows[6]["automatic"] == -100
+    assert rows[6]["bars"][0]["top"] < 202 and rows[6]["bars"][1]["top"] == 202
+    assert market_panel([], END - timedelta(days=6), END) == []
