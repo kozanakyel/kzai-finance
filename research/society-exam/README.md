@@ -205,7 +205,7 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
 | `prompts_told`, `score_told`, `told` | Texts, rule, lock, sending and result of the two-sided person, step 1 |
-| `figures_told` | Its one figure |
+| `figures_told` | Its two figures |
 | `told_after` | The other direction of step 1, split by where the life came from, looked at after the result |
 
 `texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the
