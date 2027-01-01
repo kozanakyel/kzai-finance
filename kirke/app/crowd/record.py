@@ -79,6 +79,9 @@ def schema() -> str:
     return ("- returns_after_sale(coin, week_start, person, sale_date, buy_date, buy_usd, sale_close, buy_close): "
             "each chosen purchase after the same person's latest automatic sale that week in that coin. "
             "Count all sellers separately in people. Closes are benchmarks.\n"
+            "- reasons(coin, date, week_start, person, temperament, read, action, source, order_usd, words): one row per awake person, coin and "
+            "day; words is everything the person gave that day (journal, read_note, plan and the quotes cited) in one text. Use it to count who "
+            "gave a subject as a reason: count(DISTINCT person) ... WHERE words LIKE '%quantum%' OR words LIKE '%encrypt%'.\n"
             "- verified_quotes: cited columns plus section, BTC only, exact substring in the same day and section (ASCII case insensitive). No readership inference.\n"
             + "\n".join(f"- {name}({columns}): {note}" for name, (columns, note) in TABLES.items()))
 
@@ -123,6 +126,15 @@ class Record:
               ON c.date=p.date AND c.source='my_pages.' || p.section
             WHERE c.coin='BTC' AND length(trim(c.quote))>0
               AND instr(lower(p.text),lower(trim(c.quote)))>0
+        """)
+        self.db.execute("CREATE INDEX cited_by ON cited (coin, date, person)")
+        self.db.execute("""
+            CREATE VIEW reasons AS
+            SELECT p.coin, p.date, p.week_start, p.person, p.temperament, p.read, p.action, p.source, p.order_usd,
+                   ' ' || coalesce(p.journal,'') || ' ' || coalesce(p.read_note,'') || ' ' || coalesce(p.plan,'') || ' ' ||
+                   coalesce((SELECT group_concat(c.quote, ' ') FROM cited c
+                             WHERE c.coin=p.coin AND c.date=p.date AND c.person=p.person), '') || ' ' words
+            FROM people p WHERE p.asleep=0
         """)
         self.db.execute("""
             CREATE VIEW returns_after_sale AS

@@ -1,15 +1,17 @@
 """The weekly letter's output checks. Plain code: every figure is in the evidence it cites, every quote is word
-for word, no simulated person is named, the sceptic has seen the finding, and the letter keeps to its shape's size."""
+for word, no simulated person is named, the sceptic has seen the finding, and a week the press gave one story is told through that story."""
 from __future__ import annotations
 
+import json
 import re
+from datetime import timedelta
 from typing import Any
 
 from pydantic_ai import ModelRetry, RunContext
 
 from app.agents.guards.lead import backstage_problems, page_problems
 from app.agents.letter.types import SHAPES, LetterOutput, assemble
-from app.documents.render import cited, words
+from app.documents.render import cited
 from app.evidence.figures import unheld
 from app.kzai.temperaments import has_persona_code, scrub
 from app.runtime.state import RunState
@@ -17,7 +19,8 @@ from app.runtime.state import RunState
 
 def _texts(output: LetterOutput) -> list[tuple[str, str]]:
     """Every text a reader sees, with where it stands."""
-    texts = [("the title", output.title), ("the dek", output.dek), ("market scene", output.market_scene or "")]
+    texts = [("the title", output.title), ("the dek", output.dek), ("market scene", output.market_scene or ""),
+             *((f"summary line {i}", s) for i, s in enumerate(output.summary, 1)), *((f"event {i}", e.what) for i, e in enumerate(output.events, 1))]
     for i, p in enumerate(output.parts, 1):
         texts += [(f"part {i}'s heading", p.heading), *((f"part {i}, paragraph {j}", t) for j, t in enumerate(p.paragraphs, 1))]
         if p.quote:
@@ -26,12 +29,6 @@ def _texts(output: LetterOutput) -> list[tuple[str, str]]:
         texts += [("the paper note", output.paper.found), ("the paper note", output.paper.beside_ours)]
     texts += [("last_check", output.last_check or ""), *((f"watch {i}", w) for i, w in enumerate(output.watch, 1))]
     return [(where, t) for where, t in texts if t]
-
-
-def letter_words(output: LetterOutput) -> int:
-    body = [output.dek, output.market_scene or "", *(t for p in output.parts for t in [*p.paragraphs, p.quote.words if p.quote else ""]),
-            *([output.paper.found, output.paper.beside_ours] if output.paper else []), output.last_check or "", *output.watch]
-    return sum(words(t) for t in body)
 
 
 def _plain(text: str) -> str:
@@ -79,11 +76,52 @@ def quote_problems(state: RunState, output: LetterOutput) -> list[str]:
 
 
 def repeat_problems(state: RunState, output: LetterOutput) -> list[str]:
-    """Revisit a topic only with a new finding."""
+    """Two weeks in a row are not about the same behaviour, unless the press gave this week one dominant story."""
     problems = []
+    last = state.earlier_letters[0] if state.earlier_letters else {}
+    week_before = str(state.window_start - timedelta(days=1)) if state.window_start else None
+    if (last.get("behaviour") == output.behaviour and last.get("week_end") == week_before and output.shape != "one_page"
+            and not dominant_story(state)):
+        problems.append(f"last week's letter was also about {output.behaviour}; take another finding and challenge it")
     for prior in state.earlier_letters[:2]:
         if prior.get("finding") and _plain(output.finding) == _plain(prior["finding"]):
             problems.append("the same finding ran in the last two weeks; test a new claim")
+    return problems
+
+
+def dominant_story(state: RunState) -> list[str]:
+    """The words of the story that led the week's press; empty in a week without one."""
+    data = state.story.data if state.story else {}
+    return list(data["themes"][0]["words"]) if data.get("level") == "dominant" and data.get("themes") else []
+
+
+def _told(words_: list[str], text: str) -> set[str]:
+    """Which of the story's words a text uses, in any form of a longer word ("encryption", "encrypted")."""
+    return {w for w in words_ if re.search(rf"\b{re.escape(w[:7] if len(w) > 7 else w)}" + ("" if len(w) > 4 else r"\b"), text.lower())}
+
+
+def story_problems(state: RunState, output: LetterOutput) -> list[str]:
+    """A week the press gave one story is told through it: the title and the dek name it and a part follows it."""
+    story = dominant_story(state)
+    if not story:
+        return []
+    problems, names = [], ", ".join(story)
+    if not _told(story, output.title) or len(_told(story, f"{output.title} {output.dek}")) < 2:
+        problems.append(f"one story led the week's press ({names}); name it in the title and the dek in those words")
+    body = [" ".join([p.heading, *p.paragraphs]) for p in output.parts]
+    if not any(len(_told(story, t)) >= 2 for t in body):
+        problems.append(f"no part tells the week's main story ({names}): what was reported, how the crowd read it, what it did, what the price did")
+    return problems
+
+
+def event_problems(state: RunState, output: LetterOutput) -> list[str]:
+    problems = []
+    for i, e in enumerate(output.events, 1):
+        row = state.log.get(e.evidence.strip("[]"))
+        if not str(state.window_start) <= e.date <= str(state.window_end):
+            problems.append(f"event {i} is dated {e.date}, outside the week")
+        elif row is None or not row.kind.startswith("news.") or e.date not in json.dumps(row.data, default=str):
+            problems.append(f"event {i}: {e.evidence} holds no headline of {e.date}; cite a row of press with its date or a press_headlines result")
     return problems
 
 
@@ -91,6 +129,8 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
     """What must be fixed before the letter can be printed."""
     problems: list[str] = []
     rule = SHAPES[output.shape]
+    if output.title.rstrip().endswith("?"):
+        problems.append("the title is a question; state what was found")
     if not state.challenges:
         problems.append("call challenge with your finding first")
     elif state.challenges[-1]["verdict"] == "fails" and output.shape != "one_page":
@@ -107,9 +147,6 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
             problems.append("give the market scene a dated, cited observation")
         if len(output.watch) < 2:
             problems.append("give two measurable follow-up questions")
-    n = letter_words(output)
-    if not rule.words[0] * 0.9 <= n <= rule.words[1] * 1.05:
-        problems.append(f"the letter has {n} words; {output.shape} has {rule.words[0]} to {rule.words[1]}")
     placed = [output.hero, *(c for p in output.parts for c in p.pictures)]
     if len(set(placed)) < len(placed):
         problems.append("a picture is placed twice; keep the hero out of the parts")
@@ -127,6 +164,7 @@ def letter_problems(state: RunState, output: LetterOutput) -> list[str]:
     problems += [f"{where} uses a dash as an aside; write two sentences" for where, t in shown if re.search(r"\s[—–]\s|—", t)]
     if output.paper and not any((r := state.log.get(k)) is not None and r.kind == "papers.read" for k in cited(output.paper.found)):
         problems.append("the paper note cites no paper read in this run with read_paper; read it or drop the note")
+    problems += story_problems(state, output) + event_problems(state, output)
     problems += repeat_problems(state, output) + figure_problems(state, output) + quote_problems(state, output)
     publication = assemble(output)
     return list(dict.fromkeys([*problems, *page_problems(publication, state), *backstage_problems(publication)]))
@@ -144,7 +182,11 @@ def repeat_notes(state: RunState, output: LetterOutput) -> list[str]:
 def soft_notes(state: RunState, output: LetterOutput) -> list[str]:
     """What the owner should know in the draft mail."""
     last = state.challenges[-1] if state.challenges else {}
-    return repeat_notes(state, output) + [f"shape {output.shape}; behaviour {output.behaviour}; mechanism {output.mechanism}; {letter_words(output)} words",
+    press = state.story.data if state.story else {}
+    lead = (press.get("themes") or [{}])[0]
+    return repeat_notes(state, output) + [f"the press's week: {press.get('level', 'not read')}; largest story {', '.join(lead.get('words', [])[:5])} "
+                                          f"in {lead.get('titles')} of {press.get('n_titles')} headlines",
+            f"shape {output.shape}; behaviour {output.behaviour}; mechanism {output.mechanism}",
             f"the sceptic: {last.get('verdict')}. {last.get('dull_explanation', '')}"[:500]]
 
 

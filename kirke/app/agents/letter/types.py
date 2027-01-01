@@ -1,6 +1,7 @@
-"""What the letter's agents return, and the sizes of the four shapes.
+"""What the letter's agents return, and the four shapes.
 
-The week's finding picks the shape; the shape sets how long the letter is and what its main picture must do.
+The week's finding picks the shape; the shape sets what the main picture must do. Nothing sets or
+counts a length: the parts give the letter its size.
 Code turns the output into a Publication, so storing, publishing and the list of issues stay as they are.
 """
 from __future__ import annotations
@@ -10,31 +11,31 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.documents.types import KeyNumber, Publication, Section, Shape
+from app.documents.types import KeyNumber, NewsEvent, Publication, Section, Shape
 
 
 @dataclass(frozen=True)
 class ShapeRule:
-    words: tuple[int, int]
     pictures: tuple[int, int]
     label: str
 
 
 SHAPES: dict[str, ShapeRule] = {
-    "reconstruction": ShapeRule((950, 1350), (3, 5), "The week, step by step"),
-    "who_moved_whom": ShapeRule((950, 1350), (3, 5), "Who moved whom"),
-    "the_test": ShapeRule((950, 1350), (3, 5), "A claim, tested"),
-    "one_page": ShapeRule((130, 380), (3, 4), "The week on one page"),
+    "reconstruction": ShapeRule((3, 5), "The week, step by step"),
+    "who_moved_whom": ShapeRule((3, 5), "Who moved whom"),
+    "the_test": ShapeRule((3, 5), "A claim, tested"),
+    "one_page": ShapeRule((3, 4), "The week on one page"),
 }
 
 
-# The families of behaviour a letter can be about. Recent families are flagged for review (app/agents/guards/letter.py).
+# The families of behaviour a letter can be about. Two weeks in a row share one only when the press had one dominant
+# story (app/agents/guards/letter.py).
 Behaviour = Literal["social_influence", "loss_and_risk", "belief_and_action", "rules_and_commitment", "attention_and_news",
                     "overreaction", "inaction_and_patience", "disagreement", "confidence_and_self_judgement"]
 
 
 class Quote(BaseModel):
-    words: str = Field(description="Copied letter for letter from a journal, message or read_note returned by query_record; at most 30 words")
+    words: str = Field(description="Copied letter for letter from a journal, message or read_note returned by query_record; one or two short sentences")
     who: str = Field(description="Temperament and day, e.g. 'A FOMO trader, 21 December, after buying'")
     evidence: str = Field(description="The evidence id of the row that holds it, e.g. 'E12'")
 
@@ -68,6 +69,9 @@ class LetterOutput(BaseModel):
     title: str = Field(description="The finding as a headline a stranger understands, at most 80 characters")
     dek: str = Field(description="One or two sentences: the main figure, cited, and why it matters")
     market_scene: str | None = Field(default=None, description="A cited opening on the real market, dated news and the question they raise. Required for long letters.")
+    summary: list[str] = Field(min_length=3, max_length=3, description="Three short lines under the dek, one sentence each: "
+                               "what happened, how the crowd read it and what it did, what stays open")
+    events: list[NewsEvent] = Field(default_factory=list, max_length=3, description="One to three dated headlines of this week to mark on the price chart")
     hero: str = Field(description="The id of the main picture; its position depends on the shape")
     parts: list[Part] = Field(min_length=1, max_length=4)
     paper: Paper | None = None
@@ -95,5 +99,6 @@ def assemble(output: LetterOutput) -> Publication:
     if output.paper:
         sections.append(Section(id="paper", title="Research that meets this finding", side="context", box=True,
                                 paragraphs=[output.paper.found, output.paper.beside_ours]))
-    return Publication(tier="weekly_issue", shape=output.shape, market_scene=output.market_scene, title=output.title, dek=output.dek, hero=output.hero,
+    return Publication(tier="weekly_issue", shape=output.shape, market_scene=output.market_scene, summary=output.summary,
+                       events=output.events, title=output.title, dek=output.dek, hero=output.hero,
                        sections=sections, key_numbers=output.market, watch=output.watch, last_check=output.last_check)

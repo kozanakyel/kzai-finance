@@ -107,7 +107,7 @@ def words(text: str | None) -> int:
 
 def reading_minutes(publication: Publication) -> int:
     """Minutes to read the piece at 200 words a minute; at least one."""
-    texts = [publication.dek, publication.market_scene, publication.answer, *publication.watch,
+    texts = [publication.dek, *publication.summary, publication.market_scene, publication.answer, *publication.watch,
              publication.last_check, *[p for s in publication.sections for p in [*s.paragraphs, s.pull_quote or ""]]]
     return max(1, round(sum(words(t) for t in texts) / 200))
 
@@ -267,7 +267,7 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
     css, seal = _assets()
     marks = Marks(state.log.rows)
     env = _ENV.overlay()
-    env.filters.update(cite=marks.text, refs=marks.sup)
+    env.filters.update(cite=marks.text, refs=marks.sup, day_month=lambda day: day_month(date.fromisoformat(day)))
     layout = LAYOUTS[publication.tier]
     title = plain(publication.title)
     today = full_date(state.today)
@@ -298,7 +298,7 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
     from app.documents.weekly_market import market_panel
     template = "letter.html.j2" if publication.shape else "page.html.j2"
     return env.get_template(template).render(
-        panel=market_panel(state.days, state.window_start, state.window_end) if publication.market_scene else [],
+        panel=market_panel(state.days, state.window_start, state.window_end, publication.events) if publication.market_scene else [],
         hero=_hero(publication, state), shape=publication.shape,
         pub=publication, layout=layout, title=title, number=number if layout == "weekly" else None, pdf_url=pdf_url,
         doc_title=heads["doc_title"], description=heads["description"], meta_top=heads["meta_top"],
@@ -341,6 +341,10 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
         problems.append("the dek is empty")
     unknown("the dek", publication.dek)
     unknown("the market scene", publication.market_scene)
+    for i, line in enumerate(publication.summary, 1):
+        unknown(f"summary line {i}", line)
+    for i, event in enumerate(publication.events, 1):
+        unknown(f"event {i}", f"[{event.evidence.strip('[]')}]")
     unknown("the answer", publication.answer)
     unknown("the reframed note", publication.reframed_note)
     for i, item in enumerate(publication.watch, 1):
@@ -385,6 +389,7 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
     cited_keys = set(cited(publication.dek) + cited(publication.market_scene) + cited(publication.answer) + cited(publication.reframed_note))
     cited_keys.update(key for item in [*publication.watch, publication.last_check or ""] for key in cited(item))
     cited_keys.update(e for k in publication.key_numbers for e in k.evidence)
+    cited_keys.update([*(key for line in publication.summary for key in cited(line)), *(e.evidence.strip("[]") for e in publication.events)])
     shown = [*([publication.hero] if publication.hero else []), *(cid for s in publication.sections for cid in s.charts)]
     cited_keys.update(e for cid in shown if (c := state.charts.get(cid)) is not None for e in (c.evidence, *c.also))
     for s in publication.sections:

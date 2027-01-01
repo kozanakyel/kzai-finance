@@ -1,7 +1,7 @@
 # The weekly letter's agent: one behavioural finding a week, and the shape and pictures that finding asks for.
 name: letter
 role: letter
-description: "Finds the week's behavioural finding in the record, has it attacked, draws it, and writes a letter of 950 to 1,350 words around it."
+description: "Finds the week's behavioural finding in the record, has it attacked, draws it, and writes a letter around it."
 instructions: instructions.md
 inline_skills: [behavioural-finance]
 output: app.agents.letter.types:LetterOutput
