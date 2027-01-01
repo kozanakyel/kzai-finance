@@ -119,7 +119,7 @@ export function FieldView({coin,run,data,record,note,paper,notice,paperNotice,ch
       {note && Object.entries(note.sections).map(([s,n])=><small key={s}>{n} cited the {section(s)} section. </small>)}
       {date && <p className="fn-links"><a href={`/today${query}`}>Daily record ↗</a></p>}
     </div>
-    {data ? <Circle key={date} day={data}/> : <i>{notice ?? (run ? 'Loading investors…' : 'A behavioral finance lab')}</i>}</div>
+    {data ? <Circle key={date} day={data}/> : <i>{notice ?? (run ? 'Loading investors…' : 'A behavioural finance lab')}</i>}</div>
     {data && notice && <p role="status">{notice}</p>}
     {run && <Today run={run} day={data} notice={notice}/>}
     {run && Number.isFinite(run.flow_ratio) && <Flow key={date} run={run} record={record}/>}

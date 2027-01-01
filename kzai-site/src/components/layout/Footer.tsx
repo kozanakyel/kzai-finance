@@ -25,6 +25,7 @@ export function Footer() {
           <div className="flex max-w-sm flex-col gap-5">
             <Wordmark onDark />
             <p className="font-display text-3xl font-light leading-tight">{SITE.slogan}</p>
+            <p className="text-[15px] leading-relaxed text-paper-dim">{SITE.question}</p>
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 lg:gap-14">

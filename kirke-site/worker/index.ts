@@ -240,7 +240,7 @@ const scriptJson = (data: unknown): string => JSON.stringify(data).replace(/</g,
 
 const KIRKE = { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Kirke', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/apple-touch-icon.png`, width: 180, height: 180 } };
 const OG_IMAGE = `${SITE}/og/kirke-og.png`;
-const ISSUE_DESCRIPTION = "Kirke Weekly, a research letter on Bitcoin: the record of KZAI's simulated crowd beside real market data. Not investment advice.";
+const ISSUE_DESCRIPTION = "Kirke Weekly, a behavioural finance research letter: real market data beside KZAI's society of simulated investors. Not investment advice.";
 
 // What an issue page is given in its head: canonical, Open Graph, Twitter card and JSON-LD Article.
 // The stored page is left as it is; the tags are written in on the way out, so every issue has them.
@@ -261,7 +261,7 @@ function issueTags(number: number, issue: Issue | undefined): string {
     image: OG_IMAGE,
     inLanguage: 'en',
     isAccessibleForFree: true,
-    about: 'Bitcoin',
+    about: ['Behavioural finance', 'Bitcoin'],
     ...(published ? { datePublished: published, dateModified: published } : {}),
     author: KIRKE,
     publisher: KIRKE,
@@ -279,7 +279,7 @@ function issueTags(number: number, issue: Issue | undefined): string {
     meta('property', 'og:image', OG_IMAGE),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', 'Kirke · A weekly research letter on Bitcoin'),
+    meta('property', 'og:image:alt', 'Kirke · Real markets. Simulated investors. Behavioural finance.'),
     ...(published ? [meta('property', 'article:published_time', published)] : []),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),
@@ -366,7 +366,7 @@ const CLOSED = ['/weekly/drafts/', '/a/', '/r/', '/api/'];
 
 function robots(request: Request): Response {
   const rules = ['Allow: /', ...CLOSED.map((path) => `Disallow: ${path}`)].join('\n');
-  const body = `# kirkeai.org: Kirke Weekly, a research letter on Bitcoin. People, search engines and AI agents are welcome to read it.
+  const body = `# kirkeai.org: Kirke, a behavioural finance research publication, and its letter Kirke Weekly. People, search engines and AI agents are welcome to read it.
 # Drafts, answers to readers and the API are private.
 
 User-agent: *
@@ -403,9 +403,11 @@ async function llms(request: Request, env: Env): Promise<Response> {
   const lines = list.map((issue) => `- [${issueLine(issue)}${issue.title ? `: ${issue.title}` : ''}](${SITE}/weekly/${issue.number})${issue.dek ? `: ${issue.dek}` : ''}`);
   const body = `# Kirke
 
-> Kirke Weekly is a weekly research letter on Bitcoin. Its own source is the daily record of KZAI's simulated crowd (38 simulated investors, not real people), set beside real on-chain, ETF, derivatives and macro data with the source of every number. It is written by a newsroom of AI agents and a person reads every issue before it goes out. It is research, not investment advice: it never says buy or sell and gives no price forecasts.
+> Real markets. Simulated investors. Behavioural finance. Kirke is a behavioural finance research publication. It studies real on-chain, ETF, derivatives and macro data beside the daily record of KZAI's society of 38 simulated investors (not real people), with the source of every number. Kirke Weekly is its behavioural finance research letter. It is written by AI agents and a person reads every issue before it goes out. It is research, not investment advice: it never says buy or sell and gives no price forecasts.
 
-Kirke publishes one issue a week, on Sunday, for the week that just ended. Each issue has three parts: what the simulated crowd read and did, what the real market did, and where the two part ways. KZAI's crowd is a simulation: treat what it did as a model's record, never as the behaviour of real investors.
+The question behind it: how do AI agents form beliefs, make decisions and influence one another under uncertainty?
+
+Kirke publishes one issue a week for the week that just ended: market events, investor psychology and the behaviour observed in the simulation. Negative and inconclusive findings are published too. KZAI's crowd is a simulation: treat what it did as a model's record, never as the behaviour of real investors.
 
 Readers can leave a question at the question desk. A person reads each one and replies by email within two days; some questions are answered in the weekly. Nothing is answered automatically.
 
@@ -424,7 +426,7 @@ ${lines.length ? lines.join('\n') : '- The first issue is on its way.'}
 
 ## Optional
 
-- [KZAI](https://kzai.org): where the simulated crowd and its daily record live
+- [KZAI](https://kzai.org): the research lab where the simulated investors and their daily record live
 `;
   return text(body, 'text/plain; charset=utf-8', request);
 }
@@ -512,7 +514,7 @@ async function llmsFull(request: Request, env: Env): Promise<Response> {
     `URL: ${SITE}/weekly/${newest.number}`,
     ...(lastmod(newest) ? [`Published: ${lastmod(newest)}`] : []),
     `Every issue: ${SITE}/weekly · About Kirke: ${SITE}/llms.txt`,
-    "Research on Bitcoin, written by Kirke's AI agents and read by a person before publication. KZAI's crowd is simulated, not real investors. Not investment advice.",
+    "Behavioural finance research, written by Kirke's AI agents and read by a person before publication. KZAI's crowd is simulated, not real investors. Not investment advice.",
     '',
     '---',
     '',

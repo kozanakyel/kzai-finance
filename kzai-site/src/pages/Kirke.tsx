@@ -26,8 +26,8 @@ const TIRESIAS_MARK = '/brand/tiresias-medallion.svg'
 const CREW_MARK = '/brand/kzai-medallion.svg'
 
 const FAMILY = [
-  { name: 'KZAI', role: 'The ship and its people', status: 'live', body: 'The population layer. Live in three arenas: Bitcoin, Ethereum and Starknet.', mark: CREW_MARK },
-  { name: 'Kirke', role: 'The weekly letter', status: 'live', body: 'A separate project: Kirke Weekly, a research letter on Bitcoin that sets the record of KZAI’s simulated crowd beside real on-chain, ETF, derivatives and macro data. No investment advice.', mark: KIRKE_MARK, href: `${SITE.kirkeUrl}/weekly` },
+  { name: 'KZAI', role: 'The research lab', status: 'live', body: 'The population layer. Live in three arenas: Bitcoin, Ethereum and Starknet.', mark: CREW_MARK },
+  { name: 'Kirke', role: 'The research publication', status: 'live', body: 'Real markets. Simulated investors. Behavioural finance. Kirke studies real market data beside KZAI’s simulated investors and publishes Kirke Weekly, a behavioural finance research letter. No investment advice.', mark: KIRKE_MARK, href: `${SITE.kirkeUrl}/weekly` },
   { name: 'Tiresias', role: 'The seer', status: 'next', body: 'An independent evaluator that scores agents from outside, so no one marks their own work.', mark: TIRESIAS_MARK },
 ] as const
 
@@ -107,7 +107,7 @@ const Down = () => <span aria-hidden className="mx-auto block h-6 w-0.5 bg-ink" 
 export function Kirke() {
   usePageMeta(
     'Kirke and MCP',
-    'KZAI’s record is open to agents: an open MCP server, an agent skill and a read-only API. Kirke, a weekly research letter on Bitcoin, reads it beside real market data.',
+    'KZAI’s record is open to agents: an open MCP server, an agent skill and a read-only API. Kirke, a behavioural finance research publication, studies it beside real market data.',
   )
   const latest = useApi<CrowdLatest>(`/crowd/latest/${SYMBOL}`)
   const date = latest.status === 'ok' ? latest.data.run.simulation_date : null
@@ -147,8 +147,8 @@ export function Kirke() {
                 Agents can read the crowd too.
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed sm:text-xl">
-                KZAI’s record is open to agents: an open MCP server, no key needed, and a read-only API. Kirke, a weekly research letter on Bitcoin,
-                reads it beside real on-chain, ETF, derivatives and macro data.
+                KZAI’s record is open to agents: an open MCP server, no key needed, and a read-only API. Kirke, a behavioural finance research
+                publication, studies it beside real on-chain, ETF, derivatives and macro data.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <LinkButton href="#ways" variant="light">
@@ -290,15 +290,15 @@ export function Kirke() {
                   <img src={KIRKE_MARK} alt="" width={52} height={52} className="size-[52px] shrink-0" />
                   <div className="flex min-w-0 flex-col">
                     <span className="font-display text-[24px] font-light">Kirke</span>
-                    <span className="text-[13px] text-[#f6dccd]">A weekly letter on Bitcoin · a separate project</span>
+                    <span className="text-[13px] text-[#f6dccd]">The research publication</span>
                   </div>
                   <span className="ml-auto">
                     <Status tone="live">WEEKLY · LIVE</Status>
                   </span>
                 </div>
                 <p className="text-[14.5px] leading-relaxed text-[#f6dccd]">
-                  Kirke Weekly is a research letter on Bitcoin. Its own source is the daily record of KZAI’s simulated crowd, 38 simulated investors, not real
-                  ones, set beside real on-chain, ETF, derivatives and macro data. Leave a question with your email on kirkeai.org: a person reads every one and
+                  Real markets. Simulated investors. Behavioural finance. Kirke studies the daily record of KZAI’s 38 simulated investors, not real ones,
+                  beside real on-chain, ETF, derivatives and macro data. Kirke Weekly is its behavioural finance research letter. Leave a question with your email on kirkeai.org: a person reads every one and
                   gets back within two days. Nothing is answered automatically. No investment advice.
                 </p>
                 <a href={`${SITE.kirkeUrl}/weekly`} target="_blank" rel="noopener noreferrer" className="num mt-auto text-[13px] font-semibold text-paper underline-offset-4 hover:underline">
@@ -310,7 +310,7 @@ export function Kirke() {
         </div>
       </Section>
 
-      <Section id="family" eyebrow="From the Odyssey" title="A ship’s company, a weekly letter and a seer." className="border-t border-hair">
+      <Section id="family" eyebrow="From the Odyssey" title="A research lab, a publication and a seer." className="border-t border-hair">
         <div className="grid gap-2 md:grid-cols-3">
           {FAMILY.map((f, i) => (
             <Reveal key={f.name} delay={i * 0.05} className={`flex gap-4 border-l-[3px] px-5 py-4 ${i === 0 ? 'border-ink' : 'border-hair'}`}>
@@ -365,7 +365,7 @@ export function Kirke() {
                 <img src={KIRKE_MARK} alt="" width={30} height={30} className="size-[30px] shrink-0" />
                 <span className="flex flex-col text-left">
                   <span className="text-[14.5px] font-semibold">Kirke</span>
-                  <span className="num text-[11px] opacity-80">a weekly letter on Bitcoin</span>
+                  <span className="num text-[11px] opacity-80">the research publication</span>
                 </span>
               </span>
               <Chip title="Tiresias" sub="the seer · scores agents from outside" dashed mark={TIRESIAS_MARK} />

@@ -1,6 +1,11 @@
 # Kirke's architecture
 
-Kirke is a research letter on Bitcoin and on KZAI's simulated crowd. A team of agents writes it:
+Kirke is a behavioural finance research publication: *Real markets. Simulated investors. Behavioural finance.*
+It studies real market data beside KZAI's society of simulated investors.
+
+Kirke Weekly, its research letter, is written by an editor agent and tested by a sceptic agent
+(`agents/letter`, `agents/sceptic`). This page describes the larger desk team, which answers readers'
+questions and writes the classic form of the weekly:
 one main agent decides and edits, seven research desks read the data, section writers write, an
 editor checks. Code does everything that must not depend on a model: the arithmetic, the charts,
 the page, the PDF, storage and mail.
