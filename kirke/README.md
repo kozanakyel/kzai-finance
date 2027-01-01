@@ -1,7 +1,19 @@
 # Kirke
 
-A research letter on Bitcoin and on KZAI's simulated crowd, written by a team of agents: a weekly
-issue on kirkeai.org, and answers to readers' questions the owner chooses.
+**Real markets. Simulated investors. Behavioural finance.**
+
+Kirke is a behavioural finance research publication. It studies real market data beside KZAI's
+society of simulated investors, and asks how agents form beliefs, make decisions and influence one
+another under uncertainty. A team of agents writes two things: **Kirke Weekly**, a behavioural
+finance research letter on kirkeai.org, and answers to the readers' questions the owner chooses.
+
+Kirke Weekly is written by two agents. The **editor** (`agents/letter`) compares the week's candidate
+findings, picks one, draws it and writes the letter. The **sceptic** (`agents/sceptic`) tries to explain
+that finding away from the same record before it is written. Code computes and checks every figure, and
+the owner approves every issue.
+
+The diagram shows the seven-desk team. It answers readers' questions, wrote issues 1 to 7 and still
+writes a weekly with `--form classic`.
 
 ```mermaid
 flowchart LR
@@ -28,8 +40,8 @@ flowchart LR
 - **Night mail.** One hour after KZAI's night run (01:17 UTC) the owner gets one short mail per closed day, computed in
   code from KZAI's API (no model): the verdict and its meter, a dot per person by temperament, the
   day in lines, the last 14 verdicts. When the day is still missing at 02:30 UTC, a mail says so.
-- **The agents.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
-  analysis, medium report, long report, weekly issue), loads the skills that size needs, briefs the
+- **The desk team.** The main agent (Sonnet 5.5) decides the size of the answer (short answer, short
+  analysis, medium report, long report, classic weekly issue), loads the skills that size needs, briefs the
   desks in parallel, writes the thesis and outline, has Haiku writers write the sections (their
   own headings; no fixed template) and a Haiku editor check them. Every figure is computed by code
   and cited to an evidence row. Every chart is drawn from the run's own data and written to R2.

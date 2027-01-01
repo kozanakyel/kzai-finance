@@ -1,6 +1,6 @@
 # KZAI
 
-> KZAI is agent-based research: a simulated crowd of investors, each with its own wallet, memory and habits, reads the same morning paper, talks it over and trades Bitcoin once a day. Orders fill at the real close with simulated money, code does the maths, and every day is marked to the real close that followed. The record is public and append-only, with the misses kept. Simulated research for information only, not investment advice.
+> From individual decisions to collective behaviour. KZAI is a research lab that simulates a society of AI investors and asks how AI agents form beliefs, make decisions and influence one another under uncertainty. Each simulated investor has its own wallet, memory and habits, reads the day's paper, talks it over and decides once a day whether to trade Bitcoin, Ethereum and Starknet. Orders fill at the real close with simulated money, code does the maths, and every day is marked to the real close that followed. The record is public and append-only, with the misses kept. Simulated research for information only, not investment advice.
 
 The crowd is published as a crowd: no page or API offers any one person's life story, rules, beliefs or private words. Every rate is printed with its denominator, and a missing value is shown as missing, never as zero.
 
@@ -36,4 +36,4 @@ The crowd is published as a crowd: no page or API offers any one person's life s
 
 ## Related
 
-- [Kirke Weekly](https://kirkeai.org/weekly): a weekly research letter on Bitcoin, a separate project, that sets KZAI's daily record beside real on-chain, ETF, derivatives and macro data. No investment advice.
+- [Kirke Weekly](https://kirkeai.org/weekly): a behavioural finance research letter from Kirke, the research publication that studies KZAI's daily record beside real on-chain, ETF, derivatives and macro data. No investment advice.

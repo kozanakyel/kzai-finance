@@ -2,12 +2,10 @@ export const SITE = {
   name: 'KZAI',
   wordmark: 'KZAI',
   slogan: 'From individual decisions to collective behaviour.',
-  eyebrow: 'Agent-based research · Three live arenas: Bitcoin, Ethereum, Starknet',
-  tagline: 'An agent population simulation',
-  thesis:
-    'Different agents, each with its own memory, habits and wallet, read the same news and talk to each other. See what each one says, what each one does, and which patterns appear across the population, with the misses kept on record.',
+  /** The one question the lab studies; the home page and the footer print it. */
+  question: 'How do AI agents form beliefs, make decisions and influence one another under uncertainty?',
   description:
-    "KZAI runs a population of AI agents with their own memories and habits, lets them act on the day's news, and publishes what they did and how it scored.",
+    'KZAI is a research lab that simulates a society of AI investors to study how agents form beliefs, make decisions and influence one another under uncertainty.',
   origin: 'https://kzai.org',
   contactEmail: 'hello@kzai.org',
   /** The site's only compliance line, printed once in the footer. */

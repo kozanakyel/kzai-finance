@@ -7,7 +7,7 @@ export function Weekly({ t }: { t: Copy }) {
   return (
     <main style={{ background: 'var(--ground)' }}>
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '72px 28px 96px' }}>
-        <div style={{ fontFamily: 'var(--sans)', fontStretch: '75%', fontWeight: 500, textTransform: 'uppercase', fontSize: 13, letterSpacing: '0.14em', color: '#E2623A' }}>{t.weeklyName} · BITCOIN</div>
+        <div style={{ fontFamily: 'var(--sans)', fontStretch: '75%', fontWeight: 500, textTransform: 'uppercase', fontSize: 13, letterSpacing: '0.14em', color: '#E2623A' }}>{t.weeklyName} · {t.weeklyKind}</div>
         <h1 style={{ font: '300 clamp(36px, 5vw, 60px)/1.04 var(--display)', letterSpacing: '-0.015em', margin: '16px 0 0', textWrap: 'balance' }}>{t.indexTitle}</h1>
         <p style={{ fontSize: 18, color: 'rgba(242,233,216,.62)', maxWidth: '34em', margin: '20px 0 0' }}>{t.indexLede}</p>
         {list.state === 'ready' && list.issues.length > 0 && (

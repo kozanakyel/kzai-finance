@@ -32,8 +32,8 @@ table{border-collapse:collapse;width:100%}td,th{border-top:1px solid var(--h);pa
 """
 
 BRANDS = [
-    ("kzai", "KZAI", "The record. A simulated crowd of 38 people with memory, habits and wallets, and its daily record.", "#7FB2CC", "the ship's crew"),
-    ("kirke", "Kirke", "The letter. A weekly research letter on Bitcoin, written by a newsroom of agents and read by a person.", "#E2623A", "Circe with the cup"),
+    ("kzai", "KZAI", "The research lab. From individual decisions to collective behaviour: a simulated society of 38 investors with memory, habits and wallets, and its daily record.", "#7FB2CC", "the ship's crew"),
+    ("kirke", "Kirke", "The research publication. Real markets. Simulated investors. Behavioural finance. Its letter is Kirke Weekly, a behavioural finance research letter.", "#E2623A", "Circe with the cup"),
     ("tiresias", "Tiresias", "The seer. The planned research desk; the logo is ready, the product is not.", "#E8A93B", "the old seer with his staff"),
 ]
 
