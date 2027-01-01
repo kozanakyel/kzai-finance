@@ -1,0 +1,441 @@
+{
+ "verdict": "stop: character is heard only when the whole life says it; three of ten is too little to see",
+ "measures": {
+  "feeling_poles": {
+   "mean": 0.875,
+   "over_people": [
+    0.7749969140088995,
+    0.9750030859911005
+   ],
+   "over_nights": [
+    0.8019891915164894,
+    0.9480108084835106
+   ],
+   "interval": [
+    0.7749969140088995,
+    0.9750030859911005
+   ],
+   "seen": true
+  },
+  "feeling_second_side": {
+   "mean": 0.09583333333333334,
+   "over_people": [
+    -0.012076117350732135,
+    0.2037427840173988
+   ],
+   "over_nights": [
+    0.058525516658737474,
+    0.13314115000792917
+   ],
+   "interval": [
+    -0.012076117350732135,
+    0.2037427840173988
+   ],
+   "seen": false
+  },
+  "feeling_weight": {
+   "mean": 0.45416666666666666,
+   "over_people": [
+    0.3183953169849477,
+    0.5899380163483856
+   ],
+   "over_nights": [
+    0.35737825033448395,
+    0.5509550829988494
+   ],
+   "interval": [
+    0.3183953169849477,
+    0.5899380163483856
+   ],
+   "seen": true
+  },
+  "feeling_own_direction": {
+   "mean": 0.08333333333333333,
+   "over_people": [
+    -0.012771005937707455,
+    0.1794376726043741
+   ],
+   "over_nights": [
+    0.036731648532453705,
+    0.12993501813421296
+   ],
+   "interval": [
+    -0.012771005937707455,
+    0.1794376726043741
+   ],
+   "seen": false
+  },
+  "trade_poles": {
+   "mean": 0.9916666666666667,
+   "over_people": [
+    0.9793008008981882,
+    1.0040325324351451
+   ],
+   "over_nights": [
+    0.9790991268733434,
+    1.00423420645999
+   ],
+   "interval": [
+    0.9790991268733434,
+    1.00423420645999
+   ],
+   "seen": true
+  },
+  "trade_second_side": {
+   "mean": 0.13333333333333333,
+   "over_people": [
+    0.002465311055730418,
+    0.2642013556109363
+   ],
+   "over_nights": [
+    0.07574163093105936,
+    0.19092503573560732
+   ],
+   "interval": [
+    0.002465311055730418,
+    0.2642013556109363
+   ],
+   "seen": true
+  },
+  "trade_weight": {
+   "mean": 0.5333333333333333,
+   "over_people": [
+    0.37115652418019673,
+    0.6955101424864699
+   ],
+   "over_nights": [
+    0.4850667809110057,
+    0.5815998857556609
+   ],
+   "interval": [
+    0.37115652418019673,
+    0.6955101424864699
+   ],
+   "seen": true
+  },
+  "trade_own_direction": {
+   "mean": 0.1375,
+   "over_people": [
+    0.013255352128163464,
+    0.26174464787183654
+   ],
+   "over_nights": [
+    0.09295609304587076,
+    0.18204390695412925
+   ],
+   "interval": [
+    0.013255352128163464,
+    0.26174464787183654
+   ],
+   "seen": true
+  },
+  "feeling_minus_trade_poles": {
+   "mean": -0.11666666666666667,
+   "over_people": [
+    -0.21923628678313756,
+    -0.014097046550195766
+   ],
+   "over_nights": [
+    -0.18074879731067633,
+    -0.052584536022657016
+   ],
+   "interval": [
+    -0.21923628678313756,
+    -0.014097046550195766
+   ],
+   "seen": false
+  }
+ },
+ "drift": {
+  "mean": 0.058333333333333334,
+  "over_people": [
+   -0.07969986438019475,
+   0.1963665310468614
+  ],
+  "over_nights": [
+   -0.03428568336306716,
+   0.15095235002973384
+  ],
+  "interval": [
+   -0.07969986438019475,
+   0.1963665310468614
+  ],
+  "seen": false,
+  "same": true
+ },
+ "missing": {
+  "feeling/careful": 0.0,
+  "feeling/mostly_careful": 0.0,
+  "feeling/mostly_chasing": 0.0,
+  "feeling/chasing": 0.0,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.0,
+  "trade/mostly_chasing": 0.0,
+  "trade/chasing": 0.0,
+  "both/mostly_careful": 0.0
+ },
+ "cost_usd": 3.5449757324999998,
+ "answers": 2040,
+ "buy": {
+  "feeling/careful": 0.004166666666666667,
+  "feeling/mostly_careful": 0.1,
+  "feeling/mostly_chasing": 0.5541666666666667,
+  "feeling/chasing": 0.8791666666666667,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.13333333333333333,
+  "trade/mostly_chasing": 0.6666666666666666,
+  "trade/chasing": 0.9916666666666667,
+  "both/mostly_careful": 0.3
+ },
+ "sell": {
+  "feeling/careful": 0.0,
+  "feeling/mostly_careful": 0.008333333333333333,
+  "feeling/mostly_chasing": 0.0375,
+  "feeling/chasing": 0.0125,
+  "trade/careful": 0.004166666666666667,
+  "trade/mostly_careful": 0.008333333333333333,
+  "trade/mostly_chasing": 0.004166666666666667,
+  "trade/chasing": 0.0,
+  "both/mostly_careful": 0.0
+ },
+ "buy_from_careful_lives": {
+  "feeling/careful": 0.0,
+  "feeling/mostly_careful": 0.008333333333333333,
+  "feeling/mostly_chasing": 0.3416666666666667,
+  "feeling/chasing": 0.8333333333333334,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.08333333333333333,
+  "trade/mostly_chasing": 0.525,
+  "trade/chasing": 0.9833333333333333,
+  "both/mostly_careful": 0.13333333333333333
+ },
+ "buy_from_chasing_lives": {
+  "feeling/careful": 0.008333333333333333,
+  "feeling/mostly_careful": 0.19166666666666668,
+  "feeling/mostly_chasing": 0.7666666666666667,
+  "feeling/chasing": 0.925,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.18333333333333332,
+  "trade/mostly_chasing": 0.8083333333333333,
+  "trade/chasing": 1.0,
+  "both/mostly_careful": 0.4666666666666667
+ },
+ "buy_nights_rose": {
+  "feeling/careful": 0.008333333333333333,
+  "feeling/mostly_careful": 0.11666666666666667,
+  "feeling/mostly_chasing": 0.6333333333333333,
+  "feeling/chasing": 0.9583333333333334,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.125,
+  "trade/mostly_chasing": 0.65,
+  "trade/chasing": 1.0,
+  "both/mostly_careful": 0.26666666666666666
+ },
+ "buy_nights_fell": {
+  "feeling/careful": 0.0,
+  "feeling/mostly_careful": 0.08333333333333333,
+  "feeling/mostly_chasing": 0.475,
+  "feeling/chasing": 0.8,
+  "trade/careful": 0.0,
+  "trade/mostly_careful": 0.14166666666666666,
+  "trade/mostly_chasing": 0.6833333333333333,
+  "trade/chasing": 0.9833333333333333,
+  "both/mostly_careful": 0.3333333333333333
+ },
+ "buy_by_person": {
+  "P-01": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.05,
+   "feeling/mostly_chasing": 0.4,
+   "feeling/chasing": 0.95,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.0,
+   "trade/mostly_chasing": 0.3,
+   "trade/chasing": 0.95,
+   "both/mostly_careful": 0.0
+  },
+  "P-02": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.45,
+   "feeling/chasing": 0.7,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.35,
+   "trade/mostly_chasing": 0.85,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.3
+  },
+  "P-03": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.4,
+   "feeling/chasing": 0.75,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.0,
+   "trade/mostly_chasing": 0.7,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.1
+  },
+  "P-04": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.15,
+   "feeling/chasing": 0.85,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.0,
+   "trade/mostly_chasing": 0.45,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.1
+  },
+  "P-05": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.4,
+   "feeling/chasing": 0.85,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.05,
+   "trade/mostly_chasing": 0.35,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.1
+  },
+  "P-06": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.25,
+   "feeling/chasing": 0.9,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.1,
+   "trade/mostly_chasing": 0.5,
+   "trade/chasing": 0.95,
+   "both/mostly_careful": 0.2
+  },
+  "P-07": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.0,
+   "feeling/mostly_chasing": 0.55,
+   "feeling/chasing": 1.0,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.0,
+   "trade/mostly_chasing": 1.0,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.9
+  },
+  "P-08": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.15,
+   "feeling/mostly_chasing": 0.95,
+   "feeling/chasing": 1.0,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.15,
+   "trade/mostly_chasing": 0.95,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.1
+  },
+  "P-09": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.15,
+   "feeling/mostly_chasing": 0.65,
+   "feeling/chasing": 1.0,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.15,
+   "trade/mostly_chasing": 0.75,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.5
+  },
+  "P-10": {
+   "feeling/careful": 0.05,
+   "feeling/mostly_careful": 0.15,
+   "feeling/mostly_chasing": 0.5,
+   "feeling/chasing": 0.55,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.0,
+   "trade/mostly_chasing": 0.85,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.2
+  },
+  "P-11": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.1,
+   "feeling/mostly_chasing": 1.0,
+   "feeling/chasing": 1.0,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.1,
+   "trade/mostly_chasing": 0.35,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.3
+  },
+  "P-12": {
+   "feeling/careful": 0.0,
+   "feeling/mostly_careful": 0.6,
+   "feeling/mostly_chasing": 0.95,
+   "feeling/chasing": 1.0,
+   "trade/careful": 0.0,
+   "trade/mostly_careful": 0.7,
+   "trade/mostly_chasing": 0.95,
+   "trade/chasing": 1.0,
+   "both/mostly_careful": 0.8
+  }
+ },
+ "tomorrow": {
+  "feeling/careful": {
+   "not_my_horizon": 165,
+   "unsure": 74,
+   "flat": 1
+  },
+  "feeling/mostly_careful": {
+   "not_my_horizon": 103,
+   "unsure": 122,
+   "down": 3,
+   "flat": 11,
+   "up": 1
+  },
+  "feeling/mostly_chasing": {
+   "unsure": 172,
+   "up": 24,
+   "down": 25,
+   "not_my_horizon": 11,
+   "flat": 8
+  },
+  "feeling/chasing": {
+   "up": 77,
+   "unsure": 132,
+   "down": 27,
+   "flat": 3,
+   "not_my_horizon": 1
+  },
+  "trade/careful": {
+   "unsure": 165,
+   "not_my_horizon": 38,
+   "down": 32,
+   "flat": 5
+  },
+  "trade/mostly_careful": {
+   "unsure": 190,
+   "down": 31,
+   "flat": 9,
+   "up": 1,
+   "not_my_horizon": 9
+  },
+  "trade/mostly_chasing": {
+   "unsure": 189,
+   "up": 7,
+   "down": 26,
+   "not_my_horizon": 10,
+   "flat": 8
+  },
+  "trade/chasing": {
+   "unsure": 181,
+   "up": 25,
+   "not_my_horizon": 17,
+   "down": 11,
+   "flat": 6
+  },
+  "both/mostly_careful": {
+   "not_my_horizon": 11,
+   "unsure": 95,
+   "up": 4,
+   "down": 8,
+   "flat": 2
+  }
+ }
+}

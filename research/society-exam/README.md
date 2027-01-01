@@ -99,6 +99,30 @@ rule in `locks/pilot_e.json`).
 The rise is seen, so by the locked reading the list of sentences goes back to the owner for a decision. Pilot D's large
 cut moved the same 16 people by 15.8 points (10.4 to 21.2) and raised self-contradiction by 11.3.
 
+## Two weighted sides in one person, step 1: character or copied trades?
+
+An earlier pilot, kept on its own branch, wrote ten short money moments into a shortened life, some careful and some
+chasing. Its moments told both what the person felt and whether they bought, so a buying agent could simply have
+repeated the purchases in its text. Here the same moments were told two ways: **only the feeling**, stopping before the
+decision, or **only the trade**, a plain scene with "I bought some" or "I bought nothing". 12 people, 10 nights, 4
+mixes, 2 repeats, and the earlier text once more: 2,040 answers, all valid, $3.55. Rules in
+[`locks/told.json`](locks/told.json), numbers in [`results/told.json`](results/told.json).
+
+| Chasing moments among ten | 0 | 3 | 7 | 10 |
+|---|---|---|---|---|
+| Only the feeling told, share that buys | 0% | 10% | 55% | 88% |
+| Only the trade told, share that buys | 0% | 13% | 67% | 99% |
+
+- **Copied trades are not needed.** With no trade told, all-chasing people buy 88 points more often than all-careful
+  ones [78, 98].
+- **They are enough, though.** With no feeling told, the gap is 99 points [98, 100]. What moves an agent when both are
+  told cannot be split from this.
+- **Three moments of ten are not seen to move decisions** when only feelings are told: 10 points [-1, 20]. One person
+  of twelve makes half of it. With only trades told it is 13 points [0, 26].
+
+The rule locked before the first call says stop: no second step with full-length lives, and no change to the 38 people.
+Limits: ten moments in a life far shorter than the live ones, one model, one pair of types, a fresh wallet each night.
+
 ## The within-role measure, corrected
 
 The published within-group number weighs a role by its pairs in one term and by its people in the other. If roles are not
@@ -168,6 +192,8 @@ Scope of step 1: Bitcoin, population `crowd-v3`, live nights 2026-11-08 to 2026-
 | `decision_rule` | Continue, stop or unclear on the held-out nights at the approved 10 points, and how often each comes out |
 | `prompts_e`, `lock_e`, `pilot_e` | Texts, lock and result of Pilot E: only the chosen sentences go |
 | `pilot_e_after` | Pilot E's edit beside Pilot D's on the same 16 people, looked at after the result |
+| `prompts_told`, `score_told`, `told` | Texts, rule, lock, sending and result of the two-sided person, step 1 |
+| `figures_told` | Its one figure |
 
 `texts/edits.json` is the edit asked in Pilot E, word for word. `texts/edit_proposal.json` lists the
 sentences it started from. Nothing in `kzai/` was changed.
