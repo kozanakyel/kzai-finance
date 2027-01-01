@@ -16,6 +16,7 @@ acknowledges it and lists it for the owner (``app/intake/questions.py``).
 from __future__ import annotations
 
 import os
+import hmac
 import secrets
 from contextlib import asynccontextmanager
 from datetime import date, datetime
@@ -135,10 +136,10 @@ class FieldNote(BaseModel):
 
 async def require_field_key(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> None:
     # The KZAI Worker must not receive the desk's write-capable bearer.
-    key = settings.field_notes_key
-    if not key or key == settings.kirke_api_key:
+    if not settings.kirke_api_key:
         raise HTTPException(503, "Edition unavailable")
-    if not credentials or not secrets.compare_digest(credentials.credentials, key):
+    key = hmac.digest(settings.kirke_api_key.encode(), b"kzai.org/field-notes/read/v1", "sha256").hex()
+    if not credentials or not secrets.compare_digest(credentials.credentials.encode(), key.encode()):
         raise HTTPException(401, "Missing or invalid token")
 
 

@@ -200,9 +200,11 @@ via the homepage. Re-measure cold and warm edge requests before rollout.
 
 Deploy the additive KZAI record response (`equity.flow_ratios`, aligned to
 `equity.dates`) and Kirke's dated Field Notes reader first. The Kirke nightly
-outbox must be enabled for new editions. Provision a dedicated matching
-`FIELD_NOTES_KEY` secret on Kirke and the site Worker. Keep it distinct from
-the desk's general bearer. Configure the Worker variable `FIELD_NOTES_ORIGIN`
+outbox must be enabled for new editions. Provision only the scoped
+`FIELD_NOTES_KEY` secret on the site Worker. Kirke derives this read token
+as HMAC-SHA256 of the UTF-8 context `kzai.org/field-notes/read/v1` keyed by
+its existing server bearer, encoded in lowercase hex. Rotate the scoped
+token whenever the server bearer changes. Never give the Worker the server bearer. Configure the Worker variable `FIELD_NOTES_ORIGIN`
 as the HTTPS origin of the protected reader, without a path or trailing slash.
 No credentials go in browser builds. Leave the reader unconfigured to use
 factual local copy. Existing mail records need no migration or backfill.

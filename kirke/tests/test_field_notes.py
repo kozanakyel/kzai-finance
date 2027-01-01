@@ -1,3 +1,4 @@
+import hmac
 import json
 from datetime import date, datetime, timezone
 
@@ -72,13 +73,13 @@ async def test_outbox_and_http(monkeypatch):
     monkeypatch.setattr(desk.night_note, "routes", lambda: [])
     monkeypatch.setattr(settings, "daily_mail_auto", True)
     monkeypatch.setattr(settings, "kirke_api_key", "desk")
-    monkeypatch.setattr(settings, "field_notes_key", "test")
+    token = hmac.digest(b"desk", b"kzai.org/field-notes/read/v1", "sha256").hex()
     now = datetime(2031, 12, 31, 23, 59, tzinfo=timezone.utc)
     url = f"/field-notes/BTCUSDT/{DAY}"
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         assert (await client.get(url)).status_code == 401
         assert (await client.get(url, headers={"Authorization": "Bearer desk"})).status_code == 401
-        client.headers["Authorization"] = "Bearer test"
+        client.headers["Authorization"] = "Bearer " + token
         assert (await flow.run_if_due(now))[0]["status"] == "pending"
         response = await client.get(url)
         assert response.status_code == 200 and "PRIVATE" not in response.text
