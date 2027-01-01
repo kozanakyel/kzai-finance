@@ -74,6 +74,7 @@ async def test_routes_have_no_implicit_agent_fallback(monkeypatch):
     calls = []
 
     async def fake(model, messages, **kwargs):
+        assert kwargs["model_settings"]["max_tokens"] == 10000
         calls.append(model.model_name)
         if len(calls) == 1:
             raise TimeoutError

@@ -78,7 +78,7 @@ async def write(day: date, markets: list[Market]) -> tuple[Copy | None, str]:
             payload = json.dumps(data, separators=(",", ":"))
             for key in night_note.routes():
                 try:
-                    async with asyncio.timeout(22):
+                    async with asyncio.timeout(90):
                         answer = await night_note.request(key, instructions, payload)
                     return validate(answer, data), key
                 except Exception as exc:

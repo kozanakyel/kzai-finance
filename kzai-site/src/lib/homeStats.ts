@@ -1,7 +1,9 @@
+import { project, type Brief } from './brief.ts'
 import type { CrowdLatest, CrowdRecord } from './api'
 import { pctSigned } from './format.ts'
 
 export type HomeStats = {
+  brief?: Brief
   date: string
   sold: number
   bought: number
@@ -34,7 +36,8 @@ function validReturns(r: Returns) {
 export function checked(value?: HomeStats): HomeStats | undefined {
   if (!value || !validTrades(value) || !validReturns(value)) return
   const { date, sold, bought, held, days, crowd, hold } = value
-  return { date, sold, bought, held, days, crowd, hold }
+  const brief = value.brief?.run && project(value.brief.run.symbol, date, value.brief)
+  return { date, sold, bought, held, days, crowd, hold, ...(brief ? {brief} : {}) }
 }
 
 function tradesFor(symbol: string, latest?: CrowdLatest) {

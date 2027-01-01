@@ -1,7 +1,10 @@
+import { edition, type Desk } from './edition.ts'
+import { project, type Brief } from '../src/lib/brief.ts'
+import type { Coin } from '../src/lib/coins.ts'
 import { COINS, coinOf } from '../src/lib/coins.ts'
 import { checked, stripText, summarize, type Snapshots } from '../src/lib/homeStats.ts'
 
-export type HomeEnv = {
+export type HomeEnv = Desk & {
   HOME_STATS?: { get(key: string): Promise<string | null>; put(key: string, value: string): Promise<void> }
   KZAI_API_KEY?: string
   KZAI_API_BASE?: string
@@ -15,6 +18,7 @@ async function read(env: HomeEnv): Promise<Snapshots> {
   const result: Snapshots = {}
   for (const { symbol } of COINS) {
     const value = checked(stored?.[symbol])
+    if (value?.brief && value.brief.run.symbol !== symbol) delete value.brief
     if (value) result[symbol] = value
   }
   return result
@@ -38,6 +42,16 @@ export async function refresh(env: HomeEnv) {
     const [latest, record] = await Promise.all([get('latest/' + symbol), get('record/' + symbol)])
     const next = summarize(symbol, latest, record)
     if (!next || next.date < (data[symbol]?.date ?? '')) throw new Error('Inconsistent record')
+    const old = data[symbol]?.brief
+    const same = old && old.run.run_id === latest.run.run_id && old.run.simulation_date === next.date ? old : undefined
+    const [activity, note] = await Promise.all([
+      same?.data ?? get('days/' + symbol + '/' + next.date).catch(() => undefined),
+      same?.note ?? edition('/field-notes/'+symbol+'/'+next.date,env)
+        .then(res => res.ok ? res.json() : undefined).catch(() => undefined),
+    ])
+    const brief = project(symbol, next.date, {run:latest.run, data:activity, record, note})
+    if (brief) next.brief = brief
+    else if (same) next.brief = same
     data[symbol] = next
   }))
   const after = JSON.stringify(data)
@@ -45,9 +59,12 @@ export async function refresh(env: HomeEnv) {
   if (results.some(r => r.status === 'rejected')) throw new Error('Incomplete home stats refresh')
 }
 
+// Bound the warm isolate cache to one rendered fragment per supported coin.
+const fragments = new Map<string,{payload:string; markup:string}>()
+
 export async function homepage(request: Request, env: HomeEnv & {
   ASSETS: { fetch(request: Request): Promise<Response> }
-}) {
+}, render?: (coin:Coin, brief:Brief)=>string) {
   const url = new URL(request.url)
   const coin = coinOf(url.searchParams.get('coin'))
   const [template, data] = await Promise.all([
@@ -60,9 +77,24 @@ export async function homepage(request: Request, env: HomeEnv & {
   headers.set('Content-Type', 'text/html; charset=utf-8')
   headers.set('Cache-Control', 'private, no-store')
   const text = stripText(data[coin.symbol])
-  const stats = encodeURIComponent(JSON.stringify(data))
-  const html = (await template.text())
-    .replace('id="root"', `id="root" data-arena="${coin.id}" data-stats="${stats}"`)
+  const brief = data[coin.symbol]?.brief
+  const stats = encodeURIComponent(JSON.stringify(data, (k,v)=> k==='brief' ? undefined : v))
+  let page = await template.text()
+  const editions = Object.fromEntries(COINS.flatMap(({symbol}) => {
+    const item = data[symbol]?.brief
+    return item ? [[symbol, item]] : []
+  }))
+  let attr = ''
+  if (brief && render && page.includes('<article class="fn">')) {
+    const payload = JSON.stringify(brief)
+    const cached = fragments.get(coin.symbol)
+    const markup = cached?.payload === payload ? cached.markup : render(coin,brief)
+    fragments.set(coin.symbol,{payload,markup})
+    page = page.replace(/<article class="fn">[\s\S]*?<\/article>/, () => markup)
+    attr = ' data-brief="' + encodeURIComponent(JSON.stringify(editions)) + '"'
+  }
+  const html = page
+    .replace('id="root"', `id="root" data-arena="${coin.id}" data-stats="${stats}"${attr}`)
     .replace(/(<span data-stat="(date|trades|days|returns)"[^>]*>)[^<]*/g,
       (_, tag, slot: keyof typeof text) => tag + text[slot])
   return new Response(request.method === 'HEAD' ? null : html, { headers })
