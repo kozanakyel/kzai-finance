@@ -107,8 +107,8 @@ def words(text: str | None) -> int:
 
 def reading_minutes(publication: Publication) -> int:
     """Minutes to read the piece at 200 words a minute; at least one."""
-    texts = [publication.dek, publication.answer, *publication.watch,
-             *[p for s in publication.sections for p in [*s.paragraphs, s.pull_quote or ""]]]
+    texts = [publication.dek, publication.market_scene, publication.answer, *publication.watch,
+             publication.last_check, *[p for s in publication.sections for p in [*s.paragraphs, s.pull_quote or ""]]]
     return max(1, round(sum(words(t) for t in texts) / 200))
 
 
@@ -175,6 +175,14 @@ class Marks:
                            "retrieved_at": row.cite()["retrieved_at"]})
         return listed
 
+    def grouped(self) -> list[dict[str, Any]]:
+        """The same rows, one line per source: a letter cites the crowd's record many times."""
+        groups: dict[tuple[str, str | None], dict[str, Any]] = {}
+        for s in self.sources():
+            group = groups.setdefault((s["source"], s["url"]), {**s, "marks": []})
+            group["marks"].append(s["n"])
+        return list(groups.values())
+
 
 def _split(text: str | None) -> list[str]:
     return [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
@@ -196,7 +204,8 @@ def _record(days: list[dict[str, Any]]) -> dict[str, Any] | None:
 def _assets() -> tuple[str, str]:
     seal = (_HERE / "assets" / "kirke-seal.svg").read_text(encoding="utf-8")
     seal = seal[seal.index("<svg"):].replace('role="img"', 'aria-hidden="true"', 1)
-    return (_HERE / "assets" / "page.css").read_text(encoding="utf-8"), seal
+    css = "".join((_HERE / "assets" / name).read_text(encoding="utf-8") for name in ("page.css", "letter.css"))
+    return css, seal
 
 
 def _side(rows: Iterable[Filed]) -> str:
@@ -212,8 +221,8 @@ def _blocks(section: Section, state: "RunState") -> list[dict[str, Any]]:
         ref, svg = state.charts.get(chart_id), state.chart_svgs.get(chart_id)
         if ref is None or not svg:
             continue
-        row = state.log.get(ref.evidence)
-        source = re.sub(r",\s*charted by Kirke$", "", row.source) if row else "this run's data, charted by Kirke"
+        rows = [row for key in (ref.evidence, *ref.also) if (row := state.log.get(key)) is not None]
+        source = "; ".join(dict.fromkeys(re.sub(r",\s*charted by Kirke$", "", row.source) for row in rows)) or "this run's data, charted by Kirke"
         charts.append({"chart": ref, "svg": svg, "source": source})
     paragraphs = [p for p in section.paragraphs if p.strip()]
     after: dict[int, list[dict[str, Any]]] = {}
@@ -223,6 +232,14 @@ def _blocks(section: Section, state: "RunState") -> list[dict[str, Any]]:
     for i, paragraph in enumerate(paragraphs):
         blocks += [{"text": paragraph}, *after.get(i, [])]
     return blocks if paragraphs else charts
+
+
+def _hero(publication: Publication, state: "RunState") -> dict[str, Any] | None:
+    """A letter's main picture, as a block of its own."""
+    if not publication.hero:
+        return None
+    lone = Section(id="hero", title="", paragraphs=[""], charts=[publication.hero])
+    return next(iter(_blocks(lone, state)), None)
 
 
 def _about(record: dict[str, Any] | None, layout: str) -> tuple[str, str]:
@@ -260,7 +277,7 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
     if layout == "weekly":
         name = f"Kirke Weekly Issue {number}" if number else "Kirke Weekly"
         heads = {"doc_title": name, "meta_top": f"Issue {number} · {today}" if number else f"Kirke Weekly · {today}",
-                 "meta_bottom": f"Bitcoin · {week} · {minutes} min read",
+                 "meta_bottom": f"{week} · {minutes} min read" if publication.shape else f"Bitcoin · {week} · {minutes} min read",
                  "running": f"Kirke Weekly · Issue {number} · {week}" if number else f"Kirke Weekly · {week}",
                  "description": f"{name} · {week} · {title}. The record of KZAI's simulated crowd beside real market "
                                 "data. Not investment advice."}
@@ -274,18 +291,22 @@ def render_page(publication: Publication, state: "RunState", *, number: int | No
     key_numbers = [{"value": plain(k.value), "label": plain(k.label), "note": plain(k.note) if k.note else None,
                     "evidence": k.evidence, "side": _side(r for r in map(state.log.get, k.evidence) if r is not None)}
                    for k in publication.key_numbers]
-    sections = [{"kicker": plain(s.kicker) if s.kicker else None, "title": plain(s.title), "side": s.side,
-                 "pull_quote": s.pull_quote, "blocks": _blocks(s, state)} for s in publication.sections]
+    sections = [{"kicker": plain(s.kicker) if s.kicker else None, "title": plain(s.title), "side": s.side, "box": s.box,
+                 "pull_quote": s.pull_quote, "pull_quote_by": s.pull_quote_by, "blocks": _blocks(s, state)} for s in publication.sections]
     about_crowd, foot_record = _about(_record(state.days), layout)
 
-    return env.get_template("page.html.j2").render(
+    from app.documents.weekly_market import market_panel
+    template = "letter.html.j2" if publication.shape else "page.html.j2"
+    return env.get_template(template).render(
+        panel=market_panel(state.days, state.window_start, state.window_end) if publication.market_scene else [],
+        hero=_hero(publication, state), shape=publication.shape,
         pub=publication, layout=layout, title=title, number=number if layout == "weekly" else None, pdf_url=pdf_url,
         doc_title=heads["doc_title"], description=heads["description"], meta_top=heads["meta_top"],
         meta_bottom=heads["meta_bottom"], running_title=Markup(_css_string(heads["running"])),
         css=Markup(css), seal=Markup(seal), tag=_TAGS[layout], eyebrow=f"This week · {week}",
         question=state.question if layout != "weekly" else None, answer=_split(publication.answer),
         key_numbers=key_numbers, columns=len(key_numbers) if len(key_numbers) <= 4 else 3,
-        sections=sections, sources=marks.sources,
+        sections=sections, sources=marks.sources, grouped_sources=marks.grouped,
         watch_label="What to watch next week" if layout == "weekly" else "What would change this reading",
         about_kirke=("Kirke is a research letter on Bitcoin. Its own source is the daily record of KZAI's simulated "
                      "crowd, set beside real on-chain, ETF, derivatives and macro data; every figure carries the "
@@ -319,6 +340,7 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
     if not plain(publication.dek):
         problems.append("the dek is empty")
     unknown("the dek", publication.dek)
+    unknown("the market scene", publication.market_scene)
     unknown("the answer", publication.answer)
     unknown("the reframed note", publication.reframed_note)
     for i, item in enumerate(publication.watch, 1):
@@ -357,12 +379,16 @@ def find_problems(publication: Publication, state: "RunState") -> list[str]:
             elif not state.chart_svgs.get(chart_id):
                 problems.append(f"{where} places chart {chart_id}, but its drawing is missing")
 
-    cited_keys = set(cited(publication.dek) + cited(publication.answer) + cited(publication.reframed_note))
-    cited_keys.update(key for item in publication.watch for key in cited(item))
+    if publication.hero and not state.chart_svgs.get(publication.hero):
+        problems.append(f"the main picture {publication.hero} was not drawn in this run")
+
+    cited_keys = set(cited(publication.dek) + cited(publication.market_scene) + cited(publication.answer) + cited(publication.reframed_note))
+    cited_keys.update(key for item in [*publication.watch, publication.last_check or ""] for key in cited(item))
     cited_keys.update(e for k in publication.key_numbers for e in k.evidence)
+    shown = [*([publication.hero] if publication.hero else []), *(cid for s in publication.sections for cid in s.charts)]
+    cited_keys.update(e for cid in shown if (c := state.charts.get(cid)) is not None for e in (c.evidence, *c.also))
     for s in publication.sections:
         cited_keys.update(key for text in [*s.paragraphs, s.pull_quote] for key in cited(text))
-        cited_keys.update(state.charts[cid].evidence for cid in s.charts if cid in state.charts)
     for key in cited_keys:
         row = log.get(key)
         if row is not None:

@@ -137,3 +137,19 @@ def answer_mail(publication: Publication, link: str, unsubscribe_url: str, *, qu
     lines += ["", "Simulated research: it describes the record of KZAI's simulated crowd and real market data. "
                   "It is not investment advice.", f"Stop these mails: {unsubscribe_url}"]
     return {"subject": subject, "html": html, "text": "\n".join(lines) + "\n"}
+
+
+def letter_mail(publication: Publication, link: str, picture: str, *, number: int | None = None,
+                hero_title: str = "") -> dict[str, str]:
+    """The weekly letter as a mail: the title, the main picture, the first claim and a link to the rest.
+    ``picture`` is the address of the main picture's PNG (or ``cid:...`` when it is attached)."""
+    title, first = plain(publication.title), publication.sections[0]
+    html = _ENV.get_template("letter_mail.html.j2").render(
+        title=title, dek=_rich(publication.dek), picture=picture, alt=plain(hero_title) or title, heading=plain(first.title),
+        paragraphs=[_rich(p) for p in first.paragraphs[:2]], quote=_rich(first.pull_quote) if first.pull_quote else None,
+        quote_by=first.pull_quote_by, link=link, minutes=reading_minutes(publication),
+        issue=f"Kirke Weekly · Issue {number}" if number else "Kirke Weekly")
+    lines = [title, "", plain(publication.dek), "", plain(first.title), *[plain(p) for p in first.paragraphs[:2]], "",
+             f"Read the letter ({reading_minutes(publication)} min): {link}", "",
+             "Simulated research, not investment advice."]
+    return {"subject": title, "html": html, "text": "\n".join(lines) + "\n"}

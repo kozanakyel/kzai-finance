@@ -34,7 +34,7 @@ BACKSTAGE = re.compile(r"\b(token[- ]limit|output limit|the editor(?:'s)? (?:rou
 
 def backstage_problems(publication: Publication) -> list[str]:
     """Sentences about how the piece was made (tools, errors, the editor, the budget): never for readers."""
-    texts = [("title", publication.title), ("dek", publication.dek), ("answer", publication.answer or "")]
+    texts = [("title", publication.title), ("dek", publication.dek), ("market scene", publication.market_scene or ""), ("answer", publication.answer or "")]
     texts += [(s.id, p) for s in publication.sections for p in [s.title, *s.paragraphs]]
     return [f"{where} talks about how the piece was made ({m.group(0)!r}); take that out: failures reach the owner "
             f"in the draft mail by themselves" for where, text in texts if (m := BACKSTAGE.search(text))]

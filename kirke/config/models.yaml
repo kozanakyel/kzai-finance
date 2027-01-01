@@ -44,6 +44,23 @@ roles:
     cache_instructions: 5m
     cache_messages: true
 
+  # The weekly letter's agent: finds, draws and writes the week's finding.
+  letter:
+    model: anthropic:claude-sonnet-5-6
+    max_tokens: 16000
+    effort: medium
+    cache_instructions: 5m
+    cache_tool_definitions: 5m
+    cache_messages: true
+
+  # The letter's sceptic: tries to explain the finding away.
+  sceptic:
+    model: anthropic:claude-sonnet-5-6
+    max_tokens: 16000
+    effort: medium
+    cache_instructions: 5m
+    cache_messages: true
+
   # The guard at the door: Jev, TypeSafe's decision model, through OpenRouter (typed picks with
   # probabilities). No fallback: a question the guard cannot read waits for the owner.
   guard:
