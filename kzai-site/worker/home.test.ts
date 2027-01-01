@@ -42,7 +42,7 @@ test('empty KV can fall back to either source but never combines different close
     heads_buy: 5, heads_sell: 2, heads_hold: 31, heads_asleep: 3, n_personas: 38 } } as import('../src/lib/api').CrowdLatest
   const record = { record: { symbol, population_id: 'test', last_day: '2026-12-25',
     n_days_scored: 83, crowd_pnl_pct: null, buy_and_hold_pct: 3 } } as import('../src/lib/api').CrowdRecord
-  assert.equal(partialText(symbol, latest).trades, stripText(stats).trades)
+  assert.equal(partialText(symbol, latest).date, date)
   assert.equal(partialText(symbol, latest).days, 'Loading…')
   assert.equal(partialText(symbol, undefined, record).days, '83 days')
   assert.equal(partialText(symbol, undefined, record).date, '2026-12-25')

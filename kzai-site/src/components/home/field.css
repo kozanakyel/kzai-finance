@@ -1,4 +1,4 @@
-.fn{max-width:1100px;margin:auto;padding:1.2rem clamp(20px,4vw,48px) 2rem;color:#103332}
+.fn{max-width:1280px;margin:auto;padding:1.2rem clamp(20px,4vw,48px) 2rem;color:#103332}
 .fn nav,.fn-pair,.fn-lead{display:flex;align-items:center;gap:clamp(16px,4vw,48px);border-bottom:1px solid;padding-block:2rem}
 .fn nav{border-top:4px double;padding-block:.8rem;font-weight:650;font-size:14px;gap:1.35rem}
 .fn a:hover,.fn a[aria-current]{text-decoration:underline;text-underline-offset:6px;color:#a73618}
@@ -20,7 +20,15 @@
 .fn-pair>div{flex:1}
 .fn-pair>div+div{border-left:1px solid #bcafa0;padding-left:4%}
 .fn-bar{height:18px;display:flex;margin-bottom:.7rem;gap:1px}
-.fn-flow{padding-top:26px}
+.fn-flow,.fn-paper{padding-top:26px}
+.fn-pick{font:clamp(20px,2vw,26px)/1.3 Georgia,serif;margin-top:10px}
+.fn-paper>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,5vw,56px)}
+.fn-paper li,.fn-paper figure{text-align:left;border-top:1px solid #bcafa0;padding-block:14px}
+.fn-paper h2{font-size:24px;margin:12px 0}
+.fn-paper h3{font:20px/1.3 Georgia,serif;margin-top:4px;overflow-wrap:anywhere}
+.fn-paper blockquote{font:italic 17px/1.5 Georgia,serif}
+.fn .fn-paper figcaption{font:14px/1.5 var(--font-sans);margin-top:6px}
+.fn-paper figcaption a{text-decoration:underline;font-weight:600}
 .fn-chart{display:flex;gap:2px;background:linear-gradient(transparent 49.6%,#586663 49.6% 50.4%,transparent 50.4%);height:140px;margin:1.2rem 0 .5rem}
 .fn-chart button{position:relative;flex:1;cursor:pointer}
 .fn-chart button:is([aria-pressed=true],:hover){background:#af844c26}
@@ -28,7 +36,7 @@
 .fn details{margin-top:1.5rem;padding-block:16px;border-block:1px solid #c6b7a1;font-size:15px;line-height:1.8}
 .fn summary{font-weight:600;cursor:pointer}
 @media(max-width:700px){
-.fn-lead,.fn-pair{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-block:24px}
+.fn-lead,.fn-pair,.fn-paper>div{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-block:24px}
 .fn-pair>div+div{padding:0;border:none}
 .fn figure svg{max-width:325px}
 .fn h1{margin:14px 0}

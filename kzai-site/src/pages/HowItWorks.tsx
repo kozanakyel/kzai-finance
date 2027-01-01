@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Container } from '../components/layout/Container'
 import { Section } from '../components/layout/Section'
-import { RouteButton } from '../components/ui/Button'
+import { LinkButton, RouteButton } from '../components/ui/Button'
+import { Questions } from '../components/ui/Questions'
 import { Reveal } from '../components/ui/Reveal'
 import { StudyLink } from '../components/ui/StudyLink'
 import { DayRing, FeedNetwork, PersonLayers, WorldsVenn } from '../components/diagrams/HowItWorksArt'
@@ -16,6 +17,8 @@ import {
   PAPER_READERS,
   PAPER_RULES,
   PERSON_HOLDS,
+  QUESTIONS,
+  RECORD_STEPS,
   WRITTEN_LIFE,
   type Domain,
 } from '../data/howItWorks'
@@ -23,6 +26,7 @@ import { ENGINEERING_RULES } from '../data/technology'
 import { usePageMeta } from '../hooks/usePageMeta'
 
 const JUMP = [
+  ['record', 'In short'],
   ['worlds', 'Three worlds'],
   ['day', 'A day'],
   ['person', 'A person'],
@@ -30,6 +34,7 @@ const JUMP = [
   ['paper', 'The paper'],
   ['money', 'The money'],
   ['rules', 'The rules'],
+  ['questions', 'Questions'],
 ] as const
 
 /** A text column beside an illustration; they stack on a phone. */
@@ -89,6 +94,20 @@ export function HowItWorks() {
           </div>
         </Container>
       </section>
+
+      {/* the day in five lines */}
+      <Section id="record" eyebrow="In short" title="How a day becomes a record" className="border-t border-hair">
+        <ol className="m-0 grid list-none gap-x-8 gap-y-6 p-0 sm:grid-cols-2 lg:grid-cols-5">
+          {RECORD_STEPS.map(([title, plain], i) => (
+            <Reveal as="li" key={title} delay={i * 0.05} className="flex flex-col gap-2 border-t border-hair pt-4">
+              <span className="label-caps text-sea">#0{i + 1}</span>
+              <h3 className="m-0 text-[23px] leading-[1.2]">{title}</h3>
+              <p className="m-0 text-[15px] leading-relaxed text-ink-soft">{plain}</p>
+            </Reveal>
+          ))}
+        </ol>
+        <LinkButton href="#day" variant="ghost" className="mt-8">The whole method ↓</LinkButton>
+      </Section>
 
       {/* three worlds */}
       <Section id="worlds" eyebrow="Three worlds" title="Three worlds meet in one day." className="border-t border-hair">
@@ -380,6 +399,10 @@ export function HowItWorks() {
         </div>
       </Section>
 
+      {/* first questions */}
+      <Section id="questions" eyebrow="Questions" title="Questions you might have." className="border-t border-hair">
+        <Questions items={QUESTIONS} />
+      </Section>
     </>
   )
 }

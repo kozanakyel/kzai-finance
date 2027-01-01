@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ArrowRight, ChevronDown, FileText } from 'lucide-react'
 import { ResearchShelf } from '../components/ResearchShelf'
 import { Section } from '../components/layout/Section'
-import { RouteButton } from '../components/ui/Button'
+import { LinkButton, RouteButton } from '../components/ui/Button'
 import { Reveal } from '../components/ui/Reveal'
+import { REPOSITORY } from '../data/publications'
 import { TIMELINE } from '../data/history'
 import { PAPERS, PAPER_NUMBERS } from '../data/paper'
 import { APPARATUS } from '../data/science'
@@ -211,6 +212,18 @@ export function Research() {
   return (
     <>
       <ResearchShelf />
+
+      <Section
+        eyebrow="Open research"
+        title="We publish the versions that lost too."
+        lede="Read the studies, inspect the simulation code and explore the archived experiment results."
+        className="border-t border-hair !pb-0"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <LinkButton href="#papers" variant="ghost">All research ↑</LinkButton>
+          <LinkButton href={REPOSITORY} variant="ghost">View on GitHub ↗</LinkButton>
+        </div>
+      </Section>
 
       <Section
         id="versions"
