@@ -13,7 +13,7 @@ import { checked, partialText, stripText, summarize, type Snapshots } from '../.
    each subject is told in full. */
 
 const PAGES = [
-  ['/how-it-works', 'How it works', 'A day, step by step'],
+  ['/how-it-works', 'How it works', 'The method, and its limits'],
   ['/today', 'Today', 'Every person, every order'],
   ['/newspaper', 'The Morning Paper', 'What they read and quoted'],
   ['/record', 'Record', 'Every day scored, misses kept'],
