@@ -43,6 +43,7 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/people\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/crowd\/tool-calls\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/field-notes\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
+  /^\/cover\/\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}\/proof$/,
@@ -138,6 +139,26 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
 
   if (!(await withinLimit(req, env))) {
     return json({ detail: 'too many requests, try again in a minute' }, 429)
+  }
+
+  if (path.startsWith('/cover/')) {
+    const day = path.slice(7)
+    if (url.search || day < '2027-01-01') return json({ detail: 'not found' }, 404)
+    try {
+      const value = await env.HOME_STATS?.get('paper-art:' + day)
+      if (!value) return new Response(null, {status:404, headers:{'Cache-Control':'no-store'}})
+      const bytes = Uint8Array.from(atob(value), c => c.charCodeAt(0))
+      const header = new TextDecoder().decode(bytes.slice(0,12))
+      if (!header.startsWith('RIFF') || !header.endsWith('WEBP')) throw Error()
+      const response = new Response(bytes, { headers: {
+        'Content-Type':'image/webp', 'Cache-Control':'public, max-age=86400',
+        'X-Content-Type-Options':'nosniff',
+      }})
+      ctx.waitUntil(cache.put(cacheKey, response.clone()))
+      return response
+    } catch {
+      return new Response(null, {status:503, headers:{'Cache-Control':'no-store'}})
+    }
   }
 
   let res: Response
