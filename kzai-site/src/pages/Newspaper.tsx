@@ -27,6 +27,14 @@ import {
 
 const FRONT = 'front_page'
 
+// Match the illustration job's first-item fallback when the headline check failed.
+function firstCoverItem(text?: string | null) {
+  const first = text?.trim().split('\n\n')[0].split(' [')[0].replaceAll('**', '').trim()
+  if (!first) return null
+  const end = first.indexOf('. ')
+  return end < 0 ? {headline:first, deck:null} : {headline:first.slice(0,end), deck:first.slice(end+2)}
+}
+
 /** Handwriting ink per temperament: the brand colour, darkened where the
  *  light ones (saffron, clay, olive) would not read as text on bone. */
 const NOTE_INK: Record<Tone, string> = {
@@ -103,6 +111,9 @@ export function Newspaper() {
   const prev = at > 0 ? dates[at - 1] : null
   const next = at >= 0 && at < dates.length - 1 ? dates[at + 1] : null
   const editions = useMemo(() => dates.filter((d) => !isWire(d)), [dates])
+  const coverStory = paper.status === 'ok' && paper.data.date === selected
+    ? paper.data.headlines?.[FRONT] ?? firstCoverItem(paper.data.digest[FRONT])
+    : null
   const wire = selected ? isWire(selected) : false
   const no = selected && !wire ? editions.indexOf(selected) + 1 : 0
 
@@ -150,11 +161,11 @@ export function Newspaper() {
           {day.status === 'ok' ? <Barometer day={day.data} /> : <Loading lines={3} className="mt-2" />}
         </div>
 
-      {paper.status === 'ok' && paper.data.date === selected && paper.data.headlines?.[FRONT] &&
-        <Cover key={selected} date={paper.data.date} href="#front_page">
+      {coverStory && selected &&
+        <Cover key={selected} date={selected} href="#front_page">
           <div><strong>Front page · World</strong>
-            <h2>{paper.data.headlines[FRONT].headline}</h2>
-            <p>{paper.data.headlines[FRONT].deck}</p>
+            <h2>{coverStory.headline}</h2>
+            <p>{coverStory.deck}</p>
             <a href="#front_page">Read the front page ↓</a>
           </div>
         </Cover>}
