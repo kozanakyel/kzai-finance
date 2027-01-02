@@ -45,7 +45,8 @@ export async function refresh(env: HomeEnv) {
     const old = data[symbol]?.brief
     const same = old && old.run.run_id === latest.run.run_id && old.run.simulation_date === next.date ? old : undefined
     // The stored day is a projection without evidence, so a missing paper needs the day again.
-    const kept = same?.data && same.paper
+    // So does one stored before the paper carried its cover story.
+    const kept = same?.data && same.paper?.front !== undefined
     const [day, paper, note] = await Promise.all([
       kept ? undefined : get('/crowd/days/' + symbol + '/' + next.date).catch(() => undefined),
       kept ? undefined : get('/newspaper/' + symbol + '/' + next.date).catch(() => undefined),
@@ -55,7 +56,7 @@ export async function refresh(env: HomeEnv) {
     const activity = same?.data ?? day
     let page = same?.paper
     try {
-      if (!page && paper && day?.run?.run_id === latest.run.run_id) page = paperBrief(day, paper)
+      if (!kept && paper && day?.run?.run_id === latest.run.run_id) page = paperBrief(day, paper)
     } catch { /* An unreadable paper never holds back the close. */ }
     const brief = project(symbol, next.date, {run:latest.run, data:activity, record, note, paper:page})
     if (brief) next.brief = brief

@@ -215,7 +215,8 @@ retains matching published notes. Never mix symbols, populations, closes or
 run IDs. Only investor codes, action/outlook classes, direct-message endpoints,
 public counts, chart series and display text are needed in addition to the
 previous summary. Each projection also keeps the day's paper: up to three cited
-sections and the coin news with their stored headline, and up to three
+sections and the coin news with their stored headline, the front-page story
+the illustration is drawn from (its caption), and up to three
 investors' published reasons, word for word, with the sections they cite. A
 reason is tied to a section, never to one story in it. A close stored without
 its paper is completed on a later tick. No mail, wallet data or message bodies

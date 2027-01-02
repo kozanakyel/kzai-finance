@@ -11,10 +11,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.documents.night import Market
 from app.infra.llm import night_note
 from app.kzai.client import kzai_get
+from app.kzai.temperaments import LABELS
 from . import editor
 
-VERSION = "field-notes-v1"
-SECTIONS = ("coin_news", "macro_economic", "markets", "geopolitical_global")
+VERSION = "field-notes-v2"
+# The site shows the same list: EDITOR_SECTIONS in kzai-site/src/lib/brief.ts.
+SECTIONS = ("front_page", "coin_news", "macro_economic", "markets", "geopolitical_global")
+WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+ABSOLUTE = re.compile(r"\b(?:nobody|none|nothing|all|every\w*|no trades?)\b", re.I)
 
 
 class Item(BaseModel):
@@ -26,43 +30,101 @@ class Item(BaseModel):
     observation: str
 
 
-async def packet(day, symbol, raw, base):
-    facts = {k: v for k, v in base.items() if k not in ("held", "automatic", "prior", "verdict")}
-    people = raw["people"]
+def money(usd: float) -> str:
+    """An amount as a reader says it: 98203.24 -> "about $98,000"."""
+    usd = float(f"{abs(usd):.2g}")
+    return f"about ${usd / 1e6:g} million" if usd >= 1e6 else f"about ${usd:,.0f}"
+
+
+def figures(raw: dict, base: dict) -> dict:
+    """One coin's close as named figures. Amounts are rounded, and every automatic order carries
+    its rule (``stopsellers``), so the copy can say who started a trade."""
+    run, people, split = raw["run"], raw["people"], raw.get("flow_split") or {}
+    facts = {k: base[k] for k in ("buyers", "sellers", "up", "down", "flat", "unsure") if k in base}
     if all(p.get("order_source") for p in people):
         facts["held"] = sum(p["action"] == "HOLD" and p["order_source"] == "decision" for p in people)
+        facts["asleep"] = sum(p["order_source"] == "asleep" for p in people)
     if isinstance(raw.get("messages"), list):
         facts["messages"] = sum(m.get("kind") == "dm" for m in raw["messages"])
-    split = raw.get("flow_split") or {}
-    for name, amount in (("net", raw["run"].get("net_flow_usd")),
-                         ("voluntary", split.get("own", {}).get("net_usd")),
-                         ("automatic", split.get("automatic", {}).get("net_usd"))):
-        if isinstance(amount, (int, float)):
-            facts[name] = f"{amount:+,.2f} USD"
+    parts = [("", run)]
+    if split.get("rules"):
+        parts += [("fresh", split.get("own") or {}), *((re.sub("_(loss|sell|buy)$", "", r["rule"]).replace("_", ""), r)
+                                                     for r in split["rules"])]
+    for name, part in parts:
+        for heads, orders, usd, amount in (("buyers", "n_buys", "buy_usd", "bought"), ("sellers", "n_sells", "sell_usd", "sold")):
+            if part.get(orders):
+                facts[name + heads] = part[orders]
+            if part.get(usd):
+                facts[name + amount] = money(part[usd])
+    if run.get("buy_usd") and run.get("sell_usd") and run.get("net_flow_usd"):
+        facts["netbuying" if run["net_flow_usd"] > 0 else "netselling"] = money(run["net_flow_usd"])
+    return facts
+
+
+def absolutes(coin: str, facts: dict, raw: dict) -> list[str]:
+    """Every "nobody" and "all" this close supports, in the only wording the copy may use."""
+    own = (raw.get("flow_split") or {}).get("own")
+    fresh = own["n_buys"] + own["n_sells"] if own else None
+    true = []
+    if not facts["buyers"] + facts["sellers"]:
+        true.append("nobody traded")
+    else:
+        true += ["nobody else traded", "nobody placed a fresh order"] if fresh == 0 else []
+        true += [f"nobody {did}" for side, did in (("buyers", "bought"), ("sellers", "sold")) if not facts[side]]
+    true += [f"nobody expected a {move}" for view, move in (("up", "rise"), ("down", "fall")) if facts.get(view) == 0]
+    if fresh == 0 and facts.get("held"):
+        true.append(f"all {{{coin}.held}} who made a decision chose to hold")
+    for side, action in (("buyers", "BUY"), ("sellers", "SELL")):
+        kinds = {p.get("archetype") for p in raw["people"] if p.get("action") == action}
+        if facts[side] > 2 and len(kinds) == 1 and kinds <= LABELS.keys():
+            true.append(f"all {{{coin}.{side}}} {side} were {LABELS[kinds.pop()]}")
+    return true
+
+
+def story(paper: dict, section: str) -> str | None:
+    """A section's stored headline. A front page without one opens with its first item, the same
+    story the cover draws (.github/scripts/morning_cover.py)."""
+    title = ((paper.get("headlines") or {}).get(section) or {}).get("headline")
+    if not title and section == "front_page":
+        first = ((paper.get("digest") or {}).get(section) or "").strip().split("\n\n", 1)[0].split(" [", 1)[0]
+        title = first.replace("**", "").strip().partition(". ")[0]
+    return title
+
+
+async def packet(day, symbol, raw, base):
+    people = raw["people"]
+    facts = figures(raw, base)
     news = {}
     try:
         async with asyncio.timeout(6):
             _, paper = await kzai_get("newspaper", day, symbol=symbol)
         if paper["date"] == str(day) and paper.get("symbol", symbol) == symbol:
             for section in SECTIONS:
-                title = (paper["headlines"].get(section) or {}).get("headline")
+                title = story(paper, section)
                 if isinstance(title, str) and title.strip():
                     count = sum(any(e.get("source") == "my_pages." + section
                                     for e in p.get("evidence") or []) for p in people)
                     news[section] = dict(headline=title[:185], citing=count)
     except Exception as exc:
         editor.logger.warning("Paper unavailable for %s (%s)", symbol, type(exc).__name__)
-    return dict(facts=facts, news=news)
+    return dict(facts=facts, absolutes=absolutes(symbol.removesuffix("USDT"), facts, raw), news=news)
 
 
 def render(ticker, value, packets):
     item = Item.model_validate(value)
     facts, news = packets[ticker]["facts"], packets[ticker]["news"]
-    if (not editor.SLOT.fullmatch(item.observation) or item.observation not in item.dek
+    if (not editor.SLOT.fullmatch(item.observation) or item.observation not in item.headline + item.dek
             or not set(item.sources) <= news.keys() or (item.story_type == "news" and not item.sources)):
         raise ValueError("Unverified observation or source")
+    text = item.headline + " " + item.dek
+    if bool(item.sources) != bool(re.search(r"\b(?:paper|front page)\b", text, re.I)):
+        raise ValueError("News without the paper, or the paper without a source")
+    for claim in sorted(packets[ticker]["absolutes"], key=len, reverse=True):
+        text = re.sub(re.escape(claim), "", text, flags=re.I)
+    if ABSOLUTE.search(text):
+        raise ValueError("Unsupported absolute")
     plain = editor.SLOT.sub("", item.headline + " " + item.dek)
-    if re.search(r"[{}<>\d%$#*_@\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed|cited|citations?|one|two|three|four|five|six|seven|eight|nine|ten|dozen)\b", plain, re.I):
+    if re.search(r"[{}<>\d%$#*_@\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed|cited|citations?|one|two|three|four|five|six|seven|eight|nine|ten|dozen|held directly|direct hold\w*|voluntary|(?:buyers|sellers) outweigh\w*)\b", plain, re.I):
         raise ValueError("Unexpected free text")
     for coin, name in {"BTC": "Bitcoin", "ETH": "Ethereum", "STRK": "Starknet",
                        **{k: k for k in packets if k not in ("BTC", "ETH", "STRK")}}.items():
@@ -73,7 +135,11 @@ def render(ticker, value, packets):
         coin, field = match.groups()
         if coin != ticker:
             raise ValueError("Other market")
-        return str(facts[field])
+        value = facts[field]
+        if not isinstance(value, int) or value >= len(WORDS):
+            return str(value)
+        opens = re.search(r"(?:^|[.!?] )$", match.string[:match.start()])
+        return WORDS[value].capitalize() if opens else WORDS[value]
 
     headline = editor.SLOT.sub(fill, item.headline)
     dek = editor.SLOT.sub(fill, item.dek)
