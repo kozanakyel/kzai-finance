@@ -74,7 +74,7 @@ async def test_routes_have_no_implicit_agent_fallback(monkeypatch):
     calls = []
 
     async def fake(model, messages, **kwargs):
-        assert kwargs["model_settings"]["max_tokens"] == 10000
+        assert kwargs["model_settings"]["max_tokens"] == 16000
         assert ("extra_body" in kwargs["model_settings"]) == (model.model_name == "deepseek-flash")  # no silent thinking
         calls.append(model.model_name)
         if len(calls) == 1:
