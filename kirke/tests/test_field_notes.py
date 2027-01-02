@@ -159,3 +159,29 @@ async def test_outbox_and_http(monkeypatch):
         assert (await flow.run_if_due(now))[0]["status"] == "sent"
         assert (await client.get(url)).json() == response.json()
         assert attempts[0] == attempts[1]
+
+
+def test_outlooks_match_fresh_actions_only():
+    people = [dict(action=a, order_source=s, outlook_tomorrow=o) for a, s, o in [
+        ("BUY", "decision", "down"), ("BUY", "decision", "unsure"),
+        ("BUY", "decision", None), ("BUY", "schedule", "up"),
+        ("SELL", "decision", "up"), ("SELL", "reflex", "down"),
+        ("HOLD", "decision", "flat"), ("HOLD", "asleep", "down")]]
+    facts = desk.figures(dict(run={}, people=people), {})
+    assert facts["buygroup"] == 3 and facts["buydown"] == facts["buyunsure"] == 1
+    assert facts["sellgroup"] == facts["sellup"] == 1
+    assert facts["holdgroup"] == facts["holdflat"] == 1
+    assert not {"buyup", "selldown", "holddown"} & facts.keys()
+    packets = {"BTC": dict(facts=facts, absolutes=[], news={})}
+    note = copy("{BTC.buydown} of {BTC.buygroup} buyers expected a fall", "The rest did not say they expected a fall.")
+    assert desk.render("BTC", note, packets)["headline"] == "One of three buyers expected a fall"
+    with pytest.raises(ValueError):
+        desk.render("BTC", dict(note, headline="{BTC.buyup} expected a rise"), packets)
+
+
+def test_parse_answer_accepts_only_one_object():
+    wrapped = '```json\n{"BTC": {}}\n```'
+    assert desk.parse_answer(wrapped) == desk.parse_answer('{"BTC": {}}')
+    for invalid in ("[]", "comment " + wrapped, wrapped + wrapped):
+        with pytest.raises(ValueError):
+            desk.parse_answer(invalid)
