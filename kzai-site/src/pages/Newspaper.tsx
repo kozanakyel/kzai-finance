@@ -1,3 +1,4 @@
+import { Cover } from '../components/Cover'
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { useCoin } from '../hooks/useCoin'
 import { CoinMark } from '../components/layout/CoinMenu'
@@ -133,7 +134,7 @@ export function Newspaper() {
           {wire ? (
             <h1 className="num text-[clamp(30px,4.4vw,54px)] font-semibold uppercase leading-none tracking-[0.04em]">Wire briefings</h1>
           ) : (
-            <h1 className="text-[clamp(46px,7.4vw,98px)] font-[800] leading-[0.95] tracking-[-0.02em] [font-variation-settings:'opsz'_144]">
+            <h1 className="text-[clamp(46px,5.6vw,78px)] font-[800] leading-[0.95] tracking-[-0.02em] [font-variation-settings:'opsz'_144]">
               <span className="mr-[0.2em] font-normal italic">The</span>Morning Paper
             </h1>
           )}
@@ -148,8 +149,16 @@ export function Newspaper() {
           <p className="num text-[10.5px] uppercase tracking-[0.08em] text-ink-soft">Barometer · −1 to +1</p>
           {day.status === 'ok' ? <Barometer day={day.data} /> : <Loading lines={3} className="mt-2" />}
         </div>
-      </header>
 
+      {paper.status === 'ok' && paper.data.date === selected && paper.data.headlines?.[FRONT] &&
+        <Cover key={selected} date={paper.data.date} href="#front_page">
+          <div><strong>Front page · World</strong>
+            <h2>{paper.data.headlines[FRONT].headline}</h2>
+            <p>{paper.data.headlines[FRONT].deck}</p>
+            <a href="#front_page">Read the front page ↓</a>
+          </div>
+        </Cover>}
+      </header>
       {/* edition picker */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-double border-ink py-2.5">
         <div className="flex items-center gap-2">

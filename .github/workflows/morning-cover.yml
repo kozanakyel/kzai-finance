@@ -1,0 +1,21 @@
+name: Morning Paper cover
+on:
+  schedule:
+    - cron: '55 1 * * *'
+permissions:
+  contents: read
+concurrency: morning-cover
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install Pillow==12.2.0
+      - name: Publish one shared illustration after the daily runs
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -eu
+          python3 .github/scripts/prod_env.py mask
+          python3 .github/scripts/prod_env.py json CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN OPEN_ROUTER_API_KEY OPENROUTER_API_KEY RESPAN_API_KEY | env -u PROD_ENV python3 .github/scripts/morning_cover.py
