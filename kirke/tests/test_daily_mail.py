@@ -196,7 +196,8 @@ async def test_combined_letter(case, days, monkeypatch):
         await daily.run_if_due(now)
     late.clear()
     assert await daily.run_if_due(now) is None
-    assert len(calls) == (0 if case == "empty" else 1)
+    # The fake writes the letter but no coin page, so its one answer is sent back once.
+    assert len(calls) == (0 if case == "empty" else 2)
     assert len(Outbox.sent) == 1
     mail = Outbox.sent[0]
     count = {"partial": 3, "empty": 0, "wrong": 3}.get(case, 4)

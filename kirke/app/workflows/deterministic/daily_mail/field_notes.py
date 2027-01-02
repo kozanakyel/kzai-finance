@@ -22,12 +22,11 @@ ABSOLUTE = re.compile(r"\b(?:nobody|none|nothing|all|every\w*|no trades?)\b", re
 
 
 class Item(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
     headline: str = Field(min_length=8, max_length=100)
     dek: str = Field(min_length=20, max_length=500)
     story_type: Literal["news", "contrast", "orders", "social", "quiet"]
-    sources: list[str] = Field(max_length=4)
-    observation: str
+    sources: list[str] = Field(max_length=len(SECTIONS))
 
 
 def money(usd: float) -> str:
@@ -113,28 +112,29 @@ async def packet(day, symbol, raw, base):
 def render(ticker, value, packets):
     item = Item.model_validate(value)
     facts, news = packets[ticker]["facts"], packets[ticker]["news"]
-    if (not editor.SLOT.fullmatch(item.observation) or item.observation not in item.headline + item.dek
-            or not set(item.sources) <= news.keys() or (item.story_type == "news" and not item.sources)):
-        raise ValueError("Unverified observation or source")
     text = item.headline + " " + item.dek
+    if not editor.SLOT.search(text):
+        raise ValueError("no figure from the record")
+    if not set(item.sources) <= news.keys() or (item.story_type == "news" and not item.sources):
+        raise ValueError(f"sources may only be {sorted(news)}, and a news story needs one")
     if bool(item.sources) != bool(re.search(r"\b(?:paper|front page)\b", text, re.I)):
-        raise ValueError("News without the paper, or the paper without a source")
+        raise ValueError("news must name the paper in the text and its section in sources, or neither")
     for claim in sorted(packets[ticker]["absolutes"], key=len, reverse=True):
         text = re.sub(re.escape(claim), "", text, flags=re.I)
-    if ABSOLUTE.search(text):
-        raise ValueError("Unsupported absolute")
+    if found := ABSOLUTE.search(text):
+        raise ValueError(f"{found[0]!r} is allowed only in a sentence copied from absolutes. Say it without that word")
     plain = editor.SLOT.sub("", item.headline + " " + item.dek)
-    if re.search(r"[{}<>\d%$#*_@\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed|cited|citations?|one|two|three|four|five|six|seven|eight|nine|ten|dozen|held directly|direct hold\w*|voluntary|(?:buyers|sellers) outweigh\w*)\b", plain, re.I):
-        raise ValueError("Unexpected free text")
+    if found := re.search(r"[{}<>\d%$#*_@\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed|cited|citations?|one|two|three|four|five|six|seven|eight|nine|ten|dozen|held directly|direct hold\w*|voluntary|(?:buyers|sellers) outweigh\w*)\b", plain, re.I):
+        raise ValueError(f"{found[0]!r} is not allowed in the text, and every number must be a slot")
     for coin, name in {"BTC": "Bitcoin", "ETH": "Ethereum", "STRK": "Starknet",
                        **{k: k for k in packets if k not in ("BTC", "ETH", "STRK")}}.items():
         if coin != ticker and re.search(rf"\b({coin}|{name})\b", plain, re.I):
-            raise ValueError("Other market")
+            raise ValueError(f"{name} is another market")
 
     def fill(match):
         coin, field = match.groups()
-        if coin != ticker:
-            raise ValueError("Other market")
+        if coin != ticker or not facts.get(field):
+            raise ValueError(f"{match[0]} is not a figure of this market, or is zero")
         value = facts[field]
         if not isinstance(value, int) or value >= len(WORDS):
             return str(value)
@@ -144,7 +144,7 @@ def render(ticker, value, packets):
     headline = editor.SLOT.sub(fill, item.headline)
     dek = editor.SLOT.sub(fill, item.dek)
     if len(headline) > 75 or len(dek.split()) > 55:
-        raise ValueError("Too long")
+        raise ValueError("the headline passes 75 characters or the dek 55 words")
     return dict(headline=headline, dek=dek, story_type=item.story_type,
                 sections={s: news[s]["citing"] for s in item.sources})
 
@@ -172,25 +172,26 @@ async def edition(day: date, markets: list[Market]):
                 packet(day, s, raw, data[s.removesuffix("USDT")]) for s, raw, _, _ in markets if raw
             )), strict=True))
             prompt = Path(__file__).with_suffix(".txt").read_text()
-            payload = json.dumps(dict(close=str(day), markets=packets, mailFacts=data))
+            inputs = dict(close=str(day), markets=packets, mailFacts=data)
             for key in routes:
                 try:
-                    async with asyncio.timeout(90):
-                        result = json.loads(await night_note.request(key, prompt, payload))
-                    if opening is None:
-                        try:
-                            opening = editor.validate(json.dumps(result.get("MAIL", result)), data)
-                            source = key
-                        except (ValueError, KeyError):
-                            pass
-                    for coin in pages:
-                        if pages[coin]["source"] == "template":
+                    rejected = {}
+                    # The second request returns what failed the checks to the same model, with the reason.
+                    for payload in (inputs, inputs | {"rejected": rejected}):
+                        async with asyncio.timeout(90):
+                            result = json.loads(await night_note.request(key, prompt, json.dumps(payload)))
+                        rejected.clear()
+                        for name in ["MAIL"] * (opening is None) + [c for c in pages if pages[c]["source"] == "template"]:
                             try:
-                                pages[coin] = dict(render(coin, result[coin], packets), source=key)
-                            except (ValueError, KeyError):
-                                pass
-                    if opening and all(p["source"] != "template" for p in pages.values()):
-                        break
+                                if name == "MAIL":
+                                    opening, source = editor.validate(json.dumps(result.get(name, result)), data), key
+                                else:
+                                    pages[name] = dict(render(name, result.get(name), packets), source=key)
+                            except (ValueError, KeyError) as exc:
+                                rejected[name] = dict(answer=result.get(name), problem=str(exc)[:400])
+                                editor.logger.warning("Copy for %s from %s rejected: %s", name, key, rejected[name]["problem"])
+                        if not rejected:
+                            return opening, source, pages
                 except Exception as exc:
                     editor.logger.warning("Edition route failed (%s)", type(exc).__name__)
     except Exception as exc:

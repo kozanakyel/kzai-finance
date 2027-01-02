@@ -51,20 +51,20 @@ def validate(answer: str, data: dict) -> Copy:
     copy = Copy.model_validate_json(answer)
     plain = copy.title + " " + SLOT.sub("", copy.note)
     if not SLOT.search(copy.note) or not 25 <= len(copy.note.split()) <= 65:
-        raise ValueError("Missing evidence or wrong length")
+        raise ValueError("the note needs a figure and 25 to 65 words")
     for ticker in re.findall(r"\b[A-Z][A-Z0-9]+\b", plain):
         if ticker not in data:
-            raise ValueError("Unknown ticker")
+            raise ValueError(f"{ticker} is not one of the tickers")
     for ticker in data:
         plain = re.sub(rf"\b{re.escape(ticker)}\b", "", plain)
-    if re.search(r"[{}<>\d%$#*_\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed)\b", plain, re.I):
-        raise ValueError("Unexpected text or literal figure")
+    if found := re.search(r"[{}<>\d%$#*_\[\]\r\n]|https?:|www\.|\b(?:should|recommend|guaranteed)\b", plain, re.I):
+        raise ValueError(f"{found[0]!r} is not allowed outside a slot, and the title takes no slots")
 
     def resolve(match: re.Match) -> str:
         ticker, field = match.groups()
-        value = data[ticker][field]
-        if field in ("prior", "verdict") or not re.search(rf"\b{re.escape(ticker)}\b", copy.note):
-            raise ValueError("Unattributed figure")
+        value = data.get(ticker, {}).get(field)
+        if value is None or field in ("prior", "verdict") or not re.search(rf"\b{re.escape(ticker)}\b", copy.note):
+            raise ValueError(f"{match[0]} is not a figure the note may use")
         return str(value)
 
     return Copy(title=copy.title, note=SLOT.sub(resolve, copy.note))
