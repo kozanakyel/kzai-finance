@@ -14,7 +14,7 @@ from app.kzai.client import kzai_get
 from app.kzai.temperaments import LABELS
 from . import editor
 
-VERSION = "field-notes-v2"
+VERSION = "field-notes-v3"
 # The site shows the same list: EDITOR_SECTIONS in kzai-site/src/lib/brief.ts.
 SECTIONS = ("front_page", "coin_news", "macro_economic", "markets", "geopolitical_global")
 WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
@@ -57,6 +57,17 @@ def figures(raw: dict, base: dict) -> dict:
                 facts[name + amount] = money(part[usd])
     if run.get("buy_usd") and run.get("sell_usd") and run.get("net_flow_usd"):
         facts["netbuying" if run["net_flow_usd"] > 0 else "netselling"] = money(run["net_flow_usd"])
+    # Match each fresh action to that same investor's outlook at this close.
+    # Missing outlooks stay in the denominator, never in the unsure count.
+    for action in ("buy", "sell", "hold"):
+        group = [p for p in people if p.get("order_source") == "decision"
+                 and p.get("action") == action.upper()]
+        if group:
+            facts[action + "group"] = len(group)
+            for outlook in ("up", "down", "flat", "unsure"):
+                count = sum(p.get("outlook_tomorrow") == outlook for p in group)
+                if count:
+                    facts[action + outlook] = count
     return facts
 
 
@@ -149,6 +160,15 @@ def render(ticker, value, packets):
                 sections={s: news[s]["citing"] for s in item.sources})
 
 
+def parse_answer(text: str) -> dict:
+    """Accept a single fenced JSON object, never extract fragments from prose."""
+    fence = re.fullmatch(r"\s*```(?:json)?\s*(.*?)\s*```\s*", text, re.I | re.S)
+    result = json.loads(fence.group(1) if fence else text)
+    if not isinstance(result, dict):
+        raise ValueError("expected an edition object")
+    return result
+
+
 async def edition(day: date, markets: list[Market]):
     try:
         data = editor.aggregates(day, markets)
@@ -179,7 +199,7 @@ async def edition(day: date, markets: list[Market]):
                     # The second request returns what failed the checks to the same model, with the reason.
                     for payload in (inputs, inputs | {"rejected": rejected}):
                         async with asyncio.timeout(90):
-                            result = json.loads(await night_note.request(key, prompt, json.dumps(payload)))
+                            result = parse_answer(await night_note.request(key, prompt, json.dumps(payload)))
                         rejected.clear()
                         for name in ["MAIL"] * (opening is None) + [c for c in pages if pages[c]["source"] == "template"]:
                             try:
