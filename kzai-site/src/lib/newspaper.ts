@@ -5,7 +5,7 @@
  * evidence for their own decision, and margin notes are the people's own
  * stored reasons, picked by a fixed rule.
  */
-import type { Action, CrowdDay, PersonDay, SectionHeadline } from './api'
+import type { Action, CrowdDay, Newspaper, PersonDay, SectionHeadline } from './api'
 
 const PAGE_PREFIX = 'my_pages.'
 /** Things a person's pages hold that are not the paper. */
@@ -128,6 +128,16 @@ export function sectionLayout(
   if (stored?.headline) return { headline: stored.headline, deck: stored.deck, body: paragraphs(text), stored: true }
   const { headline, body } = splitSection(text)
   return { headline, deck: null, body, stored: false }
+}
+
+/** The front-page story the day's illustration is drawn from: the stored headline, or the first
+ *  item when the headline check failed. Same rule as .github/scripts/morning_cover.py. */
+export function coverStory({ headlines, digest }: Pick<Newspaper, 'headlines' | 'digest'>): SectionHeadline | null {
+  if (headlines?.front_page?.headline) return headlines.front_page
+  const first = digest.front_page?.trim().split('\n\n')[0].split(' [')[0].replaceAll('**', '').trim()
+  if (!first) return null
+  const end = first.indexOf('. ')
+  return end < 0 ? { headline: first, deck: null } : { headline: first.slice(0, end), deck: first.slice(end + 2) }
 }
 
 /** Front-page items: a headline line, then its text, one item per block. */

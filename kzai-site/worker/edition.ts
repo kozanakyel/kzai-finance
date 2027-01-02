@@ -1,3 +1,5 @@
+import { citedSections } from '../src/lib/brief.ts'
+
 export type Desk = { FIELD_NOTES_ORIGIN?: string; FIELD_NOTES_KEY?: string }
 
 // Never forward the desk's headers, errors or extra fields to the public cache.
@@ -18,8 +20,5 @@ export async function edition(path: string, env: Desk): Promise<Response> {
   if (data.symbol !== symbol || data.date !== date || !run_id || typeof run_id !== 'string' ||
       typeof population !== 'string' || typeof headline !== 'string' || !headline.trim() ||
       headline.length > 75 || typeof dek !== 'string' || !dek.trim() || dek.length > 600) return miss()
-  const sections = Object.fromEntries(Object.entries(data.sections ?? {}).filter(([s,n]) =>
-    ['coin_news','markets','macro_economic','geopolitical_global'].includes(s) &&
-    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0))
-  return Response.json({ symbol, date, population, run_id, headline, dek, sections })
+  return Response.json({ symbol, date, population, run_id, headline, dek, sections: citedSections(data.sections) })
 }

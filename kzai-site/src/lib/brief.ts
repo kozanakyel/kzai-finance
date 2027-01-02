@@ -1,5 +1,14 @@
 import { NEWSPAPER_SECTIONS, type CrowdDay, type CrowdRecord, type CrowdRun, type Newspaper } from './api.ts'
-import { citationsBySection, quoters } from './newspaper.ts'
+import { citationsBySection, coverStory, quoters } from './newspaper.ts'
+
+/** The paper sections an edition may cite, as Kirke's editor receives them (SECTIONS in
+ *  kirke/app/workflows/deterministic/daily_mail/field_notes.py). */
+const EDITOR_SECTIONS = ['front_page','coin_news','markets','macro_economic','geopolitical_global']
+
+export function citedSections(sections: unknown): Record<string,number> {
+  return Object.fromEntries(Object.entries(sections ?? {}).filter(([s,n]) =>
+    EDITOR_SECTIONS.includes(s) && Number.isSafeInteger(n) && n>=0))
+}
 
 export type Edition = { symbol: string; date: string; population: string; run_id: string; headline: string; dek: string; sections: Record<string,number> }
 export type Close = Pick<CrowdRun,'symbol'|'simulation_date'|'population_id'|'run_id'|'heads_buy'|'heads_sell'|'heads_hold'|'heads_asleep'|'flow_ratio'|'verdict'|'verdict_margin'>
@@ -11,8 +20,11 @@ export type Activity = {
 }
 export type Series = { record: Pick<CrowdRecord['record'],'population_id'>; equity: Pick<CrowdRecord['equity'],'dates'|'flow_ratios'> }
 /** The day's paper in short: stored headlines by section, and readers' own words.
- *  A reader cites a section, never one story, so a comment carries section ids only. */
+ *  A reader cites a section, never one story, so a comment carries section ids only.
+ *  `front` is the story the day's illustration is drawn from: null when the paper has none,
+ *  absent on a projection stored before the site kept it. */
 export type PaperBrief = {
+  front?: string | null
   news: { section: string; headline: string; cited: number }[]
   comments: { code: string; sections: string[]; note: string }[]
 }
@@ -47,7 +59,8 @@ export function paperBrief(day: CrowdDay, paper: Newspaper): PaperBrief | undefi
       seen.add(archetype)
       return [{ code, sections, note }]
     }).slice(0, MAX_COMMENTS)
-  return news.length || comments.length ? { news, comments } : undefined
+  const front = coverStory(paper)?.headline ?? null
+  return front || news.length || comments.length ? { front, news, comments } : undefined
 }
 
 // Rebuild the paper field by field, like the rest of the projection.
@@ -59,7 +72,8 @@ function checkedPaper(paper: PaperBrief | undefined, codes: Set<string>): PaperB
   const comments = paper.comments.filter(c => codes.has(c.code) && typeof c.note === 'string' && c.note.length <= 1000 &&
     Array.isArray(c.sections) && c.sections.length > 0 && c.sections.every(known))
     .map(({ code, sections, note }) => ({ code, sections, note }))
-  return news.length || comments.length ? { news: news.slice(0, 4), comments: comments.slice(0, MAX_COMMENTS) } : undefined
+  const front = paper.front === undefined || (typeof paper.front === 'string' && paper.front.length <= 300) ? paper.front : null
+  return front || news.length || comments.length ? { front, news: news.slice(0, 4), comments: comments.slice(0, MAX_COMMENTS) } : undefined
 }
 
 // A small public projection. No message bodies, wallet rows, prompts or raw day payloads.
@@ -76,9 +90,7 @@ export function project(symbol:string, date:string, input?: Brief): Brief | unde
     const result:Brief = {run}
     if (matches(note,run) && note) {
       const {headline,dek} = note
-      const sections = Object.fromEntries(Object.entries(note.sections ?? {}).filter(([s,n]) =>
-        ['coin_news','markets','macro_economic','geopolitical_global'].includes(s) && Number.isSafeInteger(n) && n>=0))
-      result.note = {symbol,date,population:population_id,run_id,headline,dek,sections}
+      result.note = {symbol,date,population:population_id,run_id,headline,dek,sections:citedSections(note.sections)}
     }
     if (d && d.run.symbol===symbol && d.run.simulation_date===date && d.run.run_id===run_id &&
         d.run.population_id===population_id && d.people.length===heads_buy+heads_sell+heads_hold && d.people.length<=100) {
