@@ -44,3 +44,18 @@
 .fn nav i{font-size:16px}
 }
 .fn-key{font-size:13px;margin:8px 0}.fn figcaption{font:italic 16px Georgia,serif}.fn-lead h1{color:#123434}
+.fn-lead>.daily-art{flex:1}
+.daily-art img,.paper-cover img{width:100%;height:auto;aspect-ratio:16/9}
+.daily-art span,.paper-cover span{display:flex;justify-content:space-between;margin-top:8px;color:#735f50;font:11px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}
+.fn-network figure svg{max-width:285px}
+.paper-cover{display:grid;grid-template-columns:43fr 57fr;align-items:center;gap:4%;padding:24px 0;color:#143836}
+.paper-cover strong,.paper-cover div a{font:600 12px var(--font-mono);color:#934426;text-transform:uppercase;letter-spacing:.08em}
+.paper-cover h2{font:bold clamp(34px,3.7vw,60px)/1.02 Georgia,serif;letter-spacing:-.045em;margin:14px 0}
+.paper-cover p{font:18px/1.4 Georgia,serif;margin:12px 0}
+@media(max-width:760px){
+.paper-cover{display:block;padding:15px 0;text-align:center}
+.paper-cover p{font-size:16px}
+.paper-cover>a{display:block;margin-top:16px}
+}
+.paper-cover{order:4;flex:1 0 100%;min-width:0;border-top:1px solid;padding-bottom:0}
+@media(max-width:1023px){.paper-cover{order:1;padding-bottom:12px}}

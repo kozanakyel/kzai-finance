@@ -1,3 +1,4 @@
+import { Cover } from '../Cover'
 import * as React from 'react'
 import { COINS, type Coin } from '../../lib/coins'
 import { SECTION_LABEL } from '../../lib/api'
@@ -115,9 +116,13 @@ export function FieldView({coin,run,data,record,note,paper,notice,paperNotice,ch
       <p>{note?.dek ?? (!run ? 'Explore how simulated investors form beliefs, exchange information and trade under uncertainty.'
         : run.heads_buy+run.heads_sell === 0 ? 'Nobody traded at this close. Their views for tomorrow are below.'
         : 'At the close, '+run.heads_buy+' bought and '+run.heads_sell+' sold. These counts include automatic trades.')}</p>
-      {run && <aside>Each dot is a simulated investor. Colour shows tomorrow’s outlook. Lines trace direct messages.</aside>}
       {note && Object.entries(note.sections).map(([s,n])=><small key={s}>{n} cited the {section(s)} section. </small>)}
       {date && <p className="fn-links"><a href={`/today${query}`}>Daily record ↗</a></p>}
+    </div>
+    {date && <Cover key={date} date={date} href={'/newspaper'+query}/>}</div>
+    <div className="fn-lead fn-network"><div>
+      <b>Investor network</b>
+      {run && <aside>Each dot is a simulated investor. Colour shows tomorrow’s outlook. Lines trace direct messages.</aside>}
     </div>
     {data ? <Circle key={date} day={data}/> : <i>{notice ?? (run ? 'Loading investors…' : 'A behavioural finance lab')}</i>}</div>
     {data && notice && <p role="status">{notice}</p>}
