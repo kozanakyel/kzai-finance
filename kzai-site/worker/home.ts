@@ -98,7 +98,11 @@ export async function homepage(request: Request, env: HomeEnv & {
     const cached = fragments.get(coin.symbol)
     const markup = cached?.payload === payload ? cached.markup : render(coin,brief)
     fragments.set(coin.symbol,{payload,markup})
-    page = page.replace(/<article class="fn">[\s\S]*?<\/article>/, () => markup)
+    // React prepends image hints when rendering this fragment independently.
+    // Keep them outside the hydrated Suspense boundary.
+    const article = markup.indexOf('<article class="fn">')
+    if (article > 0) page = page.replace('</head>', () => markup.slice(0, article) + '</head>')
+    page = page.replace(/<article class="fn">[\s\S]*?<\/article>/, () => markup.slice(Math.max(0, article)))
     attr = ' data-brief="' + encodeURIComponent(JSON.stringify(editions)) + '"'
   }
   const html = page
