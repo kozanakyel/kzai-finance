@@ -35,7 +35,7 @@ test('warm first HTML uses the selected public projection with zero origin reque
   const date='2026-12-26'
   const env={KZAI_API_KEY:'fixture',FIELD_NOTES_ORIGIN:'https://example.org',FIELD_NOTES_KEY:'test',
     HOME_STATS:{get:async()=>stored,put:async (_:string,s:string)=>{stored=s;writes++}},
-    ASSETS:{fetch:async()=>new Response('<div id="root"><article class="fn">placeholder</article></div>')}}
+    ASSETS:{fetch:async()=>new Response('<head></head><div id="root"><article class="fn">placeholder</article></div>')}}
   const fetcher=t.mock.method(globalThis,'fetch',async (url:string)=>{
     const [,kind,endpoint,market]=new URL(url).pathname.split('/')
     const symbol=kind==='field-notes'?endpoint:market
@@ -52,8 +52,11 @@ test('warm first HTML uses the selected public projection with zero origin reque
   assert.doesNotMatch(String(stored),/private/)
   const calls=fetcher.mock.callCount()
   for(const id of ['btc','eth','strk']){
-    const res=await homepage(new Request('https://example.org/?coin='+id),env,(_,b)=>'<h1>'+b.note?.headline+'</h1>')
-    assert.ok((await res.text()).includes('<h1>'+id.toUpperCase()+'USDT</h1>'))
+    const res=await homepage(new Request('https://example.org/?coin='+id),env,(_,b)=>'<link rel="preload" as="image"/><article class="fn"><h1>'+b.note?.headline+'</h1></article>')
+    const html = await res.text()
+    assert.ok(html.startsWith('<head><link rel="preload" as="image"/></head>'))
+    assert.ok(!html.split('</head>')[1].includes('preload'))
+    assert.ok(html.includes('<h1>'+id.toUpperCase()+'USDT</h1>'))
   }
   assert.equal(fetcher.mock.callCount(),calls)
 })
