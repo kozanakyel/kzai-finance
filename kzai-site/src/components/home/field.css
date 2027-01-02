@@ -44,7 +44,9 @@
 .fn nav i{font-size:16px}
 }
 .fn-key{font-size:13px;margin:8px 0}.fn figcaption{font:italic 16px Georgia,serif}.fn-lead h1{color:#123434}
+.fn .fn-lead .fn-about{font:600 16px/1.4 var(--font-sans);margin-bottom:12px}
 .fn-lead>.daily-art{flex:1}
+.daily-art strong{display:block;margin-top:10px;font:18px/1.35 Georgia,serif;color:#143836}
 .daily-art img,.paper-cover img{width:100%;height:auto;aspect-ratio:16/9}
 .daily-art span,.paper-cover span{display:flex;justify-content:space-between;margin-top:8px;color:#735f50;font:11px var(--font-mono);text-transform:uppercase;letter-spacing:.06em}
 .fn-network figure svg{max-width:285px}

@@ -111,6 +111,7 @@ export function FieldView({coin,run,data,record,note,paper,notice,paperNotice,ch
         if (choose && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); choose(c.id) }
       }} aria-current={coin.id===c.id?'page':undefined} href={'/?coin='+c.id}>{c.tick}</a>)}<i>Field Notes</i></nav>
     <div className="fn-lead"><div>
+      <p className="fn-about">KZAI follows 38 simulated investors.</p>
       <b>{coin.name} {date && ' / '+date+' UTC'}</b>
       <h1>{note?.headline ?? 'Inside the '+coin.name+' simulation'}</h1>
       <p>{note?.dek ?? (!run ? 'Explore how simulated investors form beliefs, exchange information and trade under uncertainty.'
@@ -119,7 +120,7 @@ export function FieldView({coin,run,data,record,note,paper,notice,paperNotice,ch
       {note && Object.entries(note.sections).map(([s,n])=><small key={s}>{n} cited the {section(s)} section. </small>)}
       {date && <p className="fn-links"><a href={`/today${query}`}>Daily record ↗</a></p>}
     </div>
-    {date && <Cover key={date} date={date} href={'/newspaper'+query}/>}</div>
+    {date && <Cover key={date} date={date} href={'/newspaper'+query} story={paper?.front}/>}</div>
     <div className="fn-lead fn-network"><div>
       <b>Investor network</b>
       {run && <aside>Each dot is a simulated investor. Colour shows tomorrow’s outlook. Lines trace direct messages.</aside>}
