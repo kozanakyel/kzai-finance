@@ -30,9 +30,9 @@ def _model(key: str) -> Model:
 
 
 async def request(key: str, instructions: str, data: str) -> str:
-    options = {"max_tokens": 10000}
+    options = {"max_tokens": 16000}
     if key.startswith("deepseek:"):
-        # Left to think, it can spend the whole allowance on reasoning and return no text.
+        # It thinks for 9,000 to 16,000 tokens and over a minute here, sometimes leaving no room for text.
         options["extra_body"] = {"thinking": {"type": "disabled"}}
     response = await model_request(
         _model(key), [ModelRequest(parts=[SystemPromptPart(instructions), UserPromptPart(data)])],
