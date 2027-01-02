@@ -7,11 +7,11 @@ export function Cover({date, href, children}: {date:string; href:string; childre
     // A server-rendered image can fail before hydration attaches onError.
     if (image.current?.complete && !image.current.naturalWidth) setFailed(true)
   }, [])
-  if (failed || date < '2027-01-01') return null
+  if (failed || date < '2026-12-28') return null
   return <div className={children ? 'paper-cover' : 'daily-art'}>
     {children}
     <a href={href}>
-      <img ref={image} src={'/api/cover/'+date} width="1600" height="900"
+      <img ref={image} src={'/api/cover/engraving/'+date} width="1600" height="900"
         alt={'Morning Paper cover for '+date} onError={() => setFailed(true)} />
       <span>Morning Paper ↗ <i>AI illustration</i></span>
     </a>

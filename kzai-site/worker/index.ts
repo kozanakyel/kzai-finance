@@ -43,7 +43,7 @@ const ALLOWED: RegExp[] = [
   /^\/crowd\/people\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/crowd\/tool-calls\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/field-notes\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
-  /^\/cover\/\d{4}-\d{2}-\d{2}$/,
+  /^\/cover\/(?:engraving\/)?\d{4}-\d{2}-\d{2}$/,
   /^\/newspaper\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)$/,
   /^\/anchors\/(?:BTCUSDT|ETHUSDT|STRKUSDT)\/\d{4}-\d{2}-\d{2}\/proof$/,
@@ -142,10 +142,10 @@ async function proxy(req: Request, env: Env, ctx: Ctx): Promise<Response> {
   }
 
   if (path.startsWith('/cover/')) {
-    const day = path.slice(7)
-    if (url.search || day < '2027-01-01') return json({ detail: 'not found' }, 404)
+    const day = path.slice(-10)
+    if (url.search || day < '2026-12-28') return json({ detail: 'not found' }, 404)
     try {
-      const value = await env.HOME_STATS?.get('paper-art:' + day)
+      const value = await env.HOME_STATS?.get('paper-engraving:' + day)
       if (!value) return new Response(null, {status:404, headers:{'Cache-Control':'no-store'}})
       const bytes = Uint8Array.from(atob(value), c => c.charCodeAt(0))
       const header = new TextDecoder().decode(bytes.slice(0,12))
